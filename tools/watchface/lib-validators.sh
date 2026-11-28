@@ -10,7 +10,7 @@
 # They are dev tools, fetched once into ~/.cache/taqwa-watchface-tools (never into the repository)
 # and checked against the SHA-256 below. Google publishes wff-validator only under the "release" and
 # "latest" tags, which it moves to each new copy: no tag names a version (23 October 2026, and again
-# on 25 October 2026, when both still held the copy of 16 October pinned here, and
+# on 25 October 2026, when both still held the copy of 16 October then pinned here, and
 # validator-push-cli's newest was still 1.1.0-alpha01). So a new copy stops every script that uses
 # it, and CI, until its hash is read and pinned here: on purpose, because the hash is the only
 # record of which validator passed the face. Neither is run from inside the repository.
@@ -24,8 +24,12 @@ PUSH_SHA256=04dc20a0994df3eaebf025e107f7589c147b2ce8a2c628745e01a5c0a63fe4dd
 
 WFF_JAR="$VALIDATOR_CACHE/wff-validator-release/wff-validator.jar"
 WFF_URL="https://github.com/google/watchface/releases/download/release/wff-validator.jar"
-# wff-validator 1.7.0 (formats 1 to 5), as published on 16 October 2026
-WFF_SHA256=fb3262aa146de24c169a1d451901b4df2bfedca28a27c3c168a487e02d393771
+# wff-validator as Google published it under "release" on 27 November 2026: 8,813,207 bytes, its
+# hash the digest GitHub lists for it; the one change since the copy of 16 October (google/watchface
+# 18d3844) centralizes the memory-footprint check's XML parser configuration. The copy of
+# 16 October 2026 (wff-validator 1.7.0, formats 1 to 5) was
+# fb3262aa146de24c169a1d451901b4df2bfedca28a27c3c168a487e02d393771.
+WFF_SHA256=6ef308dbc306a9187b5b1f4997a662eb57e26ac3650cebbf2ab583cd38bb609e
 
 # The package of the app that installs the face through Watch Face Push: the watch app's. A token
 # is for this package alone.
