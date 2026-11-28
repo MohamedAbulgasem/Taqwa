@@ -1,5 +1,9 @@
 package world.taqwa.timetables.gate
 
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
+import world.taqwa.app.prayer.engine.method.HighLatRule
+import world.taqwa.app.prayer.engine.method.Since
 import world.taqwa.app.prayer.engine.method.TimetableMethod
 import world.taqwa.app.prayer.engine.registry.Registry
 import world.taqwa.timetables.TestPaths
@@ -120,6 +124,74 @@ class FitterTest {
 
             val error = assertFailsWith<GateError> { Fitter(roots, units).fit("ru.dumrt/nowhere") }
             assertTrue("ru.dumrt has no unit 'nowhere'" in error.message!!, error.message)
+        } finally {
+            archive.deleteRecursively()
+        }
+    }
+
+    /**
+     * Ruling R330: a method that changes on a date is fitted side by side. Ten days of DUM RT's open Kazan table, the
+     * method made to change on the fourth (an invented change: the rule, not a table): the three days before it fit the
+     * method's own margins and the seven from it the change's, each whatever the change's own margins now are, and the
+     * two sides together ask what the plain fit over the ten days asks (a start the later, an end the earlier). The
+     * method is read with the MWL's proportion in place of DUM RT's summer rule, on which a change is refused (its
+     * evening reads the next morning's dawn, `TimetableMethod.since`); on these January days Kazan's dawn is real, so the
+     * fit asks the same of either rule.
+     */
+    @Test
+    fun `a method that changes on a date is fitted side by side each side on its own days`() {
+        val archive = Files.createTempDirectory("gate-since").toFile()
+        try {
+            val kazan = TestPaths.repoRoot.resolve("tools/timetables/official/open/RU-DUMRT/off_kzn.txt").readLines().take(10)
+            archive.resolve("archive").mkdirs()
+            archive.resolve("archive/kzn.txt").writeText(kazan.joinToString("\n"))
+            val rows = GateManifest.parse(
+                "s.tsv",
+                listOf(
+                    GateManifest.HEADER.joinToString("\t"),
+                    "archive/kzn.txt\tru.dumrt/kazan\t\t\tEurope/Moscow\tF+E S - A M I\tdaily\thanafi\tfit\t",
+                ).joinToString("\n"),
+            )
+            val roots = OfficialRoots(archive, root.checkout)
+            val from = LocalDate.parse(kazan[3].substringBefore(' '))
+            val proportion = { m: TimetableMethod -> m.copy(highLatitude = HighLatRule.Standard) }
+            fun changing(seconds: Int) = { m: TimetableMethod ->
+                proportion(m).copy(
+                    since = Since(
+                        from = from,
+                        zone = TimeZone.of("Europe/Moscow"),
+                        margins = m.margins.copy(fajr = m.margins.fajr + seconds, isha = m.margins.isha - seconds),
+                        endOfEatingMarginSeconds = m.endOfEatingMarginSeconds + seconds,
+                        twilightDipDeg = m.twilightDipDeg,
+                    ),
+                )
+            }
+            val plain = Fitter(roots, rows, change = proportion).fit("ru.dumrt/kazan")
+            val own = Fitter(roots, rows).fit("ru.dumrt/kazan")
+            assertEquals(own.margins, plain.margins, "DUM RT's own rule asks the same of these days")
+            val near = Fitter(roots, rows, change = changing(0)).fit("ru.dumrt/kazan")
+            // Two minutes wider on the change's side (an earlier Fajr and end of eating, a later Isha): no day out of order.
+            val far = Fitter(roots, rows, change = changing(-120)).fit("ru.dumrt/kazan")
+            assertTrue(plain.sinceEvents.isEmpty() && plain.sinceMargins.isEmpty(), plain.report())
+            for ((event, f) in near.events) assertEquals(3, f.days, "${event.key} before")
+            for ((event, f) in near.sinceEvents) assertEquals(7, f.days, "${event.key} from")
+            assertEquals(plain.margins.keys, near.sinceMargins.keys)
+            // What each side's days ask does not hang on the margins its method has now.
+            assertEquals(near.margins, far.margins)
+            assertEquals(near.sinceMargins, far.sinceMargins)
+            for ((event, margin) in plain.margins) {
+                val a = near.margins.getValue(event)
+                val b = near.sinceMargins.getValue(event)
+                assertEquals(margin, if (event.isStart) maxOf(a, b) else minOf(a, b), event.key)
+            }
+            // The holdout applies each side's margins to its own days; the report names both sides.
+            val method = Registry.byId("ru.dumrt")!!.method!!
+            val both = Fitter.withMargins(changing(-120)(method), near.margins, near.sinceMargins)
+            assertEquals(near.sinceMargins.getValue(Event.FAJR), assertNotNull(both.since).margins.fajr)
+            assertEquals(near.margins.getValue(Event.FAJR), both.margins.fajr)
+            val report = near.report()
+            assertTrue("before $from, the method's own" in report, report)
+            assertTrue("from $from, the method's change" in report, report)
         } finally {
             archive.deleteRecursively()
         }

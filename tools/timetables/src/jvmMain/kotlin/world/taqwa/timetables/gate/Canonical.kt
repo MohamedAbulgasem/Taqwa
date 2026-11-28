@@ -31,6 +31,8 @@ import kotlin.math.abs
  * - an enum by its type and name, a string quoted, a record (a data class, a data object, a `Pair`)
  *   by its type and every instance field, sorted by name. A field added to a method is in the
  *   fingerprint the day it is added, with no list here to keep up to date;
+ * - a date by its ISO words, and a zone by its tz database id (the zone a change of method on a date is
+ *   dated in, ruling R330), never by its rules, which are the machine's tz database's;
  * - anything else (a lambda, a lazy value, a platform object, whose words or identity are the
  *   compiler's or the run's) is refused, loudly, rather than printed.
  *
@@ -103,6 +105,12 @@ object Canonical {
                 out.append('}')
             }
             is kotlinx.datetime.LocalDate -> out.append(value.toString())
+            // A zone by its tz database id, the same on every machine (ruling R330's change of method is keyed on one).
+            is kotlinx.datetime.TimeZone -> {
+                out.append("TimeZone(")
+                quote(out, value.id)
+                out.append(')')
+            }
             else -> record(out, value, depth)
         }
     }

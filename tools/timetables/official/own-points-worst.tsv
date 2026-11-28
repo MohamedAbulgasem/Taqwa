@@ -6006,6 +6006,14 @@ tn-inm.tsv	archive/tables/round/data-maghreb-libya/off-inm-benguerdane.txt	tn.in
 tn-inm.tsv	archive/tables/moral-auth-mena/maghreb/tn_tunis_multiyear.txt	tn.inm/tunis	36.798000	10.172000	1	-	1	2	-	1	1	1
 tn-inm.tsv	archive/tables/round/data-maghreb-libya/off-inm-tataouine.txt	tn.inm/tataouine	null	null	1	1	1	2	-	1	2	1
 tn-inm.tsv	archive/tables/round/data-maghreb-libya/off-inm-tala.txt	tn.inm/tala	null	null	1	1	1	2	-	1	2	2
+tn-inm.tsv	archive/tables/manual/tn-inm/2026-11-26/split-r330/off-inm-tunis-2027-fit.txt	tn.inm/tunis	null	null	1	-	1	2	-	1	1	1
+tn-inm.tsv	archive/tables/manual/tn-inm/2026-11-26/split-r330/off-inm-sfax-2027-fit.txt	tn.inm/sfax	null	null	1	-	1	2	-	1	1	1
+tn-inm.tsv	archive/tables/manual/tn-inm/2026-11-26/split-r330/off-inm-tunis-2027-ramadan.txt	tn.inm/tunis	null	null	1	-	1	2	-	1	1	1
+tn-inm.tsv	archive/tables/manual/tn-inm/2026-11-26/split-r330/off-inm-sfax-2027-ramadan.txt	tn.inm/sfax	null	null	1	-	1	1	-	1	1	1
+tn-inm.tsv	archive/tables/manual/tn-inm/2026-11-26/off-inm-tabarka-2027.txt	tn.inm/tabarka	null	null	1	-	1	2	-	1	1	1
+tn-inm.tsv	archive/tables/manual/tn-inm/2026-11-26/off-inm-benguerdane-2027.txt	tn.inm/ben-guerdane	null	null	1	-	1	2	-	1	1	1
+tn-inm.tsv	archive/tables/manual/tn-inm/2026-11-26/off-inm-tataouine-2027.txt	tn.inm/tataouine	null	null	1	-	1	1	-	1	1	1
+tn-inm.tsv	archive/tables/manual/tn-inm/2026-11-26/off-inm-tala-2027.txt	tn.inm/tala	null	null	1	-	1	2	-	1	1	1
 tn-inm.tsv	archive/tables/monitor/tn-inm/tabarka.txt	tn.inm/tabarka	null	null	1	1	1	1	-	1	1	1
 tn-inm.tsv	archive/tables/monitor/tn-inm/ben-guerdane.txt	tn.inm/ben-guerdane	null	null	1	1	1	1	-	1	1	1
 tn-inm.tsv	archive/tables/monitor/tn-inm/tala.txt	tn.inm/tala	null	null	1	1	1	1	-	1	2	2

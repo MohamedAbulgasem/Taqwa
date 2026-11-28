@@ -462,13 +462,33 @@ internal fun EventOffsets.widened(starts: Int, sunrise: Int = -starts) = EventOf
  * [margins]: the end of eating moves as far as sunrise does, since the point moves both ends alike,
  * and a margin fitted at a table's point applies there only, so it is at most [SAFE_END] (ruling R44).
  * An imsak counted back from the printed Fajr ([ImsakFrom.PrintedFajr]) is counted back from the dawn
- * again: its margin too was fitted at the table's point alone.
+ * again: its margin too was fitted at the table's point alone. A method that changes on a date ([TimetableMethod.since],
+ * ruling R330) changes at the edge too, its change's margins moved by as much as the edge moves the method's own and its
+ * end of eating with its own sunrise, as before the date.
  */
 internal fun TimetableMethod.atEdge(id: String, margins: EventOffsets) = copy(
     id = id,
     margins = margins,
     endOfEatingMarginSeconds = minOf(endOfEatingMarginSeconds + (margins.sunrise - this.margins.sunrise), SAFE_END),
     imsakFrom = ImsakFrom.Dawn,
+    since = since?.let { change ->
+        val moved = change.margins + (margins - this.margins)
+        change.copy(
+            margins = moved,
+            endOfEatingMarginSeconds = minOf(change.endOfEatingMarginSeconds + (moved.sunrise - change.margins.sunrise), SAFE_END),
+        )
+    },
+)
+
+/** Each event's seconds added ([plus]) or taken away ([minus]), one by one. */
+internal operator fun EventOffsets.plus(other: EventOffsets) = EventOffsets(
+    fajr = fajr + other.fajr, sunrise = sunrise + other.sunrise, dhuhr = dhuhr + other.dhuhr, asr = asr + other.asr,
+    maghrib = maghrib + other.maghrib, isha = isha + other.isha,
+)
+
+internal operator fun EventOffsets.minus(other: EventOffsets) = EventOffsets(
+    fajr = fajr - other.fajr, sunrise = sunrise - other.sunrise, dhuhr = dhuhr - other.dhuhr, asr = asr - other.asr,
+    maghrib = maghrib - other.maghrib, isha = isha - other.isha,
 )
 
 /**

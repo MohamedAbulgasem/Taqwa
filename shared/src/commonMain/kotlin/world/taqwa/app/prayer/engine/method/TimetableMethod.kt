@@ -1,9 +1,17 @@
 package world.taqwa.app.prayer.engine.method
 
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.atTime
+import kotlinx.datetime.offsetAt
+import kotlinx.datetime.toInstant
+import kotlinx.datetime.toLocalDateTime
 import world.taqwa.app.domain.Prayer
 import world.taqwa.app.prayer.engine.astro.AsrModel
+import world.taqwa.app.prayer.engine.astro.SunClock
 import world.taqwa.app.prayer.engine.astro.SunModel
+import kotlin.math.floor
+import kotlin.time.Instant
 
 /** A point on the earth in degrees, north and east positive. */
 data class GeoPoint(val lat: Double, val lon: Double)
@@ -205,6 +213,89 @@ data class PrintedLater(val from: LocalDate, val to: LocalDate, val starts: Even
 }
 
 /**
+ * An authority's own change of method on a date (ruling R330, the owner's ruling of 27 Nov 2026): from [from] on, the
+ * day is computed with [margins], [endOfEatingMarginSeconds] and [twilightDipDeg] in place of the method's own, every
+ * other field the method's; before [from] the method is itself, exactly.
+ *
+ * [from] is a civil date of the authority's own [zone], the calendar its tables date their days in, and a day is on or
+ * after it when its solar day is ([dayOf], the review of 27 Nov 2026): the date, in [zone], of that day's transit at
+ * the point. A day is computed for a civil date of whatever zone the place carries (the plan's Conventions), and a GPS
+ * fix carries the phone's own (`LocationRepository`). Under a zone far from the place's solar time that date is not the
+ * one the authority gives the same sky: on Pacific/Auckland's summer time the day a phone in Tunisia labels 1 January
+ * 2027 is Tunisia's last solar day of 2026, and on Etc/GMT+12 the label 31 December 2026 carries Tunisia's 1 January. A
+ * change keyed on the label would compute such a day with the other year's method, and since INM's change moves times
+ * both ways (Fajr and the end of eating later, Isha earlier), one day's slip either way can come before INM's print.
+ * Keyed on the solar day, the change comes with the day INM's own tables date [from], whatever the label. At a place
+ * the authority's tables serve, whose transit comes near noon in [zone], the solar day's date is the label's under
+ * [zone] itself and under any zone within about twelve hours of the place's solar time, so there the change begins at
+ * the place's own midnight, as before.
+ *
+ * INM's 2027 tables print Fajr later and Isha earlier than its 2026 ones, more where the delegation stands higher: the
+ * 2026 fit stays the method's own, and the 2027 fit, with the elevated delegations' twilight dip dropped while their
+ * horizon keeps its own, is its change on 1 January 2027 ([world.taqwa.app.prayer.engine.registry.authorities.Maghreb]).
+ * A margin found for one side of the date is no margin for the other: each side is fitted on its own days (the gate's
+ * fitter fits a method with a change side by side) and proved on its own tables.
+ */
+data class Since(
+    val from: LocalDate,
+    val zone: TimeZone,
+    val margins: EventOffsets,
+    val endOfEatingMarginSeconds: Int,
+    val twilightDipDeg: Double,
+) {
+    /**
+     * The date, in [zone], of the solar day that the civil [date] in [civil] carries at [point]: the date there of that
+     * day's transit at [point], found as the day itself finds it ([SunClock] on the method's [sunModel], with [civil]'s
+     * offset at local noon of [date]). At a point whose transit comes near noon in [zone] (any the authority's tables
+     * serve) it is [date] under every [civil] zone within about twelve hours of the point's solar time, a day before it
+     * under a zone further ahead and a day after it under one further behind.
+     */
+    fun dayOf(point: GeoPoint, date: LocalDate, civil: TimeZone, sunModel: SunModel): LocalDate {
+        val offset = civil.offsetAt(date.atTime(12, 0).toInstant(civil)).totalSeconds
+        val transit = SunClock(point.lat, point.lon, date, offset, sunModel).transit()
+        return Instant.fromEpochSeconds(floor(transit).toLong()).toLocalDateTime(zone).date
+    }
+}
+
+/**
+ * [this] as it stands on the solar day that the civil [date] in [zone] carries at [point] (ruling R330, the review of
+ * 27 Nov 2026): [on] that day's own date in its change's zone ([Since.dayOf]). The day (`DayComputer.compute`'s step 0)
+ * and the gate's fitter read a method that changes through this alone. A method with no change is itself.
+ */
+fun TimetableMethod.onDay(point: GeoPoint, date: LocalDate, zone: TimeZone): TimetableMethod {
+    val change = since ?: return this
+    return on(change.dayOf(point, date, zone, sunModel))
+}
+
+/**
+ * Whether the solar day that the civil [date] in [zone] carries at [point] is on or after this method's change, as
+ * [onDay] reads it.
+ */
+fun TimetableMethod.changedOn(point: GeoPoint, date: LocalDate, zone: TimeZone): Boolean {
+    val change = since ?: return false
+    return change.dayOf(point, date, zone, sunModel) >= change.from
+}
+
+/**
+ * [this] as it stands on [date], a civil date of its change's own zone ([Since.zone], ruling R330): its own fields
+ * before its change's date ([TimetableMethod.since]), the change's from it, and no change left in either, so the day
+ * computed from it reads this method alone, on any other date it reads too ([TimetableMethod.since] says where a change
+ * is refused for that, and what is not checked). A method with no change is itself. A day computed for a civil date of
+ * another zone reads it through [onDay].
+ */
+fun TimetableMethod.on(date: LocalDate): TimetableMethod {
+    val change = since ?: return this
+    return if (date < change.from) {
+        copy(since = null)
+    } else {
+        copy(
+            margins = change.margins, endOfEatingMarginSeconds = change.endOfEatingMarginSeconds,
+            twilightDipDeg = change.twilightDipDeg, since = null,
+        )
+    }
+}
+
+/**
  * The authority's own rule where the twilight fails (applied by `HighLatitude` and `DayComputer`).
  * - [Standard]: the MWL Fiqh Council's proportion from 45°, only when the sign is missing.
  * - [DumRtSummer]: on the mornings whose Fajr dawn (18°) the sun does not reach at any of the
@@ -323,6 +414,20 @@ sealed interface HighLatRule {
  * - [printedLater]: days the authority's own table prints after the days around them, each start held to the print,
  *   never before it ([PrintedLater]; JAKIM's SBH09 on 28 to 31 March 2026). Only for a method whose starts are all
  *   the margins' own: no clock rule, no day held around its Dhuhr, no DUM RT summer rule and no fixed table year.
+ * - [since]: the authority's own change of method on a date ([Since], ruling R330: INM from 1 January 2027): from that
+ *   date of the authority's own zone the change's margins, end-of-eating margin and twilight dip, before it the
+ *   method's own, each day by the date of its own solar day there ([onDay]). A day takes the method as it stands on its
+ *   own date and reads every other date it needs with that same method (`DayComputer`'s `Place`), so a change is
+ *   refused where the method's own rules read another date: a day rule, a fixed table year or a phase year (another
+ *   date's sky), a clock rule (ruling R292's short night reads the next day) and DUM RT's summer rule (the evening
+ *   before a white morning reads that morning's dawn, with the twilight dip, and ruling R61's close call with it;
+ *   ruling R65's band). A change is not checked against the daily rate limit (`DayComputer`'s point 5), which looks
+ *   back up to 80 days and holds a limited Isha before the next day's end of eating (ruling R62), each read with the
+ *   day's own method: whether the limit can run at all is the point's, not the method's (`DayComputer`'s
+ *   `neverMissing`), so why it never runs for a method with a change is said beside that method (INM's at `Maghreb`'s
+ *   `inm2027`). The next day every method reads besides, Isha's end at its end of eating (`DayPipeline`'s step 5) and
+ *   the night's last third at its Fajr (`NotificationPlanner`), is that day computed as its own, on its own side of the
+ *   change's date.
  *
  * The arrays compare by reference in [equals]; methods are registry singletons.
  */
@@ -366,8 +471,18 @@ data class TimetableMethod(
     val fixedTableOwnDawn: Boolean = false,
     val alongside: List<Alongside> = emptyList(),
     val printedLater: List<PrintedLater> = emptyList(),
+    val since: Since? = null,
 ) {
     init {
+        require(
+            since == null || (
+                dayRule == DayRule.SAME_DAY && fixedTableYear == null && phaseYear == null && clockRule == null &&
+                    highLatitude !is HighLatRule.DumRtSummer
+                ),
+        ) {
+            "$id: a change of method on a date (since) is for a method whose own rules read no other date " +
+                "(no day rule, fixed table year, phase year, clock rule or DUM RT summer rule)"
+        }
         require(
             printedLater.isEmpty() || (clockRule == null && dayAroundDhuhrMinutes == null && fixedTableYear == null &&
                 highLatitude !is HighLatRule.DumRtSummer),

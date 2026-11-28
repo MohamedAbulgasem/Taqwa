@@ -29,6 +29,7 @@ import world.taqwa.app.prayer.engine.method.IshaRule
 import world.taqwa.app.prayer.engine.method.RamadanRule
 import world.taqwa.app.prayer.engine.method.TimetableMethod
 import world.taqwa.app.prayer.engine.method.curveSlot
+import world.taqwa.app.prayer.engine.method.onDay
 import world.taqwa.app.prayer.engine.registry.data.UmmAlQuraDates
 import kotlin.math.abs
 import kotlin.math.ceil
@@ -106,6 +107,12 @@ import kotlin.time.Instant
  *    that begins after a date ([Alongside.after][world.taqwa.app.prayer.engine.method.Alongside.after]) rides only
  *    on the dates after it.
  *
+ * Before every step, a method that changes on a date ([TimetableMethod.since], ruling R330) is taken as it stands on
+ * the solar day [date] carries at [point] ([world.taqwa.app.prayer.engine.method.onDay]): its own fields before the
+ * change's date, the change's from it, by the date of that day's transit in the change's own zone (the review of
+ * 27 Nov 2026), which at a point the authority's tables serve is [date] itself wherever [zone] is within about twelve
+ * hours of the point's solar time.
+ *
  * Ramadan, the month and the Isha minutes are always [date]'s, even when a day rule borrows a
  * neighbouring date's astronomy. Where [date] itself has no sunrise or no sunset the day is
  * [PrayerDay.polar] (spec §3.8): the place still gives every time it can from its own sky and its
@@ -143,6 +150,13 @@ object DayComputer {
         lagDates: Set<LocalDate> = UmmAlQuraDates.lagDates,
         lagDatesUntil: LocalDate = UmmAlQuraDates.lastDate,
     ): PrayerDay {
+        // 0. The authority's own change of method on a date (ruling R330): the day is the method as it stands on its
+        // solar day, the date in the change's own zone of this day's transit at [point], and every step below reads
+        // that method alone. Not [date] itself (the review of 27 Nov 2026): a GPS fix carries the phone's zone, and
+        // under one far from the place's solar time [date] labels the authority's day before or after.
+        if (method.since != null) {
+            return compute(method.onDay(point, date, zone), point, date, zone, school, ramadan, lagDates, lagDatesUntil)
+        }
         if (method.alongside.isNotEmpty()) {
             // 10. The days alongside (the owner's decision of 17 Oct 2026): the method's own day at the user's point, as it
             // is without them, and each other table's own day at its own point, each read with its own curves; the day

@@ -291,6 +291,86 @@ and Ben Guerdane's first sunrise cells (7 each): 0 early, 0 late ends, worst 1 m
 of eating 2, as before). Tunis's, Sfax's and Tataouine's print the same minutes as their rows and add
 only four sunrises each, so they are not rows. `tn.inm` holds 1,531 place-days (was 1,519).
 
+### Ruling R330: INM's 2027 tables from 1 January 2027 (27 November 2026)
+
+**Evidence.** meteo.tn per delegation at INM's own reference points, every day of 2027 at all six:
+2,190 answers read by hand on 26 November 2026 with copies of the round's scripts (restricted: the
+archive's `tables/manual/tn-inm/2026-11-26/`, the answers as served beside them). INM's ephemeris
+endpoint answered no 2027 date, so these tables print no sunrise. Against the same days of 2026, INM's
+2027 prints Fajr later and Isha earlier at every delegation, about a minute at the four low ones, 2 to
+4 at Tataouine and 4 to 8 at Tala, while Dhuhr, Asr and Maghrib move only by the rounding: as if INM
+had dropped the elevation dip from Fajr and Isha and kept it at sunrise and Maghrib. On 1.7.0's
+engine, 1,269 of 2027's Fajr place-days were early (every day at Tataouine and Tala), and Isha and
+the end of eating ran past class B's limits on 562 and 553.
+
+**Method from 1 January 2027** (the owner's answer of 27 November 2026: "yes follow INM 2027 (option
+a)"; `TimetableMethod.since`, from a date of Tunisia's own zone, each day by the date its own solar day
+has there, whatever zone the phone labels it in (R330's review, 27 November 2026), `Maghreb.kt`): no
+delegation's twilight is dipped (Tataouine's and Tala's horizon dip stays for sunrise and Maghrib, and
+the dipped Fajr's 60 s goes with the dip), and the Fajr, Dhuhr, Maghrib, Isha and end-of-eating margins
+are refitted on the 2027 tables (Dhuhr and Maghrib by the owner's answer of 27 November 2026 to R330's
+review: "Refit, 2 s later"); sunrise and Asr keep the 2026 fit. The edge beyond the six takes the
+change widened by its minute, as it takes the 2026 fit: Fajr undipped, Isha and the end of eating on
+the deepest dip seen. 2026 is the method above, exactly.
+
+**Split.** Fit on Tunis's and Sfax's 2027 outside Ramadan 1448's guarded days (7 February to 10 March
+2027): 666 place-days. Held out, those guarded days at both and the whole of 2027 at Tabarka, Ben
+Guerdane, Tataouine and Tala: 1,524 place-days. Tataouine and Tala are held out as in 2026, so what the
+change says of them (their twilight undipped, on the national margins) is tested on tables the fit
+never saw. The guarded days are held out at every delegation, since the Ramadan guard counts held-out
+cells alone (ruling R246). And the four low delegations ask the same 2027 Fajr, Dhuhr, Isha and end of
+eating within 2 s, so Tunis's and Sfax's days (the fit's every-day tables in 2026 too) fit them, as
+Oman's national margins are Muscat's, and the far north-west and the far east are held out with the two
+dipped delegations; Tabarka's, Ben Guerdane's and Tala's running captures, gate rows that grow into
+2027 from the monitor's run of 28 December, are held out with them. Their Maghrib is not alike: each
+delegation's own 2027 asks +10 s at Tunis, +28 at Sfax, +26 at Tabarka and +14 at Ben Guerdane (−8 at
+Tataouine and −21 at Tala, on their dipped horizon), so the fit's Maghrib is Sfax's, no held-out table
+of 2027 asks more, and a split without Sfax's days as fit rows would fit a lower one (the refit's
+review, 27 November 2026). The two fit tables are cut from the whole-year ones by the archive's
+`code/manual/tn-inm/r330_split.py` (`split-r330/`, every day in the one or the other), as Toronto's
+halves were for proof 7g.
+
+**Margins (s) from 1 January 2027.** Fajr −18, Dhuhr −13, Maghrib +28, Isha −19, end of eating +23
+(2026: −51, −15, +26, +43, −41); sunrise −27 and Asr +14, the 2026 fit's. With the dip off, each
+delegation's own 2027 asks Fajr −18 to −20, Isha −19 or −20 and the end of eating +22 to +24: the six
+ask the same within 2 s, the dipped two among them. The same fit's 2026 side gives the 2026 margins to
+the second (Asr asks +6 under its +14). On 2027's fit days the fitter at its 5 s safety asks Dhuhr −13
+and Maghrib +28, 2 s later than the 2026 fit's, and the change takes them (the owner's answer of 27
+November 2026 to R330's review, "Refit, 2 s later"). Until that answer they kept the 2026 fit's, 3 s
+inside that safety at their tightest and never early, the refit put to the owner (R330's review, 27
+November 2026). Every margin the 2027 tables fit now stands at or beyond the fitter's ask (they print
+no sunrise).
+
+| held out, 2,184 place-days (2026 and 2027) | early / late end | 0 | 1 | 2 | 3+ | exact | worst | limit |
+|---|---|---|---|---|---|---|---|---|
+| Fajr | 0 | 1,486 | 698 | 0 | 0 | 68.0 % | 1 | 2/3 |
+| sunrise | 0 | 118 | 291 | 0 | 0 | 28.9 % | 1 | 2/3 |
+| Dhuhr | 0 | 1,640 | 544 | 0 | 0 | 75.1 % | 1 | 2 |
+| Asr | 0 | 731 | 1,438 | 15 | 0 | 33.5 % | 2 | 3 |
+| Maghrib | 0 | 843 | 1,341 | 0 | 0 | 38.6 % | 1 | 2/3 |
+| Isha | 0 | 1,341 | 801 | 42 | 0 | 61.4 % | 2 | 2/3 |
+| end of eating | 0 | 1,387 | 750 | 47 | 0 | 63.5 % | 2 | 2/3 |
+
+`gate -PgateGroup=tn-inm,tn-inm-reach` with `generateReachRows --only tn.inm`'s 388 reach rows (each
+unit's 2026 and 2027 tables across its reach; 0 cells early or late in the sweep): 406 rows, 3,832
+place-days (2,184 held out, 298 in Ramadan) and 86,274 more replayed at 137 other points, 0 early,
+0 late ends, nothing over a limit; across the reaches the worst is 3, as before (ruling R270's
+exceptions). **Class B** as before. The table and these figures are the gate's on the refit of 2027's
+Dhuhr and Maghrib, with the reach rows generated again on it (27 November 2026): held out, Dhuhr's and
+Maghrib's worst stays 1 (exact on 1,640 and 843 place-days, 1,693 and 887 before the refit), and every
+other held-out figure is as before; across the reaches Dhuhr's worst stays 2 and Maghrib's 3, within
+the same exceptions. Generated again on the refit's margins, the sweep's worst point moves for five of
+its 41 unit-events, each by 9° of bearing (Tunis's and Tabarka's Dhuhr, Sfax's, Tabarka's and Ben
+Guerdane's Maghrib: the sweep keeps the first point that reaches an event's worst), so the replayed
+days' Fajr, Dhuhr, Asr, Maghrib and Isha figures move with those points (Dhuhr exact on 46,196 of
+91,597, Maghrib on 30,479), and no worst moves.
+
+**Not proven.** INM's 2027 sunrise, not published when read: the sunrise keeps the 2026 fit, and the
+monitor's captures at Tabarka, Ben Guerdane and Tala, which are rows, carry it week by week once INM
+serves it; Tunis's, Sfax's and Tataouine's 2027 sunrise is checked by no row, since their captures are
+not rows (a sunrise cell no held row prints is no change, ruling R283), until it is read by hand. The
+change's mechanism (INM's elevation data was not found; the dip's removal is read off the tables).
+
 ## Algeria — `dz.marw`, class B at the base cities, D at Oran and Tamanrasset
 
 **Evidence.** The ministry's 1448 calendars (image PDFs, OCR checked by eye): Algiers, Djelfa and Adrar

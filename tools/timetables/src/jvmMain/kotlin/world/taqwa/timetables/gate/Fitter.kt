@@ -7,6 +7,9 @@ import world.taqwa.app.prayer.engine.day.PrayerDay
 import world.taqwa.app.prayer.engine.method.EventOffsets
 import world.taqwa.app.prayer.engine.method.ImsakFrom
 import world.taqwa.app.prayer.engine.method.TimetableMethod
+import world.taqwa.app.prayer.engine.method.changedOn
+import world.taqwa.app.prayer.engine.method.on
+import world.taqwa.app.prayer.engine.method.onDay
 import world.taqwa.app.prayer.engine.registry.EntryClass
 import world.taqwa.app.prayer.engine.registry.Units
 import java.util.Locale
@@ -38,8 +41,20 @@ import kotlin.time.Instant
  * `fit("entry/unit")` fits one authority unit (a JAKIM zone, a Diyanet district, a Habous city, a
  * Brunei district): only the rows whose point resolves to that unit, and the holdout applies the
  * margins to that unit's own method alone.
+ *
+ * A method that changes on a date ([TimetableMethod.since], ruling R330: INM from 1 January 2027) is fitted side by
+ * side: the fit days before the change's date fit the method's own margins, the days from it the change's
+ * ([FitResult.sinceMargins]), each day probed on the method as it stands that day, each by its own solar day's date
+ * in the change's zone as the engine reads it ([changedOn], [onDay]); a margin found on one side says nothing of the
+ * other, and the holdout applies each side's to its own days. [change], when given, rewrites each row's method before
+ * the fit (the tests' invented methods), as the gate's own `change` does.
  */
-class Fitter(private val roots: OfficialRoots, private val manifest: GateManifest, private val safety: Int = SAFETY) {
+class Fitter(
+    private val roots: OfficialRoots,
+    private val manifest: GateManifest,
+    private val safety: Int = SAFETY,
+    private val change: ((TimetableMethod) -> TimetableMethod)? = null,
+) {
 
     /** [target] is an entry id, or `entry/unit` for one of its units. */
     fun fit(target: String, split: Split = Split.FIT): FitResult {
@@ -51,10 +66,12 @@ class Fitter(private val roots: OfficialRoots, private val manifest: GateManifes
         /** The row's setup when it belongs to the target (its entry, and its unit when one is named). */
         fun ofTarget(row: GateRow, into: MutableList<String>): Gate.Setup? {
             if (row.entry != entryId) return null
-            val setup = Gate.setUp(row, roots, null, into) ?: return null
+            val setup = Gate.setUp(row, roots, change, into) ?: return null
             return setup.takeIf { unitId == null || it.unit?.id == unitId }
         }
         val fits = sortedMapOf<Event, EventFit>()
+        // Ruling R330: the days from a method's change on ([TimetableMethod.since]) fit the change's margins, apart.
+        val changed = sortedMapOf<Event, EventFit>()
         var current: TimetableMethod? = null
         var held = 0
         for (row in manifest.rows.filter { it.split == split }) {
@@ -69,15 +86,16 @@ class Fitter(private val roots: OfficialRoots, private val manifest: GateManifes
             current = current ?: method
             val probe = Probe(setup, method)
             for (official in table.days) {
+                val side = if (method.changedOn(setup.resolution.point, official.date, setup.zone)) changed else fits
                 row.columns.forEachIndexed { column, events ->
                     val minutes = official.minutes[column] ?: return@forEachIndexed
                     for (event in events) {
-                        val fit = fits.getOrPut(event) { EventFit(event) }
+                        val fit = side.getOrPut(event) { EventFit(event) }
                         val at = Gate.officialInstant(official.date, minutes, event, setup.clock, setup.zone)
                         fit.add(official.date, at, probe)
                         val imsakMinutes = method.imsakMinutesBeforeFajr
                         if (event == Event.FAJR && method.imsakFrom is ImsakFrom.PrintedFajr && imsakMinutes != null) {
-                            fits.getOrPut(Event.IMSAK) { EventFit(Event.IMSAK) }.add(official.date, at - imsakMinutes.minutes, probe)
+                            side.getOrPut(Event.IMSAK) { EventFit(Event.IMSAK) }.add(official.date, at - imsakMinutes.minutes, probe)
                         }
                     }
                 }
@@ -85,13 +103,15 @@ class Fitter(private val roots: OfficialRoots, private val manifest: GateManifes
         }
         if (problems.isNotEmpty()) throw GateError(problems)
         val margins = fits.values.mapNotNull { f -> f.margin(safety)?.let { f.event to it } }.toMap()
+        val sinceMargins = changed.values.mapNotNull { f -> f.margin(safety)?.let { f.event to it } }.toMap()
         val holdout = if (current == null) {
             null
         } else {
             val tested = manifest.rows.filter { it.split != split && ofTarget(it, mutableListOf()) != null }
-            Gate(roots, change = { method -> withMargins(method, margins) }).evaluate(GateManifest(tested))
+            Gate(roots, change = { method -> withMargins(change?.invoke(method) ?: method, margins, sinceMargins) })
+                .evaluate(GateManifest(tested))
         }
-        return FitResult(target, split, held, safety, fits, margins, current, holdout)
+        return FitResult(target, split, held, safety, fits, margins, current, holdout, changed, sinceMargins)
     }
 
     /** The margins one event's fit days ask for. */
@@ -141,8 +161,14 @@ class Fitter(private val roots: OfficialRoots, private val manifest: GateManifes
             data class At(val seconds: Long) : Answer
         }
 
-        private fun day(date: LocalDate, event: Event, margin: Int): PrayerDay =
-            DayPipeline.unended(setup.resolution.copy(method = withMargin(method, event, margin)), date, setup.zone)
+        /**
+         * The day with [event]'s margin at [margin] on the method as it stands on [date]'s solar day (ruling R330: its
+         * change's from its date, read as the engine reads it, [onDay]).
+         */
+        private fun day(date: LocalDate, event: Event, margin: Int): PrayerDay {
+            val asItStands = method.onDay(setup.resolution.point, date, setup.zone)
+            return DayPipeline.unended(setup.resolution.copy(method = withMargin(asItStands, event, margin)), date, setup.zone)
+        }
 
         private fun shown(date: LocalDate, event: Event, margin: Int): Instant? =
             Gate.shown(day(date, event, margin), event, setup.entry.school)
@@ -232,10 +258,26 @@ class Fitter(private val roots: OfficialRoots, private val manifest: GateManifes
                 imsakFrom = printed?.let { margins[Event.IMSAK]?.let(ImsakFrom::PrintedFajr) ?: it } ?: method.imsakFrom,
             )
         }
+
+        /**
+         * [method] with the margins fitted on the days before its change ([margins]) and on the days from it
+         * ([sinceMargins]: its [TimetableMethod.since], ruling R330), each side's events as [withMargins] sets them.
+         */
+        fun withMargins(method: TimetableMethod, margins: Map<Event, Int>, sinceMargins: Map<Event, Int>): TimetableMethod {
+            val before = withMargins(method, margins)
+            val change = method.since ?: return before
+            if (sinceMargins.isEmpty()) return before
+            val after = withMargins(method.on(change.from), sinceMargins)
+            return before.copy(since = change.copy(margins = after.margins, endOfEatingMarginSeconds = after.endOfEatingMarginSeconds))
+        }
     }
 }
 
-/** What [Fitter.fit] found, and the held-out table the fitted margins give. */
+/**
+ * What [Fitter.fit] found, and the held-out table the fitted margins give. For a method that changes on a date
+ * ([TimetableMethod.since], ruling R330), [events] and [margins] are the days before the change's date and
+ * [sinceEvents] and [sinceMargins] the days from it; both empty otherwise.
+ */
 class FitResult(
     val entryId: String,
     val split: Split,
@@ -245,14 +287,17 @@ class FitResult(
     val margins: Map<Event, Int>,
     private val current: TimetableMethod?,
     val holdout: GateResult?,
+    val sinceEvents: Map<Event, Fitter.EventFit> = emptyMap(),
+    val sinceMargins: Map<Event, Int> = emptyMap(),
 ) {
     fun report(): String = buildString {
         append("Fit ${entryId} on $rows ${split.name.lowercase()} rows, safety ${safety} s (margins in seconds)\n")
-        append(String.format(Locale.ROOT, "  %-12s %6s %8s %8s %7s %7s  %s\n", "event", "days", "no-step", "by-rule", "fitted", "now", "decided by"))
-        for ((event, f) in events) {
-            val fitted = margins[event]?.let { String.format(Locale.ROOT, "%+d", it) } ?: "-"
-            val now = current?.let { String.format(Locale.ROOT, "%+d", Fitter.marginOf(it, event)) } ?: "-"
-            append(String.format(Locale.ROOT, "  %-12s %6d %8d %8d %7s %7s  %s\n", event.key, f.days, f.unresponsive, f.setByRule, fitted, now, f.decidedBy ?: "-"))
+        val change = current?.since
+        if (change != null) append("  before ${change.from}, the method's own:\n")
+        table(events, margins, current)
+        if (change != null) {
+            append("  from ${change.from}, the method's change (ruling R330):\n")
+            table(sinceEvents, sinceMargins, current?.on(change.from))
         }
         append('\n')
         if (holdout == null || holdout.checkedRows == 0) {
@@ -260,6 +305,15 @@ class FitResult(
         } else {
             append("Holdout with the fitted margins:\n")
             append(holdout.report())
+        }
+    }
+
+    private fun StringBuilder.table(events: Map<Event, Fitter.EventFit>, margins: Map<Event, Int>, now: TimetableMethod?) {
+        append(String.format(Locale.ROOT, "  %-12s %6s %8s %8s %7s %7s  %s\n", "event", "days", "no-step", "by-rule", "fitted", "now", "decided by"))
+        for ((event, f) in events) {
+            val fitted = margins[event]?.let { String.format(Locale.ROOT, "%+d", it) } ?: "-"
+            val was = now?.let { String.format(Locale.ROOT, "%+d", Fitter.marginOf(it, event)) } ?: "-"
+            append(String.format(Locale.ROOT, "  %-12s %6d %8d %8d %7s %7s  %s\n", event.key, f.days, f.unresponsive, f.setByRule, fitted, was, f.decidedBy ?: "-"))
         }
     }
 }

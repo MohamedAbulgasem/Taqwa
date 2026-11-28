@@ -123,6 +123,10 @@ class CanonicalTest {
         val asr = requireNotNull(tataouine.monthlyOffsets).getValue(Prayer.ASR)
         val monthly = requireNotNull(tataouine.monthlyOffsets) + (Prayer.ASR to asr.copyOf().also { it[7] += 1 })
         assertNotEquals(fp(tataouine), fp(tataouine.copy(monthlyOffsets = monthly)), "tn.inm: one month's Asr by a second")
+        // Ruling R330: the change of method, its date and the zone it is dated in.
+        val change = requireNotNull(tataouine.since)
+        assertNotEquals(fp(tataouine), fp(tataouine.copy(since = change.copy(from = LocalDate(2027, 1, 2)))), "tn.inm: the change's date")
+        assertNotEquals(fp(tataouine), fp(tataouine.copy(since = change.copy(zone = TimeZone.of("Africa/Algiers")))), "tn.inm: the change's zone")
     }
 
     @Test
@@ -142,6 +146,7 @@ class CanonicalTest {
         assertEquals(Canonical.of(linkedSetOf(Prayer.ISHA, Prayer.FAJR)), Canonical.of(linkedSetOf(Prayer.FAJR, Prayer.ISHA)))
         assertEquals(Canonical.of(linkedMapOf(Prayer.ISHA to 1, Prayer.FAJR to 2)), Canonical.of(linkedMapOf(Prayer.FAJR to 2, Prayer.ISHA to 1)))
         assertEquals("2026-10-12", Canonical.of(LocalDate(2026, 10, 12)))
+        assertEquals("TimeZone(\"Africa/Tunis\")", Canonical.of(TimeZone.of("Africa/Tunis")))
         // Every field of a method is written, by its own name.
         val words = fp(paris)
         for (field in TimetableMethod::class.java.declaredFields.filter { !java.lang.reflect.Modifier.isStatic(it.modifiers) }) {

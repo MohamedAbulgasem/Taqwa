@@ -1,6 +1,6 @@
 # Tunisia, the Institut National de la Météorologie (meteo.tn), per delegation at INM's own
 # reference points, the units' points (profiles-tested.md, data-maghreb-libya). Africa/Tunis.
-# Standard Asr. Sunrise comes from INM's ephemeris endpoint every third day ('-' on the others). The
+# Standard Asr. Sunrise comes from INM's ephemeris endpoint, in 2026 every third day ('-' on the others). The
 # Fajr printed is when the fast begins (F+E); these tables print no imsak, and the app shows none for Tunisia
 # (ruling R188, the owner, 12 Nov 2026: no promise of an imsak INM does not print; the end of eating stands alone).
 # Split: fit on the four low delegations' 2026 (Tunis and Sfax every day, Tabarka and Ben Guerdane
@@ -8,14 +8,36 @@
 # and the elevated delegations Tataouine and Tala. Their dips (0.45°, 1.0°) and the dipped Fajr's
 # 60 s were found on these same tables in the research, so those rows check the national margins
 # with the dips, not the dips themselves.
+# And 2027 at all six, every day, read by hand on 26 Nov 2026 with copies of the round's scripts
+# (archive/code/manual/tn-inm/; tables archive/tables/manual/tn-inm/2026-11-26/, the answers as served beside them
+# in archive/raw/manual/tn-inm/2026-11-26/): the monitor reads seven days ahead, so it would first see January 2027
+# on the run of 28 Dec and Ramadan in February. A run is days in a row (ruling R277), so the year is read every day
+# at Tabarka, Ben Guerdane and Tala too. INM's ephemeris endpoint answered no 2027 date that day (it answered
+# 31 Dec 2026), so these rows' sunrise column is '-' until 2027's sunrise is read; once INM serves it, the monitor's
+# captures carry it week by week at Tabarka, Ben Guerdane and Tala, whose captures are rows.
+# Ruling R330 (the owner's ruling of 27 Nov 2026): from 1 January 2027 the method follows these tables, its 2027 Fajr,
+# Dhuhr, Maghrib, Isha and end-of-eating margins fitted on them (Dhuhr and Maghrib by the owner's answer of 27 Nov 2026
+# to R330's review, "Refit, 2 s later") and no delegation's twilight dipped (Maghreb.kt). Split of 2027: fit
+# on Tunis's and Sfax's days outside Ramadan 1448's guarded days (7 Feb to 10 Mar 2027); held out, those guarded days
+# at both, and the whole year at Tabarka, Ben Guerdane, Tataouine and Tala. Tataouine and Tala are held out as in 2026
+# (their dropped twilight dip is what the change says of them); the guarded days are held out at every delegation, as
+# the Ramadan guard counts held-out cells alone (ruling R246); and the four low delegations ask the same Fajr, Dhuhr,
+# Isha and end of eating within 2 s, so Tunis's and Sfax's days, the fit's every-day tables in 2026 too, fit them, and
+# the far north-west and the far east are held out with the dipped two (their running captures, rows that grow into
+# 2027 from the run of 28 Dec, held out with them). Not Maghrib: each delegation's own 2027 asks +10 s at Tunis, +28 at
+# Sfax, +26 at Tabarka, +14 at Ben Guerdane, −8 at Tataouine and −21 at Tala, so the fit's Maghrib is Sfax's, no
+# held-out table of 2027 asks more, and a split without Sfax's days as fit rows would fit a lower one. Tunis's and
+# Sfax's 2027 are read as the two files each that
+# archive/code/manual/tn-inm/r330_split.py cuts from them (split-r330/, the fit's days and the guarded days, every day
+# in one or the other); their whole-year files are not rows.
 # Not rows: tn_tunis_2026.txt, agentB/tunis_inm.txt, off-tunis.txt, tn_tunis1.txt and tn_tala.txt
 # repeat the same days.
 # The weekly monitor's running captures (archive/tables/monitor/tn-inm/<delegation>.txt, begun 28 Sep 2026: each
 # fetch adds the coming seven days with INM's sunrise on each, and the gate reads the file as it stands), held out
-# where they add days: Tabarka, Ben Guerdane and Tala, whose yearly tables print every third day. Tunis's, Sfax's
-# and Tataouine's captures repeat their yearly rows' days through 2026 (the same minutes; they add only INM's
-# sunrise on the days between), so they are not rows yet: prove adds each as a row by itself (recipes.tsv, tn-inm)
-# on the first run whose capture prints a day the yearly row does not hold, which is January 2027.
+# where they add days: Tabarka, Ben Guerdane and Tala, whose 2026 tables print every third day. Tunis's, Sfax's
+# and Tataouine's captures repeat their yearly rows' days through 2027 (the same minutes; in 2026 they add only
+# INM's sunrise on the days between), so they are not rows yet: prove adds each as a row by itself (recipes.tsv,
+# tn-inm) on the first run whose capture prints a day the yearly rows do not hold, which is January 2028.
 path	entry	lat	lon	zone	columns	format	school	split	note
 archive/tables/round/data-maghreb-libya/off-inm-tunis.txt	tn.inm/tunis			Africa/Tunis	F+E S D A M I	daily	standard	fit	Tunis 2026
 archive/tables/round/data-maghreb-libya/off-inm-sfax.txt	tn.inm/sfax			Africa/Tunis	F+E S D A M I	daily	standard	fit	Sfax 2026
@@ -24,6 +46,14 @@ archive/tables/round/data-maghreb-libya/off-inm-benguerdane.txt	tn.inm/ben-guerd
 archive/tables/moral-auth-mena/maghreb/tn_tunis_multiyear.txt	tn.inm/tunis	36.798	10.172	Africa/Tunis	F+E - D A M I	daily	standard	test	Tunis 2019–2026, eight days a year
 archive/tables/round/data-maghreb-libya/off-inm-tataouine.txt	tn.inm/tataouine			Africa/Tunis	F+E S D A M I	daily	standard	test	Tataouine 2026 (dip 0.45°)
 archive/tables/round/data-maghreb-libya/off-inm-tala.txt	tn.inm/tala			Africa/Tunis	F+E S D A M I	daily	standard	test	Tala 2026, every third day (about 1,000 m, dip 1.0°)
+archive/tables/manual/tn-inm/2026-11-26/split-r330/off-inm-tunis-2027-fit.txt	tn.inm/tunis			Africa/Tunis	F+E S D A M I	daily	standard	fit	Tunis 2027 but Ramadan 1448's guarded days, read by hand ahead of the monitor (ruling R330's fit)
+archive/tables/manual/tn-inm/2026-11-26/split-r330/off-inm-sfax-2027-fit.txt	tn.inm/sfax			Africa/Tunis	F+E S D A M I	daily	standard	fit	Sfax 2027 but Ramadan 1448's guarded days, read by hand ahead of the monitor (ruling R330's fit)
+archive/tables/manual/tn-inm/2026-11-26/split-r330/off-inm-tunis-2027-ramadan.txt	tn.inm/tunis			Africa/Tunis	F+E S D A M I	daily	standard	test	Tunis, Ramadan 1448's guarded days (7 Feb to 10 Mar 2027), held out of ruling R330's fit
+archive/tables/manual/tn-inm/2026-11-26/split-r330/off-inm-sfax-2027-ramadan.txt	tn.inm/sfax			Africa/Tunis	F+E S D A M I	daily	standard	test	Sfax, Ramadan 1448's guarded days (7 Feb to 10 Mar 2027), held out of ruling R330's fit
+archive/tables/manual/tn-inm/2026-11-26/off-inm-tabarka-2027.txt	tn.inm/tabarka			Africa/Tunis	F+E S D A M I	daily	standard	test	Tabarka 2027, every day (the far north-west), read by hand ahead of the monitor
+archive/tables/manual/tn-inm/2026-11-26/off-inm-benguerdane-2027.txt	tn.inm/ben-guerdane			Africa/Tunis	F+E S D A M I	daily	standard	test	Ben Guerdane 2027, every day (the far east), read by hand ahead of the monitor
+archive/tables/manual/tn-inm/2026-11-26/off-inm-tataouine-2027.txt	tn.inm/tataouine			Africa/Tunis	F+E S D A M I	daily	standard	test	Tataouine 2027, every day (dip 0.45°), read by hand ahead of the monitor
+archive/tables/manual/tn-inm/2026-11-26/off-inm-tala-2027.txt	tn.inm/tala			Africa/Tunis	F+E S D A M I	daily	standard	test	Tala 2027, every day (about 1,000 m, dip 1.0°), read by hand ahead of the monitor
 archive/tables/monitor/tn-inm/tabarka.txt	tn.inm/tabarka			Africa/Tunis	F+E S D A M I	daily	standard	test	Tabarka, the monitor's running capture, every day from 28 Sep 2026 on (the file grows at each weekly fetch)
 archive/tables/monitor/tn-inm/ben-guerdane.txt	tn.inm/ben-guerdane			Africa/Tunis	F+E S D A M I	daily	standard	test	Ben Guerdane, the monitor's running capture, every day from 28 Sep 2026 on (the file grows at each weekly fetch)
 archive/tables/monitor/tn-inm/tala.txt	tn.inm/tala			Africa/Tunis	F+E S D A M I	daily	standard	test	Tala, the monitor's running capture, every day from 28 Sep 2026 on (the file grows at each weekly fetch)

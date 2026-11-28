@@ -7,6 +7,7 @@ import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.plus
 import kotlinx.datetime.toInstant
+import kotlinx.datetime.toLocalDateTime
 import world.taqwa.app.domain.Prayer
 import world.taqwa.app.prayer.engine.astro.AsrModel
 import world.taqwa.app.prayer.engine.DayPipeline
@@ -21,6 +22,7 @@ import world.taqwa.app.prayer.engine.method.EndOfEating
 import world.taqwa.app.prayer.engine.method.EventOffsets
 import world.taqwa.app.prayer.engine.method.FixedPointMode
 import world.taqwa.app.prayer.engine.method.GeoPoint
+import world.taqwa.app.prayer.engine.method.on
 import world.taqwa.app.prayer.engine.registry.authorities.Maghreb
 import world.taqwa.app.prayer.engine.registry.data.HabousCities
 import kotlin.test.Test
@@ -189,6 +191,210 @@ class MaghrebProofTest {
             val dipped = assertNotNull(units.single { it.id == id }.method)
             assertEquals(entry.method!!.endOfEatingMarginSeconds, dipped.endOfEatingMarginSeconds, id)
             assertTrue(dipped.twilightDipDeg > 0.0, id)
+        }
+    }
+
+    // Tunisia, ruling R330 (the owner's ruling of 27 Nov 2026): from 1 January 2027 INM's 2027 tables.
+
+    private val tunisZone = TimeZone.of("Africa/Tunis")
+
+    /** Gafsa: beyond every delegation's 25 km (Tala's point is about 125 km off), on the edge. */
+    private val beyondTheSix = GeoPoint(34.425, 8.784)
+
+    private fun tunisia(point: GeoPoint) = Registry.resolve(Place(point.lat, point.lon, "Africa/Tunis", "TN"))
+
+    private fun everyDay(year: Int): List<LocalDate> =
+        generateSequence(LocalDate(year, 1, 1)) { it.plus(1, DateTimeUnit.DAY) }.takeWhile { it.year == year }.toList()
+
+    private fun Resolution.withoutChange(): Resolution = copy(method = assertNotNull(method).copy(since = null))
+
+    @Test
+    fun `ruling r330 keeps tunisia's 2026 fit exactly through 31 december 2026`() {
+        // The fit 1.7.0 shipped, its own margins and dips, is the method's own: the change rides beside it from 2027 alone.
+        val method = Maghreb.tunisiaMethod
+        assertEquals(margins(start = 0, sunrise = -27, fajr = -51, dhuhr = -15, asr = 14, maghrib = 26, isha = 43), method.margins)
+        assertEquals(-41, method.endOfEatingMarginSeconds)
+        assertEquals(0.0, method.twilightDipDeg)
+        val units = Units.of("tn.inm")!!.units
+        for ((id, dip) in listOf("tataouine" to 0.45, "tala" to 1.0)) {
+            val dipped = assertNotNull(units.single { it.id == id }.method)
+            assertEquals(dip, dipped.twilightDipDeg, id)
+            assertEquals(-0.8333 - dip, dipped.horizonDeg, id)
+            assertEquals(method.margins.copy(fajr = method.margins.fajr + 60), dipped.margins, id)
+        }
+        // Every day of 2026, at each delegation and beyond them all, is the 2026 method's own day, before Isha's end: the
+        // night of 31 December ends at 1 January's end of eating, which is 2027's (the test below).
+        for (point in units.map { it.point } + beyondTheSix) {
+            val r = tunisia(point)
+            val without = r.withoutChange()
+            for (on in everyDay(2026)) {
+                assertEquals(DayPipeline.unended(without, on, tunisZone), DayPipeline.unended(r, on, tunisZone), "$point $on")
+            }
+        }
+    }
+
+    @Test
+    fun `from 1 january 2027 every delegation follows inm's 2027 fit undipped on its own horizon`() {
+        val method = Maghreb.tunisiaMethod
+        val change = assertNotNull(method.since)
+        assertEquals(LocalDate(2027, 1, 1), change.from)
+        assertEquals(tunisZone, change.zone, "dated in Tunisia's own calendar, as INM's tables are")
+        assertEquals(0.0, change.twilightDipDeg)
+        // The refit moves Fajr, Isha and the end of eating (INM's Fajr): later Fajr, earlier Isha, a later end of eating.
+        // Dhuhr and Maghrib take the fitter's too (the owner's answer, the test below); sunrise and Asr keep the 2026 fit.
+        assertEquals(
+            method.margins.copy(
+                fajr = change.margins.fajr, dhuhr = change.margins.dhuhr, maghrib = change.margins.maghrib,
+                isha = change.margins.isha,
+            ),
+            change.margins,
+        )
+        assertTrue(change.margins.fajr > method.margins.fajr, "Fajr")
+        assertTrue(change.margins.isha < method.margins.isha, "Isha")
+        assertTrue(change.endOfEatingMarginSeconds > method.endOfEatingMarginSeconds, "the end of eating")
+        for (unit in Units.of("tn.inm")!!.units) {
+            val own = unit.method ?: method
+            // The national change at every delegation, the dipped ones with no minute more and no twilight dip, the
+            // horizon each its own.
+            assertEquals(change, own.since, unit.id)
+            val in2027 = own.on(change.from)
+            assertEquals(0.0, in2027.twilightDipDeg, unit.id)
+            assertEquals(own.horizonDeg, in2027.horizonDeg, unit.id)
+            assertEquals(change.margins, in2027.margins, unit.id)
+            assertEquals(change.endOfEatingMarginSeconds, in2027.endOfEatingMarginSeconds, unit.id)
+        }
+    }
+
+    /**
+     * The owner's answer of 27 Nov 2026 to R330's review, "Refit, 2 s later": from 1 January 2027 Dhuhr and Maghrib take
+     * the margins the gate's fitter asks at its 5 s safety on R330's 2027 fit days (Tunis's and Sfax's 2027 outside
+     * Ramadan 1448's guarded days), −13 and +28, each 2 s later than the 2026 fit's −15 and +26, which 2026 keeps. The
+     * tables are restricted, so the never-early proof of these margins is the gate's; this holds the margins it proves,
+     * and that on every day of 2027, at each delegation and beyond the six, they move Dhuhr and Maghrib alone, never
+     * earlier than the 2026 fit's margins would show them and at most the minute those 2 s can cross.
+     */
+    @Test
+    fun `from 1 january 2027 dhuhr and maghrib are the fitter's at its five second safety and 2026 keeps its own`() {
+        val method = Maghreb.tunisiaMethod
+        val change = assertNotNull(method.since)
+        assertEquals(-13, change.margins.dhuhr, "Dhuhr from 1 January 2027: the fitter's ask on the 2027 fit days")
+        assertEquals(28, change.margins.maghrib, "Maghrib from 1 January 2027: the fitter's ask on the 2027 fit days")
+        assertEquals(-15, method.margins.dhuhr, "Dhuhr through 31 December 2026: the 2026 fit's")
+        assertEquals(26, method.margins.maghrib, "Maghrib through 31 December 2026: the 2026 fit's")
+        assertEquals(method.margins.dhuhr + 2, change.margins.dhuhr, "Dhuhr: 2 s later from 1 January 2027")
+        assertEquals(method.margins.maghrib + 2, change.margins.maghrib, "Maghrib: 2 s later from 1 January 2027")
+        for (point in Units.of("tn.inm")!!.units.map { it.point } + beyondTheSix) {
+            val r = tunisia(point)
+            val own = assertNotNull(r.method)
+            val since = assertNotNull(own.since)
+            // The same method with the 2026 fit's Dhuhr and Maghrib on the change (the edge's widened as the change is).
+            val keptMargins = since.margins.copy(dhuhr = since.margins.dhuhr - 2, maghrib = since.margins.maghrib - 2)
+            val kept = r.copy(method = own.copy(since = since.copy(margins = keptMargins)))
+            for (on in everyDay(2027)) {
+                val shown = DayPipeline.unended(r, on, tunisZone)
+                val was = DayPipeline.unended(kept, on, tunisZone)
+                assertTrue(shown.dhuhr >= was.dhuhr && shown.dhuhr - was.dhuhr <= 1.minutes, "$point $on: Dhuhr")
+                assertTrue(shown.maghrib >= was.maghrib && shown.maghrib - was.maghrib <= 1.minutes, "$point $on: Maghrib")
+                assertEquals(was.copy(dhuhr = shown.dhuhr, maghrib = shown.maghrib), shown, "$point $on: nothing else moves")
+            }
+        }
+    }
+
+    @Test
+    fun `tunisia's change of method comes on 1 january 2027 in tunisia's own zone`() {
+        val eve = LocalDate(2026, 12, 31)
+        val first = LocalDate(2027, 1, 1)
+        for (point in Units.of("tn.inm")!!.units.map { it.point } + beyondTheSix) {
+            val r = tunisia(point)
+            val before = r.withoutChange()
+            val after = r.copy(method = assertNotNull(r.method).on(first))
+            assertEquals(DayPipeline.unended(before, eve, tunisZone), DayPipeline.unended(r, eve, tunisZone), "$point $eve")
+            val firstDay = DayPipeline.unended(r, first, tunisZone)
+            assertEquals(DayPipeline.unended(after, first, tunisZone), firstDay, "$point $first")
+            assertTrue(firstDay.fajr >= DayPipeline.unended(before, first, tunisZone).fajr, "$point: INM's 2027 Fajr is never earlier")
+            // The night of 31 December ends where the fast of 1 January begins: at 2027's end of eating.
+            assertEquals(firstDay.endOfEating, DayPipeline.day(r, eve, tunisZone).ends.getValue(Prayer.ISHA), "$point")
+        }
+        // Where the dip came off the twilight, 1 January's Fajr is later than the 2026 fit's would be.
+        for (id in listOf("tataouine", "tala")) {
+            val r = tunisia(Units.of("tn.inm")!!.unit(id).point)
+            assertTrue(DayPipeline.unended(r, first, tunisZone).fajr > DayPipeline.unended(r.withoutChange(), first, tunisZone).fajr, id)
+        }
+    }
+
+    /**
+     * The review of 27 Nov 2026: a GPS fix carries the phone's own zone. On Pacific/Auckland's summer time (13 h ahead
+     * of UTC) the day a phone at Tataouine labels a date is Tunisia's solar day of the date before, and on Etc/GMT+12
+     * (12 h behind) that of the date after, so 1 January 2027's label under the one and 31 December 2026's under the
+     * other carry the solar day on the far side of INM's change. Each label's day, Isha's end with it, is the
+     * Africa/Tunis day of the same solar day: the method as INM's own tables have it on that day, never the label's
+     * year's. The month's Asr seconds follow the label's month, as Ramadan and every other date-keyed rule but this
+     * change do (the engine's convention, put to the owner on 27 Nov 2026), so Asr is held where the label's month is
+     * the solar day's.
+     */
+    @Test
+    fun `under a phone's zone far from tunisia's the change comes with tunisia's own solar day at tataouine`() {
+        val at = Units.of("tn.inm")!!.unit("tataouine").point
+        val home = tunisia(at)
+        val labels = generateSequence(LocalDate(2026, 12, 30)) { it.plus(1, DateTimeUnit.DAY) }.take(4).toList()
+        for ((id, shift) in listOf("Pacific/Auckland" to -1, "Etc/GMT+12" to 1)) {
+            val far = TimeZone.of(id)
+            val r = Registry.resolve(Place(at.lat, at.lon, id, "TN"))
+            assertEquals("tataouine", r.unitId, id)
+            for (label in labels) {
+                val shown = DayPipeline.day(r, label, far)
+                val solar = shown.dhuhr.toLocalDateTime(tunisZone).date
+                assertEquals(label.plus(shift, DateTimeUnit.DAY), solar, "$id $label: the solar day it carries")
+                val own = DayPipeline.day(home, solar, tunisZone)
+                val what = "$id $label, Tunisia's $solar"
+                assertEquals(own.fajr, shown.fajr, "$what: Fajr")
+                assertEquals(own.sunrise, shown.sunrise, "$what: sunrise")
+                assertEquals(own.dhuhr, shown.dhuhr, "$what: Dhuhr")
+                assertEquals(own.maghrib, shown.maghrib, "$what: Maghrib")
+                assertEquals(own.sunset, shown.sunset, "$what: sunset")
+                assertEquals(own.isha, shown.isha, "$what: Isha")
+                assertEquals(own.endOfEating, shown.endOfEating, "$what: the end of eating")
+                assertEquals(own.ends.getValue(Prayer.ISHA), shown.ends.getValue(Prayer.ISHA), "$what: Isha's end")
+                if (label.month == solar.month) {
+                    assertEquals(own.asr, shown.asr, "$what: Asr")
+                    assertEquals(own.asrOther, shown.asrOther, "$what: the other school's Asr")
+                }
+                if (label.year != solar.year) {
+                    // The day across the change: keyed on the label's own date it would read the other year's method.
+                    val byLabel = DayPipeline.day(r.copy(method = assertNotNull(r.method).on(label)), label, far)
+                    assertTrue(byLabel.fajr != shown.fajr, "$what: the label's year would move Fajr")
+                }
+            }
+        }
+    }
+
+    @Test
+    fun `beyond the six no start is before and no end after any delegation's own day at its point in 2026 and 2027`() {
+        // Ruling R330's class D edge checked again: the edge takes the change widened as it widens the 2026 fit, its
+        // Isha and end of eating on the deepest dip seen and its Fajr undipped, so through both years it is never before
+        // any delegation's own day at that delegation's point, nor ends after it.
+        val entry = Registry.byId("tn.inm")!!
+        val base = entry.method!!
+        val dates = (1..12).flatMap { listOf(LocalDate(2026, it, 6), LocalDate(2026, it, 21), LocalDate(2027, it, 6), LocalDate(2027, it, 21)) } +
+            listOf(LocalDate(2026, 12, 31), LocalDate(2027, 1, 1))
+        for (unit in Units.of("tn.inm")!!.units) {
+            val at = unit.point
+            val here = Registry.resolveEntry(entry, Place(at.lat, at.lon, tunisZone.id, "TN"))
+            val own = here.copy(method = Registry.methodInUnit(entry.id, base, unit, at, tunisZone.id))
+            val beyond = here.copy(method = Registry.methodBeyondUnits(entry.id, base, at, tunisZone.id))
+            assertEquals(assertNotNull(base.since).from, assertNotNull(beyond.method?.since).from, unit.id)
+            for (date in dates) {
+                val table = DayPipeline.day(own, date, tunisZone)
+                val edge = DayPipeline.day(beyond, date, tunisZone)
+                val label = "${unit.id} $date"
+                assertTrue(edge.fajr >= table.fajr, "$label fajr")
+                assertTrue(edge.sunrise <= table.sunrise, "$label sunrise")
+                assertTrue(edge.dhuhr >= table.dhuhr, "$label dhuhr")
+                assertTrue(edge.asr >= table.asr, "$label asr")
+                assertTrue(edge.maghrib >= table.maghrib, "$label maghrib")
+                assertTrue(edge.isha >= table.isha, "$label isha")
+                assertTrue(edge.endOfEating <= table.endOfEating, "$label end of eating")
+            }
         }
     }
 

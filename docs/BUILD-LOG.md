@@ -15948,3 +15948,479 @@ and green, ProofStamps.kt and ReachLimits.kt match the committed stamps. 19 of t
 `jvmTest`: 522 tests, none failed (`ly.awqaf` off the reach rows: 4,024 points of 22 units, sunrise's worst 4);
 `generate`: 73 cities and 171 pages, none held; the site's 39 tests and `build.py --check` green; `scripts/test.sh` exit
 0 (`shared`: 2,761 tests on the iOS simulator and 2,764 on the Android host, none failed).
+
+## INM's reach recipe lines (27 November) — no new ruling, branch `data/2027-tables`
+
+`tn-inm-reach.tsv` replays each of INM's six units' own tables across its reach. Tabarka's, Ben Guerdane's and Tala's
+own rows include the monitor's running captures, read as they grow, and their reach rows read the same files, so a new
+capture adds nothing there. Tunis's, Sfax's and Tataouine's captures are not rows yet: the first one that prints a day
+their yearly rows lack becomes a pinned own row in `tn-inm.tsv` (`tn-inm * tn-inm.tsv index - index all -`,
+`archive/tables/pinned/tn-inm/<date>/<unit>.txt`). No recipe line named `tn-inm-reach.tsv`, so no reach row would have
+come with it. `CityUnitsTest`'s "every measured unit's own tables are replayed across its reach" would then have failed
+in `scripts/prove.sh`, and prove would have put back everything that run proved, for every source. The first such run
+is the monitor's of 28 December, whose captures carry 1 to 3 January 2027.
+
+- **Three lines in `recipes.tsv`**, one per unit, name `tn.inm/tunis`, `tn.inm/sfax` and `tn.inm/tataouine` at `all`
+  the points the reach file reads each one at, as Umm al-Qura's and JAKIM's unit lines do. A line reading the unit
+  from the monitor's index would plan the same rows, but the test asks more of a key the fetcher grows (the review of
+  14 November). A `same` line would have no earlier capture to clone. The same lines carry a held day that a capture
+  re-reads otherwise (R283, `<unit>.changed-…`).
+- **Checked on a scratch copy of the archive.** Its three running captures were extended through 3 January 2027 with
+  invented days (never committed). `prove --only tn-inm`, dated 28 December, added 72 rows (the three own rows, and 23
+  reach rows for each), left none out, and the gate stayed green (134,004 to 134,076 rows); `generateProofStamps`,
+  `checkStamps` and the tools' tests followed (528, none failed). With prove's own rows alone, as main stood with no
+  reach line, the replay test fails ("not its own tables"). With the index line alone, which plans the same reach
+  rows, it fails ("no recipe grows its reach rows ... whatever the index says"). With the three lines it passes.
+- **On the branch:** the tests that read `recipes.tsv` (`CityUnitsTest`, `ProveTest`, `MonthByMonthTest`,
+  `JakimZoneCitiesTest`): 62, none failed. `checkStamps -Pramadan=1448` prints what it printed before the change
+  (exit 1, the Ramadan build's work), and `-Prelease=true` exits 0. The tools' test task does not list `recipes.tsv`
+  among its inputs, so these runs used `jvmTest --rerun`.
+
+## INM's 2027 tables from 1 January 2027 (27 November) — ruling R330, branch `data/2027-tables`
+
+INM's 2027 tables, read by hand at its six delegations on 26 November (every day of the year; held outside both
+repositories until the owner answered), print Fajr later and Isha earlier than its 2026 tables at every delegation: by
+about a minute at Tunis, Sfax, Tabarka and Ben Guerdane, 2 to 4 at Tataouine and 4 to 8 at Tala, more where the
+delegation stands higher, while Dhuhr, Asr and Maghrib move only by the rounding. On 1.7.0's engine, Fajr came before
+INM's print on 1,269 of 2027's place-days (every day at Tataouine and Tala), and Isha and the end of eating ran past
+class B's limits on 562 and 553; 1.7.0 as released shows those times from 1 January 2027. The owner's answer of 27
+November to the question put to him: "yes follow INM 2027 (option a)".
+
+**R330. From 1 January 2027 Tunisia follows INM's 2027 tables.** A dated change in `Maghreb.kt`: from that day of
+Tunisia's own calendar (each day by the date its own solar day has in Tunisia's zone, whatever zone the phone labels it
+in; corrected 27 November, R330's review below), no delegation's twilight is dipped and the six delegations' Fajr, Isha
+and end of eating
+(INM's Fajr, when the fast begins) are refitted on INM's 2027 tables, and their Dhuhr and Maghrib with them (the owner's
+answer of 27 November to R330's review, below); Tataouine's and Tala's horizon keeps its dip for sunrise and Maghrib,
+and sunrise and Asr keep the 2026 fit; the edge beyond the six is checked again; 2026 keeps 1.7.0's fit exactly.
+(Corrected 27 November, the owner's answer to R330's review: this said sunrise, Dhuhr, Asr and Maghrib keep the 2026
+fit.) The fit and its held-out days are recorded with R330 (below): the lane chose them under the Lead's brief, and the
+split is put to the owner for his confirmation (For the owner). (Corrected 27 November, R330's review nits: this said
+they are part of the ruling.) The owner confirmed the split on 28 November.
+
+**A change of method on a date** (`TimetableMethod.since`, `Since`, `on`, `onDay`). The engine had none: a method's
+fields held on every date, and the dated riders of R231 can only make a start later or an end earlier, while INM's 2027
+asks an earlier Isha and a later end of eating as well. `Since(from, zone, margins, endOfEatingMarginSeconds,
+twilightDipDeg)`: from `from`, a date of the authority's own `zone`, those fields in place of the method's own, every
+other field the method's; before it the method is itself. `DayComputer.compute` takes the method as it stands on the
+day's own solar day before every other step: the date, in the change's zone, of the day's transit at the point
+(`onDay`). Under the place's own zone that is the day's civil date (the plan's Conventions), so the app, its alarms and
+widgets, the site and the gate read the same day, and the night of 31 December ends at 1 January's end of eating,
+2027's. (Corrected 27 November, R330's review below: step 0 took the day's civil date in whatever zone the day is
+computed in, and a GPS fix under a phone's zone far from Tunisia's labels Tunisia's solar day of the date before or
+after.) A change is refused on a method whose own rules read another date (a day rule, a fixed table year, a phase year,
+a clock rule, DUM RT's summer rule); it is not checked against the daily rate limit, whose look-back and next-day hold
+read other dates where the point makes it run, which in Tunisia it never does. (Corrected 27 November, R330's review
+nits: this named the first three alone.) `atEdge` widens a change as it widens the method's own margins, and moves its
+end of eating with its sunrise. The gate's `Fitter` fits a method with a change side by side: the days before its date
+fit the method's own margins and the days from it the change's, each day probed on the method as it stands that day; the
+holdout applies each side's margins to its own days.
+
+**INM's 2027 in `Maghreb.kt`** (`inm2027`). From 1 January 2027: Fajr −18 s (2026: −51), Dhuhr −13 s (−15),
+Maghrib +28 s (+26), Isha −19 s (+43), end of eating +23 s (−41), the twilight undipped at every delegation
+(Tataouine's 0.45° and Tala's 1.0° come off Fajr and Isha, and with them the dipped Fajr's 60 s), the dipped
+delegations' horizon kept, sunrise −27 and Asr +14 as in 2026. (Corrected 27 November, the owner's answer to R330's
+review: this gave Dhuhr −15 and Maghrib +26, as in 2026.) The edge takes the change widened by its minute, as it takes
+the 2026 fit: Fajr undipped, Isha and the end of eating on the deepest dip seen (1°), so it is never before any
+delegation's own day at its point and never ends after it, in either year. Class B, as before.
+
+**The fit and what is held out.** With the dip off, the six delegations ask the same 2027 Fajr, Isha and end of eating
+within 2 s (each one's 2027 alone: Fajr −18 to −20, Isha −19 or −20, end of eating +22 to +24), and the four low ones
+the same Dhuhr within 2 s (−15 at Tunis, Tabarka and Ben Guerdane, −13 at Sfax). Their Maghrib is not alike: +10 at
+Tunis, +28 at Sfax, +26 at Tabarka and +14 at Ben Guerdane (−8 at Tataouine and −21 at Tala, on their dipped horizon).
+(Corrected 27 November, the refit's review: this said the six ask the same 2027 margins within 2 s, which holds for the
+three it named and not for Maghrib, fitted on the split since the owner's answer.) Fit on Tunis's and Sfax's 2027
+outside Ramadan 1448's guarded days, 7 February to 10 March 2027 (666 place-days); held out, those guarded days at both
+and the whole of 2027 at Tabarka, Ben Guerdane, Tataouine and Tala (1,524). The owner did not choose this split: his
+"(option a)" left it to him, option (a)'s own words being "these six rows held out (or a fit/held-out split of 2027 you
+choose)", and he named none. The lane chose it under the Lead's brief, which gave leave for "a fit/held-out split of
+2027 that follows the engine's own practice for a refit, recorded as part of R330". It makes Tabarka's and Ben
+Guerdane's tables, fit rows in 2026, held-out rows in 2027. It is put to him for his confirmation (For the owner, below;
+added 27 November, R330's review nits), and he confirmed it on 28 November. Each choice has its reason:
+- Tataouine and Tala are held out as in 2026: what the change says of them, their twilight undipped on the national
+  margins, is tested on tables the fit never saw.
+- The guarded days are held out at every delegation, as the Ramadan guard counts held-out cells alone (R246).
+- The four low delegations ask the same Fajr, Dhuhr, Isha and end of eating within 2 s, so Tunis's and Sfax's days (the
+  fit's every-day tables in 2026 too) fit them, as Oman's national margins are Muscat's (the review of 12 November), and
+  Tabarka's and Ben Guerdane's whole year, the far north-west and the far east, is held out with the two dipped
+  delegations' as a test of it across the country. Their Maghrib runs from +10 to +28 s, and Sfax's +28 is the highest
+  of the six: the fit's Maghrib comes from Sfax's days, and no held-out table of 2027 asks more. Tabarka's, Ben
+  Guerdane's and Tala's running captures, gate rows that grow into 2027 from the monitor's run of 28 December, are held
+  out with them. (Corrected 27 November, the refit's review: this said the four ask the same margins within 2 s.)
+- Tunis's and Sfax's 2027 are read as two tables each, cut from the whole-year ones by the archive's
+  `code/manual/tn-inm/r330_split.py` (`split-r330/`: the fit's days and the guarded days, every day in the one or the
+  other, checked line for line), as Toronto's halves were cut for proof 7g; the whole-year files stay in the archive and
+  `MANIFEST.tsv`, not rows.
+- The same fit's 2026 side gives 1.7.0's margins to the second. On 2027's fit days the fitter at its 5 s safety asks
+  Dhuhr −13 and Maghrib +28, each 2 s later than the 2026 fit's −15 and +26, and the change takes them: the owner's
+  answer of 27 November to R330's review, verbatim "Refit, 2 s later". Every margin the 2027 tables fit then stands at
+  or beyond the fitter's ask (Asr's +14 beyond the +6 it asks; they print no sunrise), as every Tunisian margin did in
+  1.7.0. (Corrected 27 November, R330's review: this gave the reason for keeping the 2026 Dhuhr and Maghrib as the
+  ruling's keeping them, and the refit report as the practice of keeping a margin no held-out table breaks; these are
+  fit days. Corrected again 27 November, the owner's answer: this said they stay, 3 s inside the fitter's safety at
+  their tightest and never early, because R330 refits Fajr, Isha and the end of eating alone, and put the refit to the
+  owner.)
+- INM's 2027 sunrise is not published (the ephemeris endpoint answered no 2027 date): nothing about it is fitted, and the
+  sunrise keeps the 2026 fit.
+
+**The rows and the archive.** The archive's `data-2027` holds the capture as it was held (2,190 answers and the four
+ephemeris answers as served, the request log, the six tables and their notes, the round's three scripts) and
+`split-r330/` with its script. `tn-inm.tsv`: the 2027 tables as eight rows (two fit, six held out), its header saying the
+split and why; `recipes.tsv`: the held patch's index line for the reach (R287), now beside the three unit lines of
+`8f431e2ca`; `MANIFEST.tsv`: the six tables' lines. `generateReachRows --only tn.inm`: 388 rows (203 before), each unit's
+2026 and 2027 tables at the sixteen grid points of its reach and at each event's worst point of the sweep, 0 cells early
+or late in the sweep. Proof 7d's Tunisia section has the R330 subsection, with the held-out table.
+
+**Tests.** `SinceTest` (6: a changing method is its own day by day before its date and the change's from
+it, the change begins at the place's own midnight, it is refused where a day reads another date, the edge widens it),
+four in `MaghrebProofTest` (the 2026 fit, and every day of 2026 at the six and beyond them the same with and without the
+change; from 1 January 2027 every delegation on the national change, undipped on its own horizon; the change on 1
+January 2027 in Tunisia's own zone, the night of 31 December ending at 2027's end of eating; beyond the six no start
+before and no end after any delegation's own day at its point, in both years) and one in `FitterTest` (a changing method
+fitted side by side). Each was run red before green: with the engine's step 0 (written first) switched off, three of
+them fail (the change's own days, its midnight and Tunisia's switch); with it, all pass. (R330's review below replaced
+the midnight test, which held the label's date, with two on the solar day, and added one in `MaghrebProofTest`. The
+owner's answer to the review, below, adds one more there for 2027's Dhuhr and Maghrib, and the 2027 test now holds that
+sunrise and Asr alone keep the 2026 fit. R330's review nits, below, widen the refusal test to a clock rule and DUM RT's
+summer rule, and to INM's method not being refused.)
+
+**The reach lines of 27 November.** With 2027 held by hand, the first capture of Tunis, Sfax or Tataouine that prints a
+day their rows lack is the first run of 2028, not the run of 28 December (the entry above); the three unit lines stand
+for that run and for any re-read of a held day before it (R283), and the held patch's index line beside them answers
+R287 for the hand-read tables.
+
+**The chain** (27 November, on this branch against the archive's `data-2027` with the capture). The whole gate green,
+none early: 134,197 rows and 16,565,025 place-days checked (950,745 the tables' own, 15,614,280 replayed) and 6,664,362
+held to the promise alone; 1.7.0's chain had 134,004 rows and 16,512,667 place-days. `tn.inm`: 3,832 place-days (1,642
+before), 2,184 held out (660), 298 in Ramadan, and 86,274 replayed at 137 other points, 406 rows, 0 early, 0 late ends,
+nothing over a limit; held out, the worst is 1 at Fajr, sunrise, Dhuhr and Maghrib and 2 at Asr, Isha and the end of
+eating, and across the reaches 3, within R270's exceptions as before. `generateReachLimits` "(0 unit-events moved)".
+`generateOwnPointWorst`: the eight new rows' own worsts (1 at every event they print but Asr, 1 or 2), every line before
+them unchanged; the three lines it would add for Labuan's 2027 table, which 1.7.0's merge left unmeasured, are not this
+change's and were left out. `generateProofStamps` "Wrote 81 proof stamps": `tn.inm`'s moves, and the other 80 move by
+their `engineHash` alone, the engine's core having changed. `generateGoldenVector`: 11 of the 2,071 cases move, every
+one of them Tunisia's on a date from 1 January 2027 (all 11 such), and none of its 5 earlier cases. `checkEnvelopeRows`:
+"27 files, 48056 rows — every committed file is what a run would write." `checkStamps`: "81 entries — every stamp fresh
+and green, ProofStamps.kt and ReachLimits.kt match the committed stamps. 18 of them not yet proven for Ramadan 1448"
+(19 at the 1.7.0 cut); `-Prelease=true` the same, exit 0; `-Pramadan=1448` exit 1 on those 18, the Ramadan build's work,
+and `tn.inm` is no longer named: its six units are checked, held out, on every guarded day (its O4 cover, void since
+26 November, is not needed). The tools' tests with the archive (`jvmTest --rerun`): 529, none failed (528 before, and
+the new fitter test), the whole gate's test, the reach replays on their offset grid and R287's recipe check among them.
+`generate`: 73 cities and 195 pages, none held; `site/build.py --check` and the site's 57 tests green. `scripts/test.sh`
+exit 0 (`shared`: 2,772 tests on the iOS simulator and 2,785 on the Android host, none failed). (These are R330's own
+figures, on Dhuhr −15 and Maghrib +26 from 2027; the owner's answer to R330's review, below, moves both 2 s later and
+gives the gate's figures on it.)
+
+**For the owner.**
+- The 1 January deadline stands as the capture lane put it: 1.7.0 shows Fajr before INM's 2027 print from that day,
+  and only a build carrying this engine, live in both stores and installed, cures it. This branch (with `8f431e2ca` under it)
+  and the archive's `data-2027` need his push, together: the new rows read the archive's new tables, and a gate run on
+  main without them stops on a table not held. The monitor's run of 28 December needs both on main too, or Tala's
+  capture, then carrying 2027's first days, turns its base gate red and every prove stops.
+- INM's 2027 sunrise: when INM serves it, the monitor's captures carry it at Tabarka, Ben Guerdane and Tala, whose
+  captures are rows, and the gate checks it against the 2026 sunrise kept here. Tunis's, Sfax's and Tataouine's 2027
+  sunrise is checked by no row until it is read by hand: their captures are not rows, and a sunrise cell no held row
+  prints is no change to prove (R283). A hand read of the three, once INM serves the year, closes it. The manual line
+  `tn-inm-sunrise-2027` in `sources.tsv` asks for that read from the monitor's run of 4 January 2027 on (added 27
+  November, R330's review nits).
+- Should INM correct its 2027 tables (the capture lane suggested asking INM whether the change is meant), the weekly
+  captures show it as held days re-read otherwise (R283), the gate judges them, and the change is revisited.
+- From 1 December Tabarka, Ben Guerdane and Tala show the published method through December, a lone sampled day of
+  their 2026 tables being no run (R277), until a build carries a stamp with the month's captures (checkStamps' label
+  notice), as before this change. From 1 January 2027 all six read checked through the year in a build that carries
+  these stamps (1.7.0's stamps give the published method from that day, R328).
+- The 2027 fit and held-out split, for his confirmation (added 27 November, R330's review nits). Two fit rows, Tunis's
+  and Sfax's 2027 outside Ramadan 1448's guarded days, and six held out: those guarded days at both, and the whole of
+  2027 at Tabarka, Ben Guerdane, Tataouine and Tala. Tabarka and Ben Guerdane were fit rows in 2026 and are held out in
+  2027. His "(option a)" left the split to him; the lane chose it under the Lead's brief. The reasons are those under
+  "The fit and what is held out" above: the dipped two held out as in 2026; the guarded days because the Ramadan guard
+  counts held-out cells alone (R246); and the far north-west and the far east because the four low delegations ask the
+  same Fajr, Dhuhr, Isha and end of eating within 2 s, so Tunis's and Sfax's days fit them and Tabarka's and Ben
+  Guerdane's test the fit across the country. Their Maghrib is not alike (+10 to +28 s): the 2027 Maghrib margin, +28,
+  is Sfax's own ask, the highest of the six, so a split without Sfax's days as fit rows would lower it. Another split
+  would be fitted again, with the gate and the chain, and could move the 2027 margins, the Dhuhr and Maghrib of his
+  answer among them. (Corrected 27 November, the refit's review: this gave the four's likeness as every margin's.)
+  **Confirmed 28 November:** the owner's answer, "Yes let's push the split as is".
+
+## The review of R330 (27 November) — no new ruling, branch `data/2027-tables`
+
+A review of R330's two commits (the app's `49b3e7bcd`, the archive's `88dc5c03`) found one important finding and one
+minor. This entry is the fix's. R330's entry above is corrected in place where it was wrong, each place marked. Nothing
+is ruled, nothing in the archive changes, and no gate row, golden case or own-point worst moves; the stamps move by
+their `engineHash` alone. (The owner answered the minor's question the same day, and his answer moves 2027's Dhuhr and
+Maghrib: (1) under For the owner below.)
+
+**Important: the change came with the label's date, not Tunisia's.** `DayComputer.compute`'s step 0 took the method as
+it stands on the day's civil date in whatever zone the day is computed in. A GPS fix carries the phone's own zone
+(`LocationRepository`), and the country rule keeps `tn.inm` when that zone is far away (`FixCountry`'s step 4, R259: a
+zone set by hand, or not yet moved after a journey). Under a zone 13 or 14 hours ahead of UTC (Pacific/Auckland in
+January, Tongatapu, Apia, Kiritimati, Chatham) the day a phone in Tunisia labels 1 January 2027 is Tunisia's last solar
+day of 2026, and it was computed with 2027's method; under Etc/GMT+12 the label 31 December 2026 carries Tunisia's 1
+January, and it was computed with 2026's. Against the same solar day computed in Africa/Tunis, Isha came earlier and the
+end of eating later by 1 min at Tunis, 3 at Tataouine and 6 at Tala on the first, and Fajr earlier by 2 min at Tataouine
+and 5 at Tala on the second: the change moves times both ways, so a day's slip either way can come before INM's print.
+One day, and only for a GPS user in Tunisia whose phone keeps such a zone; 1.7.0 shows no such difference on those
+dates.
+
+- **The fix.** `Since` carries the zone the authority dates its tables in (`Since.zone`; INM's is Tunisia's,
+  `Maghreb.TUNISIA_ZONE`), and step 0 takes the method as it stands on the day's own solar day: the date, in that zone,
+  of the day's transit at the point (`Since.dayOf`, `TimetableMethod.onDay`), found as the day finds it (the method's
+  sun model, the computing zone's offset at local noon). At a place INM's tables serve that date is the label's under
+  Africa/Tunis and under every zone within about twelve hours of the place's solar time, so nothing the gate, the site
+  or the golden vector computes moves (all of it in Africa/Tunis). Under Pacific/Auckland's summer time the label 2
+  January 2027 now carries 2027's first day, and under Etc/GMT+12 the label 30 December 2026 carries 2026's last. The
+  gate's `Fitter` reads a day's side the same way (`changedOn`, `onDay`). `Canonical` writes a zone by its tz database
+  id, so the stamps fingerprint the change's zone; no other method holds one, so no other fingerprint moves.
+- **Tests, red before green.** `SinceTest` drops "the change begins at the place's own midnight" (a point on Kiritimati
+  in its own zone, which held the label's date) for two on the solar day: under Pacific/Kiritimati, Pacific/Auckland,
+  Asia/Tokyo, Africa/Tunis, America/Los_Angeles and Etc/GMT+12, each label's day across the change is the authority's
+  own day of the same solar day, the change with it; and at its point the solar day's date is the label's under every
+  whole-hour zone from eleven hours behind UTC to twelve ahead, every day of two years, and a day off under thirteen and
+  fourteen ahead and twelve behind. Its "the method as it stands" test reads `onDay` and `changedOn` too, and its edge
+  test the zone. `MaghrebProofTest` adds Tataouine under Pacific/Auckland and Etc/GMT+12 from 30 December 2026 to 2
+  January 2027: each label's day, Isha's end with it, is the Africa/Tunis day of the same solar day, and on the label
+  across the change the label's own year would move Fajr; its 2027 test holds the change's zone. `FitterTest`'s invented
+  change carries its zone, and `CanonicalTest` holds a zone's words and that the change's date and zone each move the
+  fingerprint. With step 0 keyed on the label again, the two new day tests fail ("38 tests completed, 2 failed"); with
+  the fix, `SinceTest` 7 of 7, `MaghrebProofTest` 31 of 31, `FitterTest` 6 of 6 and `CanonicalTest` 7 of 7 pass.
+- **Measured beyond the tests** (the review's harness, on this build's classes and on the branch's base, 1.7.0's engine;
+  INM's prints read where held, counts alone). The six delegations' own points under eleven zones (Africa/Tunis,
+  Pacific/Auckland, Kiritimati, Tongatapu, Apia and Chatham, Etc/GMT+12 and Etc/GMT-12, Pacific/Honolulu, Asia/Tokyo and
+  America/Los_Angeles), every day of 2026 and 2027, each label's day held to Tunisia's own day of the same solar day. No
+  Fajr, Isha or end of eating differs any more across the change. The month's Asr seconds differ on 94 labels whose
+  month is not their solar day's (below), none of them before INM's print. And on 76 labels under Pacific/Auckland,
+  Chatham, Tongatapu and Apia the day differs otherwise: around those zones' clock changes, and where Tunisia's transit
+  crosses their midnight, a label carries the solar day of the label before again while another solar day is carried by
+  none (32 of each in the two years at the six points), and the labels beside them take a neighbour's Isha's end or a
+  mixed day; on those labels a start comes before INM's print 22 times. They are the same labels, moved the same way,
+  and the same 22, on 1.7.0's engine: not R330's, and put to the owner as the engine's own (below). Under Africa/Tunis
+  no time on this build comes before INM's print; on 1.7.0's engine 1,269 Fajr times of 2027 do, the gate's own count,
+  which R330 cures.
+- **Not changed: the engine's other date-keyed rules.** The month's Asr seconds (INM's Asr has its own by month),
+  Ramadan, the Isha minutes, the day rules and the curves by day of the year still read the day's civil date in its own
+  zone, the engine's convention from the start. Under a zone far from a place's solar time they read the date the phone
+  labels: the review gave a case in 1.7.0, a phone keeping Pacific/Honolulu in Riyadh, whose first night of Ramadan
+  misses Umm al-Qura's Ramadan Isha. In Tunisia the last or first solar day of a month then takes the next or the
+  previous month's Asr seconds; measured as above, none of those Asr times comes before INM's print. Whether these rules
+  should follow the solar day too is the owner's (below); the new `MaghrebProofTest` holds Asr only where the label's
+  month is the solar day's.
+
+**Minor: Dhuhr and Maghrib on 2027's fit days.** On R330's own fit rows (Tunis's and Sfax's 2027 outside the guarded
+days) the fitter at its 5 s safety asks Dhuhr −13 and Maghrib +28, as it does over all six 2027 tables together (Sfax's
+days decide both); the change keeps the 2026 fit's −15 and +26, so on those days they keep 3 s of safety. Nothing is
+early: not in the gate, and not at the 1,671 class B points of the review's sweep. R330's entry gave the reason as the
+ruling's keeping them, and the refit report as the practice of keeping a margin no held-out table breaks; the reason is
+R330's scope, which refits Fajr, Isha and the end of eating alone. Corrected in R330's entry, `Maghreb.kt`'s comment and
+proof 7d; the choice is the owner's (below). In 1.7.0 every Tunisian margin stood at or beyond the fitter's ask.
+(Answered 27 November: the owner chose the refit, "Refit, 2 s later"; from 1 January 2027 Dhuhr and Maghrib are the
+fitter's −13 and +28, (1) under For the owner below.)
+
+**The chain** (27 November, on this branch against the archive's `data-2027` at `88dc5c03`; the logs and scripts in
+`Taqwa-work/data-2027/r330/fix/`). The whole gate green with its stamps, its log byte for byte the R330 chain's: 134,197
+rows and 16,565,025 place-days, none early, nothing over a limit, `tn.inm` as before (3,832 place-days, 2,184 held out,
+86,274 replayed). `generateReachLimits` "(0 unit-events moved)"; `generateProofStamps` "Wrote 81 proof stamps", with
+`ProofStamps.kt` unchanged; `generateGoldenVector` the 2,071 place-days, the file unchanged. The 81 stamps move by their
+`engineHash` alone, one line each: the core changed, and `tn.inm`'s fingerprint holds the change's zone. `checkStamps`:
+"81 entries — every stamp fresh and green, ProofStamps.kt and ReachLimits.kt match the committed stamps. 18 of them not
+yet proven for Ramadan 1448"; `-Prelease=true` the same, exit 0; `-Pramadan=1448` exit 1 on the same 18, the Ramadan
+build's work, `tn.inm` not among them. `checkEnvelopeRows`: "27 files, 48056 rows — every committed file is what a run
+would write." `generate`: 73 cities and 195 pages, none held, the same nine notices, none of them Tunisia's;
+`site/build.py --check` and the site's 57 tests green. The tools' tests with the archive (`jvmTest --rerun`): 529, none
+failed, the whole gate's test among them; the own points as before ("8682 rows, 8679 held to their own worst, 3 new ones
+to their place's worst", Labuan's three, not R330's), and R287's check "every such unit and every hand-read table of a
+fetched source has its line". `scripts/test.sh`: exit 0 (`shared`: 2,774 tests on the iOS simulator and 2,787 on the
+Android host, none failed, R330's 2,772 and 2,785 with the two new; `:widgetcore`, `:watchcore` and `:wearApp`, which
+the fix does not touch, from their earlier passing runs).
+
+**For the owner.**
+1. Dhuhr and Maghrib from 2027: refit them on the change (−13 and +28, each 2 s later from 1 January 2027), or keep the
+   2026 fit's −15 and +26 with 3 s of the fitter's 5 s safety on 2027's fit days. Either way the reason is R330's scope.
+   (Answered 27 November, the owner, verbatim: "Refit, 2 s later". From 1 January 2027 `inm2027` takes Dhuhr −13 and
+   Maghrib +28, what the gate's fitter asks at its 5 s safety on R330's 2027 fit rows: run again on this branch before
+   the change, it asks the same, and the change's own Fajr, Isha and end of eating to the second. 2026 keeps −15 and
+   +26, and nothing else in the method moves; `tn-inm.tsv`'s header says it too. A new `MaghrebProofTest` test holds
+   both margins and 2026's, and that on every day of 2027, at the six delegations and beyond them, they move Dhuhr and
+   Maghrib alone, never earlier than the 2026 margins would show them and at most a minute later; the 2027 test holds
+   that sunrise and Asr alone keep the 2026 fit. On the tree before the change "39 tests completed, 1 failed", the new
+   one; after it `SinceTest` 7 of 7 and `MaghrebProofTest` 32 of 32, with `FitterTest` 6 of 6, `CanonicalTest` 7 of 7
+   and `GateFixtureTest` 18 of 18. The gate against the archive's `data-2027` at `88dc5c03`, writing no stamps (the
+   scripts and logs in `Taqwa-work/data-2027/r330/dm/`): the whole gate green, 134,197 rows and 16,565,025 place-days,
+   none early, nothing over a limit, its log the review chain's but for `tn.inm`'s Dhuhr and Maghrib lines; `tn.inm`'s
+   3,832 place-days (2,184 held out) and 86,274 replayed have Dhuhr's and Maghrib's worst still 1 held out and still 2
+   and 3 across the reaches, within R270's exceptions, and no own point's worst moves. Left to the chain: the stamps
+   (`checkStamps` names `tn.inm`'s as stale, and no other), `ProofStamps.kt`, the golden vector (three of Tunisia's
+   cases from 2027 come a minute later, Dhuhr once and Maghrib twice, so `GoldenVectorTest` fails until it is
+   regenerated) and the site; `ReachLimits.kt` should not move. Done the same evening: the chain is `033b1d122` ("The
+   chain" under R330's review nits, below), and the refit's review (below) had the reach rows, which the refit had left
+   as R330 swept them, generated again on it: `tn.inm`'s figures across its rows then move at Fajr, Dhuhr, Asr, Maghrib
+   and Isha with five of the sweep's worst points, and no worst, held-out figure or limit moves.)
+2. The engine's date-keyed rules under a phone's far zone (the month's seconds, Ramadan, the Isha minutes, the day
+   rules, the curves): keep them on the label's date, as since the first slice, or key them on the solar day as R330's
+   change now is. In Tunisia none of the month's Asr seconds so read comes before INM's print at the six delegations in
+   2026 or 2027; the review's case, Umm al-Qura's first Ramadan night under Pacific/Honolulu, does.
+3. A label that carries a solar day twice, or skips one, under a phone's zone about twelve hours or more from the
+   place's solar time (around that zone's clock changes, and where the place's transit crosses its midnight): at
+   Tunisia's six delegations, 76 labels in two years under Pacific/Auckland, Chatham, Tongatapu and Apia, 22 starts on
+   them before INM's print, the same on 1.7.0's engine. A phone keeps such a zone only when it is set by hand or not yet
+   moved after a journey (`FixCountry`'s step 4). It is the engine's own, in how a day is found for a date of a far
+   zone, so any change touches every entry: an engine task of its own, if he wants one.
+
+## R330's review nits (27 November) — no new ruling, branch `data/2027-tables`
+
+The review of R330 left four nits beside its two findings, and the review's fix took the findings alone. Each nit is
+closed here in a commit of its own, or was found closed already. Nothing is ruled, and the review's other two owner
+items, (2) and (3) above, stay as they were: open, and not decided. The first nit, R69's, was closed by the review's fix:
+the one clock-time shape R330 wrote into public text sat in the KDoc of `SinceTest`'s Kiritimati test, which `557add7f9`
+replaced, and no other line that R330, its review's fix or the owner's answer added (the stamps and the golden vector
+aside) holds one.
+
+- **The 2027 split (nit 2).** R330's entry read as if the owner had chosen the fit and held-out split of 2027. His
+  "(option a)" left it to him, as option (a)'s own words say ("these six rows held out (or a fit/held-out split of
+  2027 you choose)"), and he named none: the lane chose it under the Lead's brief, which gave leave for "a fit/held-out
+  split of 2027 that follows the engine's own practice for a refit, recorded as part of R330". R330's entry now says
+  so, in place and marked, and lists the split under its For the owner for his confirmation, with the reasons it gave.
+  It turns Tabarka's and Ben Guerdane's tables from 2026 fit rows into 2027 held-out ones. The refit report
+  (`Taqwa-work/data-2027/r330/refit-report.md`) says the same.
+- **What a change is refused on (nit 3).** A day takes the method as it stands on its own solar day, and every other
+  date it reads (`DayComputer`'s `Place`) it reads with that same method. `TimetableMethod`'s init refused a change only
+  with a day rule, a fixed table year or a phase year, while its KDoc said no day computed on one side of the date
+  borrows the other side's. It now also refuses a change with a clock rule (IRN's: R292's short night reads the next
+  day) and with DUM RT's summer rule (the evening before a white morning reads that morning's dawn, with the twilight
+  dip, R61's close call with it, and R65's band). The KDoc says so, and says what is not checked: the daily rate limit,
+  whose look-back of up to 80 days and R62's hold at the next day's end of eating read other dates with the day's own
+  method, and whether it can run at all is the point's, not the method's. INM's change is safe from it: every sign INM's
+  method reads is met with a degree to spare on every day south of about 46° N, and its timetable is in scope only in
+  Tunisia and beside its borders, so the limit never runs for it (said in `inm2027`'s KDoc since the refit's review,
+  below; `since`'s says what init enforces). Nothing in use is refused: INM's is the one method
+  with a change. `SinceTest`'s refusal test holds each of the seven refused (MUIS's neighbours, Umm al-Qura's lag dates,
+  Kemenag's equinox, a fixed table year, a phase year, a clock rule, DUM RT's summer rule), each still a method without
+  the change, and INM's method, its delegations' and its edge's, not refused and the only change in the registry: red on
+  the tree before the init change ("7 tests completed, 1 failed", the new test at the clock rule), green after
+  (`SinceTest` 7 of 7, `MaghrebProofTest` 32 of 32). `FitterTest`'s invented change on DUM RT's Kazan table reads the
+  MWL's proportion in place of DUM RT's summer rule, and holds that the fit asks the same of either rule on its ten
+  January days (`FitterTest` 6 of 6, `CanonicalTest` 7 of 7, `GateFixtureTest` 18 of 18). What the app shows on 31
+  December 2026 of 1 January 2027 for INM, also asked with the nit: Isha's end is 1 January's end of eating, from that
+  day computed on its own (`DayPipeline`'s step 5), so on 2027's margin and never after INM's printed Fajr for that day
+  (the gate on the 2027 tables; `MaghrebProofTest` holds that Isha's end is 2027's); the night's last third
+  (`NotificationPlanner`) runs from 31 December's Maghrib, on 2026's margin, to 1 January's Fajr, on 2027's, each never
+  before INM's printed time for its own day, so it never begins before the last third of INM's own night; and the fast
+  of 1 January begins at that same end of eating. Each start there is never early and each end never late: no defect,
+  nothing changed. The gate, run again writing no stamps against the archive's `data-2027` at `88dc5c03`: `tn-inm` with
+  its reach and the whole gate green, 134,197 rows and 16,565,025 place-days, none early, nothing over a limit, each log
+  line for line the refit's; `GoldenVectorTest` fails on the refit's same three cases. Every stamp is now stale by its
+  `engineHash` alone, the engine's core having changed (`checkStamps`, read-only: 81 named, where the refit left
+  `tn.inm`'s alone stale); the chain regenerates them, and `ProofStamps.kt` and the golden vector as after the refit
+  (done: `033b1d122`, "The chain" below).
+- **INM's 2027 sunrise at Tunis, Sfax and Tataouine (nit 4).** R330 says the 2027 sunrise is read when INM serves it,
+  but nothing would have asked for the read at these three: their captures are not rows, and a sunrise no held row
+  prints is no change to prove (R283). `sources.tsv` now has the manual line `tn-inm-sunrise-2027` (`tn.inm`, due
+  2027-01-04, the monitor's first run of 2027), so every run from then raises it as a manual source due until it is
+  read. It names meteo.tn's `lever_coucher_gouvernorat/<date>/<gouvernorat>/<délégation>`, the request R330's capture
+  made on 26 November (its answers for 2027 were `"data": null`), the three delegations by INM's own numbers (Tunis
+  342/615, Sfax 359/632, Tataouine 351/624), what to read (the `lever` of 2027's days, at least every third day as the
+  2026 round read it, with the archive's `tn_fetch_sun.py`), and the steps after: the three tables rebuilt with their
+  sunrise, their rows and reach rows, the whole gate and the stamps. Tabarka's, Ben Guerdane's and Tala's 2027 sunrise
+  comes with their captures, which are rows. The line is for 2027 alone: from the first run of 2028 the three's
+  captures become rows. The tests that read the catalogue pass on it: `tests.py`'s `Catalogue` 2 of 2,
+  `MonitorReportTest` 14 of 14 and `MonthByMonthTest` 17 of 17 (a manual source proves no entry month by month).
+
+**The chain** (27 November, `033b1d122`: the stamps and the golden vector, on the refit and the three nits' commits,
+against the archive's `data-2027` at `88dc5c03`; the scripts and logs in `Taqwa-work/data-2027/r330/dm/`). The whole
+gate green with its stamps: 134,197 rows and 16,565,025 place-days (950,745 the tables' own, 15,614,280 replayed) and
+6,664,362 held to the promise alone, none early, no late end, nothing over a limit; its log the refit's line for line.
+`generateReachLimits` "(0 unit-events moved)"; `generateOwnPointWorst` moves no row, and Labuan's three lines are left
+out as R330's chain left them; `generateProofStamps` "Wrote 81 proof stamps", `ProofStamps.kt` unchanged. The stamps:
+`tn.inm`'s moves by its Dhuhr and Maghrib figures alone (all rows, the held-out days and each of the six units: more
+days a minute later, no worst moving), the other 80 by their `engineHash` alone, nit 3's `TimetableMethod.kt` being in
+the engine's core. `generateGoldenVector`: three of the 2,071 cases move, the three the refit's `GoldenVectorTest`
+named, all Tunisia's from 2027, each a minute later (Dhuhr once, Maghrib twice). `checkEnvelopeRows`: "27 files, 48056
+rows — every committed file is what a run would write." `checkStamps`, plain and with `-Prelease=true`, exit 0: "81
+entries — every stamp fresh and green, ProofStamps.kt and ReachLimits.kt match the committed stamps. 18 of them not yet
+proven for Ramadan 1448"; with `-Pramadan=1448` exit 1 on the same 18, the Ramadan build's work, `tn.inm` not among
+them. `sunSanity` over its default window, the first since R330 changed `DayComputer`'s step 0: 47,446 points and
+37,577,232 place-days, "Findings (nothing in the day excuses them): 0", every excused group listed and within its
+ceilings. `generate`: 73 cities and 195 pages, none held, the same nine notices, and no Tunisian city's data or page
+moved; `site/build.py --check` and the site's 57 tests green. The tools' tests with the archive (`jvmTest --rerun`):
+529, none failed. `scripts/test.sh`: exit 0 (`shared`: 2,775 tests on the iOS simulator and 2,788 on the Android host,
+none failed: the review chain's 2,774 and 2,787 and the refit's new test). The reach rows stayed as R330 swept them; the
+refit's review, below, had them generated again.
+
+## The review of the owner's refit and R330's review nits (27 November) — no new ruling, branch `data/2027-tables`
+
+A review of the owner's refit (`4cea0cc2f`), the three nits' commits and their chain (`033b1d122`) found three minors
+and four nits. This entry is the fixes'. Nothing is ruled and no margin moves. The owner's items (2) and (3) under
+R330's review stay as they were, open and not decided, and so does the split's confirmation under R330's For the owner.
+
+- **The reach rows, generated again on the refit.** For each unit's event `generateReachRows` keeps the first point of
+  its sweep that reaches the event's highest whole-minute lateness, so which point that is can move with the margins.
+  The refit made every 2027 Dhuhr and Maghrib 2 s later, and `tn-inm-reach.tsv` was still swept on R330's −15 and +26
+  (`557add7f9`'s build writes it byte for byte, the refit's does not). Generated again on the refit (`--only tn.inm`):
+  "tn.inm: 6 units, 96 points kept of 96 on the grid and 41 worst points of the sweep (14166 swept, 6 units finely), 388
+  rows, 0 cells early or late in the sweep". Five of the 41 worst points move, each by 9° of bearing at the same share
+  of its unit's reach: Tunis's and Tabarka's Dhuhr, and Sfax's, Tabarka's and Ben Guerdane's Maghrib, so 15 rows, each
+  point reading its unit's three tables. The file is byte for byte the review's own regeneration. On it `tn-inm` with
+  its reach is green with every worst as before: none early, no late end, nothing over a limit, each unit "worst 3, 0
+  broken". `tn.inm`'s figures across its rows move with the five points at Fajr, Dhuhr, Asr, Maghrib and Isha (Dhuhr
+  +0/+1/+2 45,980/43,804/1,813 → 46,196/43,612/1,789; Maghrib +0/+1/+2/+3+ 30,247/52,774/8,541/35 →
+  30,479/52,577/8,506/35; worst 2 and 3, limits 2 and 2/3, over 0), and sunrise, the end of eating and every held-out
+  figure not at all. R330's review checked this regeneration on R330's tree; the refit did not run it. Its answer under
+  R330's review above and proof 7d's R330 figures now say so.
+- **The split's reason, event by event** (`5f55d7781`). R330 held Tabarka's and Ben Guerdane's 2027 out because the four
+  low delegations ask the same margins within 2 s. That holds for Fajr, Dhuhr, Isha and the end of eating, and not for
+  Maghrib, which the owner's answer fits on the split: each delegation's own 2027, fitted alone (R330's sizing run),
+  asks Maghrib +10 s at Tunis, +28 at Sfax, +26 at Tabarka and +14 at Ben Guerdane (−8 at Tataouine and −21 at Tala, on
+  their dipped horizon). Sfax's +28 is the highest of the six, so the 2027 Maghrib margin comes from Sfax's days and no
+  held-out table of 2027 asks more. R330's entry says so in both places, marked, and the split's bullet under its For
+  the owner adds that a split without Sfax's days as fit rows would lower it; proof 7d's split and `tn-inm.tsv`'s header
+  say the same.
+- **The log at the head.** R330's review's item (1) still left the stamps, `ProofStamps.kt`, the golden vector and the
+  site to the chain, with `GoldenVectorTest` failing until then, and the nits' nit 3 said every stamp was stale: the
+  chain had run in `033b1d122`, its figures in its commit message alone. Both places are marked done, and R330's review
+  nits have their chain paragraph (above).
+- **`since`'s KDoc, and INM's comments** (`dfc9fc5e8`). `TimetableMethod.since`'s KDoc, on the generic data class, also
+  gave INM's 46° N argument and what INM's 31 December 2026 shows of 1 January 2027, facts about one method on one date
+  that the gate and nit 3's reasoning hold, not `init`. It now says what `init` refuses, that the daily rate limit is
+  not checked and why, and that the next day read for Isha's end and the night's last third is that day computed as its
+  own, on its own side of the change's date; INM's case moves to `inm2027`'s KDoc in `Maghreb.kt`. There the refit's
+  sentence had come between "Tataouine's and Tala's among them" and "Their horizon dip", which then read as Dhuhr's and
+  Maghrib's: it now names Tataouine's and Tala's, and says the 2026 sunrise margin holds until INM's 2027 sunrise is
+  read, by the monitor's captures at Tabarka, Ben Guerdane and Tala and by `sources.tsv`'s `tn-inm-sunrise-2027` at the
+  other three (nit 4). `tunisiaMethod`'s class B sentence, from before R330, said at most 1 min late at the low
+  delegations; at their own points Asr is 2 there in both years (`own-points-worst.tsv`), every other event 1, within
+  class B's limit of 2. Comments only; `TimetableMethod.kt` is in the engine's core hash, so every stamp's `engineHash`
+  moves with it (the chain below).
+- **The brief's words.** R330's entry and the nits section quote the Lead's brief ("a fit/held-out split of 2027 that
+  follows the engine's own practice for a refit, recorded as part of R330"), and the nits step had found no copy of it.
+  Checked against the R330 lane's brief: those are its words, verbatim, so the quote stands as written.
+
+**The chain** (27 November, on this branch against the archive's `data-2027` at `88dc5c03`; the scripts and logs in
+`Taqwa-work/data-2027/r330/dm/`). `generateReachRows --only tn.inm` as above, and `gate -PgateGroup=tn-inm,tn-inm-reach`
+green on its rows: 406 rows, 90,106 place-days. The whole gate green with its stamps: 134,197 rows and 16,565,025
+place-days (950,745 the tables' own, 15,614,280 replayed) and 6,664,362 held to the promise alone, none early, no late
+end, nothing over a limit; its log the one of `033b1d122`'s chain but for `tn.inm`'s five lines across its rows (Fajr,
+Dhuhr, Asr, Maghrib and Isha, above). `generateReachLimits` "(0 unit-events moved)"; `generateOwnPointWorst` moves no
+row (Labuan's three lines left out again); `generateProofStamps` "Wrote 81 proof stamps" and `generateGoldenVector` its
+2,071 place-days, both files unchanged. The stamps: `tn.inm`'s moves by those five events' figures across its rows and
+at the Tunis, Sfax, Tabarka and Ben Guerdane units, and by its `engineHash` (a row's point is in the entry's
+fingerprint), with no worst, limit, checked run, place-day count or held-out figure moving; but for that hash it is byte
+for byte the review's own. The other 80 move by their `engineHash` alone, `TimetableMethod.kt` being in the core.
+`checkEnvelopeRows`, `checkStamps` (exit 0, "81 entries — every stamp fresh and green, ProofStamps.kt and ReachLimits.kt
+match the committed stamps. 18 of them not yet proven for Ramadan 1448"), `-Prelease=true` (exit 0) and `-Pramadan=1448`
+(exit 1 on the same 18, the Ramadan build's work, `tn.inm` not among them) print what they printed in `033b1d122`'s
+chain. `sunSanity` is not run again: the edits are comments, so no day the engine computes moves, and the reach rows are
+not its. The site, generated at `033b1d122`'s chain's own instant: only Tunis's and Sfax's pages move, in their three
+languages, by their units' Fajr shares (Tunis 52 % to 53 % on the same minute and 43 % to 42 % a minute after, Sfax 53 %
+to 52 % a minute after), and no displayed minute; generated now, 73 cities and 195 pages, none held, the same nine
+notices, with `site/build.py --check` and the site's 57 tests green. The tools' tests with the archive (`jvmTest
+--rerun`): 529, none failed, the reach replays on their offset grid among them (`tn.inm` at 1,178 points off its rows:
+worst Dhuhr 2 and Maghrib 3, as before). `scripts/test.sh`: exit 0 (`shared`, run again on the comments: 2,775 tests on
+the iOS simulator and 2,788 on the Android host, none failed; `:widgetcore`, `:watchcore` and `:wearApp`, untouched,
+from their earlier passing runs).
+
+## The owner confirms R330's 2027 split (28 November) — no new ruling, branch `data/2027-tables`
+
+The owner's answer of 28 November to the split under R330's For the owner: "Yes let's push the split as is". The 2027
+fit and held-out split stands as R330's entry gives it: two fit rows, Tunis's and Sfax's 2027 outside Ramadan 1448's
+guarded days, and six held out. No row moves, nothing is fitted again, and no margin, stamp, reach row or page changes.
+The owner's items (2) and (3) under R330's review stay open and not decided. The branch reaches main as one commit
+(R60), after the archive's `88dc5c03`.
