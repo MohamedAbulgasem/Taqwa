@@ -23,6 +23,7 @@ import world.taqwa.app.prayer.engine.registry.Units
 import world.taqwa.app.prayer.engine.registry.atEdge
 import world.taqwa.app.prayer.engine.registry.authorities.IrnArctic
 import world.taqwa.app.prayer.engine.registry.authorities.Maghreb
+import world.taqwa.app.prayer.engine.registry.authorities.SouthAfrica
 import world.taqwa.app.prayer.engine.registry.margins
 import world.taqwa.app.prayer.engine.registry.widened
 import kotlin.math.abs
@@ -178,11 +179,12 @@ class SinceTest {
      * is refused on a method whose own rules read another date: a day rule, a fixed table year and a phase year (another
      * date's sky), a clock rule (ruling R292's short night reads the next day) and DUM RT's summer rule (the evening before
      * a white morning reads that morning's dawn, ruling R61's close call with it, and ruling R65's band). Each is refused
-     * for the change alone: the same rule with no change is a method. INM's method is not refused, at its delegations or
-     * beyond them, and it is the one method carrying a change today.
+     * for the change alone: the same rule with no change is a method. Neither INM's method, at its delegations or beyond
+     * them, nor the MJC's (ruling R331: its Asr margin from 1 January 2027, later, nothing else) is refused, and they are
+     * the only methods carrying a change today.
      */
     @Test
-    fun `a change is refused on a method whose own rules read another date and inm's method is not`() {
+    fun `a change is refused on a method whose own rules read another date and neither inm's method nor the MJC's is`() {
         val reading: List<Pair<String, (TimetableMethod) -> TimetableMethod>> = listOf(
             "MUIS's neighbours" to { it.copy(dayRule = DayRule.NEIGHBOURS_MUIS) },
             "Umm al-Qura's lag dates" to { it.copy(dayRule = DayRule.LAG_DATES_UQ) },
@@ -206,12 +208,21 @@ class SinceTest {
             assertFalse(method.highLatitude is HighLatRule.DumRtSummer, method.id)
             assertEquals(DayRule.SAME_DAY, method.dayRule, method.id)
         }
+        // The MJC's change (ruling R331) moves its Asr margin alone, on 1 January 2027 in its own zone.
+        val mjc = SouthAfrica.mjc.method!!
+        val change = mjc.since!!
+        assertEquals(LocalDate(2027, 1, 1), change.from)
+        assertEquals(TimeZone.of("Africa/Johannesburg"), change.zone)
+        assertEquals(mjc.margins.copy(asr = change.margins.asr), change.margins)
+        assertEquals(mjc.endOfEatingMarginSeconds, change.endOfEatingMarginSeconds)
+        assertEquals(mjc.twilightDipDeg, change.twilightDipDeg)
+        assertTrue(change.margins.asr > mjc.margins.asr, "the change moves za.mjc's Asr later, never earlier")
         // No other method in the registry carries a change today.
         for (entry in Registry.entries) {
             val units = Units.of(entry.id)?.units?.mapNotNull { it.method }.orEmpty()
             val all = listOfNotNull(entry.method) + entry.members.map { it.method } + units
             for (method in all.filter { it.since != null }) {
-                assertTrue(method.id.startsWith("tn.inm"), "${entry.id}: ${method.id}")
+                assertTrue(method.id.startsWith("tn.inm") || method.id == "za.mjc", "${entry.id}: ${method.id}")
             }
         }
     }

@@ -16424,3 +16424,47 @@ fit and held-out split stands as R330's entry gives it: two fit rows, Tunis's an
 guarded days, and six held out. No row moves, nothing is fitted again, and no margin, stamp, reach row or page changes.
 The owner's items (2) and (3) under R330's review stay open and not decided. The branch reaches main as one commit
 (R60), after the archive's `88dc5c03`.
+
+## Cape Town's December 2026 and the MJC's Asr from 1 January 2027 (2 December) — ruling R331, branch `engine/za-mjc-asr-january`
+
+The MJC's December 2026, read by hand at the month's turn (the night of 30 November) and proven on 1 December, was not
+landed: the cloud monitor's evening read of 1 December holds a December that differs in Asr alone, 7 December a minute
+earlier and 27, 29 and 31 December a minute later. The MJC did not revise its month. Its page computes the month when
+it is read, and only Asr moves from one read to another, by a minute on some days and never by two; a read on the
+morning of 2 December gave the hand read's again. Both Decembers hold at the MJC's 0 s Asr margin. The cloud's read is
+pinned as the monitor read it (`archive/tables/pinned/za-mjc/2026-12-01/`), the stricter of the two at the month's
+end, where the margin is thinnest, and the hand read is kept as a manual capture
+(`archive/tables/manual/za-mjc/2026-11-30/`) that `MjcAsrTest` reads beside it.
+
+**R331. From 1 January 2027 za.mjc's Asr margin is +20 s; 2026 stays at 0 s.** The owner's answer of 2 December, "yes
+go with all three picks", took +20 s over the +15 s first built. R161's line, refitted on October's midday read,
+November and the worse of the two December reads each day, asks more than 0 from 15 January and +15 s by 31 January.
+At +15 a January read that runs later, as October's night read did against its midday read, leaves 24 January a minute
+early; +20 clears the four simulated Januaries (the line, a flat −15 s, that later read and the evening December's
+tilt), while the tilt read later still (+22 s) leaves 5 days early at +20 and 7 at +15. Its cost: on the flat January
+za.cape sits 2 min after its latest member on one day against its limit of 1, which only leaves that row out of a
+proof, never a demotion, and nothing is early. A flat margin would put za.cape over its limit on 15 days of September
+to December 2026, hence the date (`TimetableMethod.since`, R330's mechanism, by Africa/Johannesburg's day). January at
++20 is a projection: the MJC's January capture of 1 January 2027 is the check, and February, which asks more (+16 s on
+1 February, +22 by 8 February, +40 by 1 March), needs a second step before 1 February, refitted on that capture.
+
+- **The proof.** `prove --date 2026-12-01 --only za-mjc` on R331's head, with the community calendar's rows and the
+  recipe line below, against the archive's main with the hand-read files: 26 rows added (za.mjc's own row, za.cape's
+  MJC and Jamiat members, and 23 reach rows in `za-mjc-reach.tsv`), none left out, none demoted; the gate went from
+  134,199 to 134,225 rows. za.mjc's and za.cape's stamps are never early and over no limit on any event, and their
+  worst figures are unchanged. ly.awqaf's and tn.inm's stamps move with the live-read captures the archive already
+  holds (ly.awqaf now checked through 7 December), nothing early. The tools' tests with the archive (531) and the
+  app's host tests on the new `ProofStamps.kt` (2,788): none failed.
+- **The recipe line.** The MJC keys each month apart (`cape-town-yyyy-mm`), so the `same` line finds no earlier
+  capture of a new month to clone. `za-mjc cape-town-* za-mjc-reach.tsv za.mjc/za.mjc - all all -` reads each new
+  month at the 23 points `za-mjc-reach.tsv` reads za.mjc's unit at; without it `CityUnitsTest` fails in
+  `scripts/prove.sh`, and prove puts back everything that run proved, for every source.
+- **The community calendar's December.** masjids.co.za's relay of the VOC calendar, read on 30 November (all 31 days,
+  no sunrise), within a minute of the Wembley calendar on the 17 days both print, and the Wembley calendar's own 17
+  days, held out: two za.cape rows, member za.voc.
+- **The site.** The generator, run at three moments around the month's turn and in mid-December, shows Cape Town's
+  December each time, with the notice that December stands alone and 1 January 2027 is the first unchecked day. The
+  six Moroccan cities stay held from 1 December, since Habous's December is not proven. `site/build.py --check` and
+  `test_timetables` (57 tests) passed.
+
+The branch reaches main as one commit (R60), after the archive commit that pins its December.

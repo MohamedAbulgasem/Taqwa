@@ -1,5 +1,7 @@
 package world.taqwa.app.prayer.engine.registry.authorities
 
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
 import world.taqwa.app.prayer.engine.astro.AsrModel
 import world.taqwa.app.prayer.engine.astro.SunModel
 import world.taqwa.app.prayer.engine.method.AsrSchool
@@ -7,6 +9,7 @@ import world.taqwa.app.prayer.engine.method.EndOfEating
 import world.taqwa.app.prayer.engine.method.EventOffsets
 import world.taqwa.app.prayer.engine.method.GeoPoint
 import world.taqwa.app.prayer.engine.method.IshaRule
+import world.taqwa.app.prayer.engine.method.Since
 import world.taqwa.app.prayer.engine.method.TimetableMethod
 import world.taqwa.app.prayer.engine.registry.AuthorityUnit
 import world.taqwa.app.prayer.engine.registry.EntryClass
@@ -78,6 +81,18 @@ object SouthAfrica {
     )
 
     /**
+     * za.mjc's change on 1 January 2027 (ruling R331, its margin the owner's of 2 Dec 2026): its Asr margin +20 s, every
+     * other margin its own. Declared before the method, as an object's values are set in the order they are written.
+     */
+    private val mjcJanuary2027 = Since(
+        LocalDate(2027, 1, 1),
+        TimeZone.of("Africa/Johannesburg"),
+        margins(start = -10, sunrise = 10, asr = 20),
+        endOfEatingMarginSeconds = 0,
+        twilightDipDeg = 0.0,
+    )
+
+    /**
      * The Muslim Judicial Council's website times: no method stated, behaving like MWL 18°/17° with no
      * Dhuhr + 1 (Radio 786 documents MWL with an 18° Fajr, Shafi'i Asr, Fajr the end of sehri), rounded
      * to the nearest minute, its Asr about a minute before the exact one. One month (September 2026) is
@@ -90,12 +105,33 @@ object SouthAfrica {
      * December's Asr a minute early. The cost: za.mjc's Asr up to 2 min after the MJC's (limit 3). The MJC's
      * December capture (~1 Dec) refits it on September–December and projects January; if January needs more
      * than 0, a patch ships before 1 January 2027.
+     *
+     * Ruling R331 (that refit, 2 Dec 2026; the margin is the owner's): from 1 January 2027 its Asr margin is +20 s
+     * ([mjcJanuary2027]), 0 s before it, the registry's second change of method on a date after INM's (R330). Only the
+     * Asr margin changes. The MJC's page computes its month when it is read, and only Asr moves from one read to
+     * another, by a minute on some days and never by two: the held captures are a night read of September, a midday
+     * read of October, a night read of November, and of December the Lead's night read at the month's turn and the
+     * cloud's evening read of 1 December. Either December holds at 0 s. The basis: the worse of the two December reads
+     * each day, carried on the October to December line of daily needs with R161's ±35 s of scatter, asks +15 s by 31
+     * January 2027 with the Fitter's 1 s and the Conventions' 5 s; the owner took +20, which also clears a January read
+     * that runs about 22 s later, as October's night read ran against its midday read, where +15 leaves 24 January a
+     * minute early. January at +20 is a projection; the MJC's January capture of 1 January 2027 is the check: if any of
+     * its days is before the MJC's Asr at +20, a patch ships at once. February asks more on the same line (+22 by 8
+     * February); the January capture refits it, and a second step ships before 1 February. The cost at +20: on a flat
+     * January za.cape is 2 min after its latest member on one day, against its limit of 1, which only leaves that row
+     * out of a proof; never early. A flat margin would put za.cape over its limit in 2026 (15 days of September to
+     * December at +20, 4 at +15, on the cloud's December), so the change is dated and 2026 keeps 0 s exactly. The daily
+     * rate limit, which a change is not checked against, never runs for it: its 18° and 17° are met with a degree to
+     * spare at any point within about 47° of the equator, South Africa's Prince Edward Islands included, and Asr, the
+     * one margin that changes, is read neither by the limit nor by the next day's reads (Isha's end, the night's last
+     * third).
      */
     val mjc: RegistryEntry = single(
         id = "za.mjc", nameKey = "authority_mjc", entryClass = EntryClass.D_AUTHORITY,
         method = TimetableMethod(
             id = "za.mjc", fajrAngle = 18.0, isha = IshaRule.Angle(17.0),
             margins = margins(start = -10, sunrise = 10, asr = 0),
+            since = mjcJanuary2027,
         ),
         school = AsrSchool.STANDARD, scope = Scope.GLOBAL, countries = setOf("ZA"),
     )

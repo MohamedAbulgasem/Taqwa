@@ -914,6 +914,10 @@ tr-diyanet	*	tr-diyanet-reach.tsv	index	-	all	all	-
 ma-habous	*	ma-habous-reach.tsv	same	*	same	all	-
 jo-awqaf	*	jo-awqaf-reach.tsv	same	*	same	all	-
 za-mjc	*	za-mjc-reach.tsv	same	*	same	all	-
+# Cape Town's MJC keys each month apart (cape-town-yyyy-mm), so the line above finds no earlier capture of a new month
+# to clone: each new month is read at every point za-mjc-reach.tsv reads za.mjc's unit at, the 23 points generateReachRows
+# wrote September to November at (the December 2026 hand run; without it CityUnitsTest puts the month back).
+za-mjc	cape-town-*	za-mjc-reach.tsv	za.mjc/za.mjc	-	all	all	-
 tr-diyanet-europe	*	ch-fids-reach.tsv	same	*	same	all	-
 # INM's reach (tn-inm-reach.tsv): Tabarka's, Ben Guerdane's and Tala's running captures are rows at every point of
 # their reach as they grow, so they add nothing there. Tunis's, Sfax's and Tataouine's are not rows yet: the first

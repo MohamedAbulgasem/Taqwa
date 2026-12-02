@@ -840,3 +840,42 @@ R155–R157 R130–R132.)
   September–December and project January; if January needs more than 0, a patch must ship before 1 January 2027.
   If the MJC publishes a 2027 year calendar, fit on that. `MjcAsrTest` holds every day of the pinned November 2026
   at or after the MJC's printed Asr, with no printed time (R69).
+- **R331** (owner, 2 Dec 2026, the margin: +20 s, not the +15 s first built; the refit itself is R161's follow-up of 2
+  Dec 2026 on the MJC's December, not the owner's): from 1 January 2027 za.mjc's Asr margin is +20 s, 0 s before it, a
+  dated change as R330's (`TimetableMethod.since`, in Africa/Johannesburg's solar day); every other margin is its own.
+  The MJC's page computes its month when it is read, and only Asr moves from one read to another, by a minute on some
+  days and never by two. The captures held: September a night read (the night of 29 September), October the monitor's
+  midday read of 1 October (the Wayback copy of the night of 9 October has Asr a minute later on 12 days, about 22 s
+  later throughout), November a night read, and December twice: the Lead's hand read at the month's turn (the night of
+  30 November) and the cloud monitor's evening read of 1 December, which has 7 December a minute earlier and 27, 29 and
+  31 December a minute later (a read on the morning of 2 December gave the hand read's again). September's, the Wayback
+  October, November's and the hand December (the night reads below) fit one line within about ±30 s (the exact Asr plus
+  an offset rising 0.414 s a day): the steps at the month turns that R161's figures suggest come from October's midday
+  read. At 0 s no day of either December is before the MJC's Asr. The basis: each December day the worse of the two
+  reads, carried on the least-squares line of October to December's daily needs (the Fitter's bound, 0.864 s a day) with
+  R161's ±35 s of scatter, plus the Fitter's 1 s and the Conventions' 5 s, asks more than 0 from 15 January and +15 s by
+  31 January 2027. The window's own largest residual is 36.1 s, against R161's 35, so the Conventions alone would ask
+  +16. What 31 January asks depends on the basis, each on its least-squares line: −16 s on the night reads, −4 on the
+  worse of every October to December read each day (the Wayback October in place of the midday one), +15 on R331's basis
+  (October's midday read, and the worse of the two December reads each day), +41 on the evening December alone. The
+  owner's trade: at +15 a January read that runs about 22 s later, as October's night read ran against its midday read
+  (the line + 22 s), leaves 24 January a displayed minute early; +20 clears the four simulated Januaries (the line, a
+  flat −15 s, the line + 22 s, on which 24 January then lands on the printed minute with nothing to spare, and the
+  evening December's tilt), while the tilt read later still (+22 s) leaves 5 days early at +20 and 7 at +15. Its cost:
+  on the flat January za.cape sits 2 min after its latest member on one day (10 January) against its limit of 1, which
+  under `Prove`'s class C and D rule only leaves that row out of a proof (R185 demotes only a class A or B timetable's
+  own row), never a demotion, and nothing is early: rather late, never early (the owner's rule of 11 Oct 2026; "never
+  early first", his delegation of 28 September). 2026 keeps 0 s exactly: a flat margin would put za.cape over its limit
+  on 4 days of September–December 2026 at +15 and on 15 at +20 (on the cloud's December), hence the date. January at +20
+  is a projection; the MJC's January capture of 1 January 2027 is the check: if any of its days is before the MJC's Asr
+  at +20, a patch ships at once. February asks more: on R331's line +16 on 1 February, +22 on 8 February (Ramadan's
+  first day), +28 on 15 February and +40 on 1 March. The change has no end date, so a second step must ship before 1
+  February 2027: the MJC's January capture of 1 January 2027, read at several hours of the day, refits it. A method
+  holds one `since` today, so the step is a second dated change or a higher value, that refit's call. If the MJC
+  publishes a 2027 year calendar, fit on that (R161's lead; none was found on its site, though a secondary source says
+  it prints a yearly wall calendar). Installs not updated keep 0 s: on the line no simulated January day is early for
+  them, on the later-read January 5 are, and February is early on either. `MjcAsrTest` holds every day of the pinned
+  November and of both December reads (the cloud's, pinned at the landing, and the hand read, kept as a manual capture)
+  at or after the MJC's printed Asr, and every January 2027 day's margin at or above the October to December line's ask
+  on the larger of the two December reads' bounds each day: red at 0 s (from 15 January) and at +14 s (31 January),
+  green at +20, with no printed time (R69).
