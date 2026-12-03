@@ -13,6 +13,7 @@ import world.taqwa.app.qibla.CompassLowReason
 import world.taqwa.app.qibla.CompassReading
 import world.taqwa.app.qibla.CompassSource
 import world.taqwa.app.qibla.DialState
+import world.taqwa.app.qibla.Guidance
 import world.taqwa.app.qibla.Haptics
 import world.taqwa.app.qibla.IphoneCapeTownSession
 import world.taqwa.app.qibla.QiblaMath
@@ -26,8 +27,9 @@ import kotlin.test.assertTrue
  * phone's [QiblaViewModel], as Dev 1's B20, B40 and B41 left it, and through [WatchQibla] on the
  * phone's own bearing, both with their default filter and gate. After every reading the two show
  * the same kind of state with the same heading (the view model's LowAccuracy is the dial's Low),
- * the same reason when the compass is not trusted, and the view model has ticked once for every
- * buzz of the dial.
+ * the same reason when the compass is not trusted, the same turn for a screen reader while it
+ * searches (accessibility round 2, spec §2), and the view model has ticked once for every buzz of
+ * the dial.
  */
 class WatchDialParityTest {
 
@@ -49,12 +51,17 @@ class WatchDialParityTest {
         override fun setComplete() = Unit
     }
 
-    /** What a dial shows, in terms both sides have: the kind, the heading, and the reason. */
-    private data class Shown(val kind: String, val heading: Double? = null, val reason: CompassLowReason? = null)
+    /** What a dial shows, in terms both sides have: the kind, the heading, the reason, and the turn. */
+    private data class Shown(
+        val kind: String,
+        val heading: Double? = null,
+        val reason: CompassLowReason? = null,
+        val turn: Guidance? = null,
+    )
 
     private fun QiblaUiState.shown(): Shown = when (this) {
         is QiblaUiState.NoSensor -> Shown("NoSensor")
-        is QiblaUiState.Searching -> Shown("Searching", heading = headingDegrees)
+        is QiblaUiState.Searching -> Shown("Searching", heading = headingDegrees, turn = guidance)
         is QiblaUiState.Aligned -> Shown("Aligned", heading = headingDegrees)
         is QiblaUiState.LowAccuracy -> Shown("Low", reason = reason)
         is QiblaUiState.BestEffort -> Shown("BestEffort", reason = reason)
@@ -62,7 +69,7 @@ class WatchDialParityTest {
 
     private fun DialState.shown(): Shown = when (this) {
         DialState.NoSensor -> Shown("NoSensor")
-        is DialState.Searching -> Shown("Searching", heading = heading)
+        is DialState.Searching -> Shown("Searching", heading = heading, turn = guidance)
         is DialState.Aligned -> Shown("Aligned", heading = heading)
         is DialState.Low -> Shown("Low", reason = reason)
         is DialState.BestEffort -> Shown("BestEffort", reason = reason)
@@ -128,6 +135,8 @@ class WatchDialParityTest {
             run(3_000, good(bearing)) // good again after 1.5 s, the fourth
         val (shown, buzzes) = replay(readings)
         assertEquals(setOf("Searching", "Aligned", "Low", "BestEffort"), shown.map { it.kind }.toSet())
+        // Not a vacuous agreement on the turn either: both searches tell one.
+        assertTrue(shown.any { it.kind == "Searching" && it.turn != null })
         assertTrue(Shown("Low", reason = CompassLowReason.CALIBRATION) in shown)
         assertTrue(Shown("BestEffort", reason = CompassLowReason.INTERFERENCE) in shown)
         assertEquals(4, buzzes)

@@ -75,6 +75,14 @@ accounts on day one: the App Store can be live within about a week, Google Play 
   git-ignored, so the raw captures, all eight per language, exist only in the main checkout's
   `build/store-shots`; run from a worktree, `assemble.sh` deletes both sets and writes back only
   the screens just shot.
+- **The 1.8.0 re-shoot (Manrope across the app), done:** Latin-script screens changed in 1.8.0 (every
+  style draws in Manrope, and lines are about a sixth taller). The **64 store shots** (8 Play and 8 App Store in each
+  of en, fr, id and tr), the 18 Latin-script taqwa.world pictures, their README twins and the share cards were
+  re-shot on `font/manrope` on 26 and 27 November, each with the day, place, settings and status bar of the picture
+  it replaced. Accessibility round 2, Sunrise (off by default) and the last fixes change nothing those screens show
+  at those settings; About and Settings, which show the version, were taken again at the 1.8.0 cut. Mohamed uploads
+  the en, fr, id and tr sets to each store. Arabic, Urdu and Bengali store shots, the watch pictures and the site's
+  pictures in those languages stay as they are: those screens are unchanged from 1.7.0.
 - **Recruiting testers (since 20 September):** the closed track takes its testers from the Google
   Group `taqwa-testers@googlegroups.com` (anyone can join; the console allows email lists *or*
   groups, not both). The site's home pages and the README carry a "Join the Android beta"

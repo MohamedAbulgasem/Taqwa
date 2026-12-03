@@ -59,6 +59,9 @@ interface PlayerPort {
     fun toggle()
     fun seekToAyah(n: Int)
     fun seekToSurahTime(positionMs: Long)
+
+    /** A screen reader's swipe on the bar's line (accessibility round 2, spec §3). See [RecitationPlayer.seekToMinute]. */
+    fun seekToMinute(minute: Int, forward: Boolean)
     fun next()
     fun previous()
     fun stop()
@@ -151,6 +154,7 @@ fun RecitationPlayer.asPort(): PlayerPort = object : PlayerPort {
     override fun toggle() = this@asPort.toggle()
     override fun seekToAyah(n: Int) = this@asPort.seekToAyah(n)
     override fun seekToSurahTime(positionMs: Long) = this@asPort.seekToSurahTime(positionMs)
+    override fun seekToMinute(minute: Int, forward: Boolean) = this@asPort.seekToMinute(minute, forward)
     override fun next() = this@asPort.next()
     override fun previous() = this@asPort.previous()
     override fun stop() = this@asPort.stop()

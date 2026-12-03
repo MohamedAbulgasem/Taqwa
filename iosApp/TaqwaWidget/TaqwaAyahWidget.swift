@@ -261,6 +261,17 @@ struct TaqwaAyahWidgetView: View {
         WidgetPalette.shared.colorsFor(background: entry.background, systemIsDark: colorScheme == .dark)
     }
 
+    /// Manrope under a Latin-script interface, the system font otherwise (`TaqwaWidgetFont`), for
+    /// the card's Latin text: the translation, the surah's Latin name and the reference. The
+    /// Arabic is Hafs in every interface.
+    private var latin: Bool { TaqwaWidgetFont.latin(languageTag: entry.languageTag) }
+
+    /// The reader's Bold Text (Settings › Accessibility › Display & Text Size). The system font
+    /// follows it by itself; a custom face does not, so `TaqwaWidgetFont` steps Manrope up a
+    /// weight for it (`Weight.bolder`).
+    @Environment(\.legibilityWeight) private var legibilityWeight
+    private var bold: Bool { legibilityWeight == .bold }
+
     private var textColor: Color { Color(argb: colors.textArgb) }
     private var accentColor: Color { Color(argb: colors.accentArgb) }
 
@@ -342,6 +353,7 @@ struct TaqwaAyahWidgetView: View {
         marker.foregroundColor = accentColor
         text.append(marker)
         return Text(text)
+            // face: Hafs, the Quran's own face, in every interface (design rule 8).
             .font(TaqwaHafs.font(size: arabicSize))
             .foregroundColor(textColor)
             .multilineTextAlignment(.leading)
@@ -356,16 +368,23 @@ struct TaqwaAyahWidgetView: View {
             // edge and wraps it the right way; `.trailing` under an LTR environment would only
             // right-align an otherwise left-to-right paragraph.
             .environment(\.layoutDirection, .rightToLeft)
+            // The Quran is never voiced by a screen reader, only by the app's reciters (the
+            // owner's rule 2). The card's one element already ignores its children, but an
+            // accessibility tree still listed this Text under it (the in-app widget picture,
+            // accessibility round 2), so the ayah is hidden in its own right too. Draws nothing.
+            .accessibilityHidden(true)
     }
 
     /// The translation reads in its own language's direction, whatever the UI's is (spec §2).
     private func translationText(_ ayah: AyahPoolEntry) -> some View {
-        Text(ayah.translation)
-            .font(.system(size: translationSize))
+        TaqwaWidgetFont.text(ayah.translation, .regular, translationSize, latin: latin, bold: bold)
             .foregroundColor(textColor.opacity(Self.secondaryAlpha))
-            // Spec §2's 1.45x line height; the system face's own is about 1.2x, so the balance is
-            // added here rather than replacing it (SwiftUI has no absolute line-height knob).
-            .lineSpacing(translationSize * 0.25)
+            // Spec §2's 1.45x line height; the system face's own is about 1.2x and Manrope's
+            // 1.366x (its hhea and typo metrics alike), so the balance is added here rather than
+            // replacing it (SwiftUI has no absolute line-height knob). The Android card sets the
+            // same 1.45x in Manrope. A translation in letters Manrope lacks (Arabic, Urdu, Bengali)
+            // draws in the system font, and keeps its balance.
+            .lineSpacing(translationSize * (TaqwaWidgetFont.drawsWhollyInManrope(ayah.translation, latin: latin) ? 0.084 : 0.25))
             .multilineTextAlignment(.leading)
             .lineLimit(translationLineLimit)
             .minimumScaleFactor(0.8)
@@ -401,10 +420,10 @@ struct TaqwaAyahWidgetView: View {
             text: "\(ayah.surah):\(ayah.ayah)", nativeDigits: entry.arabicIndicDigits, languageTag: entry.languageTag
         )
         let arabicName = Text(ayah.surahArabic)
+            // face: Hafs, the surah's Arabic name, in every interface (design rule 8).
             .font(TaqwaHafs.font(size: footerArabicSize))
             .foregroundColor(textColor)
-        let referenceText = Text(reference)
-            .font(.system(size: 12))
+        let referenceText = TaqwaWidgetFont.text(reference, .regular, 12, latin: latin, bold: bold)
             .foregroundColor(textColor.opacity(Self.tertiaryAlpha))
 
         return HStack(spacing: 0) {
@@ -416,11 +435,9 @@ struct TaqwaAyahWidgetView: View {
                 referenceText
             } else {
                 (
-                    Text(ayah.surahLatin)
-                        .font(.system(size: 12, weight: .semibold))
+                    TaqwaWidgetFont.text(ayah.surahLatin, .semiBold, 12, latin: latin, bold: bold)
                         .foregroundColor(textColor)
-                        + Text(" \u{00B7} ")
-                        .font(.system(size: 12))
+                        + TaqwaWidgetFont.text(" \u{00B7} ", .regular, 12, latin: latin, bold: bold)
                         .foregroundColor(textColor.opacity(Self.tertiaryAlpha))
                         + referenceText
                 )
@@ -469,8 +486,7 @@ struct TaqwaAyahWidgetView: View {
     }
 
     private var placeholder: some View {
-        Text(placeholderText)
-            .font(.system(size: 14))
+        TaqwaWidgetFont.text(placeholderText, .regular, 14, latin: latin, bold: bold)
             .multilineTextAlignment(.center)
             .foregroundColor(textColor.opacity(Self.secondaryAlpha))
             .frame(maxWidth: .infinity, maxHeight: .infinity)

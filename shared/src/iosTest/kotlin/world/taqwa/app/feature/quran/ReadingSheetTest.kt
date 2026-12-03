@@ -3,9 +3,11 @@ package world.taqwa.app.feature.quran
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -66,11 +68,11 @@ class ReadingSheetTest {
     fun theSizeCommitsOnceWithEveryOtherSettingKept() = runComposeUiTest {
         val changes = mutableListOf<ReadingSettings>()
         setContent { Sheet(mushafMode = false, changes = changes) }
-        onNodeWithText("28").assertIsDisplayed()
+        onNode(slider).assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "28"))
         onNode(slider).assertIsEnabled().performSemanticsAction(SemanticsActions.SetProgress) { it(32f) }
         assertEquals(listOf(settings.copy(arabicSizeSp = 32)), changes)
-        // The row's number follows the slider before the store does.
-        onNodeWithText("32").assertIsDisplayed()
+        // The size the slider says follows the slider before the store does, as the row's number does.
+        onNode(slider).assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "32"))
     }
 
     /** The size preview is Quran text, and the Quran is for the reciters alone (design §5). */

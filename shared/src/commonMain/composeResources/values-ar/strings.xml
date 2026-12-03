@@ -161,7 +161,7 @@
     <string name="settings_not_set">غير محدد</string>
     <string name="settings_notifications_off">معطّلة</string>
     <string name="settings_notifications_on_count">%1$s مُفعّلة</string>
-    <string name="settings_version_value">1.7.0</string>
+    <string name="settings_version_value">1.8.0</string>
 
     <!-- شاشة «عن تقوى». الاسم «Taqwa» يبقى بالحروف اللاتينية كما على الأيقونة. -->
     <string name="about_tagline">مجاني، للجميع، دائمًا.</string>
@@ -626,6 +626,22 @@
     <string name="qibla_cardinal_east">ق</string>
     <string name="qibla_cardinal_south">ج</string>
     <string name="qibla_cardinal_west">غ</string>
+    <plurals name="qibla_a11y_turn_right">
+        <item quantity="zero">استدر يمينًا حوالي %1$s درجة</item>
+        <item quantity="one">استدر يمينًا حوالي %1$s درجة</item>
+        <item quantity="two">استدر يمينًا حوالي %1$s درجة</item>
+        <item quantity="few">استدر يمينًا حوالي %1$s درجات</item>
+        <item quantity="many">استدر يمينًا حوالي %1$s درجة</item>
+        <item quantity="other">استدر يمينًا حوالي %1$s درجة</item>
+    </plurals>
+    <plurals name="qibla_a11y_turn_left">
+        <item quantity="zero">استدر يسارًا حوالي %1$s درجة</item>
+        <item quantity="one">استدر يسارًا حوالي %1$s درجة</item>
+        <item quantity="two">استدر يسارًا حوالي %1$s درجة</item>
+        <item quantity="few">استدر يسارًا حوالي %1$s درجات</item>
+        <item quantity="many">استدر يسارًا حوالي %1$s درجة</item>
+        <item quantity="other">استدر يسارًا حوالي %1$s درجة</item>
+    </plurals>
     <string name="notifications_exact_alarms_off">المنبهات الدقيقة معطّلة لتطبيق تقوى، لذا قد يتأخر الإشعار حتى ساعة. اسمح بـ«المنبهات والتذكيرات» ليتمكّن من الرنين في وقته بالضبط.</string>
     <string name="notifications_allow_exact_alarms">السماح بالمنبهات الدقيقة</string>
     <string name="notifications_blocked">الإشعارات معطّلة لتطبيق تقوى في إعدادات النظام، لذا لن يظهر أي تنبيه للصلاة حتى يُسمح بها من جديد.</string>
@@ -718,6 +734,12 @@
     <string name="tasbeeh_custom_add">إضافة</string>
     <string name="tasbeeh_custom_save">حفظ</string>
     <string name="tasbeeh_custom_delete">حذف</string>
+    <string name="tasbeeh_a11y_count">%1$s من %2$s</string>
+    <string name="tasbeeh_a11y_next">%1$s. التالي: %2$s</string>
+    <string name="tasbeeh_a11y_set_complete">%1$s. اكتملت الجولة</string>
+    <string name="tasbeeh_a11y_round">اكتملت الجولة. %1$s، الجولة %2$s</string>
+    <string name="tasbeeh_a11y_count_action">عُدّ</string>
+    <string name="tasbeeh_a11y_name_round">%1$s، الجولة %2$s</string>
     <!-- Quran recitation (spec 3a §5) -->
     <string name="recitation_play">تشغيل</string>
     <string name="recitation_reciter">القارئ</string>
@@ -757,6 +779,8 @@
     <string name="recitation_a11y_change_reciter">تغيير القارئ</string>
     <string name="recitation_a11y_go_to_playing">الانتقال إلى الآية الجاري تلاوتها</string>
     <string name="recitation_a11y_preview">استمع لهذا القارئ</string>
+    <string name="recitation_a11y_position">الموضع</string>
+    <string name="recitation_a11y_position_state">%1$s من %2$s</string>
     <string name="recitation_bar_translation">الترجمة</string>
     <string name="recitation_bar_tafsir">التفسير</string>
     <!-- Settings > Quran > Recitation -->
@@ -780,6 +804,7 @@
     <string name="recitation_downloads_delete_all">حذف كل تلاوات هذا القارئ</string>
     <string name="recitation_downloads_confirm">حذف %1$s؟</string>
     <string name="recitation_downloads_empty">لا توجد تلاوات لهذا القارئ على الهاتف.</string>
+    <string name="recitation_downloads_a11y_delete">حذف %1$s، %2$s</string>
     <string name="recitation_gigabytes">%1$s ج.ب</string>
     <string name="credit_recitations">التلاوات</string>
     <string name="credit_recitations_detail">تلاوات آية بآية من الشبكة الإسلامية (alquran.cloud)، مرخّصة لها من القرّاء للتوزيع المجاني غير التجاري بمعدلات البت التي تنشرها. منسوخة دون تعديل وبالمعدلات نفسها.</string>

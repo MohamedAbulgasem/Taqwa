@@ -153,7 +153,7 @@
     <string name="settings_not_set">مقرر نہیں</string>
     <string name="settings_notifications_off">بند</string>
     <string name="settings_notifications_on_count">%1$s فعال</string>
-    <string name="settings_version_value">1.7.0</string>
+    <string name="settings_version_value">1.8.0</string>
 
     <!-- «تقویٰ کے بارے میں» کی اسکرین۔ -->
     <string name="about_tagline">مفت، سب کے لیے، ہمیشہ کے لیے۔</string>
@@ -610,6 +610,14 @@
     <string name="qibla_cardinal_east">مش</string>
     <string name="qibla_cardinal_south">ج</string>
     <string name="qibla_cardinal_west">مغ</string>
+    <plurals name="qibla_a11y_turn_right">
+        <item quantity="one">تقریباً %1$s درجے دائیں مڑیں</item>
+        <item quantity="other">تقریباً %1$s درجے دائیں مڑیں</item>
+    </plurals>
+    <plurals name="qibla_a11y_turn_left">
+        <item quantity="one">تقریباً %1$s درجے بائیں مڑیں</item>
+        <item quantity="other">تقریباً %1$s درجے بائیں مڑیں</item>
+    </plurals>
     <string name="notifications_exact_alarms_off">تقویٰ کے لیے عین وقت کے الارم بند ہیں، اس لیے اطلاع ایک گھنٹے تک دیر سے آ سکتی ہے۔ ”الارم اور یاد دہانیاں“ کی اجازت دیں تاکہ اطلاع عین وقت پر بج سکے۔</string>
     <string name="notifications_allow_exact_alarms">عین وقت کے الارم کی اجازت دیں</string>
     <string name="notifications_blocked">نظام کی ترتیبات میں تقویٰ کی اطلاعات بند ہیں، اس لیے دوبارہ اجازت ملنے تک نماز کی کوئی اطلاع نہیں دکھائی جا سکتی۔</string>
@@ -698,6 +706,12 @@
     <string name="tasbeeh_custom_add">شامل کریں</string>
     <string name="tasbeeh_custom_save">محفوظ کریں</string>
     <string name="tasbeeh_custom_delete">حذف کریں</string>
+    <string name="tasbeeh_a11y_count">%2$s میں سے %1$s</string>
+    <string name="tasbeeh_a11y_next">%1$s۔ اگلا: %2$s</string>
+    <string name="tasbeeh_a11y_set_complete">%1$s۔ چکر مکمل</string>
+    <string name="tasbeeh_a11y_round">چکر مکمل۔ %1$s، چکر %2$s</string>
+    <string name="tasbeeh_a11y_count_action">گنیں</string>
+    <string name="tasbeeh_a11y_name_round">%1$s، چکر %2$s</string>
     <!-- Quran recitation (spec 3a §5) -->
     <string name="recitation_play">چلائیں</string>
     <string name="recitation_reciter">قاری</string>
@@ -737,6 +751,8 @@
     <string name="recitation_a11y_change_reciter">قاری بدلیں</string>
     <string name="recitation_a11y_go_to_playing">جس آیت کی تلاوت ہو رہی ہے، اس پر جائیں</string>
     <string name="recitation_a11y_preview">اس قاری کو سنیں</string>
+    <string name="recitation_a11y_position">مقام</string>
+    <string name="recitation_a11y_position_state">%2$s میں سے %1$s</string>
     <string name="recitation_bar_translation">ترجمہ</string>
     <string name="recitation_bar_tafsir">تفسیر</string>
     <!-- Settings > Quran > Recitation -->
@@ -760,6 +776,7 @@
     <string name="recitation_downloads_delete_all">اس قاری کی سب تلاوتیں حذف کریں</string>
     <string name="recitation_downloads_confirm">%1$s حذف کریں؟</string>
     <string name="recitation_downloads_empty">اس قاری کی کوئی تلاوت فون پر نہیں ہے۔</string>
+    <string name="recitation_downloads_a11y_delete">%1$s حذف کریں، %2$s</string>
     <string name="recitation_gigabytes">%1$s جی بی</string>
     <string name="credit_recitations">تلاوتیں</string>
     <string name="credit_recitations_detail">آیت بہ آیت تلاوتیں اسلامک نیٹ ورک (alquran.cloud) سے، جنہیں قاریوں نے اُنہی بٹ ریٹس پر مفت، غیر تجارتی تقسیم کے لیے لائسنس دیا ہے جن پر وہ شائع کرتے ہیں۔ بغیر ترمیم کے، انہی بٹ ریٹس پر نقل کی گئیں۔</string>

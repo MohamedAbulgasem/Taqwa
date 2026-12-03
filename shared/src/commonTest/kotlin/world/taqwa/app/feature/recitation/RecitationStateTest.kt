@@ -268,4 +268,44 @@ class RecitationStateTest {
     fun `between readings the bar names the ayah however narrow it is`() {
         assertEquals(BarCaption("Ayah 56", null), barCaption("Ayah 56", "56", null) { false })
     }
+
+    // What the bar's place says to a screen reader (accessibility round 2, spec §3): paused, the
+    // name as drawn, the ayah always in full however short the visible caption, and the read-aloud
+    // word.
+    @Test
+    fun `the paused bar's place says the surah and the ayah in full`() {
+        assertEquals("Al-Baqarah, Ayah 255", barSpokenPlace("Al-Baqarah", "Ayah 255", null, rtl = false, playing = false))
+        assertEquals(
+            "Al-Baqarah, Ayah 255, Translation",
+            barSpokenPlace("Al-Baqarah", "Ayah 255", "Translation", rtl = false, playing = false),
+        )
+    }
+
+    @Test
+    fun `under an Arabic or Urdu interface the place is joined by the Arabic comma`() =
+        assertEquals("البقرة، الآية ٢٥٥، الترجمة", barSpokenPlace("البقرة", "الآية ٢٥٥", "الترجمة", rtl = true, playing = false))
+
+    @Test
+    fun `a paused place with no surah name yet says the ayah`() =
+        assertEquals("Ayah 1", barSpokenPlace(" ", "Ayah 1", null, rtl = false, playing = false))
+
+    // Playing, nothing in the place moves with the recitation: TalkBack speaks a focused node's new
+    // description, and a place that followed the ayah was heard over the reciter at every ayah.
+    @Test
+    fun `while the bar plays its place says the surah alone whatever the ayah and the reading`() {
+        val said = listOf(
+            barSpokenPlace("Al-Mulk", "Ayah 2", null, rtl = false, playing = true),
+            barSpokenPlace("Al-Mulk", "Ayah 3", null, rtl = false, playing = true),
+            barSpokenPlace("Al-Mulk", "Ayah 3", "Translation", rtl = false, playing = true),
+            barSpokenPlace("Al-Mulk", "Ayah 4", "Tafsir", rtl = false, playing = true),
+        )
+        assertEquals(listOf("Al-Mulk"), said.distinct())
+        assertEquals("الملك", barSpokenPlace("الملك", "الآية ٣", "الترجمة", rtl = true, playing = true))
+    }
+
+    @Test
+    fun `a playing place with no surah name yet says nothing rather than an ayah that moves`() {
+        assertEquals("", barSpokenPlace(" ", "Ayah 1", null, rtl = false, playing = true))
+        assertEquals("", barSpokenPlace("", "Ayah 2", "Translation", rtl = false, playing = true))
+    }
 }

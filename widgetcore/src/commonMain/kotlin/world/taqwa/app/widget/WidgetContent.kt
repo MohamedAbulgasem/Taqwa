@@ -22,7 +22,26 @@ data class WidgetContent(
      * the bilingual pair ([world.taqwa.app.i18n.PrayerNaming.shortName]). A caller that draws no
      * ring, such as the in-app sample card, can leave it as the display name. */
     val nextPrayerShortName: String = nextPrayerDisplayName,
-)
+    /**
+     * The sunrise of the day [rows] belong to, named and timed as a row and never current, for the
+     * two cards that draw the day's list and their pictures (widget sunrise design, D2 and D3).
+     * Null while Show sunrise is off, on a mirror written before it, and on a day without one. Never
+     * one of [rows]: the next prayer, the countdown, the highlight, the ring and every other card
+     * read the five obligatory prayers alone.
+     */
+    val sunrise: WidgetPrayerRow? = null,
+) {
+    /**
+     * The list a card draws: [rows], with [sunrise] after Fajr where [withSunrise] says the card
+     * draws it (its own fit decides); [rows] alone otherwise, or when there is no sunrise.
+     */
+    fun listRows(withSunrise: Boolean): List<WidgetPrayerRow> {
+        val sunrise = sunrise ?: return rows
+        if (!withSunrise) return rows
+        val at = rows.indexOfFirst { it.prayer.ordinal > Prayer.SUNRISE.ordinal }.takeIf { it >= 0 } ?: rows.size
+        return rows.take(at) + sunrise + rows.drop(at)
+    }
+}
 
 /** Turns a raw [WidgetSnapshot] into display strings, applying the same Arabic-alone naming
  * rule (Task 22) the timeline uses — a widget is not exempt from it. */
@@ -46,6 +65,8 @@ object WidgetContentBuilder {
             // fall back to the plain name rather than showing an empty label.
             countdownLabel = snapshot.countdownLabel.ifBlank { nextPrayerDisplayName },
             nextPrayerShortName = PrayerNaming.shortName(snapshot.nextPrayer, snapshot.languageTag),
+            // The day of writing's, whose rows these are.
+            sunrise = sunriseRow(snapshot, 0),
         )
     }
 
@@ -58,7 +79,7 @@ object WidgetContentBuilder {
      * start before midnight is current from midnight until the next start, so the ring counts from
      * it; one carried past midnight (a high-latitude Isha) is next until it begins, then current.
      * A mirror with no schedule, or one so old that every entry is behind, falls back to
-     * [build], whose fields describe the moment of writing.
+     * [build], whose fields describe the moment of writing. The sunrise is the rows' day's.
      */
     fun build(snapshot: WidgetSnapshot, nowEpochSeconds: Long): WidgetContent {
         val schedule = snapshot.schedule.sortedBy { it.epochSeconds }
@@ -86,8 +107,15 @@ object WidgetContentBuilder {
             ringProgress = progress,
             countdownLabel = PrayerNaming.countdownLabel(next.prayer, languageTag),
             nextPrayerShortName = PrayerNaming.shortName(next.prayer, languageTag),
+            sunrise = sunriseRow(snapshot, rowDay),
         )
     }
+
+    /** Day [dayIndex]'s sunrise as a row, never current; null when the mirror carries none for it. */
+    private fun sunriseRow(snapshot: WidgetSnapshot, dayIndex: Int): WidgetPrayerRow? =
+        snapshot.sunriseClockTimes[dayIndex]?.let { clock ->
+            WidgetPrayerRow(Prayer.SUNRISE, displayName(Prayer.SUNRISE, snapshot.languageTag), clock, isCurrent = false)
+        }
 
     private fun displayName(prayer: Prayer, languageTag: String) =
         // The interface language's own name (Sabah, Subuh, ফজর), never the English one — the

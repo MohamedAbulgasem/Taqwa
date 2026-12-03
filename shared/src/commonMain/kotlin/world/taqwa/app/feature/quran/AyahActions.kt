@@ -282,6 +282,8 @@ internal fun AyahActionButton(
             // rule with it.
             val base = LocalTextStyle.current.merge(TaqwaText.caption).copy(color = colors.textSecondary)
             val style = if (labelSize.isSpecified) base.copy(fontSize = labelSize) else base
+            // face: the interface's, through LocalTextStyle and TaqwaText.caption above (Manrope under a Latin
+            // interface, the OS face under Arabic, Urdu and Bengali).
             BasicText(
                 text = label,
                 style = style,

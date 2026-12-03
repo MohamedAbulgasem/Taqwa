@@ -34,7 +34,11 @@ import world.taqwa.app.city.City
 import world.taqwa.app.city.CityRepository
 import world.taqwa.app.design.LocalTaqwaColors
 import world.taqwa.app.design.TaqwaText
+import world.taqwa.app.design.mixed
+import world.taqwa.app.design.mixedTyping
+import world.taqwa.app.i18n.isLatinScriptUi
 import world.taqwa.app.design.components.CardDivider
+import world.taqwa.app.design.faced
 import world.taqwa.app.i18n.LocalPlatformFormat
 import world.taqwa.app.resources.Res
 import world.taqwa.app.resources.city_search_hint
@@ -78,11 +82,15 @@ fun CitySearchScreen(
                 .border(1.dp, colors.hairline, RoundedCornerShape(18.dp))
                 .padding(horizontal = 16.dp, vertical = 14.dp),
         ) {
+            // face: the interface's: what is typed follows the interface like the placeholder (spec rule 4).
+            // Manrope under a Latin interface, and an Arabic query in it draws in the system face, run by
+            // run (TaqwaText.mixedTyping), as the whole field did in 1.7.0.
             BasicTextField(
                 value = query,
                 onValueChange = { query = it },
+                textStyle = TaqwaText.faced(TextStyle(fontSize = 17.sp, color = colors.textPrimary)),
+                visualTransformation = TaqwaText.mixedTyping(),
                 singleLine = true,
-                textStyle = TextStyle(fontSize = 17.sp, color = colors.textPrimary),
                 cursorBrush = SolidColor(colors.accent),
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                 modifier = Modifier.fillMaxWidth().focusRequester(focusRequester),
@@ -103,9 +111,11 @@ fun CitySearchScreen(
 
         when {
             query.isBlank() -> SettingsNote(stringResource(Res.string.city_search_hint))
-            results.isEmpty() -> SettingsNote(
-                stringResource(Res.string.city_search_no_results, query),
-            )
+            // The line repeats the query, which may be Arabic: under a Latin-script interface its
+            // letters keep the system face, as the field's do.
+            results.isEmpty() -> stringResource(Res.string.city_search_no_results, query).let { line ->
+                if (isLatinScriptUi()) SettingsNote(TaqwaText.mixed(line)) else SettingsNote(line)
+            }
             else -> SettingsCard {
                 results.forEachIndexed { i, city ->
                     if (i > 0) CardDivider()

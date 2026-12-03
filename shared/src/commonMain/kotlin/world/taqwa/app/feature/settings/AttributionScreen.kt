@@ -20,6 +20,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import org.jetbrains.compose.resources.stringResource
 import world.taqwa.app.design.LocalTaqwaColors
+import world.taqwa.app.design.MixedScriptText
 import world.taqwa.app.design.TaqwaText
 import world.taqwa.app.design.components.CardDivider
 import world.taqwa.app.design.components.drawExternalLink
@@ -176,14 +177,16 @@ fun AttributionScreen(
                 val click = if (source != null) Modifier.clickable { open(sourceUrl(source)) } else Modifier
                 Column(Modifier.fillMaxWidth().then(click).padding(horizontal = 16.dp, vertical = 14.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(credit.what, style = TaqwaText.rowLabel, color = colors.textPrimary, modifier = Modifier.weight(1f))
+                        // A translation's credit is its own name and translator, in its own script
+                        // (Urdu, Arabic, Bengali under English): what Manrope lacks keeps the system face.
+                        MixedScriptText(credit.what, TaqwaText.rowLabel, Modifier.weight(1f), colors.textPrimary)
                         if (source != null) {
                             Spacer(Modifier.width(12.dp))
                             Canvas(Modifier.size(16.dp)) { drawExternalLink(colors.textTertiary, forward) }
                         }
                     }
                     Spacer(Modifier.height(2.dp))
-                    Text(credit.detail, style = TaqwaText.caption, color = colors.textSecondary)
+                    MixedScriptText(credit.detail, TaqwaText.caption, color = colors.textSecondary)
                     if (credit.extra != null) {
                         Spacer(Modifier.height(6.dp))
                         Text(credit.extra, style = TaqwaText.caption, color = colors.textSecondary)

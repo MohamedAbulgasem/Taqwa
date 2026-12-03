@@ -30,8 +30,11 @@ import androidx.compose.runtime.Composable
 import world.taqwa.app.i18n.uiLanguage
 import world.taqwa.app.i18n.uppercaseIn
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -44,8 +47,17 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Constraints
+import kotlin.math.ceil
+import kotlin.math.hypot
+import kotlin.math.max
+import kotlin.math.roundToInt
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -58,9 +70,12 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import world.taqwa.app.design.LocalTaqwaColors
 import world.taqwa.app.design.TaqwaText
+import world.taqwa.app.design.mixed
+import world.taqwa.app.design.mixedTyping
 import world.taqwa.app.design.components.CardDivider
 import world.taqwa.app.design.components.TaqwaCard
 import world.taqwa.app.design.components.TaqwaSegmented
@@ -68,9 +83,11 @@ import world.taqwa.app.design.components.drawBookmark
 import world.taqwa.app.design.contentWidth
 import world.taqwa.app.design.mushafFamily
 import world.taqwa.app.design.quran
+import world.taqwa.app.design.systemFaceWhereManropeLacks
 import world.taqwa.app.feature.settings.SectionLabel
 import world.taqwa.app.feature.settings.SettingsGutter
 import world.taqwa.app.i18n.LocalPlatformFormat
+import world.taqwa.app.i18n.isLatinScriptUi
 import world.taqwa.app.i18n.isRtlLocale
 import world.taqwa.app.quran.QuranText
 import world.taqwa.app.quran.ReadingMode
@@ -80,6 +97,7 @@ import world.taqwa.app.quran.SearchHit
 import world.taqwa.app.quran.Surah
 import world.taqwa.app.quran.displayName
 import world.taqwa.app.resources.Res
+import world.taqwa.app.resources.quran_a11y_ayah_count
 import world.taqwa.app.resources.quran_ayah_n
 import world.taqwa.app.resources.quran_bookmarks_empty
 import world.taqwa.app.resources.quran_continue
@@ -197,9 +215,21 @@ fun QuranRootScreen(
         if (ready == null) return@LazyColumn
 
         item(key = "filter") {
-            Box(Modifier.contentWidth().padding(horizontal = SettingsGutter)) {
-                QuranSearchField(query, onQueryChange)
+            // What a screen reader hears when ayah results arrive (spec §5): the count, as the
+            // Ayahs section's label counts it, "100+" when capped and isolated the same way; "No
+            // ayahs match"; and nothing while there is no query or it is still out.
+            val resultsSummary = (ready.search as? SearchState.Results)?.let { results ->
+                if (results.hits.isEmpty()) {
+                    stringResource(Res.string.quran_search_empty)
+                } else {
+                    pluralStringResource(
+                        Res.plurals.quran_a11y_ayah_count,
+                        results.hits.size,
+                        LRI + format.localizedDigits(results.hits.size) + (if (results.capped) "+" else "") + PDI,
+                    )
+                }
             }
+            QuranSearchFilter(query, onQueryChange, resultsSummary)
         }
         item(key = "filter-gap") { Spacer(Modifier.height(12.dp)) }
 
@@ -502,13 +532,71 @@ private fun CardMessageRow(text: String) {
     )
 }
 
+/**
+ * The filter item: the field, and beside it the results' summary node (accessibility round 2, spec
+ * §5). The node is a childless 1 dp box at the field's bottom-end corner, which the field's 14 dp
+ * rounded corner leaves undrawn; it draws nothing, takes no touch, and the Box is the field's size
+ * with or without it. It is not on the field's Row: once that Row spoke, CMP would make it one
+ * VoiceOver element inside the LazyColumn's traversal group (SemanticsNodeUtils.ios.kt:295-329),
+ * and the field inside it could no longer be reached. Always composed, so a count is a change to a
+ * node Android already has: it sends no change events for a node that appears
+ * (…DelegateCompat.android.kt:2518). Only the description comes and goes; with none, the node says
+ * nothing and is no stop.
+ *
+ * It is a live region only once the field has been typed into here (the owner's answer to A20). A
+ * search kept in the field fills in silently, its count still a stop to swipe to: the route runs it
+ * again when the root comes back from a hit, perhaps under a reciter, and it fills in again when the
+ * list brings this item back after scrolling it away. The flag is read in composition, so the node
+ * turns live at the same recomposition that takes a kept count away: by that frame the typed change
+ * has sent the search out (Searching, or Idle under two letters). Read inside the semantics block, it
+ * reached the node as soon as it changed (ui 1.12.1 OwnerSnapshotObserver.kt:44-48,
+ * LayoutNode.kt:430-446), while the description was still the kept count, and Android's delegate
+ * posted its check at once (…DelegateCompat.android.kt:2295-2305): TalkBack said the kept count
+ * before the letter's own echo. The typed query's count comes after the search's debounce, to a node
+ * already live: Android sends it as a content-description change whatever the node is (:2661-2667),
+ * and TalkBack reads the live region from the node info built from the node as it is then (:814);
+ * CMP announces a live node whose label changed at the sync that carries it
+ * (Accessibility.ios.kt:1570-1601).
+ */
+@Composable
+internal fun QuranSearchFilter(
+    value: TextFieldValue,
+    onValueChange: (TextFieldValue) -> Unit,
+    resultsSummary: String?,
+) {
+    // Remembered with the item, so it goes with it: back from a hit, or scrolled away and back, the
+    // filter starts untyped again. A plain remember: rememberSaveable would keep it in the list's
+    // saveable state across a scroll away and back.
+    var typed by remember { mutableStateOf(false) }
+    // Read here, in composition, never in the semantics block below: there it reached the node before
+    // the frame that takes a kept count away, and the node was live with that count.
+    val live = typed
+    Box(Modifier.contentWidth().padding(horizontal = SettingsGutter)) {
+        QuranSearchField(value) { changed ->
+            // A change to the text, as the route counts one: a caret move or a selection is no typing.
+            if (changed.text != value.text) typed = true
+            onValueChange(changed)
+        }
+        Box(
+            Modifier
+                .align(Alignment.BottomEnd)
+                .size(1.dp)
+                .semantics {
+                    if (live) liveRegion = LiveRegionMode.Polite
+                    if (resultsSummary != null) contentDescription = resultsSummary
+                },
+        )
+    }
+}
+
 /** The filter field (spec §2.1 point 1): a hairline card, a hand-drawn magnifier, and a placeholder.
  * [value] is a [TextFieldValue], not a bare [String] — see [QuranRootScreen]'s [query] — so the
  * field's cursor position and IME composing state survive the list beneath it changing, and the
  * caret lands after the restored text rather than before it when the screen comes back. */
 @Composable
-private fun QuranSearchField(value: TextFieldValue, onValueChange: (TextFieldValue) -> Unit) {
+internal fun QuranSearchField(value: TextFieldValue, onValueChange: (TextFieldValue) -> Unit) {
     val colors = LocalTaqwaColors.current
+    val hint = stringResource(Res.string.quran_search_hint)
     Row(
         Modifier
             .fillMaxWidth()
@@ -535,15 +623,31 @@ private fun QuranSearchField(value: TextFieldValue, onValueChange: (TextFieldVal
         }
         Box(Modifier.weight(1f)) {
             if (value.text.isEmpty()) {
-                Text(stringResource(Res.string.quran_search_hint), style = TaqwaText.caption, color = colors.textTertiary)
+                // Not a stop of its own: the empty field below is named by these words.
+                Text(hint, style = TaqwaText.caption, color = colors.textTertiary, modifier = Modifier.clearAndSetSemantics {})
             }
+            // face: the interface's: what is typed follows the interface like the hint above it (spec rule 4).
+            // TaqwaText.caption is Manrope under a Latin interface, and an Arabic search in it draws in the
+            // system face, run by run (TaqwaText.mixedTyping), as the whole field did in 1.7.0.
             BasicTextField(
                 value = value,
                 onValueChange = onValueChange,
                 singleLine = true,
                 textStyle = TaqwaText.caption.copy(color = colors.textPrimary),
+                visualTransformation = TaqwaText.mixedTyping(),
                 cursorBrush = SolidColor(colors.accent),
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    // The field was an edit box with no name (audit sr-search); while it is empty it
+                    // is named by the placeholder's words, and once something is typed it is read by
+                    // what is typed, as a placeholder goes. Not by moving the placeholder into the
+                    // decoration, as city search has it: the decoration is the field's touch area,
+                    // and in Bengali, Arabic and Urdu the placeholder is taller than the field's own
+                    // line (21 dp against 16 in Bengali), so a tap below the line would begin to
+                    // focus the field. The field merges its line, whose clip is a semantics child, so
+                    // Android hands TalkBack this description as the first of its children
+                    // (SemanticsNode.emitFakeNodes), as it does for any merging node that has both.
+                    .semantics { if (value.text.isEmpty()) contentDescription = hint },
             )
         }
     }
@@ -616,7 +720,7 @@ private fun ContinueReadingCard(card: ContinueCard, onClick: () -> Unit) {
                     .fillMaxWidth()
                     .height(3.dp)
                     .clip(RoundedCornerShape(2.dp))
-                    .background(colors.hairline),
+                    .background(colors.track),
             ) {
                 Box(
                     Modifier
@@ -631,7 +735,7 @@ private fun ContinueReadingCard(card: ContinueCard, onClick: () -> Unit) {
 }
 
 @Composable
-private fun SurahRow(surah: Surah, onClick: () -> Unit) {
+internal fun SurahRow(surah: Surah, onClick: () -> Unit) {
     val colors = LocalTaqwaColors.current
     val format = LocalPlatformFormat.current
     val arabic = isRtlLocale()
@@ -649,7 +753,11 @@ private fun SurahRow(surah: Surah, onClick: () -> Unit) {
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Box(
-            Modifier.size(30.dp).border(1.dp, colors.hairline, CircleShape),
+            if (LocalDensity.current.fontScale > 1f) {
+                Modifier.border(1.dp, colors.hairline, CircleShape).surahNumberCircle()
+            } else {
+                Modifier.size(30.dp).border(1.dp, colors.hairline, CircleShape)
+            },
             contentAlignment = Alignment.Center,
         ) {
             Text(
@@ -704,6 +812,32 @@ private fun SurahRow(surah: Surah, onClick: () -> Unit) {
     }
 }
 
+/**
+ * The surah number's circle above the default text size (accessibility round 2, spec §7). Today's
+ * 30 dp box for as long as the number, on one line, is no wider than the circle's inside, 28 dp (30
+ * less the border on both sides), with the number centred as the box centres it, so nothing moves:
+ * "114" runs onto the border from 150 % in Arabic and Bengali digits and from 160 % in English, and
+ * wraps inside the box onto a second line from 160 % and 170 %. Past that a square, so still a
+ * circle, whose inside holds the number's width and its 12 sp font size,
+ * `max(30 dp, hypot(width, font size) + 2 dp)`. Not the number's line box: it inherits bodyLarge's
+ * 24 sp line height, and its corners would leave the circle long before a digit reaches the border.
+ */
+private fun Modifier.surahNumberCircle(): Modifier = layout { measurable, _ ->
+    val box = 30.dp.roundToPx()
+    if (measurable.maxIntrinsicWidth(Constraints.Infinity) <= 28.dp.roundToPx()) {
+        val number = measurable.measure(Constraints(maxWidth = box, maxHeight = box))
+        layout(box, box) {
+            number.place(((box - number.width) / 2f).roundToInt(), ((box - number.height) / 2f).roundToInt())
+        }
+    } else {
+        val number = measurable.measure(Constraints())
+        val side = max(box, ceil(hypot(number.width.toFloat(), 12.sp.toPx())).toInt() + 2.dp.roundToPx())
+        layout(side, side) {
+            number.place(((side - number.width) / 2f).roundToInt(), ((side - number.height) / 2f).roundToInt())
+        }
+    }
+}
+
 @Composable
 private fun JuzListRow(juz: JuzRow, onClick: () -> Unit) {
     val colors = LocalTaqwaColors.current
@@ -742,19 +876,26 @@ private fun JuzListRow(juz: JuzRow, onClick: () -> Unit) {
         }
         // "Juz N" in Arabic script beside an English title — the same dual-script badge the surah
         // rows show, and dropped for the same reason under an Arabic UI, where the title beside it
-        // already reads "الجزء N" and the badge would only say it twice. This label is ours, not the
-        // Quran's, so it is drawn in the ordinary Arabic UI face rather than mushafFamily(), which
-        // spec §5 reserves for actual Quran text.
-        if (!arabic) {
-            Text(
-                juzArabicLabel(juz.number),
-                fontSize = 20.sp,
-                color = colors.textPrimary,
-                textAlign = TextAlign.Right,
-                maxLines = 1,
-            )
-        }
+        // already reads "الجزء N" and the badge would only say it twice.
+        if (!arabic) JuzArabicBadge(juz.number)
     }
+}
+
+/**
+ * The Juz row's "الجزء N" badge under a Latin-script interface. This label is ours, not the
+ * Quran's, so it is drawn in the ordinary Arabic UI face rather than mushafFamily(), which spec §5
+ * reserves for actual Quran text: the system face, through [mixed], as in 1.7.0, and not the face
+ * the iPhone's CoreText would fill in from Manrope.
+ */
+@Composable
+internal fun JuzArabicBadge(number: Int) {
+    Text(
+        TaqwaText.mixed(juzArabicLabel(number)),
+        fontSize = 20.sp,
+        color = LocalTaqwaColors.current.textPrimary,
+        textAlign = TextAlign.Right,
+        maxLines = 1,
+    )
 }
 
 /**
@@ -780,6 +921,13 @@ private fun SearchHitRow(
     val format = LocalPlatformFormat.current
     val arabic = isRtlLocale()
     val reference = "${format.localizedDigits(hit.surah)}:${format.localizedDigits(hit.ayah)}"
+    // "Al-Baqarah, Ayah 255" for a screen reader, which read the drawn "·" as a word and "2:255" as
+    // a clock time (audit sr-speech).
+    val spokenReference = hitSpokenReference(
+        surah?.displayName(arabic),
+        stringResource(Res.string.quran_ayah_n, format.localizedDigits(hit.ayah)),
+        rtl = arabic,
+    )
     Column(
         Modifier
             .fillMaxWidth()
@@ -796,6 +944,7 @@ private fun SearchHitRow(
             color = colors.textSecondary,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.clearAndSetSemantics { contentDescription = spokenReference },
         )
         // The ayah in the Mushaf face, right-to-left whatever the UI's direction is, cut at the
         // end of the first line: a result row is a pointer to the ayah, not the ayah itself.
@@ -828,12 +977,15 @@ private fun SearchHitRow(
             // Scanning the snippet for the query builds a whole AnnotatedString; remembered on its
             // three inputs so it happens once per row rather than on every recomposition of every
             // row in the results list.
-            val highlighted = remember(translation, query, colors.textPrimary) {
+            // The translation may be in any script (an Urdu one under English): under a Latin-script
+            // interface the letters Manrope lacks keep the system face, laid over the highlight.
+            val latin = isLatinScriptUi()
+            val highlighted = remember(translation, query, colors.textPrimary, latin) {
                 highlightMatches(
                     translation,
                     query,
                     SpanStyle(color = colors.textPrimary, fontWeight = FontWeight.SemiBold),
-                )
+                ).let { if (latin) systemFaceWhereManropeLacks(it) else it }
             }
             CompositionLocalProvider(LocalLayoutDirection provides direction) {
                 Text(
@@ -849,6 +1001,15 @@ private fun SearchHitRow(
         }
     }
 }
+
+/**
+ * What a search hit's reference says to a screen reader (accessibility round 2, spec §5): the
+ * surah's name as drawn, then [ayahCaption] ("Ayah 255"), where the row draws "Al-Baqarah · 2:255".
+ * Joined by the comma of the interface's script, "، " under Arabic and Urdu ([rtl]), as the player
+ * bar's place and the prayer rows are. A hit whose surah is not known says its ayah alone.
+ */
+internal fun hitSpokenReference(surahName: String?, ayahCaption: String, rtl: Boolean): String =
+    listOfNotNull(surahName, ayahCaption).joinToString(if (rtl) "، " else ", ")
 
 /**
  * One bookmark (spec 2b §2.2): the surah and ayah, where in the Mushaf it falls, the ayah's first

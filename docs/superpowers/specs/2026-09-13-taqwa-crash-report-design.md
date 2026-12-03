@@ -97,8 +97,8 @@ there; the app never sends anything itself.
   asks for it.
 - Layout (9 Nov 2026): every filled-in line forms one block at the top with no blank line inside
   it: the report's lines (the blank one below its header left out in the mail), or the no-report
-  line directly above the device lines, then the two notification lines at most, directly below.
-  Then a gap, then the empty line where the person types: the body ends with three newlines,
+  line directly above the device lines, then the two notification lines at most, directly below,
+  then the widget line (1.8.0), one at most. Then a gap, then the empty line where the person types: the body ends with three newlines,
   for what Gmail for Android drew on the owner's Samsung S23 (Android 16) on 9 Nov 2026 from two
   links built exactly like this body. Ending with two newlines, it showed three blank lines above
   the cursor; ending with three, it showed two (below), the one he prefers. More newlines drawing
@@ -114,10 +114,42 @@ there; the app never sends anything itself.
   language: en
   notifications: on, exact alarms: on, battery: not optimised, ringer: normal
   last alarm: 3 h ago, app updated: 2 d ago
+  widgets: prayer 396x252 2col, next 190x251 stack, home: com.sec.android.app.launcher
 
 
   |
   ```
+
+- The widget line (1.8.0, after the blank Prayer times widget on an Infinix phone; the owner asked
+  for one line about the notification line's size, 29 Nov 2026), `WidgetDiagnostics`: `widgets:`,
+  then each placed Taqwa widget, then on Android the home screen app and the last error Glance
+  caught, in the notification lines' `key: value` style, never longer than their longest (85).
+  - Android: each widget by a short name (`prayer` the Prayer times widget, `next` Next prayer,
+    `ayah`), the cell the launcher gives it in portrait in dp (`OPTION_APPWIDGET_SIZES`' narrowest
+    from Android 12, else the min width by the max height, as Glance reads portrait), and for a
+    prayer widget the card the widget's own fit draws there from the mirror at the phone's text
+    size now (`2col`, `stack`, `cell`, `strip`; the two-column card's rows are not given, since six
+    rows mean Show sunrise is on, a setting of the person's own). Then `home:` and the default HOME
+    activity's package (a `<queries>` entry for MAIN/HOME, never `QUERY_ALL_PACKAGES`). Then, only
+    once one was recorded, `error:` and when, to the hour, and the error's class where it fits:
+    each Glance widget's `onCompositionError` notes the moment and the class in a preference file
+    of its own (`taqwa_widget_log`), then calls `super`, so Glance still draws its error card. A
+    note from before this build was installed or last updated is not read, so an older build's
+    error does not stay in the email.
+  - iPhone: each widget by its name (`prayer`, `ayah`, `lock`) and its WidgetKit family (`small`,
+    `medium`, `large`, `circular`, `rectangular`), from the hook the Widgets screen asks, waiting a
+    second at most.
+  - `widgets: none` where the platform looked and found none. Within the 85, what gives way first
+    is the error's class; then the home app, cut from its front so its distinctive end stays
+    (`…nexuslauncher`, `…m.sec.android.app.launcher`, a dot after the ellipsis left out), down to
+    14 characters; only then are the widgets after the first counted, `+2`, a widget whole or
+    counted and never cut. The first widget and the error's moment always stay, so the line names
+    a widget on every home app, the broken one included when one is reported. A read that fails,
+    cannot tell or takes over a second prints no line, and the email is what it was. The Report a
+    problem row writes the body through one function (`reportMailBody`): the device lines or the
+    report, the notification lines, then the widget line.
+  - Device facts only: no Taqwa setting (not the widget background, not Show sunrise), no moment
+    finer than the hour.
 
 Subject and body are percent-encoded per RFC 3986 (space → `%20`, newline → `%0A`, `+` is not
 used, since some mail apps read it literally).

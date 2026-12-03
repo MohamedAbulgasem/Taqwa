@@ -61,8 +61,10 @@ internal object WatchWords {
      *   ships only if the Wear Qibla page's fit tests (`QiblaFitTest`) still pass. The phone's long
      *   phrases (`qibla_distance`, `prayer_qibla_detail`) stay what a screen reader hears;
      * - the tasbeeh's six spoken phrases and the turns, accessibility round 2's own string table
-     *   (`tasbeeh_a11y_*` and the plurals `qibla_a11y_turn_*`), until round 2 puts them in the
-     *   resources. A turn is that plural asked at 15, 30, … 180 degrees, kept as runs: Arabic's
+     *   (`tasbeeh_a11y_*` and the plurals `qibla_a11y_turn_*`). Round 2 put the same words in the
+     *   phone's resources; the feed keeps this copy until it reads them from there, and
+     *   `WatchWordsResourcesTest` holds the two equal, so a language review edits both. A turn is
+     *   that plural asked at 15, 30, … 180 degrees, kept as runs: Arabic's
      *   درجة takes every one but 105, CLDR's "few", which takes درجات.
      */
     fun screens(language: UiLanguage): WatchScreenWords = SCREENS.getValue(language)

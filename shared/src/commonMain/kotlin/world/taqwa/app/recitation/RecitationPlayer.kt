@@ -151,6 +151,14 @@ expect class RecitationPlayer(library: RecitationLibrary) {
      */
     fun seekToSurahTime(positionMs: Long)
 
+    /**
+     * A screen reader's swipe on the bar's seek line (accessibility round 2, spec §3): to the start of
+     * the ayah [SurahTimeline.minuteStep] picks for [minute], so the spoken minute moves by one. Not
+     * [seekToSurahTime], whose snap to the ayah holding a moment keeps the next minute in this one.
+     * Ignored until the player has a timeline, and when there is no ayah that way.
+     */
+    fun seekToMinute(minute: Int, forward: Boolean)
+
     /** The next ayah. At the last ayah, nothing. */
     fun next()
 

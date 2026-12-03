@@ -40,6 +40,7 @@ import org.jetbrains.compose.resources.stringResource
 import world.taqwa.app.adhkar.QuranPrefix
 import world.taqwa.app.adhkar.Source
 import world.taqwa.app.design.LocalTaqwaColors
+import world.taqwa.app.design.MixedScriptText
 import world.taqwa.app.design.TaqwaText
 import world.taqwa.app.design.mushafFamily
 import world.taqwa.app.design.quran
@@ -146,7 +147,9 @@ internal fun AdhkarPageView(
             // chosen translation, in whatever language that is.
             val rtl = if (quran != null) quran.translationLanguage in RTL_TRANSLATION_LANGUAGES else language.rtl
             CompositionLocalProvider(LocalLayoutDirection provides if (rtl) LayoutDirection.Rtl else LayoutDirection.Ltr) {
-                Text(
+                // A Quran page's translation is the reader's, in any script: what Manrope lacks keeps
+                // the system face.
+                MixedScriptText(
                     translation,
                     style = TaqwaText.caption,
                     color = colors.textSecondary,
@@ -187,6 +190,8 @@ internal fun DuaArabic(arabic: String, sizeSp: Int, voiced: Boolean, textAlign: 
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
         Text(
             text,
+            // face: the OS face. The Arabic of a dua is Arabic script in every interface (spec rule 3),
+            // and Manrope has no Arabic letters.
             style = TextStyle(
                 fontFamily = FontFamily.Default,
                 fontSize = size.sp,
@@ -231,6 +236,8 @@ private fun QuranBlock(text: QuranPageText, prefixKind: QuranPrefix?, sizeSp: In
                         val size = sizeSp - ISTIADHAH_SIZE_STEP
                         Text(
                             prefix,
+                            // face: the OS face, as the dua's Arabic above it: the istiʿadhah is Arabic script
+                            // in every interface (spec rule 3).
                             style = TextStyle(
                                 fontFamily = FontFamily.Default,
                                 fontSize = size.sp,

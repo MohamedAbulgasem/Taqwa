@@ -2,6 +2,8 @@ package world.taqwa.app.recitation
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 /** Al-Fatiha as a clock: seven ayahs of a second each with the reciter's 300 ms between them. */
 class SurahTimelineTest {
@@ -138,5 +140,83 @@ class SurahTimelineTest {
         val clock = SurahTimeline.of(last, { 1_000L }) { 5_000L }
         // [ayah1 0-1000][gap 1000-1300][ayah2 1300-2300][breath 2300-2700][speech 2700-7700]
         assertEquals(2, clock.snapToAyah(5_000L) { !last.isAyah(it) })
+    }
+
+    // A screen reader's swipe on the bar's seek line (accessibility round 2, spec §3). The clock is
+    // ayahs of 41 s a second apart, so one starts every 42 s and they straddle every minute's edge.
+    private fun spaced(ayahs: Int) = SurahTimeline(List(ayahs * 2 - 1) { if (it % 2 == 0) 41_000L else 1_000L })
+    private val gap: (Int) -> Boolean = { it % 2 == 1 }
+
+    @Test
+    fun `a step forward lands on the first ayah that starts in the minute asked for`() {
+        val clock = spaced(100)
+        // From 12:05 to minute 13: the ayah at 13:18 (19 × 42 s), item 38. snapToAyah(13:00) would
+        // have landed on the one that began at 12:36.
+        assertEquals(38, clock.minuteStep(725_000, 13, forward = true, isGap = gap))
+        assertEquals(36, clock.snapToAyah(780_000, gap))
+    }
+
+    @Test
+    fun `a step back lands on the first ayah that starts inside the minute asked for`() =
+        // From 12:05 to minute 11: the ayah at 11:12 (16 × 42 s), item 32.
+        assertEquals(32, spaced(100).minuteStep(725_000, 11, forward = false, isGap = gap))
+
+    @Test
+    fun `an ayah longer than a minute is stepped over whole`() {
+        // 0:00 a 30 s ayah, 0:30 a gap, 0:31 a 150 s ayah, 3:01 a gap, 3:02 a 30 s ayah.
+        val clock = SurahTimeline(listOf(30_000L, 1_000L, 150_000L, 1_000L, 30_000L))
+        val gaps: (Int) -> Boolean = { it % 2 == 1 }
+        assertEquals(4, clock.minuteStep(40_000, 1, forward = true, isGap = gaps))
+        // Back from 3:10 to minute 2, which the long ayah holds whole: the last ayah that starts before it.
+        assertEquals(2, clock.minuteStep(190_000, 2, forward = false, isGap = gaps))
+    }
+
+    @Test
+    fun `a step never lands on a gap even one that starts on the minute`() {
+        val clock = SurahTimeline(listOf(60_000L, 3_000L, 40_000L))
+        assertEquals(2, clock.minuteStep(10_000, 1, forward = true, isGap = { it == 1 }))
+    }
+
+    @Test
+    fun `a step never lands on a translation`() {
+        // Ayah 1 runs past the minute's edge, so its breath and its translation both start inside
+        // minute 1; the step goes past them to ayah 2.
+        val queue = RecitationQueue(1, (1..3).toList(), gapMs = 300L, spoken = setOf(1, 2, 3))
+        val clock = SurahTimeline.of(queue, { 61_000L }) { 30_000L }
+        val translation = (0 until clock.size).first { queue.isSpeech(it) }
+        assertTrue(clock.startOf(translation) in 60_000L until 120_000L)
+        assertEquals(queue.indexOfAyah(2), clock.minuteStep(30_000, 1, forward = true) { !queue.isAyah(it) })
+    }
+
+    @Test
+    fun `at the last ayah a step forward is nothing`() =
+        assertNull(spaced(3).minuteStep(100_000, 2, forward = true, isGap = gap))
+
+    // The bar's state and the player's race: the voice can already stand at or past the minute a
+    // swipe asks for. A step still moves the way the swipe went, never onto where the voice is.
+
+    @Test
+    fun `a step forward from an ayah's own start in the minute asked for goes past it`() {
+        // At 13:18, the start of item 38, asked for minute 13: the next ayah, 14:00 (item 40).
+        assertEquals(40, spaced(100).minuteStep(798_000, 13, forward = true, isGap = gap))
+    }
+
+    @Test
+    fun `a step forward asked for a minute the voice has passed lands after the voice`() {
+        // At 14:10, asked for minute 13: the first ayah after 14:10 is 14:42 (item 42), not 13:18.
+        assertEquals(42, spaced(100).minuteStep(850_000, 13, forward = true, isGap = gap))
+    }
+
+    @Test
+    fun `a step back from an ayah's own start in the minute asked for lands before it`() {
+        // At 13:18, the start of item 38 and the only ayah to start in minute 13: the last ayah
+        // before the minute, 12:36 (item 36), not the ayah the voice stands at.
+        assertEquals(36, spaced(100).minuteStep(798_000, 13, forward = false, isGap = gap))
+    }
+
+    @Test
+    fun `a step back asked for a minute after the voice lands before the voice`() {
+        // At 11:40, asked for minute 13: the last ayah before 11:40 is 11:12 (item 32), not 12:36.
+        assertEquals(32, spaced(100).minuteStep(700_000, 13, forward = false, isGap = gap))
     }
 }

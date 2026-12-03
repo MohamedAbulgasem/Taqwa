@@ -9,9 +9,10 @@ Each card is that language's own hero, read from site/pages/<lang>/home.html, so
 says something the page does not: the headline, the lede and the light Prayer screenshot, laid
 out right to left for Arabic and Urdu. Re-run it whenever a hero changes.
 
-Needs Google Chrome (headless) and macOS's sips for the JPEG step; the fonts come from Google
-Fonts, as on the site, so it needs the network.
+Needs Google Chrome (headless) and macOS's sips for the JPEG step. Manrope comes from the app's own
+font files, inlined into the card, so it runs offline.
 """
+import base64
 import html
 import json
 import os
@@ -25,6 +26,9 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SITE = os.path.join(ROOT, "site")
 OUT = os.path.join(SITE, "assets", "og")
 CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
+FONTS = os.path.join(ROOT, "shared", "src", "commonMain", "composeResources", "font")
+# The card's three Manrope weights, the app's own files.
+MANROPE = {600: "Manrope-SemiBold.ttf", 700: "Manrope-Bold.ttf", 800: "Manrope-ExtraBold.ttf"}
 LANGUAGES = ["en", "ar", "fr", "tr", "id", "ur", "bn"]
 WIDTH, HEIGHT = 1200, 630
 
@@ -40,8 +44,8 @@ CARD = """<!doctype html>
 <html lang="{lang}" dir="{dir}">
 <head>
 <meta charset="utf-8">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@600;700;800&display=block">
 <style>
+  {fonts}
   html, body {{ margin: 0; width: {w}px; height: {h}px; overflow: hidden; background: #FBFAF7; }}
   .card {{
     box-sizing: border-box; width: {w}px; height: {h}px; padding: 0 76px;
@@ -91,6 +95,17 @@ CARD = """<!doctype html>
 """
 
 
+def font_faces() -> str:
+    """Manrope's three weights as @font-face rules, each file inlined, so the card needs no network."""
+    rules = []
+    for weight, name in MANROPE.items():
+        with open(os.path.join(FONTS, name), "rb") as f:
+            data = base64.b64encode(f.read()).decode("ascii")
+        rules.append(f'@font-face {{ font-family: "Manrope"; font-weight: {weight}; font-display: block; '
+                     f'src: url(data:font/ttf;base64,{data}) format("truetype"); }}')
+    return "\n  ".join(rules)
+
+
 def hero(lang: str) -> dict:
     """The headline, the lede (keeping only its <strong>) and the light hero screenshot."""
     with open(os.path.join(SITE, "pages", lang, "home.html"), encoding="utf-8") as f:
@@ -108,7 +123,7 @@ def render(lang: str) -> str:
         meta = json.load(f)
     parts = hero(lang)
     card = CARD.format(
-        lang=lang, dir=meta["dir"], w=WIDTH, h=HEIGHT, mark=MARK,
+        lang=lang, dir=meta["dir"], w=WIDTH, h=HEIGHT, mark=MARK, fonts=font_faces(),
         h1=parts["h1"], lede=parts["lede"], shot="file://" + parts["shot"],
     )
     work = tempfile.mkdtemp(prefix=f"og-{lang}-")

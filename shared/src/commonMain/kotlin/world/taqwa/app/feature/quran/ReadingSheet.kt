@@ -1,10 +1,15 @@
 package world.taqwa.app.feature.quran
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.hoverable
+import androidx.compose.foundation.interaction.DragInteraction
+import androidx.compose.foundation.interaction.Interaction
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -14,6 +19,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Slider
@@ -21,16 +27,23 @@ import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.withStyle
@@ -112,21 +125,23 @@ internal fun ReadingSizeSlider(
     // future sync) should also snap the slider to the new truth rather than keep a stale drag.
     var liveSize by remember(settings.arabicSizeSp) { mutableStateOf(settings.arabicSizeSp.toFloat()) }
 
+    val sizeLabel = stringResource(Res.string.quran_sheet_size)
+    val sizeNow = format.localizedDigits(liveSize.roundToInt())
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        TaqwaRow(
-            label = stringResource(Res.string.quran_sheet_size),
-            value = format.localizedDigits(liveSize.roundToInt()),
-        )
+        // Not a stop of its own: the slider below says the same, its name and its size.
+        Box(Modifier.clearAndSetSemantics {}) {
+            TaqwaRow(label = sizeLabel, value = sizeNow)
+        }
         val sliderInteractions = remember { MutableInteractionSource() }
         val sliderColors = SliderDefaults.colors(
             thumbColor = colors.accent,
             activeTrackColor = colors.accent,
-            inactiveTrackColor = colors.hairline,
+            inactiveTrackColor = colors.track,
             activeTickColor = Color.Transparent,
             inactiveTickColor = Color.Transparent,
             disabledThumbColor = colors.accent.copy(alpha = 0.4f),
             disabledActiveTrackColor = colors.accent.copy(alpha = 0.4f),
-            disabledInactiveTrackColor = colors.hairline.copy(alpha = 0.4f),
+            disabledInactiveTrackColor = colors.track.copy(alpha = 0.4f),
             disabledActiveTickColor = Color.Transparent,
             disabledInactiveTickColor = Color.Transparent,
         )
@@ -144,13 +159,12 @@ internal fun ReadingSizeSlider(
             interactionSource = sliderInteractions,
             // A plain round dot and an unbroken line (spec §2.5's mockup), not material3's own
             // default "expressive" thumb (a thin vertical bar with a gap opening around it) or
-            // its stop-indicator dot at the track's end.
+            // its stop-indicator dot at the track's end. The dot is material3's round thumb drawn
+            // without a semantics child, so the slider's name reaches TalkBack ([SizeSliderThumb]).
             thumb = {
-                SliderDefaults.Thumb(
+                SizeSliderThumb(
                     interactionSource = sliderInteractions,
-                    colors = sliderColors,
-                    enabled = enabled,
-                    thumbSize = DpSize(20.dp, 20.dp),
+                    color = if (enabled) sliderColors.thumbColor else sliderColors.disabledThumbColor,
                 )
             },
             track = { sliderState ->
@@ -162,9 +176,58 @@ internal fun ReadingSizeSlider(
                     thumbTrackGapSize = 0.dp,
                 )
             },
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxWidth()
+                // The slider read a bare number with no name (audit sr-slider): "Arabic size, 28",
+                // in the interface's digits, which follow the drag before the store does. The
+                // caller's modifier is the head of the slider's chain, so these win over its own.
+                .semantics {
+                    contentDescription = sizeLabel
+                    stateDescription = sizeNow
+                },
         )
     }
+}
+
+/** The size slider's round thumb at rest; [SizeSliderThumb] halves its width while it is held. */
+private val SizeThumbSize = DpSize(20.dp, 20.dp)
+
+/**
+ * The size slider's thumb: material3's round one (`SliderDefaults.Thumb`, material3 1.4.0), drawn the
+ * same — [SizeThumbSize], its width halved while the slider is pressed or dragged, the full rounded
+ * shape, in [color] — but painted behind itself rather than by `background`.
+ *
+ * foundation's `background` is a semantics modifier (it gives its node a shape, `Background.kt:147`
+ * and `:210`, foundation 1.12.1), so material3's thumb made a semantics child of the slider. Android
+ * gives a merging node that has semantics children no description of its own and moves it to a
+ * child node of its own (`AndroidComposeViewAccessibilityDelegateCompat.android.kt:729-739`,
+ * ui-android 1.12.1), which TalkBack does not read for a slider: it said "28, Slider", and "Arabic
+ * size" was heard nowhere while the slider could be moved. With no semantics child the name is the
+ * slider's own on both platforms. `drawBehind` draws and nothing more, and the outline and the
+ * colour are the ones `background` drew, so the slider looks as it did, at rest and held.
+ */
+@Composable
+private fun SizeSliderThumb(interactionSource: MutableInteractionSource, color: Color) {
+    val held = remember { mutableStateListOf<Interaction>() }
+    LaunchedEffect(interactionSource) {
+        interactionSource.interactions.collect { interaction ->
+            when (interaction) {
+                is PressInteraction.Press -> held.add(interaction)
+                is PressInteraction.Release -> held.remove(interaction.press)
+                is PressInteraction.Cancel -> held.remove(interaction.press)
+                is DragInteraction.Start -> held.add(interaction)
+                is DragInteraction.Stop -> held.remove(interaction.start)
+                is DragInteraction.Cancel -> held.remove(interaction.start)
+            }
+        }
+    }
+    val size = if (held.isNotEmpty()) SizeThumbSize.copy(width = SizeThumbSize.width / 2) else SizeThumbSize
+    Spacer(
+        Modifier
+            .size(size)
+            .hoverable(interactionSource = interactionSource)
+            .drawBehind { drawOutline(CircleShape.createOutline(this.size, layoutDirection, this), color) },
+    )
 }
 
 /** [CheckMark]'s own canvas size, reserved on every translation row so the rows' language labels
@@ -293,6 +356,8 @@ fun ReadingSheet(
                 onClick = { translationExpanded = !translationExpanded },
                 // The list unfolding beneath is the tap's feedback; a ripple would be a second one.
                 ripple = false,
+                // The translation's own name, in its own script (an Urdu one under English).
+                mixedScript = true,
             )
             if (translationExpanded) {
                 TaqwaCard(Modifier.selectableGroup()) {
@@ -319,6 +384,9 @@ fun ReadingSheet(
                         TaqwaRow(
                             label = info.name,
                             subtitle = info.translator,
+                            // Each name and translator in its own script ("التفسير الميسر" under
+                            // English): the letters Manrope lacks keep the system face.
+                            mixedScript = true,
                             // The translation's own language, named in the reader's UI language:
                             // the names in the list are the translators' own ("Muhammad Hamidullah"
                             // says nothing about French to someone who does not read it), so the

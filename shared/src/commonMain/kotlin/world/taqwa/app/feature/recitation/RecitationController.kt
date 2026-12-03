@@ -979,6 +979,16 @@ class RecitationController(
         player.seekToSurahTime((total * fraction.coerceIn(0f, 1f).toDouble()).toLong())
     }
 
+    /**
+     * A screen reader's swipe on the bar's seek line (accessibility round 2, spec §3): [minute] is
+     * what [SeekSpeech.step] read the swipe as. The tap is [seekToFraction], which snaps to the ayah
+     * holding its moment and so cannot move the spoken minute; with no clock yet, nothing happens.
+     */
+    fun seekToMinute(minute: Int, forward: Boolean) {
+        if (player.state.value.surahDurationMs <= 0L) return
+        player.seekToMinute(minute, forward)
+    }
+
     fun stop() {
         advancing?.cancel()
         pending = null

@@ -71,6 +71,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Constraints
@@ -96,6 +97,7 @@ import world.taqwa.app.design.PreviewLockScreen
 import world.taqwa.app.design.PreviewWallpaper
 import world.taqwa.app.design.TaqwaColors
 import world.taqwa.app.design.TaqwaText
+import world.taqwa.app.design.mixed
 import world.taqwa.app.design.screenReaderRunning
 import world.taqwa.app.design.components.CardDivider
 import world.taqwa.app.design.components.FocusOnceHeard
@@ -104,6 +106,7 @@ import world.taqwa.app.design.components.drawChevron
 import world.taqwa.app.domain.WidgetBackground
 import world.taqwa.app.feature.onboarding.drawMihrab
 import world.taqwa.app.i18n.LocalPlatformFormat
+import world.taqwa.app.i18n.isLatinScriptUi
 import world.taqwa.app.resources.Res
 import world.taqwa.app.resources.appearance_widget_add
 import world.taqwa.app.resources.appearance_widget_background_label
@@ -890,7 +893,8 @@ private fun LockScreenStage(content: WidgetContent, modifier: Modifier) {
     ) {
         Text(
             format.clockTime(now.hour, now.minute),
-            style = TaqwaText.countdown.copy(fontSize = 46.sp),
+            // face: the system's. The big clock is the phone's own, not Taqwa's widget (spec rule 7).
+            style = TaqwaText.countdown.copy(fontSize = 46.sp, fontFamily = FontFamily.Default),
             color = ink,
             maxLines = 1,
         )
@@ -963,7 +967,15 @@ internal fun LockScreenAccessory(content: WidgetContent) {
  */
 @Composable
 private fun AccessoryLine(text: String, style: TextStyle, modifier: Modifier = Modifier) {
-    BasicText(text, modifier, style, autoSize = ShrinkThenWrap(style.fontSize))
+    // face: the caller's style, a TaqwaText one, so the interface's (Manrope under a Latin interface), as
+    // the accessory draws it on the iPhone (spec rule 8); widgetPictured says so through widgetPictureFamily.
+    // Under a Latin interface a name's Arabic ("then Isha · العشاء") is the system face's, as the
+    // accessory draws it (TaqwaWidgetFont.text).
+    if (isLatinScriptUi()) {
+        BasicText(TaqwaText.mixed(text), modifier, widgetPictured(style), autoSize = ShrinkThenWrap(style.fontSize))
+    } else {
+        BasicText(text, modifier, widgetPictured(style), autoSize = ShrinkThenWrap(style.fontSize))
+    }
 }
 
 /** The least the accessory shrinks a line to, as a share of its size (`.minimumScaleFactor`). */
@@ -1053,15 +1065,20 @@ private fun Modifier.announcedWhen(announce: Boolean): Modifier =
     if (announce) semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite } else this
 
 @Composable
-private fun StepArtwork(art: StepArt, size: Dp) {
+internal fun StepArtwork(art: StepArt, size: Dp) {
     val colors = LocalTaqwaColors.current
     val forward = LocalLayoutDirection.current == LayoutDirection.Ltr
     val lockOutline = remember(colors) { lockScreenOutline(colors) }
     Canvas(Modifier.size(size)) { drawStepArt(art, colors, forward, lockOutline) }
 }
 
-/** The tiles the iPhone's step drawings sit on: the theme's hairline at half strength. */
-internal fun howToTile(colors: TaqwaColors): Color = colors.hairline.copy(alpha = 0.5f)
+/**
+ * The tiles the iPhone's step drawings sit on: the track at half strength, which at default
+ * settings is the hairline itself. A tile is a ground, not an edge: under the phone's contrast
+ * setting the hairline darkens for edges and the track keeps today's value, so the phone slabs
+ * drawn on a tile keep the contrast they have today (accessibility round 2, spec §4).
+ */
+internal fun howToTile(colors: TaqwaColors): Color = colors.track.copy(alpha = 0.5f)
 
 /**
  * The outline drawn round the Lock Screen phones in the step drawings, or null where they need
@@ -1167,7 +1184,9 @@ private fun DrawScope.drawStepArt(art: StepArt, colors: TaqwaColors, forward: Bo
         StepArt.SEARCH -> {
             box(6f, 8f, 28f, 24f, 5f, colors.surface)
             box(6f, 8f, 28f, 24f, 5f, colors.hairline, outline)
-            box(9.5f, 11.5f, 21f, 6f, 3f, colors.hairline)
+            // The field is the magnifier's ground, so it reads the track as the tiles do; the
+            // outline and the marks below are edges and stay on the hairline.
+            box(9.5f, 11.5f, 21f, 6f, 3f, colors.track)
             val lens = Offset(x(13f) * u, 14.3f * u)
             drawCircle(colors.textTertiary, 1.6f * u, lens, style = Stroke(width = 1.1f * u))
             val handle = if (forward) Offset(1.2f * u, 1.2f * u) else Offset(-1.2f * u, 1.2f * u)

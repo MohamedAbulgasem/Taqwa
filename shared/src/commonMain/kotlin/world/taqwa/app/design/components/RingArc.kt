@@ -18,10 +18,11 @@ import kotlin.math.cos
 import kotlin.math.sin
 
 /**
- * The app's one ring: a hairline track with an accent arc filling clockwise from the top, drawn
- * by the Prayer screen's countdown and by the tasbeeh's counter so the two are the same object
- * seen twice. Extracted from [CountdownRing] when the tasbeeh needed the identical track, stroke
- * and cap — a second hand-drawn ring would have drifted from this one on the first tweak.
+ * The app's one ring: a track (the hairline's colour at default settings) with an accent arc
+ * filling clockwise from the top, drawn by the Prayer screen's countdown and by the tasbeeh's
+ * counter so the two are the same object seen twice. Extracted from [CountdownRing] when the
+ * tasbeeh needed the identical track, stroke and cap — a second hand-drawn ring would have
+ * drifted from this one on the first tweak.
  *
  * [diameter] is the ring's own size; the stroke keeps its share of it (9 dp at 196 dp), so a
  * shrunken ring reads as the same ring rather than as a thicker one.
@@ -55,7 +56,7 @@ fun RingArc(
         val inset = stroke / 2f
         val arcSize = Size(size.width - stroke, size.height - stroke)
         drawArc(
-            color = colors.hairline,
+            color = colors.track,
             startAngle = 0f,
             sweepAngle = 360f,
             useCenter = false,
@@ -83,7 +84,7 @@ fun RingArc(
             val radians = degrees * PI.toFloat() / 180f
             val unit = Offset(cos(radians), sin(radians))
             drawLine(
-                color = colors.hairline,
+                color = colors.track,
                 start = centre + unit * (radius - stroke / 2f),
                 end = centre + unit * (radius + stroke / 2f),
                 strokeWidth = tick,

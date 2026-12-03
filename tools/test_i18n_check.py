@@ -223,5 +223,38 @@ class AppleSets(Tree):
         self.assertFailsNaming(f"{rel}: home_widget_name: empty")
 
 
+class WidgetSentence(Tree):
+    """The prayer widgets' sentence for a screen reader is the Prayer screen ring's own (accessibility
+    round 2, spec §6): each language's two templates, copied byte for byte into the Android app's
+    resources and, with each %n$s written %n$@, into the iPhone widgets' table. A review that
+    changes the ring's words and leaves a widget's is named."""
+
+    def test_an_android_copy_that_is_not_the_rings_is_named(self):
+        self.replace("androidApp/src/main/res/values-fr/strings.xml",
+                     '<string name="widget_prayer_a11y_countdown_soon">%1$s dans moins d’une minute, à %2$s</string>',
+                     '<string name="widget_prayer_a11y_countdown_soon">%1$s dans moins d’une minute, vers %2$s</string>')
+        self.assertFailsNaming(
+            "androidApp/src/main/res/values-fr/strings.xml: widget_prayer_a11y_countdown_soon is "
+            "'%1$s dans moins d’une minute, vers %2$s', but the ring's prayer_a11y_countdown_soon makes it "
+            "'%1$s dans moins d’une minute, à %2$s'")
+
+    def test_an_iphone_copy_that_keeps_the_androids_places_is_named(self):
+        self.replace("iosApp/TaqwaWidget/tr.lproj/Localizable.strings",
+                     '"prayer_widget_a11y_countdown" = "%2$@ sonra %1$@, saat %3$@";',
+                     '"prayer_widget_a11y_countdown" = "%2$s sonra %1$s, saat %3$s";')
+        self.assertFailsNaming(
+            "iosApp/TaqwaWidget/tr.lproj/Localizable.strings: prayer_widget_a11y_countdown is "
+            "'%2$s sonra %1$s, saat %3$s', but the ring's prayer_a11y_countdown makes it '%2$@ sonra %1$@, saat %3$@'")
+
+    def test_a_ring_reworded_alone_is_named_on_both_widgets(self):
+        for folder in ("values-id", "values-in"):
+            self.replace(f"shared/src/commonMain/composeResources/{folder}/strings.xml",
+                         '<string name="prayer_a11y_countdown">%1$s dalam %2$s, pukul %3$s</string>',
+                         '<string name="prayer_a11y_countdown">%1$s dalam %2$s, jam %3$s</string>')
+        self.assertFailsNaming(
+            "androidApp/src/main/res/values-in/strings.xml: widget_prayer_a11y_countdown is",
+            "iosApp/TaqwaWidget/id.lproj/Localizable.strings: prayer_widget_a11y_countdown is")
+
+
 if __name__ == "__main__":
     unittest.main()

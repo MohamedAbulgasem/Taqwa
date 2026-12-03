@@ -2,11 +2,13 @@ package world.taqwa.app.widget
 
 import android.app.Application
 import android.appwidget.AppWidgetManager
+import android.content.ComponentCallbacks
 import android.content.ComponentName
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.content.res.Configuration
 import android.os.Build
 import androidx.glance.appwidget.updateAll
 import kotlinx.coroutines.CoroutineScope
@@ -115,6 +117,32 @@ object TaqwaWidgets {
             @Suppress("UnspecifiedRegisterReceiverFlag")
             application.registerReceiver(receiver, filter)
         }
+    }
+
+    /**
+     * Redraw the prayer widgets as soon as the phone's text size changes, while the app's process is
+     * alive (accessibility round 2).
+     *
+     * Above the default text size a prayer card's sizes are worked out for the phone's text size
+     * when it draws ([PrayerWidgetFit]), and the launcher keeps drawing those sp at whatever the text
+     * size has since become until the widget's next redraw. Going back to 100 % then left a card
+     * fitted for the larger size, its number smaller than at 100 %, until the five-minute tick or
+     * the next unlock. Before round 2 the sizes did not depend on the text size, and the launcher's
+     * own redraw at the new size was all a change needed. Only a change of the text size redraws:
+     * a rotation or a theme change passes through here untouched.
+     */
+    fun registerTextSizeRefresh(application: Application) {
+        var fontScale = application.resources.configuration.fontScale
+        application.registerComponentCallbacks(object : ComponentCallbacks {
+            override fun onConfigurationChanged(newConfig: Configuration) {
+                if (newConfig.fontScale == fontScale) return
+                fontScale = newConfig.fontScale
+                scope.launch { runCatching { updateAll(application) } }
+            }
+
+            @Deprecated("Deprecated in Java")
+            override fun onLowMemory() = Unit
+        })
     }
 
     /** Outlives any screen, and a `SupervisorJob` keeps one failed redraw from poisoning the rest. */

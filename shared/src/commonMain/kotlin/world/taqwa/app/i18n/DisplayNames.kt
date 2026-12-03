@@ -1,9 +1,7 @@
 package world.taqwa.app.i18n
 
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.text.font.FontFamily
 import org.jetbrains.compose.resources.stringResource
-import world.taqwa.app.design.manropeFamily
 import world.taqwa.app.domain.AdhanVoice
 import world.taqwa.app.domain.HighLatitudePreference
 import world.taqwa.app.domain.Prayer
@@ -52,17 +50,13 @@ fun uiLanguage(): UiLanguage = UiLanguage.of(stringResource(Res.string.ui_langua
 @Composable
 fun isRtlLocale(): Boolean = uiLanguage().rtl
 
-/** Latin-script interface: English, French, Turkish, Indonesian. Manrope and tracking apply. */
-@Composable
-fun isLatinScriptUi(): Boolean = uiLanguage().latinScript
-
 /**
- * Manrope ships Latin glyphs only, so Arabic, Urdu and Bengali copy must come from the OS face —
- * SF on iOS, the OEM font on Android (spec §3). This is the one decision every text style in the
- * app defers to, which is why it is applied once in the theme rather than per `Text`.
+ * Latin-script interface: English, French, Turkish, Indonesian. Manrope and tracking apply; Arabic,
+ * Urdu and Bengali keep the OS face, because Manrope ships Latin glyphs only (spec §3). The face
+ * rule itself lives in `design/Type.kt` ([world.taqwa.app.design.TaqwaText.faced]).
  */
 @Composable
-fun uiFontFamily(): FontFamily = if (isLatinScriptUi()) manropeFamily() else FontFamily.Default
+fun isLatinScriptUi(): Boolean = uiLanguage().latinScript
 
 /** The prayer's name in the UI language alone — the pairing rule lives in [PrayerNaming]. */
 @Composable

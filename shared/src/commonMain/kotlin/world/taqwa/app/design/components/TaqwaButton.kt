@@ -15,6 +15,9 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.text
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -55,6 +58,12 @@ fun TaqwaPrimaryButton(
             .clip(RoundedCornerShape(percent = 50))
             .background(colors.textPrimary)
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+            // Android names a role only on a node with no semantics children
+            // (…DelegateCompat.android.kt:631), and the label is a Text child, so TalkBack heard no
+            // "button" (audit sr-roles): the child is cleared and its words set here. The
+            // clickable's role, click and enabled state are applied after this, the chain being
+            // read tail to head, and survive it. Semantics only.
+            .clearAndSetSemantics { this.text = AnnotatedString(text) }
             .padding(horizontal = if (largerText) LabelInset else 0.dp, vertical = 14.dp),
         contentAlignment = Alignment.Center,
     ) {
@@ -85,7 +94,10 @@ fun TaqwaTextLink(text: String, onClick: () -> Unit, modifier: Modifier = Modifi
         modifier
             .fillMaxWidth()
             .defaultMinSize(minHeight = 44.dp)
-            .clickable(onClick = onClick)
+            // A button to TalkBack and VoiceOver too. Cleared and its words set, as the primary
+            // button's: Android names a role only on a node with no semantics children.
+            .clickable(role = Role.Button, onClick = onClick)
+            .clearAndSetSemantics { this.text = AnnotatedString(text) }
             .padding(vertical = 12.dp),
         contentAlignment = Alignment.Center,
     ) {

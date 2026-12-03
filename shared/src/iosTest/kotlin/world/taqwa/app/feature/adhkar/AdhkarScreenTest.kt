@@ -18,11 +18,13 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
@@ -30,6 +32,7 @@ import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.onAllNodesWithContentDescription
@@ -456,8 +459,10 @@ class AdhkarScreenTest {
         }
         val language = UiLanguage.of(getString(Res.string.ui_language))
         onNodeWithText(getString(Res.string.adhkar_reading)).assertIsDisplayed()
-        onNodeWithText(getString(Res.string.quran_sheet_size)).assertIsDisplayed()
-        onNodeWithText("28").assertIsDisplayed()
+        // The size slider says what it sizes and to what (its caption row is no node of its own).
+        onNode(SemanticsMatcher.keyIsDefined(SemanticsActions.SetProgress) and hasContentDescription(getString(Res.string.quran_sheet_size)))
+            .assertIsDisplayed()
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "28"))
         // The preview is a picture of the size, not words for a screen reader to say.
         onAllNodesWithText("بِسْمِ اللَّهِ", substring = true).assertCountEquals(0)
 

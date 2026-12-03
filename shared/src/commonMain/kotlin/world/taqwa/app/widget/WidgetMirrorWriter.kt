@@ -84,6 +84,12 @@ object WidgetMirrorWriter {
      * lock-screen ring sat empty until Fajr (B35) — every night of Ramadan, when the app is opened
      * for suhoor. The snapshot's own [WidgetSnapshot.ringProgress] is no substitute: it is frozen
      * at the moment of writing.
+     *
+     * [showSunrise] is Show sunrise (`PrayerSettings.showSunrise`), which every writer passes: while
+     * it is on, each of [days] that has a sunrise gives it to [WidgetSnapshot.sunriseClockTimes],
+     * for the two cards that draw the day's list (widget sunrise design, D4). Off, nothing is added,
+     * and the mirror is to the byte what it was before the cards could show it. The schedule never
+     * holds it.
      */
     fun snapshotOf(
         today: TodayState,
@@ -91,6 +97,7 @@ object WidgetMirrorWriter {
         format: PlatformFormat,
         days: List<DayPrayerTimes> = emptyList(),
         yesterday: DayPrayerTimes? = null,
+        showSunrise: Boolean = false,
     ): WidgetSnapshot {
         val zone = TimeZone.of(timeZoneId)
         fun clock(instant: Instant): String {
@@ -113,6 +120,13 @@ object WidgetMirrorWriter {
                 ScheduledPrayer(prayer, instant.epochSeconds, clock(instant), dayIndex)
             }
         }
+        val sunrises = if (showSunrise) {
+            days.withIndex().mapNotNull { (dayIndex, day) ->
+                day.times.firstOrNull { it.prayer == Prayer.SUNRISE }?.let { dayIndex to clock(it.instant) }
+            }.toMap()
+        } else {
+            emptyMap()
+        }
         return WidgetSnapshot(
             nextPrayer = today.next.prayer,
             countdownMinutes = today.countdown.inWholeMinutes,
@@ -133,6 +147,7 @@ object WidgetMirrorWriter {
             // beside it: the widget's countdown is the one number it composes itself, and it has
             // to match the clock times in the same card, which this same format produced (D2).
             arabicIndicDigits = format.usesNativeDigits(),
+            sunriseClockTimes = sunrises,
         )
     }
 
@@ -165,7 +180,8 @@ object WidgetMirrorWriter {
         format: PlatformFormat,
         days: List<DayPrayerTimes> = emptyList(),
         yesterday: DayPrayerTimes? = null,
-    ): String = WidgetInputsMirror.serialize(snapshotOf(today, timeZoneId, format, days, yesterday))
+        showSunrise: Boolean = false,
+    ): String = WidgetInputsMirror.serialize(snapshotOf(today, timeZoneId, format, days, yesterday, showSunrise))
 
     fun write(
         store: KeyValueStore,
@@ -174,8 +190,9 @@ object WidgetMirrorWriter {
         format: PlatformFormat,
         days: List<DayPrayerTimes> = emptyList(),
         yesterday: DayPrayerTimes? = null,
+        showSunrise: Boolean = false,
     ) {
-        store.putString(WidgetInputsMirror.KEY, serializedSnapshot(today, timeZoneId, format, days, yesterday))
+        store.putString(WidgetInputsMirror.KEY, serializedSnapshot(today, timeZoneId, format, days, yesterday, showSunrise))
     }
 
     fun read(store: KeyValueStore): WidgetSnapshot? = WidgetInputsMirror.read(store)

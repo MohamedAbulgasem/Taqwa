@@ -2,6 +2,8 @@ package world.taqwa.app.design
 
 import androidx.compose.material3.Typography
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ProvidableCompositionLocal
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -9,21 +11,37 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import org.jetbrains.compose.resources.Font
+import org.jetbrains.compose.resources.FontResource
 import world.taqwa.app.i18n.isLatinScriptUi
-import world.taqwa.app.i18n.uiFontFamily
+import world.taqwa.app.resources.Manrope_Bold
 import world.taqwa.app.resources.Manrope_ExtraBold
 import world.taqwa.app.resources.Manrope_Light
 import world.taqwa.app.resources.Manrope_Regular
 import world.taqwa.app.resources.Manrope_SemiBold
 import world.taqwa.app.resources.Res
 
-@Composable
-fun manropeFamily(): FontFamily = FontFamily(
-    Font(Res.font.Manrope_Light, FontWeight.Light),
-    Font(Res.font.Manrope_Regular, FontWeight.Normal),
-    Font(Res.font.Manrope_SemiBold, FontWeight.SemiBold),
-    Font(Res.font.Manrope_ExtraBold, FontWeight.ExtraBold),
+/**
+ * The Manrope files the app ships, with the weight each is drawn at. There is no Medium file:
+ * nothing of Taqwa's own asks for Medium, and the Material slots whose default is Medium draw
+ * SemiBold ([taqwaTypography]).
+ */
+internal val ManropeWeights: List<Pair<FontResource, FontWeight>> = listOf(
+    Res.font.Manrope_Light to FontWeight.Light,
+    Res.font.Manrope_Regular to FontWeight.Normal,
+    Res.font.Manrope_SemiBold to FontWeight.SemiBold,
+    Res.font.Manrope_Bold to FontWeight.Bold,
+    Res.font.Manrope_ExtraBold to FontWeight.ExtraBold,
 )
+
+@Composable
+fun manropeFamily(): FontFamily = FontFamily(ManropeWeights.map { (file, weight) -> Font(file, weight) })
+
+/**
+ * The family a Latin-script interface draws in, provided once by [TaqwaTheme] (and `null` for
+ * Arabic, Urdu and Bengali, which keep the OS face). [TaqwaText.faced] reads it, so the five font
+ * files are not rebuilt by every style that is read.
+ */
+val LocalLatinFamily: ProvidableCompositionLocal<FontFamily?> = staticCompositionLocalOf { null }
 
 object TaqwaText {
 
@@ -63,38 +81,98 @@ object TaqwaText {
             style
         }
 
-    val countdown: TextStyle @Composable get() = forScript(Latin.countdown, !isLatinScriptUi())
-    val screenTitle: TextStyle @Composable get() = forScript(Latin.screenTitle, !isLatinScriptUi())
-    val rowLabel: TextStyle @Composable get() = forScript(Latin.rowLabel, !isLatinScriptUi())
-    val rowTime: TextStyle @Composable get() = forScript(Latin.rowTime, !isLatinScriptUi())
-    val sectionLabel: TextStyle @Composable get() = forScript(Latin.sectionLabel, !isLatinScriptUi())
-    val caption: TextStyle @Composable get() = forScript(Latin.caption, !isLatinScriptUi())
+    val countdown: TextStyle @Composable get() = faced(Latin.countdown)
+    val screenTitle: TextStyle @Composable get() = faced(Latin.screenTitle)
+    val rowLabel: TextStyle @Composable get() = faced(Latin.rowLabel)
+    val rowTime: TextStyle @Composable get() = faced(Latin.rowTime)
+    val sectionLabel: TextStyle @Composable get() = faced(Latin.sectionLabel)
+    val caption: TextStyle @Composable get() = faced(Latin.caption)
 }
 
 /**
- * Manrope for Latin; the OS face for Arabic, which Manrope has no glyphs for at all (spec §3).
- * Applied here, once, rather than per `Text`: Material3 hands this typography's `bodyLarge` down
- * as `LocalTextStyle`, so every `Text` in the app inherits the right face without asking.
+ * The face rule, pure: Manrope for Latin script, the OS face for the rest (spec rules 1 and 2).
+ *
+ * A Latin interface gets [latinFamily] on a style that names no family of its own (a style that
+ * does keeps it: the Quran's Hafs, a Tasbeeh phrase's OS face). Any other script gets [forScript]
+ * (no tracking) and the family the style has, which for a `TaqwaText` style is none, so the
+ * platform's own face draws it exactly as in 1.7.0. [latinFamily] is `null` where there is none to
+ * give; a Latin interface then leaves the style as it is.
+ */
+fun TaqwaText.inScript(style: TextStyle, latin: Boolean, latinFamily: FontFamily?): TextStyle =
+    if (latin) {
+        if (style.fontFamily == null && latinFamily != null) style.copy(fontFamily = latinFamily) else style
+    } else {
+        forScript(style, arabic = true)
+    }
+
+/**
+ * [style] drawn for the interface's language ([inScript]). A style passed as `style =` replaces
+ * the `LocalTextStyle` where [TaqwaTypography] puts Manrope, so a screen's own style has to ask
+ * for the face itself; this is how. The family comes from [LocalLatinFamily], which [TaqwaTheme]
+ * provides once, and is built on the spot when no theme is above (a preview, a test).
+ */
+@Composable
+fun TaqwaText.faced(style: TextStyle): TextStyle {
+    val latin = isLatinScriptUi()
+    return inScript(style, latin, if (latin) LocalLatinFamily.current ?: manropeFamily() else null)
+}
+
+/**
+ * Material's fifteen type slots in the interface's face. Pure so a test can hold it.
+ *
+ * Latin: every slot takes [latinFamily] through [inScript] (Material's own `SansSerif` on a slot
+ * is its default, not a choice of ours, so it does not count as a family the style names), and a
+ * slot whose weight is Medium (Material's default for the title, label and small-label slots;
+ * there is no Medium file) draws SemiBold, the nearest weight the app ships.
+ *
+ * Any other script: exactly what 1.7.0 drew — the six slots it set (the OS face, no tracking),
+ * and the other nine as Material has them — so Arabic, Urdu and Bengali screens do not move
+ * (spec rule 2).
+ */
+fun taqwaTypography(base: Typography, latin: Boolean, latinFamily: FontFamily?): Typography {
+    fun face(style: TextStyle): TextStyle {
+        val faced = TaqwaText.inScript(style.copy(fontFamily = null), latin, latinFamily)
+        return if (faced.fontWeight == FontWeight.Medium) faced.copy(fontWeight = FontWeight.SemiBold) else faced
+    }
+    if (!latin) {
+        fun osFace(style: TextStyle) = TaqwaText.forScript(style.copy(fontFamily = FontFamily.Default), arabic = true)
+        return base.copy(
+            displayLarge = osFace(base.displayLarge),
+            headlineMedium = osFace(base.headlineMedium),
+            titleMedium = osFace(base.titleMedium),
+            bodyLarge = osFace(base.bodyLarge),
+            bodyMedium = osFace(base.bodyMedium),
+            labelSmall = osFace(base.labelSmall),
+        )
+    }
+    return base.copy(
+        displayLarge = face(base.displayLarge),
+        displayMedium = face(base.displayMedium),
+        displaySmall = face(base.displaySmall),
+        headlineLarge = face(base.headlineLarge),
+        headlineMedium = face(base.headlineMedium),
+        headlineSmall = face(base.headlineSmall),
+        titleLarge = face(base.titleLarge),
+        titleMedium = face(base.titleMedium),
+        titleSmall = face(base.titleSmall),
+        bodyLarge = face(base.bodyLarge),
+        bodyMedium = face(base.bodyMedium),
+        bodySmall = face(base.bodySmall),
+        labelLarge = face(base.labelLarge),
+        labelMedium = face(base.labelMedium),
+        labelSmall = face(base.labelSmall),
+    )
+}
+
+/**
+ * Manrope for Latin; the OS face for Arabic, Urdu and Bengali, which Manrope has no glyphs for
+ * (spec §3). Material3 hands `bodyLarge` down as `LocalTextStyle`, so a `Text` with no `style =`
+ * inherits the face; one with a style of its own asks through [TaqwaText.faced]. Every non-Latin
+ * script, not only Arabic, loses Material's tracking here: Material's own `bodyLarge` carries
+ * 0.5sp, which an Arabic run would inherit ([TaqwaText.forScript] says why that is wrong).
  */
 @Composable
 fun TaqwaTypography(): Typography {
-    val family = uiFontFamily()
-    // Every non-Latin script, not only Arabic: Bengali is upright and left-to-right and still has
-    // no business carrying Manrope's tracking.
-    val arabic = !isLatinScriptUi()
-    val base = Typography()
-
-    // Material3 hands `bodyLarge` down as LocalTextStyle, and its own default carries 0.5sp of
-    // tracking. A style of ours that leaves letterSpacing unspecified inherits that — so the
-    // Arabic rule has to be applied here too, not only to TaqwaText.
-    fun face(style: TextStyle) = TaqwaText.forScript(style.copy(fontFamily = family), arabic)
-
-    return Typography(
-        displayLarge = face(base.displayLarge),
-        headlineMedium = face(base.headlineMedium),
-        titleMedium = face(base.titleMedium),
-        bodyLarge = face(base.bodyLarge),
-        bodyMedium = face(base.bodyMedium),
-        labelSmall = face(base.labelSmall),
-    )
+    val latin = isLatinScriptUi()
+    return taqwaTypography(Typography(), latin, if (latin) LocalLatinFamily.current ?: manropeFamily() else null)
 }

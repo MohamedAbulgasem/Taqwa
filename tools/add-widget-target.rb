@@ -31,7 +31,8 @@ EXT_SOURCES = {
   'TaqwaWidgetBundle.swift'   => { app: false },
   'TaqwaWidgetViews.swift'    => { app: true },
   'TaqwaAyahWidget.swift'     => { app: true },
-  'TaqwaWidgetPreviews.swift' => { app: true }
+  'TaqwaWidgetPreviews.swift' => { app: true },
+  'TaqwaWidgetFont.swift'     => { app: true }
 }.freeze
 
 EXT_RESOURCES = ['Info.plist', 'TaqwaWidget.entitlements'].freeze

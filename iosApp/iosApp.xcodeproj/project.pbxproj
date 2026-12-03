@@ -20,6 +20,7 @@
 		10A1511E89B8BD40735CE7EE /* TasbeehSpeech.swift in Sources */ = {isa = PBXBuildFile; fileRef = 462760518316BA5105D0DD16 /* TasbeehSpeech.swift */; };
 		10A9833DA44F081B0832F735 /* LanguagesTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BF5563EC93F2E5ADEA6769A5 /* LanguagesTests.swift */; };
 		116C72361492B5591CC3225E /* Manrope-SemiBold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 9333093576F5A08E70B7B416 /* Manrope-SemiBold.ttf */; };
+		13991B48BE800F3F625A2C98 /* Manrope-ExtraBold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 41A91B788F441651479E96DB /* Manrope-ExtraBold.ttf */; };
 		155A07301655E6F9BBA5F434 /* FeedDecoder.swift in Sources */ = {isa = PBXBuildFile; fileRef = 86587D296A1CE629319DEE84 /* FeedDecoder.swift */; };
 		1AE1F45428DEBE6C63625281 /* TasbeehFeel.swift in Sources */ = {isa = PBXBuildFile; fileRef = E30D4DF0817B348729A6E321 /* TasbeehFeel.swift */; };
 		1DCCA923F581B3A5C2939AD3 /* Glance.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6B6F7C860C694E57FA0E82C1 /* Glance.swift */; };
@@ -41,6 +42,7 @@
 		3F076A7ECDAF5B3E04CDF891 /* Localizable.strings in Resources */ = {isa = PBXBuildFile; fileRef = 8621E2766A65330E5DF2F115 /* Localizable.strings */; };
 		427E434635D5050BBA21CB6E /* InfoPlist.strings in Resources */ = {isa = PBXBuildFile; fileRef = 048F1A4C04407F11D714D729 /* InfoPlist.strings */; };
 		4550F6319245FB7E64414CCE /* LaunchTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC373A8F3673331E14D117EC /* LaunchTests.swift */; };
+		482CE3B5EE2F0A5E30777CBE /* TaqwaWidgetFont.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7CD9310A8A831D82790707FC /* TaqwaWidgetFont.swift */; };
 		4873B96732E61A28B23A83C7 /* HandshakePolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = 455882A71DB34A98AEC64973 /* HandshakePolicy.swift */; };
 		49A77E8D927BCD920071FD1F /* HandshakePolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = 455882A71DB34A98AEC64973 /* HandshakePolicy.swift */; };
 		4B6E120EA56D00F77FD0E24B /* TodayReadingOrderTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = ADD1A02113F6F2D710AECA00 /* TodayReadingOrderTests.swift */; };
@@ -59,6 +61,8 @@
 		6A4159D0ED2F5A22C788F8D5 /* Feed.swift in Sources */ = {isa = PBXBuildFile; fileRef = 28C4DE25DE8AE5C993B9EE89 /* Feed.swift */; };
 		6CA2C2BFEDB0011E41F63B97 /* uthmanic_hafs.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 1F7906672509335C684AB77C /* uthmanic_hafs.ttf */; };
 		6ECBCAF14FF175129F1F938F /* FeedDecoder.swift in Sources */ = {isa = PBXBuildFile; fileRef = 86587D296A1CE629319DEE84 /* FeedDecoder.swift */; };
+		6F81C745DD5DFFDFE41A2E20 /* Manrope-Regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = E2894A5B959718FF9D3F2071 /* Manrope-Regular.ttf */; };
+		702F2231FF7D585AABFD59D3 /* TaqwaWidgetFont.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7CD9310A8A831D82790707FC /* TaqwaWidgetFont.swift */; };
 		708221B93CBFE0440278A78F /* Today.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3795B5DD4DC71F3A91E8297A /* Today.swift */; };
 		73B2FDE9D9707D5C78A71E41 /* WatchScreenWords.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3B97DDC4277FC06C743F280C /* WatchScreenWords.swift */; };
 		7555FF83242A565900829871 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7555FF82242A565900829871 /* ContentView.swift */; };
@@ -70,6 +74,7 @@
 		7D859A703402EC228FD70906 /* TodayView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC8408A18FE7C69A244B2445 /* TodayView.swift */; };
 		7D97535C9BBCF31CE9F0EBDE /* OwnWords.swift in Sources */ = {isa = PBXBuildFile; fileRef = 99ACCA2ED080D7DBDC1F3BBC /* OwnWords.swift */; };
 		80BD4757409435D10679CD33 /* InfoPlist.strings in Resources */ = {isa = PBXBuildFile; fileRef = 7407A969F285281E327383D8 /* InfoPlist.strings */; };
+		81903D72FE9FE0E6FB44AAB4 /* Manrope-Bold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 0B017E5E4B3999F46E42E400 /* Manrope-Bold.ttf */; };
 		822F18E1CC6AD5BD4636B383 /* Tasbeeh.swift in Sources */ = {isa = PBXBuildFile; fileRef = 77DDC04E1F1ADECA5E9D34D3 /* Tasbeeh.swift */; };
 		82FC7B51303E72B814C503AB /* Compass.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2A8A439BDE485A4DDDA8CFC2 /* Compass.swift */; };
 		85546997F5FF01050B5EF34A /* TaqwaWidgetViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5EA382239B184DF8D65D0EA4 /* TaqwaWidgetViews.swift */; };
@@ -80,6 +85,7 @@
 		993FECA6562F9BC658888677 /* Today.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3795B5DD4DC71F3A91E8297A /* Today.swift */; };
 		9A772063459754A9B5AD7F41 /* adhan-makkah-full.m4a in Resources */ = {isa = PBXBuildFile; fileRef = 3A3F703EC55A287946AA36F0 /* adhan-makkah-full.m4a */; };
 		9ACF8C87E22E6F9F4CD1A39F /* Style.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2EEE5ECDC9701FE02E285750 /* Style.swift */; };
+		9EE6488C394E43AB615C8638 /* Manrope-SemiBold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 9333093576F5A08E70B7B416 /* Manrope-SemiBold.ttf */; };
 		9FA8F9AD20A1B1C70D74FFE3 /* FeedStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5CB8857A1103B0C4D5D8744A /* FeedStore.swift */; };
 		A15B1E2D7E8F857B09C3FC37 /* TaqwaWidgetPreviews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3074D7444A39CD9FE3AF7817 /* TaqwaWidgetPreviews.swift */; };
 		A1B2C3D4E5F6A1B2C3D4E502 /* takbir.caf in Resources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F6A1B2C3D4E501 /* takbir.caf */; };
@@ -117,6 +123,7 @@
 		CD837ABB401B879B0A3EE9E4 /* Manrope-SemiBold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 9333093576F5A08E70B7B416 /* Manrope-SemiBold.ttf */; };
 		CE42461E430E0562FE3EDC99 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 9414264A30D1D46687D54B3C /* PrivacyInfo.xcprivacy */; };
 		D1E9828C9E6FBCB4AD6E4510 /* NextPrayerViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = BF425D8B3D1A6AD328BB6005 /* NextPrayerViews.swift */; };
+		D3886C178DB989D4D8D92BDA /* Manrope-Light.ttf in Resources */ = {isa = PBXBuildFile; fileRef = F005BD22349A6D6B8D2B2597 /* Manrope-Light.ttf */; };
 		D44246D1477DD56E7CED694A /* SwiftUI.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = E742DE611961B877AB95E6B9 /* SwiftUI.framework */; };
 		D793AEBB8207A2A05DDD9CF0 /* Manrope-ExtraBold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 41A91B788F441651479E96DB /* Manrope-ExtraBold.ttf */; };
 		D809EDCADDD9F44F6C2543DA /* WatchAssets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = B47ACDA380A309E742269DEF /* WatchAssets.xcassets */; };
@@ -214,6 +221,7 @@
 		058557BA273AAA24004C7B11 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		058557D8273AAEEB004C7B11 /* Preview Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = "Preview Assets.xcassets"; sourceTree = "<group>"; };
 		0AE38378590D66142E92C12B /* TasbeehStore.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = TasbeehStore.swift; sourceTree = "<group>"; };
+		0B017E5E4B3999F46E42E400 /* Manrope-Bold.ttf */ = {isa = PBXFileReference; includeInIndex = 1; path = "Manrope-Bold.ttf"; sourceTree = "<group>"; };
 		0F5BA657F521808FBD8D60A4 /* QiblaTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = QiblaTests.swift; sourceTree = "<group>"; };
 		113DD7EF1BD0004BC720CBFD /* en */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.strings; name = en; path = en.lproj/InfoPlist.strings; sourceTree = "<group>"; };
 		141F46CAB00A9A4AD7F9B5B7 /* TaqwaWidget.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; name = TaqwaWidget.appex; path = TaqwaWidget.appex; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -274,6 +282,7 @@
 		77DDC04E1F1ADECA5E9D34D3 /* Tasbeeh.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Tasbeeh.swift; sourceTree = "<group>"; };
 		7A725378BE2FCFC1374B8517 /* bn */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.strings; name = bn; path = bn.lproj/Localizable.strings; sourceTree = "<group>"; };
 		7BA754D31209ABF14C9A10AE /* NextPrayerWidget.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = NextPrayerWidget.swift; sourceTree = "<group>"; };
+		7CD9310A8A831D82790707FC /* TaqwaWidgetFont.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = TaqwaWidgetFont.swift; sourceTree = "<group>"; };
 		7CFF100EFCCD95BB18024002 /* ur */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.strings; name = ur; path = ur.lproj/InfoPlist.strings; sourceTree = "<group>"; };
 		7D2213738CCB619C408D9A42 /* TaqwaWatch.entitlements */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.entitlements; path = TaqwaWatch.entitlements; sourceTree = "<group>"; };
 		8103CA6DC199FEB5454C7779 /* QiblaView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = QiblaView.swift; sourceTree = "<group>"; };
@@ -340,6 +349,7 @@
 		DAAA72959704B0A6A32ABC37 /* tr */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.strings; name = tr; path = tr.lproj/InfoPlist.strings; sourceTree = "<group>"; };
 		E162A431A337B8E92C70DD90 /* ar */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.strings; name = ar; path = ar.lproj/Localizable.strings; sourceTree = "<group>"; };
 		E1E305095F3CE195C67E504E /* RingGauge.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = RingGauge.swift; sourceTree = "<group>"; };
+		E2894A5B959718FF9D3F2071 /* Manrope-Regular.ttf */ = {isa = PBXFileReference; includeInIndex = 1; path = "Manrope-Regular.ttf"; sourceTree = "<group>"; };
 		E30D4DF0817B348729A6E321 /* TasbeehFeel.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = TasbeehFeel.swift; sourceTree = "<group>"; };
 		E51FAD90711A568A942B8910 /* tr */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.strings; name = tr; path = tr.lproj/InfoPlist.strings; sourceTree = "<group>"; };
 		E742DE611961B877AB95E6B9 /* SwiftUI.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = SwiftUI.framework; path = System/Library/Frameworks/SwiftUI.framework; sourceTree = SDKROOT; };
@@ -432,6 +442,7 @@
 				0F25BB6BB7980559A8042F3A /* Localizable.strings */,
 				BB0B3C716739212122BA26FA /* TaqwaAyahWidget.swift */,
 				6F9F039BD9EEAB6E8B1E6480 /* PrivacyInfo.xcprivacy */,
+				7CD9310A8A831D82790707FC /* TaqwaWidgetFont.swift */,
 			);
 			name = TaqwaWidget;
 			path = TaqwaWidget;
@@ -514,6 +525,8 @@
 				F005BD22349A6D6B8D2B2597 /* Manrope-Light.ttf */,
 				9333093576F5A08E70B7B416 /* Manrope-SemiBold.ttf */,
 				41A91B788F441651479E96DB /* Manrope-ExtraBold.ttf */,
+				E2894A5B959718FF9D3F2071 /* Manrope-Regular.ttf */,
+				0B017E5E4B3999F46E42E400 /* Manrope-Bold.ttf */,
 			);
 			name = "Manrope (shared)";
 			path = ../shared/src/commonMain/composeResources/font;
@@ -838,6 +851,11 @@
 				6CA2C2BFEDB0011E41F63B97 /* uthmanic_hafs.ttf in Resources */,
 				FE3B539268555B070C201CEF /* Localizable.strings in Resources */,
 				0F68438D4F7889E6AD51BAC5 /* PrivacyInfo.xcprivacy in Resources */,
+				D3886C178DB989D4D8D92BDA /* Manrope-Light.ttf in Resources */,
+				6F81C745DD5DFFDFE41A2E20 /* Manrope-Regular.ttf in Resources */,
+				9EE6488C394E43AB615C8638 /* Manrope-SemiBold.ttf in Resources */,
+				81903D72FE9FE0E6FB44AAB4 /* Manrope-Bold.ttf in Resources */,
+				13991B48BE800F3F625A2C98 /* Manrope-ExtraBold.ttf in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -984,6 +1002,7 @@
 				85546997F5FF01050B5EF34A /* TaqwaWidgetViews.swift in Sources */,
 				3856BCD57F75E6B0887D12EE /* TaqwaWidgetPreviews.swift in Sources */,
 				ED048BDFB31EAB8FD61E291E /* TaqwaAyahWidget.swift in Sources */,
+				482CE3B5EE2F0A5E30777CBE /* TaqwaWidgetFont.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -1000,6 +1019,7 @@
 				796C45C3B8F3334DBE981051 /* WatchProbe.swift in Sources */,
 				295CE3D61A609B34FD50A4B2 /* WatchFaceShare.swift in Sources */,
 				C3ED51ACFB605911FF72AB57 /* WatchKeyFile.swift in Sources */,
+				702F2231FF7D585AABFD59D3 /* TaqwaWidgetFont.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

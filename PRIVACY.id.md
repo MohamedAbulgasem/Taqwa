@@ -1,6 +1,6 @@
 # Kebijakan privasi Taqwa
 
-_Terakhir diperbarui 19 November 2026. Berlaku untuk Taqwa 1.0.0 dan versi setelahnya di Android dan iOS._
+_Terakhir diperbarui 30 November 2026. Berlaku untuk Taqwa 1.0.0 dan versi setelahnya di Android dan iOS._
 
 Taqwa adalah aplikasi Islami gratis tanpa akun, tanpa iklan, dan tanpa analitik. Aplikasi ini
 berfungsi offline. Ia memakai internet untuk mengunduh tilawah Al-Qur'an, dan hanya ketika Anda
@@ -29,6 +29,10 @@ notifikasi dan alarm tepat waktu Taqwa diizinkan, sejauh mana ponsel membatasi p
 baterainya, apakah ponsel dalam mode senyap, getar, atau “Jangan Ganggu”, serta kira-kira kapan
 notifikasi salat terakhir masuk dan kapan aplikasi dipasang atau terakhir diperbarui; Anda
 melihatnya sebelum mengirimnya.
+Di Android dan iPhone, email yang sama juga menyebutkan widget Taqwa yang sudah Anda tambahkan
+beserta ukurannya, dan di Android, tata letak yang dipakai masing-masing widget, aplikasi layar
+utama yang Anda pakai, serta kira-kira kapan sebuah widget terakhir kali gagal ditampilkan, dengan
+jenis kesalahannya.
 
 ## Jam tangan Anda
 

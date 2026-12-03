@@ -499,7 +499,7 @@ private fun ProgressRow(completed: Int, pages: Int) {
                 .weight(1f)
                 .height(3.dp)
                 .clip(RoundedCornerShape(2.dp))
-                .background(colors.hairline),
+                .background(colors.track),
         ) {
             Box(
                 Modifier
@@ -572,6 +572,8 @@ private fun Counter(page: AdhkarPageUi?, progress: Float, scale: Float) {
             RingArc(progress = progress, diameter = RingDiameter)
             // `BasicText` for `autoSize`; it inherits nothing, so the app's text style is merged
             // in by hand (AyahActions does the same).
+            // face: the interface's. LocalTextStyle merged with TaqwaText.countdown is Manrope under a Latin
+            // interface and the OS face under Arabic, Urdu and Bengali (spec rules 1 and 2).
             BasicText(
                 format.localizedDigits(count),
                 style = LocalTextStyle.current.merge(TaqwaText.countdown).copy(

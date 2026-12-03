@@ -1,0 +1,67 @@
+<en-GB>
+What's new in 1.8.0:
+• Turn on Show sunrise and the Prayer times widget shows Sunrise too, where there's room
+• The Quran reader keeps your screen on while a recitation plays
+• A new, clearer font
+• Taqwa and its widgets work better with large text and with TalkBack
+• City search finds places more easily, and more cities show their name in your language
+• In Tunisia, prayer times follow the 2027 timetable from 1 January
+• The widget's countdown now shows in full on Android 8 and 9
+</en-GB>
+<ar>
+الجديد في الإصدار 1.8.0:
+• فعّل «إظهار الشروق» وستعرض أداة «مواقيت الصلاة» الشروق أيضًا، إن اتّسع المكان
+• حين تقرأ القرآن، تبقى شاشتك مضاءةً أثناء تشغيل التلاوة
+• يعمل تقوى وأدواته على نحو أفضل مع أحجام النص الكبيرة ومع TalkBack
+• البحث عن المدن يعثر على الأماكن بسهولة أكبر، وتظهر مدن أكثر بأسمائها في لغتك
+• في تونس، تتبع مواقيت الصلاة جدول عام 2027 بدءًا من 1 يناير
+• العدّ التنازلي في الأداة يظهر الآن كاملًا على أندرويد 8 و9
+</ar>
+<fr-FR>
+Nouveautés de la 1.8.0 :
+• Activez « Afficher le lever du soleil » et le widget « Horaires de prière » l’affichera aussi, s’il a la place
+• La récitation garde l’écran allumé quand vous lisez
+• Nouvelle police plus lisible
+• Taqwa et ses widgets gèrent mieux le texte agrandi et TalkBack
+• Villes plus faciles à trouver, davantage de noms dans votre langue
+• En Tunisie, les horaires suivent le calendrier 2027 dès le 1er janvier
+• Le compte à rebours du widget s’affiche en entier sur Android 8 et 9
+</fr-FR>
+<tr-TR>
+1.8.0 sürümündeki yenilikler:
+• “Güneşi göster” ayarını açtığınızda “Namaz vakitleri” widget’ı, yer varsa Güneş vaktini de gösterir
+• Tilavet sürerken Kur’an okuma ekranı kararmaz
+• Yeni, daha okunaklı bir yazı tipi
+• Taqwa ve widget’ları, büyük yazıyla ve TalkBack ile daha iyi çalışıyor
+• Şehir araması daha kolay; daha çok şehir dilinizdeki adıyla gösteriliyor
+• Tunus’ta namaz vakitleri 1 Ocak’tan itibaren 2027 takvimine uyacak
+• Widget’taki geri sayım artık Android 8 ve 9’da eksiksiz görünüyor
+</tr-TR>
+<id>
+Yang baru di versi 1.8.0:
+• Aktifkan “Tampilkan waktu terbit” agar widget “Waktu salat” juga menampilkannya, bila ruangnya cukup
+• Layar baca Al-Qur’an tetap menyala saat tilawah diputar
+• Jenis huruf baru yang lebih jelas
+• Taqwa dan widgetnya bekerja lebih baik dengan teks besar dan TalkBack
+• Pencarian kota lebih mudah, dan lebih banyak nama kota tampil dalam bahasa Anda
+• Di Tunisia, waktu salat mengikuti jadwal 2027 mulai 1 Januari
+• Hitung mundur widget kini tampil utuh di Android 8 dan 9
+</id>
+<ur>
+1.8.0 میں نیا کیا ہے:
+• "طلوعِ آفتاب دکھائیں" آن کریں تو جگہ ہونے پر "نماز کے اوقات" ویجٹ بھی طلوعِ آفتاب دکھائے گا
+• قرآن پڑھتے ہوئے تلاوت چل رہی ہو تو تقویٰ آپ کی اسکرین آن رکھتا ہے
+• تقویٰ اور اس کے ویجٹس بڑے متن اور TalkBack کے ساتھ بہتر کام کرتے ہیں
+• شہر کی تلاش جگہیں زیادہ آسانی سے ڈھونڈ لیتی ہے، اور مزید شہروں کے نام آپ کی زبان میں نظر آتے ہیں
+• تیونس میں، 1 جنوری سے نماز کے اوقات 2027 کے نقشۂ اوقات کے مطابق ہوں گے
+• اینڈرائیڈ 8 اور 9 پر ویجٹ کی الٹی گنتی اب پوری دکھائی دیتی ہے
+</ur>
+<bn-BD>
+1.8.0 সংস্করণে যা নতুন:
+• "সূর্যোদয় দেখান" চালু করলে "নামাজের সময়" উইজেটও সূর্যোদয় দেখায়, যদি জায়গা থাকে
+• কুরআন পড়ার সময় তিলাওয়াত চললে ফোনের পর্দা নিভে যায় না
+• তাকওয়া ও এর উইজেটগুলো বড় লেখায় আর TalkBack-এর সঙ্গে আরও ভালোভাবে কাজ করে
+• শহর খুঁজে পাওয়া আরও সহজ হয়েছে, আর আরও বেশি শহরের নাম আপনার ভাষায় দেখা যায়
+• তিউনিসিয়ায় নামাজের সময় 1 জানুয়ারি থেকে 2027 সালের সময়সূচি মেনে চলবে
+• উইজেটের কাউন্টডাউন এখন অ্যান্ড্রয়েড 8 ও 9-এ পুরোটা দেখা যায়
+</bn-BD>

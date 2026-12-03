@@ -910,6 +910,30 @@ ROWS = [Row(*r) for r in [
     ('3-4n-notes-pointer', APPROVED, 'docs/store/listing/en.md', 'en',
      'brought up to date for the engine build on 29 September: `docs/store/app-review/2026-09-29-notes-1.0.0.txt` (the 23 September reply stays as the record of what was sent then)',
      'brought up to date for the watch release: `docs/store/app-review/2026-10-30-notes-1.6.0-43.txt` (the 23 September reply and the earlier notes files stay as the record of what was sent then)'),
+    # R1 (1.8.0): Report a problem's email carries a widget line on Android and on iPhone
+    # (crash/WidgetDiagnostics.kt), so the policy's crash paragraph names it in a sentence of its own,
+    # right after the Android one, which stays as it is. Mohamed approved the seven sentences on 30 November 2026.
+    ('r1-report-widgets', APPROVED, 'PRIVACY.md', 'en',
+     None,
+     'On Android and iPhone, the same email also lists the Taqwa widgets you have placed and their sizes, and on Android which layout each one uses, the home screen app you use and roughly when a widget last failed to draw, with the kind of error.'),
+    ('r1-report-widgets', APPROVED, 'PRIVACY.ar.md', 'ar',
+     None,
+     'وعلى أندرويد وiPhone، تذكر رسالة البريد نفسها أيضًا أدوات تقوى التي أضفتها وأحجامها، وعلى أندرويد التخطيط الذي تظهر به كل أداة، وتطبيق الشاشة الرئيسية الذي تستخدمه، والوقت التقريبي لآخر مرة تعذّر فيها عرض أداة، مع نوع الخطأ.'),
+    ('r1-report-widgets', APPROVED, 'PRIVACY.fr.md', 'fr',
+     None,
+     'Sur Android et sur iPhone, ce même e-mail indique aussi les widgets Taqwa que vous avez ajoutés et leur taille, et, sur Android, la disposition de chacun, l’application d’écran d’accueil que vous utilisez et à peu près à quand remonte le dernier échec d’affichage d’un widget, avec le type d’erreur.'),
+    ('r1-report-widgets', APPROVED, 'PRIVACY.tr.md', 'tr',
+     None,
+     "Android'de ve iPhone'da aynı e-posta ayrıca eklediğiniz Taqwa widget'larını ve boyutlarını, Android'de ise her birinin hangi düzeni kullandığını, kullandığınız ana ekran uygulamasını ve bir widget'ın en son yaklaşık ne zaman görüntülenemediğini, hatanın türüyle birlikte belirtir."),
+    ('r1-report-widgets', APPROVED, 'PRIVACY.id.md', 'id',
+     None,
+     'Di Android dan iPhone, email yang sama juga menyebutkan widget Taqwa yang sudah Anda tambahkan beserta ukurannya, dan di Android, tata letak yang dipakai masing-masing widget, aplikasi layar utama yang Anda pakai, serta kira-kira kapan sebuah widget terakhir kali gagal ditampilkan, dengan jenis kesalahannya.'),
+    ('r1-report-widgets', APPROVED, 'PRIVACY.ur.md', 'ur',
+     None,
+     'اینڈرائیڈ اور iPhone پر یہی ای میل یہ بھی بتاتی ہے کہ آپ نے تقویٰ کے کون سے ویجٹ شامل کیے ہیں اور ان کے سائز کیا ہیں، اور اینڈرائیڈ پر یہ بھی کہ ہر ویجٹ کس شکل میں دکھایا جاتا ہے، آپ کون سی ہوم اسکرین ایپ استعمال کرتے ہیں، اور کوئی ویجٹ آخری بار تقریباً کب دکھایا نہ جا سکا، خرابی کی قسم کے ساتھ۔'),
+    ('r1-report-widgets', APPROVED, 'PRIVACY.bn.md', 'bn',
+     None,
+     'অ্যান্ড্রয়েড ও iPhone-এ একই ইমেইলে আরও জানানো হয়, আপনার যোগ করা তাকওয়ার উইজেটগুলো কী কী ও সেগুলোর আকার, আর অ্যান্ড্রয়েডে প্রতিটি কোন বিন্যাসে দেখানো হয়, আপনি কোন হোম স্ক্রিন অ্যাপ ব্যবহার করেন, এবং মোটামুটি কখন সর্বশেষ কোনো উইজেট দেখানো যায়নি, ত্রুটির ধরনসহ।'),
 ]]
 # ---------------------------------------------------------------------------------------------
 

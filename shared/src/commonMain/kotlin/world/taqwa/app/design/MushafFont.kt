@@ -31,6 +31,8 @@ fun mushafFamily(): FontFamily {
  * regardless of the surrounding UI language. The font family is applied at the call site — via
  * [mushafFamily] — because building a [FontFamily] from resources needs composition.
  */
+// face: none here. The Quran's family (Hafs) is named at each call site through mushafFamily(), whatever the
+// interface's language (spec rule 3).
 fun TaqwaText.quran(sizeSp: Int): TextStyle = TextStyle(
     fontSize = sizeSp.sp,
     lineHeight = (sizeSp * 2).sp,

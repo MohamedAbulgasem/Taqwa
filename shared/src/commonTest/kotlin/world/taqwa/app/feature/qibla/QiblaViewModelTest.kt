@@ -10,14 +10,17 @@ import world.taqwa.app.domain.GeoLocation
 import world.taqwa.app.qibla.CompassLowReason
 import world.taqwa.app.qibla.CompassReading
 import world.taqwa.app.qibla.CompassSource
+import world.taqwa.app.qibla.Guidance
 import world.taqwa.app.qibla.Haptics
 import world.taqwa.app.qibla.HeadingFilter
 import world.taqwa.app.qibla.QiblaMath
+import world.taqwa.app.qibla.Turn
 import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 private class FakeCompassSource(private val sensorPresent: Boolean = true) : CompassSource {
@@ -279,5 +282,52 @@ class QiblaViewModelTest {
         source.readingsFlow.emit(good(bearing, at = 21_000))
         source.readingsFlow.emit(good(bearing, at = 22_600))
         assertTrue(vm.state.first { it is QiblaUiState.Aligned } is QiblaUiState.Aligned)
+    }
+
+    // --- The turn a screen reader is told (accessibility round 2, spec §2): :watchcore's
+    // QiblaGuidance and its tracker, which both watches use, on the readings' own monotonic clock.
+
+    /** The turn the searching state gives for the reading [offset] degrees off the qibla. */
+    private suspend fun QiblaViewModel.guidanceAt(offset: Double): Guidance? =
+        assertIs<QiblaUiState.Searching>(stateAt(offset), "at $offset degrees").guidance
+
+    @Test
+    fun aSearchingDialSaysWhichWayToTurnInStepsThatHoldAgainstAWobble() = runTest {
+        val source = FakeCompassSource()
+        val vm = QiblaViewModel(london, source, FakeHaptics(), filter = HeadingFilter(smoothing = 1.0))
+        backgroundScope.startCollecting(vm)
+        // Pointing 31 degrees anticlockwise of the qibla: turn right, about 30.
+        source.readingsFlow.emit(goodAt(-31.0, at = 0))
+        assertEquals(Guidance(Turn.RIGHT, 30), vm.guidanceAt(-31.0))
+        // A wobble inside the step's margin says nothing new, nor does a new step inside 1 500 ms.
+        source.readingsFlow.emit(goodAt(-27.0, at = 100))
+        assertEquals(Guidance(Turn.RIGHT, 30), vm.guidanceAt(-27.0))
+        source.readingsFlow.emit(goodAt(-46.0, at = 500))
+        assertEquals(Guidance(Turn.RIGHT, 30), vm.guidanceAt(-46.0))
+        source.readingsFlow.emit(goodAt(-46.5, at = 1_600))
+        assertEquals(Guidance(Turn.RIGHT, 45), vm.guidanceAt(-46.5))
+        // Facing it: aligned, with no turn to give.
+        source.readingsFlow.emit(goodAt(-2.0, at = 1_700))
+        assertIs<QiblaUiState.Aligned>(vm.stateAt(-2.0))
+        // Out the other side 100 ms later: the turn is told afresh, at once.
+        source.readingsFlow.emit(goodAt(40.0, at = 1_800))
+        assertEquals(Guidance(Turn.LEFT, 45), vm.guidanceAt(40.0))
+    }
+
+    @Test
+    fun theTurnIsToldAfreshWhenTheScreenComesBack() = runTest {
+        val source = FakeCompassSource()
+        val vm = QiblaViewModel(london, source, FakeHaptics(), filter = HeadingFilter(smoothing = 1.0))
+        // Before the first reading there is no direction to give.
+        assertNull(assertIs<QiblaUiState.Searching>(vm.state.value).guidance)
+        val first = backgroundScope.startCollecting(vm)
+        source.readingsFlow.emit(goodAt(40.0, at = 0))
+        assertEquals(Guidance(Turn.LEFT, 45), vm.guidanceAt(40.0))
+        first.cancel()
+        // Back on screen 200 ms later, pointing the other way: inside the 1 500 ms that hold a turn,
+        // but a screen that comes back judges what it reads now, as the filter and the gate do.
+        backgroundScope.startCollecting(vm)
+        source.readingsFlow.emit(goodAt(-31.0, at = 200))
+        assertEquals(Guidance(Turn.RIGHT, 30), vm.guidanceAt(-31.0))
     }
 }

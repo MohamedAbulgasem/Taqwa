@@ -1,6 +1,6 @@
 # Taqwa gizlilik politikası
 
-_Son güncelleme 19 Kasım 2026. Android ve iOS'ta Taqwa 1.0.0 ve sonrası için geçerlidir._
+_Son güncelleme 30 Kasım 2026. Android ve iOS'ta Taqwa 1.0.0 ve sonrası için geçerlidir._
 
 Taqwa; hesabı, reklamı ve analizi olmayan ücretsiz bir İslami uygulamadır. Çevrimdışı çalışır. İnterneti Kur'an
 tilavetlerini indirmek için kullanır, o da yalnızca siz istediğinizde. Taqwa'yı saatinize eklerseniz, verileri de
@@ -26,6 +26,9 @@ bildirimlerine ve tam alarmlarına izin verilip verilmediğini, pil kullanımın
 kısıtlandığını, telefonun sessizde, titreşimde ya da "Rahatsız etmeyin" modunda olup olmadığını, son
 namaz bildiriminin yaklaşık ne zaman geldiğini, uygulamanın da ne zaman yüklendiğini ya da en son
 güncellendiğini söyler; e-postayı göndermeden önce siz de görürsünüz.
+Android'de ve iPhone'da aynı e-posta ayrıca eklediğiniz Taqwa widget'larını ve boyutlarını,
+Android'de ise her birinin hangi düzeni kullandığını, kullandığınız ana ekran uygulamasını ve bir
+widget'ın en son yaklaşık ne zaman görüntülenemediğini, hatanın türüyle birlikte belirtir.
 
 ## Saatiniz
 

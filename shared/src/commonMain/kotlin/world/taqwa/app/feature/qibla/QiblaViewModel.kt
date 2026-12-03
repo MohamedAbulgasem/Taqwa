@@ -8,8 +8,10 @@ import world.taqwa.app.qibla.CompassAccuracyGate
 import world.taqwa.app.qibla.CompassAccuracyState
 import world.taqwa.app.qibla.CompassLowReason
 import world.taqwa.app.qibla.CompassSource
+import world.taqwa.app.qibla.Guidance
 import world.taqwa.app.qibla.Haptics
 import world.taqwa.app.qibla.HeadingFilter
+import world.taqwa.app.qibla.QiblaGuidanceTracker
 import world.taqwa.app.qibla.QiblaMath
 
 sealed interface QiblaUiState {
@@ -19,7 +21,17 @@ sealed interface QiblaUiState {
      * and the copy sends the reader to them ("the bearing below"), so the state carries both.
      */
     data class NoSensor(val bearingDegrees: Double, val distanceKm: Double) : QiblaUiState
-    data class Searching(val headingDegrees: Double, val bearingDegrees: Double, val distanceKm: Double) : QiblaUiState
+    /**
+     * A trusted heading away from the qibla. [guidance] is the turn a screen reader is told
+     * (accessibility round 2, spec §2), null before the first reading and while there is no
+     * direction to give.
+     */
+    data class Searching(
+        val headingDegrees: Double,
+        val bearingDegrees: Double,
+        val distanceKm: Double,
+        val guidance: Guidance? = null,
+    ) : QiblaUiState
     data class Aligned(val headingDegrees: Double, val bearingDegrees: Double, val distanceKm: Double) : QiblaUiState
 
     /** The compass can probably be fixed: ask for the fix that suits [reason]. */
@@ -57,6 +69,7 @@ class QiblaViewModel(
     private val haptics: Haptics,
     private val filter: HeadingFilter = HeadingFilter(),
     private val gate: CompassAccuracyGate = CompassAccuracyGate(),
+    private val guidance: QiblaGuidanceTracker = QiblaGuidanceTracker(),
 ) {
     private val bearing = QiblaMath.bearing(location)
     private val distance = QiblaMath.distanceKm(location)
@@ -84,14 +97,20 @@ class QiblaViewModel(
      * screen, because Android stops an activity without destroying it and the composable stayed
      * composed. The same reasoning, and the same shape, as `PrayerViewModel.tickWhileActive`.
      *
-     * Both the filter and the gate are reset on every (re)entry: after a spell in the background
-     * the last heading is stale, and a device that was mid-calibration should be judged on what
-     * it does now, not on what it was doing when the screen went away.
+     * The filter, the gate and the guidance are reset on every (re)entry: after a spell in the
+     * background the last heading is stale, and a device that was mid-calibration should be judged
+     * on what it does now, not on what it was doing when the screen went away.
+     *
+     * A searching state carries the turn a screen reader is told (accessibility round 2, spec §2),
+     * from :watchcore's [QiblaGuidanceTracker] on the readings' own monotonic clock, as both watches
+     * have it (`WatchQibla`): it changes only past a step's margin and at most every 1.5 s, and every
+     * other state clears it, so the turn is told afresh when the dial searches again.
      */
     suspend fun collectWhileActive() {
         if (!compassSource.hasSensor()) return
         filter.reset()
         gate.reset()
+        guidance.reset()
         wasAligned = false
         compassSource.readings.collect { reading ->
             val accuracy = gate.update(reading.timestampMillis, reading.isLowAccuracy, reading.lowReason)
@@ -101,11 +120,13 @@ class QiblaViewModel(
             _state.value = when (accuracy) {
                 is CompassAccuracyState.BestEffort -> {
                     wasAligned = false
+                    guidance.update(reading.timestampMillis, null)
                     QiblaUiState.BestEffort(bearing, distance, accuracy.reason)
                 }
 
                 is CompassAccuracyState.Low -> {
                     wasAligned = false
+                    guidance.update(reading.timestampMillis, null)
                     QiblaUiState.LowAccuracy(bearing, distance, accuracy.reason)
                 }
 
@@ -115,10 +136,12 @@ class QiblaViewModel(
                         // One tick on entry, never once per frame while already aligned.
                         if (!wasAligned) haptics.tick()
                         wasAligned = true
+                        guidance.update(reading.timestampMillis, null)
                         QiblaUiState.Aligned(smoothed, bearing, distance)
                     } else {
                         wasAligned = false
-                        QiblaUiState.Searching(smoothed, bearing, distance)
+                        val turn = guidance.update(reading.timestampMillis, QiblaMath.angleDelta(smoothed, bearing))
+                        QiblaUiState.Searching(smoothed, bearing, distance, turn)
                     }
             }
         }

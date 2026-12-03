@@ -1,5 +1,8 @@
 package world.taqwa.app.crash
 
+import kotlin.time.Clock
+import kotlin.time.Instant
+
 /**
  * The support email (crash spec §4): a `mailto:` URL the phone's mail app opens with the
  * recipient, subject and body filled in. The person reads it and taps Send there; the app itself
@@ -19,8 +22,8 @@ object ReportMail {
      * The body's layout, which the person sees as the mail opens: every filled-in line in one block
      * at the top with no blank line inside it (the no-report line, then the device lines, or the
      * crash report's own lines, the blank one below its header left out; then the notification
-     * lines, [NotificationDiagnostics], two at most), then a gap, then the empty line where the
-     * person types.
+     * lines, [NotificationDiagnostics], two at most, and the widget line, [WidgetDiagnostics], one
+     * at most), then a gap, then the empty line where the person types.
      *
      * The body ends with [TYPING_PLACE], three newlines, for what Gmail for Android drew: the owner
      * opened two `mailto:` links built exactly like this body on his Samsung S23 (Android 16) on
@@ -93,3 +96,18 @@ object ReportMail {
 
     private const val HEX = "0123456789ABCDEF"
 }
+
+/**
+ * The body Report a problem writes (crash spec §3.2): [ReportMail.body] with the device lines, or the
+ * saved [report]'s, then the notification lines ([NotificationDiagnostics]), then the widget line read
+ * by [readWidgets] ([widgetState] in the app, [WidgetDiagnostics]), which a read that fails, cannot tell
+ * or takes over a second leaves out, so the body is then exactly what it was without it.
+ */
+suspend fun reportMailBody(
+    info: DeviceInfo,
+    report: CrashReport?,
+    noReportLine: String,
+    now: Instant = Clock.System.now(),
+    notificationLines: List<String> = notificationDiagnosticsOrNone(now),
+    readWidgets: suspend () -> WidgetState?,
+): String = ReportMail.body(info, report, noReportLine, notificationLines + widgetDiagnosticsOrNone(now, readWidgets))

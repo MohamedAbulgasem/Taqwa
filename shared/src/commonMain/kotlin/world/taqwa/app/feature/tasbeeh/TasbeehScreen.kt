@@ -10,6 +10,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -29,12 +31,13 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -52,16 +55,34 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.Placeable
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.CollectionItemInfo
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.collectionItemInfo
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.isTraversalGroup
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.semantics.text
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
@@ -74,6 +95,7 @@ import world.taqwa.app.design.LocalTaqwaColors
 import world.taqwa.app.design.TaqwaText
 import world.taqwa.app.design.components.CountdownRingSize
 import world.taqwa.app.design.components.RingArc
+import world.taqwa.app.design.components.RingBox
 import world.taqwa.app.design.components.TaqwaBottomSheet
 import world.taqwa.app.design.components.TaqwaCard
 import world.taqwa.app.design.components.TaqwaPrimaryButton
@@ -81,6 +103,10 @@ import world.taqwa.app.design.components.TaqwaRow
 import world.taqwa.app.design.components.TaqwaTextLink
 import world.taqwa.app.design.components.drawPlus
 import world.taqwa.app.design.contentWidth
+import world.taqwa.app.design.faced
+import world.taqwa.app.design.focusedStateChangesAreSpoken
+import world.taqwa.app.design.mixed
+import world.taqwa.app.design.mixedTyping
 import world.taqwa.app.feature.settings.BackChevron
 import world.taqwa.app.i18n.LocalPlatformFormat
 import world.taqwa.app.i18n.isLatinScriptUi
@@ -93,6 +119,12 @@ import world.taqwa.app.resources.dhikr_meaning_astaghfirullah
 import world.taqwa.app.resources.dhikr_meaning_la_ilaha_illallah
 import world.taqwa.app.resources.dhikr_meaning_subhanallah
 import world.taqwa.app.resources.dhikr_meaning_subhanallahi_wa_bihamdihi
+import world.taqwa.app.resources.tasbeeh_a11y_count
+import world.taqwa.app.resources.tasbeeh_a11y_count_action
+import world.taqwa.app.resources.tasbeeh_a11y_name_round
+import world.taqwa.app.resources.tasbeeh_a11y_next
+import world.taqwa.app.resources.tasbeeh_a11y_round
+import world.taqwa.app.resources.tasbeeh_a11y_set_complete
 import world.taqwa.app.resources.tasbeeh_add_custom
 import world.taqwa.app.resources.tasbeeh_custom_add
 import world.taqwa.app.resources.tasbeeh_custom_delete
@@ -116,6 +148,7 @@ import world.taqwa.app.resources.tasbeeh_round
 import world.taqwa.app.resources.tasbeeh_title
 import world.taqwa.app.settings.takeCodePoints
 import world.taqwa.app.tasbeeh.Dhikr
+import world.taqwa.app.tasbeeh.TasbeehEngine
 import world.taqwa.app.tasbeeh.TasbeehPreset
 
 /** The counter's ring is the Prayer screen's ring, at the same 196 dp it draws itself at. */
@@ -203,12 +236,38 @@ fun TasbeehScreen(
     onRemoveCustom: (String) -> Unit,
     onLeave: () -> Unit,
 ) {
-    val colors = LocalTaqwaColors.current
-    val scope = rememberCoroutineScope()
-
     // A set counted in the hand is minutes of no touch input at all; the display staying on is
     // the difference between finishing a tasbeeh and unlocking the phone at 67.
     KeepScreenOn()
+
+    TasbeehContent(
+        state = state,
+        onBack = onBack,
+        onTap = onTap,
+        onSelect = onSelect,
+        onReset = onReset,
+        onAddCustom = onAddCustom,
+        onUpdateCustom = onUpdateCustom,
+        onRemoveCustom = onRemoveCustom,
+        onLeave = onLeave,
+    )
+}
+
+/** The screen without [KeepScreenOn], which cannot be composed under the iOS UI tests. */
+@Composable
+internal fun TasbeehContent(
+    state: TasbeehUiState,
+    onBack: () -> Unit,
+    onTap: () -> Unit,
+    onSelect: (String) -> Unit,
+    onReset: () -> Unit,
+    onAddCustom: (String, Int) -> Unit,
+    onUpdateCustom: (String, String, Int) -> Unit,
+    onRemoveCustom: (String) -> Unit,
+    onLeave: () -> Unit,
+) {
+    val colors = LocalTaqwaColors.current
+    val scope = rememberCoroutineScope()
 
     // `rememberUpdatedState` so the effect below never captures the first lambda it was given and
     // then flushes through a stale view model after a language change swaps it.
@@ -225,6 +284,14 @@ fun TasbeehScreen(
         animationSpec = tween(durationMillis = 250),
         label = "tasbeehProgress",
     )
+
+    // What a screen reader hears of the counting surface (spec §1), resolved once for either body. Kept
+    // while its words are the same: a tap's bump and the ring's progress recompose this every frame
+    // for a quarter second, and a new one each frame would rebuild the surface's semantics each frame.
+    val spokenName = tasbeehName(state)
+    val spokenState = tasbeehStateText(state)
+    val spokenAction = stringResource(Res.string.tasbeeh_a11y_count_action)
+    val spoken = remember(spokenName, spokenState, spokenAction) { SpokenCount(spokenName, spokenState, spokenAction) }
 
     fun count() {
         onTap()
@@ -249,6 +316,7 @@ fun TasbeehScreen(
                     paneHeight = maxHeight,
                     progress = animatedProgress,
                     scale = bump.value,
+                    spoken = spoken,
                     onBack = onBack,
                     onCount = { count() },
                     onSelect = onSelect,
@@ -261,6 +329,7 @@ fun TasbeehScreen(
                     state = state,
                     progress = animatedProgress,
                     scale = bump.value,
+                    spoken = spoken,
                     onBack = onBack,
                     onCount = { count() },
                     onSelect = onSelect,
@@ -269,6 +338,18 @@ fun TasbeehScreen(
                     onReset = { sheet = TasbeehSheet.ResetConfirm },
                 )
             }
+        }
+        // iOS only: VoiceOver is told nothing when a focused element's value changes, so the count is
+        // announced by a live region of its own (spec §1). 1 dp in the corner, drawing nothing and
+        // taking no touch, last in traversal; composed once with the screen, so only its words change
+        // and every change is announced (a node that appears is not a live region that changes).
+        if (!focusedStateChangesAreSpoken) {
+            Box(
+                Modifier.align(Alignment.BottomEnd).size(1.dp).semantics {
+                    liveRegion = LiveRegionMode.Polite
+                    contentDescription = spoken.state
+                },
+            )
         }
     }
 
@@ -296,6 +377,28 @@ fun TasbeehScreen(
 }
 
 /**
+ * What a screen reader hears of the counting surface (spec §1): its [name] when it is focused (the
+ * dhikr, with the round from round 2), its [state] after every count (the count sentence), and its
+ * [action]'s label, "Count". Equal for equal words, so the surface's semantics ([countingSemantics])
+ * are kept until a word changes.
+ */
+private data class SpokenCount(val name: String, val state: String, val action: String)
+
+/**
+ * The counting surface as one node for a screen reader (spec §1): the dhikr and the count as its
+ * state, with the hint, the ring's three lines and the part reminder cleared inside it. It goes after
+ * the surface's `clickable`, whose action and label ("Count", its onClickLabel) are applied after
+ * this one, as a node's chain is built tail to head, so a double-tap runs exactly what a tap runs.
+ * No onClick here: the clickable's semantics would overwrite it. The bodies remember it per
+ * [SpokenCount]: they recompose with every frame of a tap's bump, and a new one each frame would
+ * rebuild the surface's semantics each frame while its words stay the same.
+ */
+private fun Modifier.countingSemantics(spoken: SpokenCount): Modifier = clearAndSetSemantics {
+    contentDescription = spoken.name
+    stateDescription = spoken.state
+}
+
+/**
  * Upright: the screen as it has always been — a header of two buttons with the screen's own name
  * between them, the whole middle of the page counting, the chips and Reset along the bottom.
  */
@@ -304,6 +407,7 @@ private fun PortraitBody(
     state: TasbeehUiState,
     progress: Float,
     scale: Float,
+    spoken: SpokenCount,
     onBack: () -> Unit,
     onCount: () -> Unit,
     onSelect: (String) -> Unit,
@@ -332,8 +436,10 @@ private fun PortraitBody(
                 .clickable(
                     interactionSource = remember { MutableInteractionSource() },
                     indication = null,
+                    onClickLabel = spoken.action,
                     onClick = onCount,
-                ),
+                )
+                .then(remember(spoken) { Modifier.countingSemantics(spoken) }),
         ) {
             CounterStack(state, progress, scale, RingSize, Modifier.fillMaxSize())
         }
@@ -378,6 +484,7 @@ private fun LandscapeBody(
     paneHeight: Dp,
     progress: Float,
     scale: Float,
+    spoken: SpokenCount,
     onBack: () -> Unit,
     onCount: () -> Unit,
     onSelect: (String) -> Unit,
@@ -387,7 +494,9 @@ private fun LandscapeBody(
 ) {
     val diameter = minOf(RingSize, paneHeight - HeaderRowHeight - StackReserve).coerceAtLeast(96.dp)
     Row(Modifier.fillMaxSize()) {
-        Column(Modifier.weight(1f).fillMaxHeight()) {
+        // Each pane is read as a whole (spec §1): a screen reader finishes the counting side before
+        // it starts on the chips, rather than weaving the two together by height.
+        Column(Modifier.weight(1f).fillMaxHeight().semantics { isTraversalGroup = true }) {
             Row(
                 Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
@@ -403,15 +512,17 @@ private fun LandscapeBody(
                     .clickable(
                         interactionSource = remember { MutableInteractionSource() },
                         indication = null,
+                        onClickLabel = spoken.action,
                         onClick = onCount,
-                    ),
+                    )
+                    .then(remember(spoken) { Modifier.countingSemantics(spoken) }),
             ) {
                 // The cap is on the stack's own content, not on the surface under it: the reading
                 // stays the width it reads best at while the tap keeps the whole pane.
                 CounterStack(state, progress, scale, diameter, Modifier.fillMaxHeight().contentWidth())
             }
         }
-        Column(Modifier.width(ChipColumnWidth).fillMaxHeight()) {
+        Column(Modifier.width(ChipColumnWidth).fillMaxHeight().semantics { isTraversalGroup = true }) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                 GlyphButton(
                     description = stringResource(Res.string.tasbeeh_add_custom),
@@ -449,7 +560,8 @@ private fun ScreenName(modifier: Modifier = Modifier) {
         color = colors.textPrimary,
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
-        modifier = modifier.padding(horizontal = 4.dp),
+        // The screen's own name, as a heading: a screen reader can jump to it (spec §1).
+        modifier = modifier.padding(horizontal = 4.dp).semantics { heading() },
     )
 }
 
@@ -463,20 +575,19 @@ private fun ScreenName(modifier: Modifier = Modifier) {
  * them wrapped when it had to clear 24 dp a side too.
  */
 @Composable
-private fun CounterStack(
+internal fun CounterStack(
     state: TasbeehUiState,
     progress: Float,
     scale: Float,
     diameter: Dp,
     modifier: Modifier,
 ) {
-    val colors = LocalTaqwaColors.current
-    Column(
-        modifier,
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
-    ) {
-        DhikrBlock(state.preset.parts[state.currentPart].dhikr, Modifier.padding(horizontal = 24.dp))
+    val blocks: @Composable () -> Unit = {
+        DhikrBlock(
+            state.preset.parts[state.currentPart].dhikr,
+            custom = state.preset.custom,
+            modifier = Modifier.padding(horizontal = 24.dp),
+        )
         Spacer(Modifier.height(28.dp))
         Counter(state, progress, scale, diameter)
         Spacer(Modifier.height(20.dp))
@@ -492,20 +603,96 @@ private fun CounterStack(
             PartReminder(state)
         }
         Spacer(Modifier.height(12.dp))
-        // The same reservation for the hint, which leaves at the first tap: the ring must not
-        // slide up the screen when it does.
-        Box(Modifier.height(28.dp).padding(horizontal = 24.dp), contentAlignment = Alignment.Center) {
-            if (state.count == 0 && state.state.round == 1) {
-                Text(
-                    stringResource(Res.string.tasbeeh_hint),
-                    style = TaqwaText.caption.copy(fontSize = 12.sp),
-                    color = colors.textTertiary,
-                    textAlign = TextAlign.Center,
-                )
+        TasbeehHint(visible = state.count == 0 && state.state.round == 1)
+    }
+    if (LocalDensity.current.fontScale <= 1f) {
+        Column(
+            modifier,
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center,
+        ) { blocks() }
+        return
+    }
+    // Above the default text size (spec §7): the same blocks, each measured with the constraints
+    // the column gives it (the height left after the blocks above it) and placed with the column's
+    // own arrangement and alignment, so wherever the ring keeps its base this is the column, pixel
+    // for pixel, overflow included (the blocks at the foot are squeezed, as the column squeezes
+    // them). The one difference: the ring may also grow, for a line of its text that would cross the
+    // stroke, into the height the blocks below it leave, and never into theirs, so a grown ring
+    // cannot push the dhikr off the top or the hint off the bottom. The blocks below the ring are
+    // measured as the column measures them under a ring of its base, which is the most room they
+    // ever had. Both bodies give the stack a bounded height (it fills its counting surface).
+    Layout(blocks, modifier) { measurables, constraints ->
+        val bounded = constraints.hasBoundedHeight
+        fun left(used: Int) = if (bounded) (constraints.maxHeight - used).coerceAtLeast(0) else Constraints.Infinity
+        fun column(used: Int) = Constraints(maxWidth = constraints.maxWidth, maxHeight = left(used))
+        val placeables = arrayOfNulls<Placeable>(measurables.size)
+        var used = 0
+        for (i in 0 until COUNTER_INDEX) {
+            placeables[i] = measurables[i].measure(column(used))
+            used += placeables[i]!!.height
+        }
+        // The old ring's height under the column: its base, or less where the column ran out first.
+        val ringBefore = minOf(diameter.roundToPx(), left(used))
+        val aboveRing = used
+        used += ringBefore
+        for (i in COUNTER_INDEX + 1 until measurables.size) {
+            placeables[i] = measurables[i].measure(column(used))
+            used += placeables[i]!!.height
+        }
+        val spare = left(used - ringBefore)
+        val ring = measurables[COUNTER_INDEX].measure(column(aboveRing).copy(maxHeight = maxOf(ringBefore, spare)))
+        placeables[COUNTER_INDEX] = ring
+        val stack = placeables.map { it!! }
+        val sizes = stack.map { it.height }.toIntArray()
+        val width = maxOf(constraints.minWidth, stack.maxOf { it.width })
+        val height = maxOf(constraints.minHeight, sizes.sum())
+        val tops = IntArray(sizes.size)
+        with(Arrangement.Center) { arrange(height, sizes, tops) }
+        layout(width, height) {
+            stack.forEachIndexed { i, p ->
+                p.place(Alignment.CenterHorizontally.align(0, width - p.width, layoutDirection), tops[i])
             }
         }
     }
 }
+
+/**
+ * "Tap anywhere to count", under the part line until the first count. Its 28 dp are held after it
+ * leaves, so the ring does not slide up the screen when it does.
+ *
+ * Above the default text size the 28 dp are a minimum (accessibility round 2, spec §7): at twice the
+ * size one line of it is taller than 28 dp, and on a 320 dp phone in French, Turkish, Indonesian,
+ * Urdu and Bengali it takes two, so its foot was cut. There the hint stays composed after it leaves,
+ * drawn at alpha 0 and cleared, as [CounterStack] holds the part row for a single phrase: the box
+ * keeps the hint's own height, so the stack does not move at the first count or at a reset. At the
+ * default size it is today's fixed 28 dp, which holds its one line in every interface, and the hint
+ * is composed only while it shows.
+ */
+@Composable
+internal fun TasbeehHint(visible: Boolean) {
+    val colors = LocalTaqwaColors.current
+    val large = LocalDensity.current.fontScale > 1f
+    val height = if (large) Modifier.heightIn(min = 28.dp) else Modifier.height(28.dp)
+    val hint: @Composable () -> Unit = {
+        Text(
+            stringResource(Res.string.tasbeeh_hint),
+            style = TaqwaText.caption.copy(fontSize = 12.sp),
+            color = colors.textTertiary,
+            textAlign = TextAlign.Center,
+        )
+    }
+    Box(height.padding(horizontal = 24.dp), contentAlignment = Alignment.Center) {
+        if (large) {
+            Box(if (visible) Modifier else Modifier.alpha(0f).clearAndSetSemantics {}) { hint() }
+        } else if (visible) {
+            hint()
+        }
+    }
+}
+
+/** [Counter]'s place among [CounterStack]'s blocks: the dhikr, its gap, then the ring. */
+private const val COUNTER_INDEX = 2
 
 /** The plus in the top corner, drawn and targeted exactly as [BackChevron] is at the other end. */
 @Composable
@@ -516,7 +703,9 @@ private fun GlyphButton(description: String, onClick: () -> Unit) {
             .padding(end = 8.dp, top = 8.dp)
             .size(44.dp)
             .clip(CircleShape)
-            .clickable(onClick = onClick)
+            // A button (spec §1): the glyph is a Canvas, so the node has no semantics children and
+            // Android names the role.
+            .clickable(role = Role.Button, onClick = onClick)
             .semantics { contentDescription = description },
         contentAlignment = Alignment.Center,
     ) {
@@ -529,26 +718,47 @@ private fun GlyphButton(description: String, onClick: () -> Unit) {
  * the meaning beneath it under a Latin one (spec §4). A custom phrase has neither in either
  * interface — it is shown exactly as it was typed.
  *
- * The face is always the OS one. Manrope ships no Arabic glyphs, and a custom phrase can be in
- * any script at all, so the one family that can draw both is the system's.
+ * The face: a built-in dhikr is Arabic script in every interface, so it keeps the OS face (Manrope
+ * ships no Arabic glyphs). A [custom] phrase can be in any script at all, and follows the interface
+ * (spec rule 4): under a Latin-script interface it draws in Manrope, as it does on its preset
+ * pill, with the platform filling in any letter Manrope lacks (an Arabic phrase typed under English
+ * draws every glyph, which FieldFaceTest holds for the field that takes it). Under an Arabic, Urdu
+ * or Bengali interface every phrase, custom or not, keeps the OS face as in 1.7.0 (rule 2).
  */
 @Composable
-private fun DhikrBlock(dhikr: Dhikr, modifier: Modifier = Modifier) {
+internal fun DhikrBlock(dhikr: Dhikr, custom: Boolean, modifier: Modifier = Modifier) {
     val colors = LocalTaqwaColors.current
+    val followsInterface = custom && isLatinScriptUi()
     Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(
-            dhikr.arabic,
-            style = TextStyle(
-                fontFamily = FontFamily.Default,
-                fontSize = 30.sp,
-                lineHeight = 48.sp,
-                // Explicitly none, not merely unset: an unset tracking inherits material3's 0.5sp
-                // from `bodyLarge`, and tracking on a cursive script measures wide and wraps.
-                letterSpacing = 0.sp,
-            ),
-            color = colors.textPrimary,
-            textAlign = TextAlign.Center,
-        )
+        if (followsInterface) {
+            Text(
+                // A phrase of the reader's own may mix scripts: the letters Manrope lacks (an Arabic
+                // phrase typed under English) keep the system face, run by run, as in 1.7.0.
+                TaqwaText.mixed(dhikr.arabic),
+                // face: a custom phrase under a Latin-script interface follows the interface (Manrope,
+                // spec rule 4).
+                style = TaqwaText.faced(TextStyle(fontSize = 30.sp, lineHeight = 48.sp, letterSpacing = 0.sp)),
+                color = colors.textPrimary,
+                textAlign = TextAlign.Center,
+            )
+        } else {
+            Text(
+                dhikr.arabic,
+                // face: a built-in dhikr is Arabic script in every interface, and a phrase under an Arabic,
+                // Urdu or Bengali interface keeps the OS face (spec rules 2 and 3).
+                style = TextStyle(
+                    // face: the OS face, which draws Arabic script (as above).
+                    fontFamily = FontFamily.Default,
+                    fontSize = 30.sp,
+                    lineHeight = 48.sp,
+                    // Explicitly none, not merely unset: an unset tracking inherits material3's 0.5sp
+                    // from `bodyLarge`, and tracking on a cursive script measures wide and wraps.
+                    letterSpacing = 0.sp,
+                ),
+                color = colors.textPrimary,
+                textAlign = TextAlign.Center,
+            )
+        }
         // Under a Latin-script interface the phrase gets its transliteration and its meaning in
         // the interface's language; an Arabic-script or Bengali interface shows the phrase alone,
         // and names it through the preset label instead (see dhikrLabel).
@@ -571,61 +781,74 @@ private fun DhikrBlock(dhikr: Dhikr, modifier: Modifier = Modifier) {
  * from further away rather than a small ring with upright-sized type spilling over its stroke.
  */
 @Composable
-private fun Counter(state: TasbeehUiState, progress: Float, scale: Float, diameter: Dp = RingSize) {
+internal fun Counter(state: TasbeehUiState, progress: Float, scale: Float, diameter: Dp = RingSize) {
     val colors = LocalTaqwaColors.current
     val format = LocalPlatformFormat.current
     // The floor is the count's: 28 sp is the smallest a number read at arm's length may be, and
     // the label and the caption stop shrinking with it rather than going on down to nothing.
     val k = (diameter / RingSize).coerceAtLeast(MinCountScale)
     val label = TaqwaText.sectionLabel
-    Box(Modifier.size(diameter), contentAlignment = Alignment.Center) {
-        RingArc(progress = progress, diameter = diameter, ticks = state.partEnds)
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(
-                stringResource(Res.string.tasbeeh_round, format.localizedDigits(state.state.round)),
-                style = label.copy(fontSize = label.fontSize * k),
-                color = colors.accent,
-                textAlign = TextAlign.Center,
-            )
-            Text(
-                format.localizedDigits(state.count),
-                // The countdown's own style, so the two rings show their number in one voice;
-                // tabular figures come with it, which is what stops a count from 99 to 100
-                // shuffling sideways.
-                style = TaqwaText.countdown.copy(fontSize = CountSize * k),
-                color = colors.textPrimary,
-                modifier = Modifier.graphicsLayer { scaleX = scale; scaleY = scale },
-            )
-            Text(
-                stringResource(Res.string.tasbeeh_of, format.localizedDigits(state.preset.total)),
-                style = TaqwaText.caption.copy(fontSize = CaptionSize * k),
-                color = colors.textSecondary,
-            )
-        }
+    // At the default text size the old `size(diameter)` box. Above it the ring grows only where one
+    // of its three lines would cross the stroke, into whatever height [CounterStack] offers it
+    // (spec §7); its lines keep the sizes they have, so the count is never smaller for the room.
+    RingBox(
+        base = diameter,
+        room = Dp.Infinity,
+        ring = { d -> RingArc(progress = progress, diameter = d, ticks = state.partEnds) },
+    ) {
+        Text(
+            stringResource(Res.string.tasbeeh_round, format.localizedDigits(state.state.round)),
+            style = label.copy(fontSize = label.fontSize * k),
+            color = colors.accent,
+            textAlign = TextAlign.Center,
+        )
+        Text(
+            format.localizedDigits(state.count),
+            // The countdown's own style, so the two rings show their number in one voice;
+            // tabular figures come with it, which is what stops a count from 99 to 100
+            // shuffling sideways.
+            style = TaqwaText.countdown.copy(fontSize = CountSize * k),
+            color = colors.textPrimary,
+            modifier = Modifier.graphicsLayer { scaleX = scale; scaleY = scale },
+        )
+        Text(
+            stringResource(Res.string.tasbeeh_of, format.localizedDigits(state.preset.total)),
+            style = TaqwaText.caption.copy(fontSize = CaptionSize * k),
+            color = colors.textSecondary,
+        )
     }
 }
 
 /**
  * The three parts of a multi-part set under the ring: a filled dot for what is done and for where
  * you are, a hollow one for what is still to come, the current part in the accent.
+ *
+ * One row at the default text size, as always. Above it (accessibility round 2, spec §7) the same
+ * parts flow onto a second line, centred, where the row would run off the screen: on a 320 dp phone
+ * the Bengali row's last word was cut from 130 % and its last part was gone at twice the size, and
+ * the Latin-script row, whose words shrink to fit only down to their default size, lost the end of
+ * its last part (as it does at the default size, where it stays as it is). Each part keeps its dot,
+ * its word and the separator after it together, so a line never ends on a lone dot; while the row
+ * fits, its line is the row's to the pixel, every part the same height.
  */
 @Composable
-private fun PartReminder(state: TasbeehUiState) {
+internal fun PartReminder(state: TasbeehUiState) {
     val colors = LocalTaqwaColors.current
     // The section label's 0.14 em is display tracking for a lone word; three of them in a row need
     // the mockup's tighter 0.08 em to fit a narrow phone. Arabic keeps none at all, as everywhere.
-    val style = TaqwaText.sectionLabel.copy(fontSize = 10.sp).let {
+    val own = TaqwaText.sectionLabel.copy(fontSize = 10.sp).let {
         if (isLatinScriptUi()) it.copy(letterSpacing = 0.08.em) else it
     }
-    Row(Modifier.padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-        state.preset.parts.forEachIndexed { index, part ->
-            if (index > 0) {
-                Text(" · ", style = style, color = colors.textTertiary)
-            }
+    val labels = state.preset.parts.map { dhikrLabel(it.dhikr) }
+    BoxWithConstraints {
+        val share = reminderShare(labels, LocalTextStyle.current.merge(own), constraints.maxWidth)
+        val style = if (share == 1f) own else own.copy(fontSize = own.fontSize * share)
+        val separator: @Composable () -> Unit = { Text(ReminderSeparator, style = style, color = colors.textTertiary) }
+        val part: @Composable (index: Int) -> Unit = { index ->
             val current = index == state.currentPart
             val done = index < state.currentPart
             val tint = if (current) colors.accent else colors.textTertiary
-            Canvas(Modifier.size(6.dp)) {
+            Canvas(Modifier.size(ReminderDot)) {
                 val radius = size.width / 2f
                 if (current || done) {
                     drawCircle(tint, radius = radius)
@@ -633,11 +856,76 @@ private fun PartReminder(state: TasbeehUiState) {
                     drawCircle(tint, radius = radius - size.width * 0.1f, style = Stroke(width = size.width * 0.2f))
                 }
             }
-            Spacer(Modifier.width(4.dp))
-            Text(dhikrLabel(part.dhikr), style = style, color = tint, maxLines = 1)
+            Spacer(Modifier.width(ReminderDotGap))
+            Text(labels[index], style = style, color = tint, maxLines = 1)
+        }
+        if (LocalDensity.current.fontScale <= 1f) {
+            Row(Modifier.padding(horizontal = ReminderGutter), verticalAlignment = Alignment.CenterVertically) {
+                state.preset.parts.forEachIndexed { index, _ ->
+                    if (index > 0) separator()
+                    part(index)
+                }
+            }
+        } else {
+            FlowRow(
+                Modifier.padding(horizontal = ReminderGutter),
+                horizontalArrangement = Arrangement.Center,
+                itemVerticalAlignment = Alignment.CenterVertically,
+            ) {
+                state.preset.parts.forEachIndexed { index, _ ->
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        part(index)
+                        if (index < state.preset.parts.lastIndex) separator()
+                    }
+                }
+            }
         }
     }
 }
+
+private const val ReminderSeparator = " · "
+private val ReminderGutter = 8.dp
+private val ReminderDot = 6.dp
+private val ReminderDotGap = 4.dp
+
+/**
+ * The share of its own size the reminder row's words are drawn at. 1 at the default text size,
+ * which draws them as their style says, and wherever the row fits the [maxWidth] it has. At a
+ * larger size, the largest share at which the whole row (its gutters, dots, separators and
+ * [labels], in [style]) fits on one line, and never less than the default size's, so a larger text
+ * size never draws them smaller than the default does: in 1.7.0, at twice the size, "SUBHANALLAH ·
+ * ALHAMDULILLAH · ALLAHU AKBAR" ran off the screen's edge. Only a Latin-script interface shrinks
+ * them; Arabic, Urdu and Bengali are drawn exactly as 1.7.0 drew them (spec rule 2), as the
+ * countdown ring's texts are.
+ */
+@Composable
+private fun reminderShare(labels: List<String>, style: TextStyle, maxWidth: Int): Float {
+    val density = LocalDensity.current
+    val measurer = rememberTextMeasurer()
+    val floor = 1f / density.fontScale
+    if (floor >= 1f || !isLatinScriptUi() || maxWidth == Constraints.Infinity) return 1f
+    return remember(labels, style, maxWidth, density, measurer) {
+        val fixed = with(density) { (ReminderGutter * 2 + (ReminderDot + ReminderDotGap) * labels.size).toPx() }
+        fun fits(share: Float): Boolean {
+            val sized = style.copy(fontSize = style.fontSize * share)
+            fun width(text: String) = measurer.measure(text, sized, softWrap = false, maxLines = 1).size.width
+            return fixed + labels.sumOf { width(it) } + width(ReminderSeparator) * (labels.size - 1) <= maxWidth
+        }
+        fun share(step: Int) = 1f - (1f - floor) * step / ReminderShareSteps
+        // The fewest steps down from the size asked for at which the row fits; a larger share only
+        // ever needs more room, so the search halves.
+        var low = 0
+        var high = ReminderShareSteps
+        while (low < high) {
+            val mid = (low + high) / 2
+            if (fits(share(mid))) high = mid else low = mid + 1
+        }
+        share(low)
+    }
+}
+
+/** How finely [reminderShare] looks between the default size and the size asked for. */
+private const val ReminderShareSteps = 32
 
 /**
  * Every preset in spec §2's order, the selected one filled. A long press on one of the reader's
@@ -659,17 +947,20 @@ private fun ChipRow(
         if (index >= 0) listState.animateScrollToItem(index)
     }
     LazyRow(
+        // The row says how many chips there are (the lazy list's own collection info, one row of them
+        // all) and each chip its own place in it, wherever the row is scrolled ([chipPlace]).
         Modifier.fillMaxWidth(),
         state = listState,
         contentPadding = PaddingValues(horizontal = 16.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        items(state.presets, key = { it.id }) { preset ->
+        itemsIndexed(state.presets, key = { _, preset -> preset.id }) { index, preset ->
             PresetChip(
                 preset = preset,
                 selected = preset.id == state.preset.id,
                 onSelect = onSelect,
                 onLongPress = onLongPress,
+                place = remember(index) { chipPlace(index, across = true) },
             )
         }
     }
@@ -696,6 +987,7 @@ private fun ChipColumn(
         if (index >= 0) listState.animateScrollToItem(index)
     }
     LazyColumn(
+        // One column of them all, each chip saying its place in it, as the row does.
         modifier.fillMaxWidth(),
         state = listState,
         contentPadding = PaddingValues(horizontal = ChipColumnGutter, vertical = 8.dp),
@@ -705,27 +997,46 @@ private fun ChipColumn(
         // right edge under an Arabic interface without a word of arrangement here.
         horizontalAlignment = Alignment.Start,
     ) {
-        items(state.presets, key = { it.id }) { preset ->
+        itemsIndexed(state.presets, key = { _, preset -> preset.id }) { index, preset ->
             PresetChip(
                 preset = preset,
                 selected = preset.id == state.preset.id,
                 onSelect = onSelect,
                 onLongPress = onLongPress,
+                place = remember(index) { chipPlace(index, across = false) },
             )
         }
     }
 }
 
-/** One preset's pill: the same 44 dp target and the same two faces in either orientation. */
+/**
+ * A chip's place among all the presets, the [index]th of them, in the row ([across]) or the column,
+ * for a screen reader to say (spec §1). The list's own collection info says how many there are. The
+ * row and the column are not a selectable group: under one, Android counts a chip's place among the
+ * chips composed in the list as it is scrolled, over the chip's own (ui 1.12.1
+ * `CollectionInfo.android.kt`, `setCollectionItemInfo`), and a phrase of the reader's own, the eighth
+ * of eight, scrolled into view, was said to be "3 of 8". CMP 1.12.1 maps neither on iOS.
+ */
+private fun chipPlace(index: Int, across: Boolean): CollectionItemInfo =
+    if (across) CollectionItemInfo(rowIndex = 0, rowSpan = 1, columnIndex = index, columnSpan = 1)
+    else CollectionItemInfo(rowIndex = index, rowSpan = 1, columnIndex = 0, columnSpan = 1)
+
+/**
+ * One preset's pill: the same 44 dp target and the same two faces in either orientation. [place] is
+ * its place among the presets ([chipPlace]).
+ */
 @Composable
-private fun PresetChip(
+internal fun PresetChip(
     preset: TasbeehPreset,
     selected: Boolean,
     onSelect: (String) -> Unit,
     onLongPress: (TasbeehPreset) -> Unit,
+    place: CollectionItemInfo? = null,
 ) {
     val colors = LocalTaqwaColors.current
     val shape = RoundedCornerShape(percent = 50)
+    val label = presetLabel(preset)
+    val editLabel = stringResource(Res.string.tasbeeh_custom_edit_title)
     Box(
         Modifier
             .height(44.dp)
@@ -735,29 +1046,52 @@ private fun PresetChip(
             .combinedClickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
+                role = Role.RadioButton,
                 onClick = { onSelect(preset.id) },
                 onLongClick = if (preset.custom) ({ onLongPress(preset) }) else null,
             )
+            // The chip as one childless node (spec §1, §5): Android names a role only on a node
+            // with no semantics children (…DelegateCompat.android.kt:631), and the label is a Text
+            // child, so it is cleared and the words set here. The chosen preset, its place among the
+            // presets, and the long press as a named action: VoiceOver offers custom actions but not
+            // a long press. Choosing the chosen chip again is a no-op (TasbeehViewModel.select), so
+            // the click a selected radio button loses on Android costs nothing. The combinedClickable's
+            // role, click and long click are applied after this, as the chain is built tail to head,
+            // and survive it.
+            .clearAndSetSemantics {
+                text = AnnotatedString(label)
+                this.selected = selected
+                if (place != null) collectionItemInfo = place
+                if (preset.custom) {
+                    customActions = listOf(CustomAccessibilityAction(editLabel) { onLongPress(preset); true })
+                }
+            }
             .padding(horizontal = 14.dp),
         contentAlignment = Alignment.Center,
     ) {
-        Text(
-            presetLabel(preset),
-            // The page's own ground on the amber fill — off-white in light, which is the
-            // mockup's white, and near-black in dark, where the accent is bright enough
-            // that white on it is barely legible. The same pairing the primary button
-            // uses for its label.
-            color = if (selected) colors.background else colors.textPrimary,
-            fontSize = 13.sp,
-            fontWeight = FontWeight.SemiBold,
-            fontFamily = FontFamily.Default,
-            maxLines = 1,
-            // A last resort, not a layout: the sideways column is sized so the longest built-in
-            // label fits whole, and upright the row is unbounded. Only a phrase of the reader's
-            // own, long enough to outrun the column, is ever cut — and being cut is better than
-            // the pill running off the edge of the screen.
-            overflow = TextOverflow.Ellipsis,
-        )
+        // The page's own ground on the amber fill — off-white in light, which is the mockup's
+        // white, and near-black in dark, where the accent is bright enough that white on it is
+        // barely legible. The same pairing the primary button uses for its label.
+        val ink = if (selected) colors.background else colors.textPrimary
+        // No family of its own: the pill follows the interface (spec rule 1; a phrase of the reader's
+        // own is the interface's face too, rule 4), through the LocalTextStyle this Text inherits.
+        // Ellipsis is a last resort, not a layout: the sideways column is sized so the longest
+        // built-in label fits whole, and upright the row is unbounded. Only a phrase of the reader's
+        // own, long enough to outrun the column, is ever cut — and being cut is better than the pill
+        // running off the edge of the screen.
+        if (preset.custom && isLatinScriptUi()) {
+            // The reader's phrase may mix scripts: the letters Manrope lacks keep the system face.
+            Text(
+                TaqwaText.mixed(label),
+                color = ink,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        } else {
+            Text(label, color = ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
     }
 }
 
@@ -845,7 +1179,7 @@ private fun CustomDhikrSheet(
 
 /** The sheets' one text field: the city search's box, with its label above it. */
 @Composable
-private fun SheetField(label: String, value: String, onValueChange: (String) -> Unit, numeric: Boolean) {
+internal fun SheetField(label: String, value: String, onValueChange: (String) -> Unit, numeric: Boolean) {
     val colors = LocalTaqwaColors.current
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Text(label, style = TaqwaText.sectionLabel, color = colors.accent)
@@ -857,12 +1191,15 @@ private fun SheetField(label: String, value: String, onValueChange: (String) -> 
                 .border(1.dp, colors.hairline, RoundedCornerShape(18.dp))
                 .padding(horizontal = 16.dp, vertical = 14.dp),
         ) {
+            // face: the interface's (spec rule 4): the reader's own phrase, and the target's digits, follow the
+            // interface. Manrope under a Latin interface, and a phrase in Arabic in it draws in the system face,
+            // run by run (TaqwaText.mixedTyping), as the whole field did in 1.7.0.
             BasicTextField(
                 value = value,
                 onValueChange = onValueChange,
+                textStyle = TaqwaText.faced(TextStyle(fontSize = 17.sp, color = colors.textPrimary)),
+                visualTransformation = TaqwaText.mixedTyping(),
                 singleLine = true,
-                // The system face: a phrase can be in any script, and the target is digits.
-                textStyle = TextStyle(fontSize = 17.sp, color = colors.textPrimary, fontFamily = FontFamily.Default),
                 cursorBrush = SolidColor(colors.accent),
                 keyboardOptions = KeyboardOptions(
                     keyboardType = if (numeric) KeyboardType.Number else KeyboardType.Text,
@@ -921,6 +1258,52 @@ private fun dhikrLabel(dhikr: Dhikr): String = if (isLatinScriptUi()) {
     dhikr.transliteration?.uppercaseIn(uiLanguage()) ?: dhikr.arabic
 } else {
     presetLabelRes(dhikr.id)?.let { stringResource(it) } ?: dhikr.arabic
+}
+
+/**
+ * A dhikr as a screen reader says it (spec §1): the transliteration under a Latin-script UI, the
+ * Arabic under an Arabic-script one, the chip's own words under Bengali, a phrase of the reader's
+ * own as typed. Dhikr is readable by the owner's rule; the meaning is left out to keep it short.
+ */
+@Composable
+internal fun spokenDhikr(dhikr: Dhikr): String = when {
+    isLatinScriptUi() -> dhikr.transliteration ?: presetLabelRes(dhikr.id)?.let { stringResource(it) } ?: dhikr.arabic
+    uiLanguage().arabicScript -> dhikr.arabic
+    else -> presetLabelRes(dhikr.id)?.let { stringResource(it) } ?: dhikr.arabic
+}
+
+/**
+ * The counting surface's name (spec §1): the dhikr being counted, and from round 2 the round, which
+ * the ring shows at every count ("ROUND 3") and the cleared surface would otherwise hide. Spoken on
+ * focus only, so the counts stay three words. Round 1 is the start and is not said.
+ */
+@Composable
+internal fun tasbeehName(state: TasbeehUiState): String {
+    val name = spokenDhikr(state.preset.parts[state.currentPart].dhikr)
+    val round = state.state.round
+    return if (round > 1) {
+        stringResource(Res.string.tasbeeh_a11y_name_round, name, LocalPlatformFormat.current.localizedDigits(round))
+    } else {
+        name
+    }
+}
+
+/** The counting surface's state (spec §1), from [countMoment]. */
+@Composable
+internal fun tasbeehStateText(state: TasbeehUiState): String {
+    val format = LocalPlatformFormat.current
+    val count = stringResource(
+        Res.string.tasbeeh_a11y_count,
+        format.localizedDigits(state.count),
+        format.localizedDigits(state.preset.total),
+    )
+    return when (val moment = countMoment(state.count, state.state.round, TasbeehEngine.partEnds(state.preset))) {
+        CountMoment.Plain -> count
+        is CountMoment.PartDone ->
+            stringResource(Res.string.tasbeeh_a11y_next, count, spokenDhikr(state.preset.parts[moment.nextPart].dhikr))
+        CountMoment.SetDone -> stringResource(Res.string.tasbeeh_a11y_set_complete, count)
+        CountMoment.NewRound -> stringResource(Res.string.tasbeeh_a11y_round, count, format.localizedDigits(state.state.round))
+    }
 }
 
 /** A built-in phrase's meaning in the interface language; a phrase of the reader's own has none. */

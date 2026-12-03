@@ -10,4 +10,11 @@
     <string name="widget_ayah_description">Today’s ayah, with its translation.</string>
     <!-- Spoken only: the ayah widget's reference for a screen reader. %1$s the surah, %2$s the ayah number. -->
     <string name="widget_ayah_a11y_reference">%1$s, ayah %2$s</string>
+    <!-- Spoken only: the prayer widget's sentence for a screen reader, the Prayer screen ring's own
+         words (prayer_a11y_countdown), copied byte for byte. %1$s the prayer, %2$s how long until it in
+         the phone's own words, %3$s its time. -->
+    <string name="widget_prayer_a11y_countdown">%1$s in %2$s, at %3$s</string>
+    <!-- Spoken only: the same under a minute before it (prayer_a11y_countdown_soon). %1$s the prayer,
+         %2$s its time. -->
+    <string name="widget_prayer_a11y_countdown_soon">%1$s in under a minute, at %2$s</string>
 </resources>

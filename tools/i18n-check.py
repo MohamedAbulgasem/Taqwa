@@ -408,6 +408,41 @@ def check_widget_names(only):
     return problems
 
 
+# The prayer widgets' sentence for a screen reader is the Prayer screen ring's own (accessibility
+# round 2, spec §6), so the reader hears one set of words wherever the countdown is: (Compose key,
+# Android app key, iPhone widget key), each language's template copied byte for byte, the iPhone's
+# places written %n$@ for its String(format:) rather than %n$s.
+WIDGET_SPEECH = [
+    ("prayer_a11y_countdown", "widget_prayer_a11y_countdown", "prayer_widget_a11y_countdown"),
+    ("prayer_a11y_countdown_soon", "widget_prayer_a11y_countdown_soon", "prayer_widget_a11y_countdown_soon"),
+]
+
+
+def check_widget_speech(only):
+    problems = 0
+    for lang in ["en"] + sorted(set(COMPOSE_LANGS.values())):
+        if only and lang not in only:
+            continue
+        compose_folder = "values" if lang == "en" else f"values-{lang}"
+        android_folder = "values" if lang == "en" else "values-" + next(f for f, l in ANDROID_LANGS.items() if l == lang)
+        compose, _ = load(os.path.join(COMPOSE, compose_folder, "strings.xml"))
+        android, _ = load(os.path.join(ANDROID, android_folder, "strings.xml"))
+        ios = lproj_strings(lang)
+        if ios is None:
+            continue  # check_widget_names names the missing table
+        for key, android_key, ios_key in WIDGET_SPEECH:
+            ring = compose.get(key)
+            iphone = None if ring is None else re.sub(r"%(\d+)\$s", r"%\1$@", ring)
+            for rel, system_key, theirs, expected in (
+                (f"androidApp/src/main/res/{android_folder}/strings.xml", android_key, android.get(android_key), ring),
+                (f"iosApp/TaqwaWidget/{lang}.lproj/Localizable.strings", ios_key, ios.get(ios_key), iphone),
+            ):
+                if theirs != expected:
+                    print(f"{rel}: {system_key} is {theirs!r}, but the ring's {key} makes it {expected!r}")
+                    problems += 1
+    return problems
+
+
 # The iPhone's own words for the two buttons on the way to its widget gallery from an empty part of
 # the Home Screen, as SpringBoardHome titles them (keys EDIT and EDIT_MENU_ADD_WIDGET), read from
 # the iOS 26.2 and 27.0 simulator runtimes on 31 Oct 2026 and seen on Dev 1's simulators. The
@@ -460,6 +495,7 @@ if __name__ == "__main__":
         + check_indonesian_twins(only)
         + check_ios_sets(only)
         + check_widget_names(only)
+        + check_widget_speech(only)
         + check_ios_buttons(only)
     )
     print("i18n: clean" if not total else f"i18n: {total} problems")

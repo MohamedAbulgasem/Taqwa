@@ -10,9 +10,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.onNodeWithContentDescription
-import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.v2.runComposeUiTest
@@ -157,7 +157,8 @@ class ReaderScreenStateTest {
         waitForIdle()
         onNodeWithContentDescription(getString(Res.string.quran_reader_aa)).performClick()
         waitForIdle()
-        onNodeWithText(getString(Res.string.quran_sheet_size)).assertIsDisplayed()
+        // The sheet's size slider, named by its caption's words (the caption row itself is no node).
+        onNode(hasContentDescription(getString(Res.string.quran_sheet_size))).assertIsDisplayed()
 
         screen = 2
         state = ReaderUiState.Loading
@@ -165,7 +166,7 @@ class ReaderScreenStateTest {
         state = ready()
         waitForIdle()
 
-        onNodeWithText(getString(Res.string.quran_sheet_size)).assertIsDisplayed()
+        onNode(hasContentDescription(getString(Res.string.quran_sheet_size))).assertIsDisplayed()
     }
 
     /**

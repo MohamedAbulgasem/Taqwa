@@ -27,6 +27,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -35,10 +36,13 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.jetbrains.compose.resources.stringResource
@@ -160,16 +164,16 @@ fun OnboardingScreen(
                 Spacer(Modifier.height(12.dp))
                 Body(stringResource(Res.string.onboarding_welcome_body))
             },
+            roomForLink = RoomForLink,
         ) {
             TaqwaPrimaryButton(
                 stringResource(Res.string.onboarding_welcome_cta),
                 onClick = { onStep(OnboardingStep.LOCATION) },
             )
-            Spacer(Modifier.height(44.dp))
         }
         // The two screens before a system prompt: Continue, and nothing beside it (see the class
-        // comment). The spacer stands where a second link would be, so the button sits at the
-        // same height on every screen.
+        // comment). The room for a link stands where a second link would be, so the button sits at
+        // the same height on every screen.
         OnboardingStep.LOCATION -> OnboardingPage(
             dots,
             copy = {
@@ -179,9 +183,9 @@ fun OnboardingScreen(
                 Spacer(Modifier.height(12.dp))
                 Body(stringResource(Res.string.onboarding_location_body))
             },
+            roomForLink = RoomForLink,
         ) {
             TaqwaPrimaryButton(stringResource(Res.string.onboarding_continue), requestLocation)
-            Spacer(Modifier.height(44.dp))
         }
         OnboardingStep.NOTIFICATIONS -> OnboardingPage(
             dots,
@@ -192,9 +196,9 @@ fun OnboardingScreen(
                 Spacer(Modifier.height(12.dp))
                 Body(stringResource(Res.string.onboarding_notifications_body))
             },
+            roomForLink = RoomForLink,
         ) {
             TaqwaPrimaryButton(stringResource(Res.string.onboarding_continue), requestNotifications)
-            Spacer(Modifier.height(44.dp))
         }
         OnboardingStep.EXACT_ALARMS -> OnboardingPage(
             dots,
@@ -228,54 +232,107 @@ fun OnboardingScreen(
  * The copy scrolls and the buttons do not, so the way on is always on screen. With the largest
  * text on a short phone the words can be taller than the screen: the widget steps by hand at
  * 200 % on a 408 x 760 dp phone pushed Done off the bottom, which left no way out. When the copy
- * fits, as it does at every default setting, the two weighted spacers centre it exactly as they
- * always did, and there is nothing to scroll.
+ * fits, as it does at every default setting upright, the two weighted spacers centre it exactly as
+ * they always did, and there is nothing to scroll.
+ *
+ * Where the buttons themselves are taller than the screen (a window that short, as in split screen,
+ * or a short phone sideways at a large text size), the copy had no room at all and a button was cut.
+ * Only there, the whole page scrolls instead: the copy, the dots and the buttons one after another,
+ * opening at its foot so the buttons are on screen first, and every one of them can be reached
+ * (accessibility round 2, the owner's answer 7). Neither scroll has an overscroll, so a drag stops
+ * where the content does, and a page that fits has nothing to scroll and moves under no drag.
  */
 @Composable
-private fun OnboardingPage(
+internal fun OnboardingPage(
     dots: @Composable () -> Unit,
     copy: @Composable ColumnScope.() -> Unit,
     /** Under the dots, where the button sits on the other screens; it scrolls with the copy. */
     belowDots: @Composable ColumnScope.() -> Unit = {},
+    /** Empty room under a lone button, where the other screens have their second, so the button
+     * sits at the same height on every screen. Not a button, so never a reason to scroll, and left
+     * out of the page that scrolls. */
+    roomForLink: Dp = 0.dp,
     actions: @Composable ColumnScope.() -> Unit,
 ) {
     val colors = LocalTaqwaColors.current
-    Box(
+    BoxWithConstraints(
         Modifier
             .fillMaxSize()
             .background(colors.background)
             .windowInsetsPadding(WindowInsets.safeDrawing),
     ) {
-        Column(
-            Modifier
-                .fillMaxSize()
-                .contentWidth()
-                .padding(horizontal = 32.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
-                val scroll = rememberScrollState()
-                Column(
-                    Modifier
-                        .fillMaxWidth()
-                        // Draggable only when there is something to scroll, so a page that fits
-                        // does not stretch under a finger.
-                        .verticalScroll(scroll, enabled = scroll.canScrollForward || scroll.canScrollBackward)
-                        // At least the height it is given, so the spacers have room to centre.
-                        .heightIn(min = maxHeight),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    Spacer(Modifier.weight(1f))
-                    copy()
-                    Spacer(Modifier.weight(1f))
-                    Spacer(Modifier.height(24.dp))
-                    dots()
-                    Spacer(Modifier.height(20.dp))
-                    belowDots()
+        // The buttons' height as they ask for it, read each time they are measured; 0 until then,
+        // so a page starts as the page that fits.
+        var buttonsHeight by remember { mutableIntStateOf(0) }
+        val buttons: @Composable () -> Unit = {
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .layout { measurable, constraints ->
+                        val placeable = measurable.measure(constraints.copy(maxHeight = Constraints.Infinity))
+                        buttonsHeight = placeable.height
+                        layout(placeable.width, minOf(placeable.height, constraints.maxHeight)) { placeable.place(0, 0) }
+                    },
+                horizontalAlignment = Alignment.CenterHorizontally,
+                content = actions,
+            )
+        }
+        if (buttonsHeight <= constraints.maxHeight) {
+            Column(
+                Modifier
+                    .fillMaxSize()
+                    .contentWidth()
+                    .padding(horizontal = 32.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
+                    val scroll = rememberScrollState()
+                    Column(
+                        Modifier
+                            .fillMaxWidth()
+                            // Draggable only when there is something to scroll, so a page that fits
+                            // does not move under a finger, and with no overscroll at its ends.
+                            .verticalScroll(
+                                scroll,
+                                overscrollEffect = null,
+                                enabled = scroll.canScrollForward || scroll.canScrollBackward,
+                            )
+                            // At least the height it is given, so the spacers have room to centre.
+                            .heightIn(min = maxHeight),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        Spacer(Modifier.weight(1f))
+                        copy()
+                        Spacer(Modifier.weight(1f))
+                        Spacer(Modifier.height(24.dp))
+                        dots()
+                        Spacer(Modifier.height(20.dp))
+                        belowDots()
+                    }
                 }
+                buttons()
+                if (roomForLink > 0.dp) Spacer(Modifier.height(roomForLink))
+                Spacer(Modifier.height(12.dp))
             }
-            actions()
-            Spacer(Modifier.height(12.dp))
+        } else {
+            Column(
+                Modifier
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState(Int.MAX_VALUE), overscrollEffect = null)
+                    .contentWidth()
+                    .padding(horizontal = 32.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                copy()
+                Spacer(Modifier.height(24.dp))
+                dots()
+                Spacer(Modifier.height(20.dp))
+                belowDots()
+                // No room for a link here: the page opens at its foot, and the buttons are what
+                // it opens on.
+                buttons()
+                Spacer(Modifier.height(12.dp))
+            }
         }
     }
 }
@@ -339,6 +396,7 @@ internal fun OnboardingWidgetPage(
                 Spacer(Modifier.height(20.dp))
             }
         },
+        roomForLink = if (offer == WidgetStepOffer.PIN) 0.dp else RoomForLink,
     ) {
         when (offer) {
             WidgetStepOffer.PIN -> {
@@ -356,11 +414,13 @@ internal fun OnboardingWidgetPage(
             }
             WidgetStepOffer.ANDROID_STEPS, WidgetStepOffer.DONE -> {
                 TaqwaPrimaryButton(stringResource(Res.string.onboarding_widget_cta_done), onClick = onComplete)
-                Spacer(Modifier.height(44.dp))
             }
         }
     }
 }
+
+/** Where a lone button's page leaves the room its second would take (a [TaqwaTextLink]'s height). */
+private val RoomForLink = 44.dp
 
 @Composable
 private fun Headline(text: String) {

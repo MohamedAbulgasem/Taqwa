@@ -26,6 +26,7 @@ import world.taqwa.app.recitation.SpeechVoice
 import world.taqwa.app.recitation.SpokenTranslation
 import world.taqwa.app.recitation.SurahAsset
 import world.taqwa.app.recitation.SurahSkip
+import world.taqwa.app.recitation.SurahTimeline
 import world.taqwa.app.recitation.VoiceStatus
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -152,7 +153,21 @@ class RecitationControllerTest {
         override fun toggle() { toggles++ }
         override fun seekToAyah(n: Int) = Unit
         val surahSeeks = mutableListOf<Long>()
-        override fun seekToSurahTime(positionMs: Long) { surahSeeks += positionMs }
+
+        /** Set, both seeks land on an ayah's start on this clock, as the players' do (spec §3). */
+        var clock: SurahTimeline? = null
+        var gaps: (Int) -> Boolean = { false }
+        val minuteSeeks = mutableListOf<Pair<Int, Boolean>>()
+        override fun seekToSurahTime(positionMs: Long) {
+            surahSeeks += positionMs
+            clock?.let { land(it.startOf(it.snapToAyah(positionMs, gaps))) }
+        }
+        override fun seekToMinute(minute: Int, forward: Boolean) {
+            minuteSeeks += minute to forward
+            val c = clock ?: return
+            c.minuteStep(_state.value.surahPositionMs, minute, forward, gaps)?.let { land(c.startOf(it)) }
+        }
+        private fun land(ms: Long) { _state.value = _state.value.copy(surahPositionMs = ms) }
         override fun next() = Unit
         override fun previous() = Unit
         override fun stop() {
@@ -378,6 +393,61 @@ class RecitationControllerTest {
         controller.seekToFraction(Float.NaN)
 
         assertTrue(harness.player.surahSeeks.isEmpty())
+    }
+
+    @Test
+    fun `a screen reader's swipe on the line moves the spoken minute by one each way`() = runTest(UnconfinedTestDispatcher()) {
+        val harness = Harness()
+        val controller = controller(harness, backgroundScope)
+        // Ayahs of 41 s a second apart: one starts every 42 s, across every minute's edge.
+        val clock = SurahTimeline(List(199) { if (it % 2 == 0) 41_000L else 1_000L })
+        harness.player.clock = clock
+        harness.player.gaps = { it % 2 == 1 }
+        harness.player.emit(PlaybackState(reciterId = "ar.alafasy", surah = 2, ayah = 18, surahPositionMs = 725_000L, surahDurationMs = clock.totalMs))
+        fun spoken() = SeekSpeech.minutes(harness.player.state.value.surahPositionMs, clock.totalMs)
+        // Android's swipe, range / (steps + 1), then iOS's, range / steps.
+        val sizes = listOf<(SeekMinutes) -> Float>({ it.total.toFloat() / (it.steps + 1) }, { it.total.toFloat() / it.steps })
+        for (size in sizes) {
+            repeat(10) {
+                val at = spoken()
+                SeekSpeech.step(at.elapsed + size(at), at)!!.let { controller.seekToMinute(it.minute, it.forward) }
+                assertEquals(at.elapsed + 1, spoken().elapsed)
+            }
+            repeat(10) {
+                val at = spoken()
+                SeekSpeech.step(at.elapsed - size(at), at)!!.let { controller.seekToMinute(it.minute, it.forward) }
+                assertEquals(at.elapsed - 1, spoken().elapsed)
+            }
+        }
+        assertTrue(harness.player.surahSeeks.isEmpty(), "a swipe never goes through the tap's seek")
+    }
+
+    @Test
+    fun `the tap's seek given the next minute stays in this one`() = runTest(UnconfinedTestDispatcher()) {
+        // Why the swipe has a seek of its own: from 12:05, the tap's route to 13:00 lands on the
+        // ayah that began at 12:36, so the spoken minute would stay 12 and every swipe would restart it.
+        val harness = Harness()
+        val controller = controller(harness, backgroundScope)
+        val clock = SurahTimeline(List(199) { if (it % 2 == 0) 41_000L else 1_000L })
+        harness.player.clock = clock
+        harness.player.gaps = { it % 2 == 1 }
+        harness.player.emit(PlaybackState(reciterId = "ar.alafasy", surah = 2, ayah = 18, surahPositionMs = 725_000L, surahDurationMs = clock.totalMs))
+
+        controller.seekToFraction(13 * 60_000f / clock.totalMs)
+
+        assertEquals(756_000L, harness.player.state.value.surahPositionMs)
+        assertEquals(12, SeekSpeech.minutes(756_000L, clock.totalMs).elapsed)
+    }
+
+    @Test
+    fun `a swipe before the surah has a clock seeks nowhere`() = runTest(UnconfinedTestDispatcher()) {
+        val harness = Harness()
+        val controller = controller(harness, backgroundScope)
+        harness.player.emit(PlaybackState(reciterId = "ar.alafasy", surah = 2, ayah = 1))
+
+        controller.seekToMinute(1, forward = true)
+
+        assertTrue(harness.player.minuteSeeks.isEmpty())
     }
 
     @Test

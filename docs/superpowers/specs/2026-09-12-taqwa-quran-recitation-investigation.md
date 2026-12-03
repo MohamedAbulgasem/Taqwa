@@ -768,3 +768,80 @@ iPhone SE simulator needs a tap this session had no permission to make — thoug
 the composable are the same code on both platforms. Noted and not changed: while an ayah is
 selected its action pill straddles the frame's bottom edge, and on a page with no slack it
 covers most of the fifteenth line until it is dismissed.
+
+## 20. The display while the voice goes — 30 November (1.8.0)
+
+### 20.1 Awake on the reader, until 30 minutes without a touch
+
+**Ask.** Mohamed: on the reader, in both views, where the ayah is lit and the page follows the
+recitation, the display should stay on; on any other screen, the surah list included, it should
+behave as it always has. He agreed to a limit of 30 minutes without a touch.
+
+**Decision.** While a reader is on screen, translation or Mushaf, on whichever surah, and the
+voice is going (`QuranRecitation.live`), the display is held awake, and for 5 seconds after the
+voice stops (`AWAKE_AFTER_VOICE_MS`). Both players report the move into the next surah as the
+voice stopping, for the one-second breath (§16.1) and then the next surah's load, so the grace
+keeps that move from letting go; a pause lets go 5 seconds after it. A next surah that has to be
+fetched first, or a load longer than that, may let go until the voice plays again. Paused once
+the grace is over, stopped, idle, any other screen and the app in the background are as they
+were, and leaving the reader lets go in the same frame, grace or not. When nothing has touched
+the reader for 30 minutes the hold lets go and the phone's own timeout applies again; the next
+touch holds it again.
+
+The 30 minutes start again at:
+
+- a touch on the app's window while the reader is on screen: the reader in either view, its
+  header, the player bar over it;
+- the reader coming on screen from a screen that is not a reader (one reader replacing another,
+  as the voice moving on to the next surah does, is not that);
+- the app coming back to the front with the reader on screen (the lifecycle's `STARTED`), so a
+  phone unlocked onto the reader holds for a fresh 30 minutes, however long it was away. On iOS
+  `STARTED` is the app in front, so Control Center, Notification Center and an alert start
+  nothing.
+
+The voice going live is never a start: not after a pause, not into the next surah, not after a
+fetch, not when a headset, the lock screen or the notification resumes it. The cost, accepted: a
+voice resumed that way, with the app in front and the reader untouched for 30 minutes, holds the
+display only from the next touch, and until then the phone's own timeout applies, as it always
+has.
+
+**Why the limit.** The recitation goes on surah after surah to An-Nas (§16.1), so without it a
+phone left on a table or in a pocket would stay lit for hours. For the same reason nothing the
+voice does by itself starts the 30 minutes again: counted as a start, the move into each surah
+would keep the display on to An-Nas.
+
+**Not counted.** Touches inside the reader's sheets (its reading settings, the downloads, the
+reciter picker) do not start the 30 minutes again: each is a window of its own on Android and a
+layer of its own on iOS, out of reach of the app's root. The touch that opens each lands on the
+reader, its header or the bar, and counts; the time spent in a sheet is the phone's own timer's,
+which the touches there reset. A screen reader's gestures are not touches on the window either:
+TalkBack's explore by touch arrives as hover, and its double tap and swipes, like every
+VoiceOver gesture, act on the semantics. For those users the 30 minutes run from the reader
+coming on screen, the app coming to the front or a touch that does arrive, such as TalkBack's
+two-finger scroll; after that the phone's own timeout applies, as it always has, and their
+gestures reset it.
+
+**How.** `ReaderAwake` (`feature/recitation/ReaderAwake.kt`) is the rule (`holdsAwake`) and its
+clock, held by the app above the reading screens, as the reading sheet is, so a reader replaced
+by another keeps it. `KeepReaderAwake` runs two effects: the countdown (`follow`), afresh at each
+change of screen or voice and for as long as a reader is on screen, so it lets the grace go too;
+and the restart in front (`followFront`, `repeatOnLifecycle(STARTED)`), in an effect of its own,
+because inside the countdown's it would run at every change and start the 30 minutes again each
+time. It composes `KeepScreenOn` on `holdsDisplay`: the screen as the frame has it, and the
+holder's state, grace included, but not the voice, which would let go at every breath. Touches
+are read on the app's main window on their way down (`PointerEventPass.Initial`) and never
+consumed, so scrolling, taps, long presses, the "Back to ayah" pill, the four-second follow
+grace, TalkBack and VoiceOver are exactly as before. `KeepScreenOn` counts its holds
+(`ScreenOnHolds`, per activity window on Android, for the app on iOS): holds that overlap, in
+whichever order they end, keep the flag set until the last has gone and then put back what the
+first one found, where each used to put back what it had found itself. On Android the hold is
+the window's `FLAG_KEEP_SCREEN_ON`, no longer the view's `keepScreenOn`: when the activity came
+back to the front from the launcher, the recent apps or a notification, Android's
+`ActivityThread.handleResumeActivity` passed the view root's own attributes, the view's flag
+in them, to `updateViewLayout`, and `ViewRootImpl` then kept the flag as one the app had set on
+the window (`mClientWindowLayoutFlags`). Clearing the view's flag no longer let the display
+sleep while the app was in front, until its process ended. It hit the tasbeeh, the adhkar and
+the Qibla screen as well, since the hold came in (build 29), and the emulator check of 30
+November found it every time, on the reader and on the tasbeeh alone. `clearFlags` sends the window's own attributes, without the
+flag, so a released hold now lets go. Nothing on screen changes: no
+setting, no string.
