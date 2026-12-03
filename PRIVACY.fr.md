@@ -1,6 +1,6 @@
 # Politique de confidentialité de Taqwa
 
-_Dernière mise à jour le 19 novembre 2026. S’applique à Taqwa 1.0.0 et aux versions ultérieures sur Android et iOS._
+_Dernière mise à jour le 30 novembre 2026. S’applique à Taqwa 1.0.0 et aux versions ultérieures sur Android et iOS._
 
 Taqwa est une application islamique gratuite, sans compte, sans publicité et sans outil d’analyse. Elle
 fonctionne hors ligne. Elle utilise Internet pour télécharger les récitations du Coran, et uniquement
@@ -30,6 +30,10 @@ mesure le téléphone limite sa consommation de batterie, si le téléphone est 
 vibreur ou en mode « Ne pas déranger », à peu près à quel moment la dernière notification de
 prière est arrivée, et quand l’application a été installée ou mise à jour pour la dernière fois ;
 vous le voyez avant de l’envoyer.
+Sur Android et sur iPhone, ce même e-mail indique aussi les widgets Taqwa que vous avez ajoutés et
+leur taille, et, sur Android, la disposition de chacun, l’application d’écran d’accueil que vous
+utilisez et à peu près à quand remonte le dernier échec d’affichage d’un widget, avec le type
+d’erreur.
 
 ## Votre montre
 

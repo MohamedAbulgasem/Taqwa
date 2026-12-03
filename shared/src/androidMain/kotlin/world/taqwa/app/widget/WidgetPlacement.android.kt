@@ -1,5 +1,7 @@
 package world.taqwa.app.widget
 
+import world.taqwa.app.crash.PlacedWidget
+
 /**
  * Set from `TaqwaApplication.onCreate`, next to [androidWidgetUpdateHook] and
  * [androidWidgetPinHook]: answering means querying `AppWidgetManager` for the receiver classes,
@@ -8,6 +10,14 @@ package world.taqwa.app.widget
  * null when the phone has no AppWidgetManager to ask.
  */
 var androidWidgetPlacementHook: (() -> WidgetPlacement?)? = null
+
+/**
+ * Set from `TaqwaApplication.onCreate` beside [androidWidgetPlacementHook], for the support email's
+ * widget line (`WidgetDiagnostics`): every Taqwa widget placed now, with its portrait cell and, for
+ * a prayer widget, the card it draws there, which only `androidApp`, holding the receivers and the
+ * Glance widgets, can tell. Null where the phone has no AppWidgetManager.
+ */
+var androidPlacedWidgetsHook: (() -> List<PlacedWidget>?)? = null
 
 /**
  * Android answers immediately — `getAppWidgetIds` is a synchronous binder call — so the suspend in

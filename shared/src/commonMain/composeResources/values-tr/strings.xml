@@ -158,7 +158,7 @@
     <string name="settings_not_set">Belirlenmedi</string>
     <string name="settings_notifications_off">Kapalı</string>
     <string name="settings_notifications_on_count">%1$s açık</string>
-    <string name="settings_version_value">1.7.0</string>
+    <string name="settings_version_value">1.8.0</string>
 
     <!-- “Taqwa hakkında” ekranı. Ürün adı, simgede olduğu gibi Latin harfleriyle kalır. -->
     <string name="about_tagline">Ücretsiz, herkes için, kalıcı olarak.</string>
@@ -632,6 +632,14 @@
     <string name="qibla_cardinal_east">D</string>
     <string name="qibla_cardinal_south">G</string>
     <string name="qibla_cardinal_west">B</string>
+    <plurals name="qibla_a11y_turn_right">
+        <item quantity="one">Yaklaşık %1$s derece sağa dönün</item>
+        <item quantity="other">Yaklaşık %1$s derece sağa dönün</item>
+    </plurals>
+    <plurals name="qibla_a11y_turn_left">
+        <item quantity="one">Yaklaşık %1$s derece sola dönün</item>
+        <item quantity="other">Yaklaşık %1$s derece sola dönün</item>
+    </plurals>
     <string name="notifications_exact_alarms_off">Taqwa için tam alarmlar kapalı; bu yüzden bildirim bir saate kadar geç gelebilir. Tam dakikasında çalabilmesi için “Alarmlar ve hatırlatıcılar” iznini verin.</string>
     <string name="notifications_allow_exact_alarms">Tam alarmlara izin ver</string>
     <string name="notifications_blocked">Sistem ayarlarında Taqwa için bildirimler kapalı; yeniden izin verilene kadar hiçbir namaz uyarısı gösterilemez.</string>
@@ -725,6 +733,12 @@
     <string name="tasbeeh_custom_add">Ekle</string>
     <string name="tasbeeh_custom_save">Kaydet</string>
     <string name="tasbeeh_custom_delete">Sil</string>
+    <string name="tasbeeh_a11y_count">%1$s, toplam %2$s</string>
+    <string name="tasbeeh_a11y_next">%1$s. Sıradaki: %2$s</string>
+    <string name="tasbeeh_a11y_set_complete">%1$s. Tur tamamlandı</string>
+    <string name="tasbeeh_a11y_round">Tur tamamlandı. %1$s, %2$s. tur</string>
+    <string name="tasbeeh_a11y_count_action">Say</string>
+    <string name="tasbeeh_a11y_name_round">%1$s, %2$s. tur</string>
     <!-- Kur’an tilaveti (dilim 3a §5) -->
     <string name="recitation_play">Dinle</string>
     <string name="recitation_reciter">Kari</string>
@@ -764,6 +778,8 @@
     <string name="recitation_a11y_change_reciter">Kariyi değiştir</string>
     <string name="recitation_a11y_go_to_playing">Okunan ayete git</string>
     <string name="recitation_a11y_preview">Bu kariyi dinle</string>
+    <string name="recitation_a11y_position">Konum</string>
+    <string name="recitation_a11y_position_state">%1$s, toplam %2$s</string>
     <string name="recitation_bar_translation">Meal</string>
     <string name="recitation_bar_tafsir">Tefsir</string>
     <!-- Ayarlar › Kur’an › Tilavet ve İndirilenler ekranı (dilim 3a §5.6) -->
@@ -787,6 +803,7 @@
     <string name="recitation_downloads_delete_all">Bu kariye ait olanların tümünü sil</string>
     <string name="recitation_downloads_confirm">%1$s silinsin mi?</string>
     <string name="recitation_downloads_empty">Bu kariden telefonda hiçbir şey yok.</string>
+    <string name="recitation_downloads_a11y_delete">%1$s suresini sil, %2$s</string>
     <string name="recitation_gigabytes">%1$s GB</string>
     <string name="credit_recitations">Tilavetler</string>
     <string name="credit_recitations_detail">Ayet ayet tilavetler Islamic Network’ten (alquran.cloud); kariler bu kuruma, yayımladıkları bit hızlarında ücretsiz ve ticari olmayan yeniden dağıtım için lisans vermiştir. Aynı bit hızlarında, değiştirilmeden yansıtıldı.</string>

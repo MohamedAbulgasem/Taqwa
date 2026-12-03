@@ -72,8 +72,8 @@ android {
         applicationId = "world.taqwa.app"
         minSdk = libs.versions.android.minSdk.get().toInt()
         targetSdk = libs.versions.android.targetSdk.get().toInt()
-        versionCode = 46
-        versionName = "1.7.0"
+        versionCode = 47
+        versionName = "1.8.0"
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_21

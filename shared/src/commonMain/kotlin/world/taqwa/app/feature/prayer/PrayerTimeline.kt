@@ -122,7 +122,7 @@ fun PrayerTimeline(
                 val last = index == rows.lastIndex
                 Column(
                     Modifier.fillMaxWidth().padding(vertical = 10.dp)
-                        .alpha(if (row.status == PrayerStatus.PASSED) 0.44f else 1f),
+                        .alpha(if (row.status == PrayerStatus.PASSED) colors.passedAlpha else 1f),
                 ) {
                     PrayerRow(
                         row,
@@ -235,6 +235,8 @@ private fun PrayerRow(
                     // Urdu — never doubled beside a second Arabic-script name. It
                     // takes the row's full weight and size here — it is the name,
                     // not a secondary label.
+                    // face: the OS face. This branch is an Arabic-script interface (spec rule 2), where
+                    // TaqwaText.rowLabel names no family either; the line makes it explicit.
                     Text(
                         localizedPrayerName(row.prayer),
                         fontFamily = FontFamily.Default,
@@ -267,8 +269,9 @@ private fun PrayerRow(
                     )
                     Text(
                         PrayerNaming.arabicName(row.prayer),
-                        // Arabic always uses the OS face, never Manrope — Manrope
-                        // ships no Arabic glyphs, so forcing it produces tofu.
+                        // face: the OS face, never Manrope. The Arabic name beside a Latin one is
+                        // Arabic-script content (spec rule 3), and Manrope ships no Arabic glyphs, so
+                        // forcing it produces tofu.
                         fontFamily = FontFamily.Default,
                         fontSize = 14.sp,
                         color = colors.textTertiary,

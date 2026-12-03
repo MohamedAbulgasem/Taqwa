@@ -11,12 +11,19 @@ import platform.UIKit.UIApplication
  *
  * Put back, not cleared: being application-wide cuts both ways, and forcing it false on the way
  * out would cancel whatever else had asked for it while the counter happened to be open.
+ *
+ * Holds are counted for the whole app ([ScreenOnHolds]), as the flag is the application's: the
+ * reader's hold and another screen's can overlap, and only the last to go puts back what the
+ * first one found.
  */
 @Composable
 actual fun KeepScreenOn() {
     DisposableEffect(Unit) {
-        val previous = UIApplication.sharedApplication.idleTimerDisabled
+        holds.take(UIApplication.sharedApplication.idleTimerDisabled)
         UIApplication.sharedApplication.idleTimerDisabled = true
-        onDispose { UIApplication.sharedApplication.idleTimerDisabled = previous }
+        onDispose { holds.give()?.let { UIApplication.sharedApplication.idleTimerDisabled = it } }
     }
 }
+
+/** The app's one count, for its one flag; used only by the effect above, on the main thread. */
+private val holds = ScreenOnHolds()

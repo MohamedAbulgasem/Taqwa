@@ -31,6 +31,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import org.jetbrains.compose.resources.stringResource
 import world.taqwa.app.design.LocalTaqwaColors
+import world.taqwa.app.design.MixedScriptText
 import world.taqwa.app.design.TaqwaText
 import world.taqwa.app.design.components.CardDivider
 import world.taqwa.app.design.components.RowToggle
@@ -136,7 +137,9 @@ fun RecitationSettingsScreen(
                 // In-sentence casing (spec §6 fix round 1): both captions below read the language
                 // name mid-sentence, so French and Indonesian must keep their own lower case.
                 val language = format.languageNameInSentence(readAloud.language)
-                Text(
+                // The detail names the translation in its own script (an Urdu one under English):
+                // what Manrope lacks keeps the system face.
+                MixedScriptText(
                     if (readAloud.missingEngine != null) {
                         stringResource(Res.string.recitation_read_aloud_missing, language)
                     } else {
@@ -273,7 +276,7 @@ private fun WholeQuranAction(whole: WholeQuran, onDownload: () -> Unit, onCancel
 }
 
 /**
- * The batch's progress line: 3 dp, the accent over the hairline, filling from the reading edge —
+ * The batch's progress line: 3 dp, the accent over the track, filling from the reading edge —
  * which under an Arabic UI is the right-hand one, hence the start alignment rather than a plain
  * `fillMaxWidth(fraction)` that would grow from the left in both languages.
  */
@@ -286,7 +289,7 @@ private fun BatchProgressLine(fraction: Float) {
             .fillMaxWidth()
             .height(3.dp)
             .clip(RoundedCornerShape(percent = 50))
-            .background(colors.hairline),
+            .background(colors.track),
         contentAlignment = Alignment.CenterStart,
     ) {
         Box(Modifier.fillMaxWidth(width).height(3.dp).background(colors.accent))

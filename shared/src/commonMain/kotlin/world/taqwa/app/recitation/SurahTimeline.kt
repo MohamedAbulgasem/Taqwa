@@ -87,9 +87,33 @@ class SurahTimeline(val itemsMs: List<Long>) {
         return back
     }
 
+    /**
+     * Where a screen reader's swipe on the bar's seek line lands (accessibility round 2, spec §3):
+     * the start of an ayah, never a gap or a translation ([isGap]), and never where the voice already
+     * is. Forward, the first ayah that starts at or after minute [minute]'s first moment, and after
+     * [positionMs]; back, the first ayah that starts inside that minute, or, when one ayah holds the
+     * whole minute, the last ayah that starts before it. Null when there is none that way.
+     *
+     * Not [snapToAyah], which lands on the ayah that *holds* a moment: asked for the next minute, it
+     * lands on the ayah that began in this one, and the spoken minute never moves.
+     */
+    fun minuteStep(positionMs: Long, minute: Int, forward: Boolean, isGap: (Int) -> Boolean): Int? {
+        val from = minute * MINUTE_MS
+        val ayahs = itemsMs.indices.filter { !isGap(it) }
+        return if (forward) {
+            ayahs.firstOrNull { starts[it] >= maxOf(from, positionMs + 1) }
+        } else {
+            ayahs.firstOrNull { starts[it] >= from && starts[it] < minOf(from + MINUTE_MS, positionMs) }
+                ?: ayahs.lastOrNull { starts[it] < minOf(from, positionMs) }
+        }
+    }
+
     private fun clamp(index: Int): Int = index.coerceIn(0, itemsMs.lastIndex)
 
     companion object {
+        /** A minute on the surah's clock: the seek line's step for a screen reader ([minuteStep]). */
+        private const val MINUTE_MS = 60_000L
+
         /**
          * [positionMs] into an item the platform measures at [realMs], re-expressed in an item
          * the clock has given [slotMs]: the two differ by the estimate's error, and scaling

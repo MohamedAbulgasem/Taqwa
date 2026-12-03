@@ -62,6 +62,14 @@ data class WidgetSnapshot(
      * that build already drew for the two tags where the two rules differ.
      */
     val arabicIndicDigits: Boolean = false,
+    /**
+     * Each day of [schedule] that has rows ([ScheduledPrayer.dayIndex] 0 and 1) to its sunrise, a
+     * clock string from the same format as the rows, for the two cards that draw the day's list
+     * (widget sunrise design, D4). Written only while Show sunrise is on, so a mirror written with
+     * it off is byte for byte what the build before Sunrise wrote; empty on any older mirror, which
+     * reads as off. Never an entry of [schedule]: nothing that counts reads it.
+     */
+    val sunriseClockTimes: Map<Int, String> = emptyMap(),
 )
 
 /** One entry of [WidgetSnapshot.schedule]. [dayIndex] is 0 for the day of writing, 1 for the
@@ -90,7 +98,8 @@ object WidgetInputsMirror {
      * The wire format has only ever grown, and always by appending. Seven fields is the original
      * shape, eight added [WidgetSnapshot.countdownLabel], ten added the absolute prayer instants,
      * eleven added the two-day [WidgetSnapshot.schedule], twelve
-     * [WidgetSnapshot.arabicIndicDigits].
+     * [WidgetSnapshot.arabicIndicDigits], and thirteen [WidgetSnapshot.sunriseClockTimes], present
+     * only when it has an entry.
      * [deserialize] therefore accepts *at least* the original seven and reads anything beyond that
      * positionally, defaulting what is absent — a mirror left behind by an older build must keep
      * rendering something rather than dropping the widget to its placeholder.
@@ -115,8 +124,22 @@ object WidgetInputsMirror {
                     .joinToString(SCHEDULE_SEP)
             },
             if (snapshot.arabicIndicDigits) "1" else "0",
-        ).joinToString(FIELD_SEP)
+        ).let { fields ->
+            // Appended only when there is a sunrise to carry: with Show sunrise off the mirror
+            // keeps the twelve fields it has always had, to the byte (widget sunrise, D1).
+            if (snapshot.sunriseClockTimes.isEmpty()) {
+                fields
+            } else {
+                fields + snapshot.sunriseClockTimes.entries.sortedBy { it.key }.joinToString(PAIR_SEP) { (day, t) -> "$day$KV_SEP$t" }
+            }
+        }.joinToString(FIELD_SEP)
     }
+
+    /** `day=clock` entries; one with no `=` or a day that is not a number is dropped, alone. */
+    private fun parseSunrises(raw: String): Map<Int, String> =
+        raw.split(PAIR_SEP).filter { it.contains(KV_SEP) }.mapNotNull { entry ->
+            entry.substringBefore(KV_SEP).toIntOrNull()?.let { it to entry.substringAfter(KV_SEP) }
+        }.toMap()
 
     /** `PRAYER@epoch@clock@day` entries; anything malformed is dropped rather than thrown on, so
      * one bad entry costs one row, not the whole widget. */
@@ -163,6 +186,8 @@ object WidgetInputsMirror {
                 // Absent on any mirror written before D2. Western is both the safe default and
                 // what those builds drew, so an old mirror keeps rendering exactly as it did.
                 arabicIndicDigits = parts.getOrElse(11) { "" } == "1",
+                // Absent with Show sunrise off and on any mirror written before Sunrise: off.
+                sunriseClockTimes = parts.getOrElse(12) { "" }.let(::parseSunrises),
             )
         } catch (e: IllegalArgumentException) {
             null

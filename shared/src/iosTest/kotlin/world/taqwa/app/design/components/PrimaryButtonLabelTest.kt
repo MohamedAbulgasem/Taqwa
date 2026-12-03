@@ -2,6 +2,7 @@ package world.taqwa.app.design.components
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.width
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
@@ -10,9 +11,10 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithTag
-import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.text.TextLayoutResult
@@ -24,8 +26,7 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import world.taqwa.app.design.LightColors
-import world.taqwa.app.design.LocalTaqwaColors
+import world.taqwa.app.design.TaqwaThemeBody
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -48,12 +49,13 @@ class PrimaryButtonLabelTest {
     @Composable
     private fun Scene(label: String, fontScale: Float = LARGER, width: Dp = 220.dp) {
         val density = LocalDensity.current
-        CompositionLocalProvider(
-            LocalTaqwaColors provides LightColors,
-            LocalDensity provides Density(density.density, fontScale),
-        ) {
-            Box(Modifier.width(width)) {
-                TaqwaPrimaryButton(label, onClick = {}, modifier = Modifier.testTag(BUTTON))
+        // The app's theme, so the label is drawn in Manrope as on a phone (not TaqwaTheme itself:
+        // its system-bar effect crashes the simulator test process).
+        TaqwaThemeBody(dark = false) {
+            CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale)) {
+                Box(Modifier.width(width)) {
+                    TaqwaPrimaryButton(label, onClick = {}, modifier = Modifier.testTag(BUTTON))
+                }
             }
         }
     }
@@ -62,7 +64,7 @@ class PrimaryButtonLabelTest {
     fun aLabelTooLongForTheRowKeepsClearOfThePillsEnds() = runComposeUiTest {
         setContent { Scene(LONG) }
         val pill = onNodeWithTag(BUTTON).getUnclippedBoundsInRoot()
-        val label = onNodeWithText(LONG, useUnmergedTree = true).getUnclippedBoundsInRoot()
+        val label = onNode(drawn(LONG), useUnmergedTree = true).getUnclippedBoundsInRoot()
         assertTrue(label.left - pill.left >= 20.dp, "the label starts ${label.left - pill.left} from the pill's start")
         assertTrue(pill.right - label.right >= 20.dp, "the label ends ${pill.right - label.right} from the pill's end")
     }
@@ -79,7 +81,7 @@ class PrimaryButtonLabelTest {
     fun aShortLabelStaysOnOneLineInTheMiddle() = runComposeUiTest {
         setContent { Scene(SHORT) }
         val pill = onNodeWithTag(BUTTON).getUnclippedBoundsInRoot()
-        val label = onNodeWithText(SHORT, useUnmergedTree = true).getUnclippedBoundsInRoot()
+        val label = onNode(drawn(SHORT), useUnmergedTree = true).getUnclippedBoundsInRoot()
         assertEquals(1, layoutOf(SHORT).lineCount)
         val startGap = label.left - pill.left
         val endGap = pill.right - label.right
@@ -90,10 +92,15 @@ class PrimaryButtonLabelTest {
     fun atTheDefaultTextSizeALabelThatFitsThePillStaysOnOneLine() = runComposeUiTest {
         var natural = 0.dp
         setContent {
-            // The label's own width at 16 sp ExtraBold, then a pill 8 dp wider: room for it on one
-            // line, as a long "Keep" label has today, but not room for it and an inset each side.
-            val measured = rememberTextMeasurer().measure(DEFAULT_FITS, TextStyle(fontWeight = FontWeight.ExtraBold, fontSize = 16.sp))
-            natural = with(LocalDensity.current) { measured.size.width.toDp() }
+            // The label's own width in the style it is drawn in (the theme's text style, Manrope,
+            // at 16 sp ExtraBold, as the button's Text merges them), then a pill 8 dp wider: room
+            // for it on one line, as a long "Keep" label has today, but not room for it and an
+            // inset each side.
+            TaqwaThemeBody(dark = false) {
+                val style = LocalTextStyle.current.merge(TextStyle(fontWeight = FontWeight.ExtraBold, fontSize = 16.sp))
+                val measured = rememberTextMeasurer().measure(DEFAULT_FITS, style)
+                natural = with(LocalDensity.current) { measured.size.width.toDp() }
+            }
             Scene(DEFAULT_FITS, fontScale = 1f, width = natural + 8.dp)
         }
         assertEquals(1, layoutOf(DEFAULT_FITS).lineCount, "a label that fit the pill at the default size wrapped")
@@ -107,9 +114,15 @@ class PrimaryButtonLabelTest {
         assertEquals(0f, layout.getLineLeft(0), "the first line no longer starts at the label's start")
     }
 
+    /**
+     * The drawn label itself. The button's own node carries the same words since it clears its
+     * Text child and sets them itself (accessibility round 2), and the unmerged tree keeps both.
+     */
+    private fun drawn(label: String) = hasText(label) and SemanticsMatcher.keyIsDefined(SemanticsActions.GetTextLayoutResult)
+
     private fun ComposeUiTest.layoutOf(label: String): TextLayoutResult {
         val layouts = mutableListOf<TextLayoutResult>()
-        onNodeWithText(label, useUnmergedTree = true).performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
+        onNode(drawn(label), useUnmergedTree = true).performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
         return layouts.single()
     }
 }

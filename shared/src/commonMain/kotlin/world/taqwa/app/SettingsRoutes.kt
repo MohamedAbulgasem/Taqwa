@@ -78,7 +78,6 @@ import world.taqwa.app.settings.ResolvedCityName
 import world.taqwa.app.settings.SettingsRepository
 import world.taqwa.app.widget.WidgetMirrorRefresher
 import world.taqwa.app.widget.WidgetPlacement
-import world.taqwa.app.widget.refreshWidgets
 import world.taqwa.app.widget.reread
 
 @Composable
@@ -293,13 +292,7 @@ internal suspend fun refreshForNewTimes(
 ) {
     newTimesRefresh.withLock {
         container.notificationCoordinator.reschedule(trigger)
-        withContext(Dispatchers.Default) {
-            // Null, not the composition's format: that is rebuilt on a new clock format only a
-            // frame after the write that just happened, so it can still be the old one. Null
-            // builds the mirror's from the stored setting, which is always current.
-            WidgetMirrorRefresher.refresh(settings, container.prayerTimesEngine, format = null)
-        }
-        refreshWidgets()
+        WidgetMirrorRefresher.refreshThenRedraw(settings, container.prayerTimesEngine)
     }
 }
 

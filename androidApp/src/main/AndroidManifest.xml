@@ -32,6 +32,13 @@
         <intent>
             <action android:name="android.intent.action.TTS_SERVICE" />
         </intent>
+        <!-- Report a problem: the support email names the home screen app (WidgetDiagnostics), which
+             from Android 11 an app can see only by saying it looks for one. Only the default one is
+             read, when the person opens Report a problem, and the email goes only if they send it. -->
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.HOME" />
+        </intent>
     </queries>
 
     <!-- ACCESS_COARSE_LOCATION would otherwise imply that location hardware is *required*, which

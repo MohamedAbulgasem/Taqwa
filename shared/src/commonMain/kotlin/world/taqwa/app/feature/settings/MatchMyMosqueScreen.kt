@@ -309,6 +309,8 @@ private fun BoardTimeField(
     ) {
         Text(label, style = TaqwaText.rowLabel, color = colors.textPrimary, modifier = Modifier.weight(1f))
         Spacer(Modifier.width(12.dp))
+        // face: the interface's, through TaqwaText.rowTime (Manrope with tabular figures under a Latin
+        // interface). Digits only, whatever the keyboard's script (spec rule 4).
         BasicTextField(
             value = value,
             onValueChange = { onValue(boardDigits(it)) },

@@ -16425,6 +16425,732 @@ guarded days, and six held out. No row moves, nothing is fitted again, and no ma
 The owner's items (2) and (3) under R330's review stay open and not decided. The branch reaches main as one commit
 (R60), after the archive's `88dc5c03`.
 
+## Accessibility round 2 (18 October – 29 November 2026), branch `a11y/round-2-build`
+
+Items 6 to 12 of the owner's ranked list: tasbeeh, Qibla, the player bar, phone-driven high contrast, small
+labels, widget sentences and large-text clipping.
+
+- **Documents.** Spec `docs/superpowers/specs/2026-10-18-taqwa-accessibility-round-2-design.md`, plan
+  `docs/superpowers/plans/2026-10-18-taqwa-accessibility-round-2.md`. Both were written on 18 October against
+  release-1.1.0 9e14db59 and committed with the owner's answers as bb04698d7 (6e46cfdcd before the rebase below).
+- **Where it was built.** On 26–27 November, overnight, as lane 2. Each task was a subagent with its own review
+  and up to two fix rounds, followed by a language review, a device step, a whole-branch review and its fixes
+  (28 November).
+- **The base.** The branch starts from `font/manrope` (the 1.8.0 Manrope type, on main e81a07c47), not from
+  9e14db59: first at 8a81dade1, and since the Verify step's rebase (28 November, no conflicts, every patch
+  identical) at cf1769c19, and since the owner builds' rebase (28 November) at 40c88498f, font/manrope with the
+  owner's A53 answer (594d77dd0, 40c88498f). Commits are named as they are on the rebased branch; the devices of
+  27 November and the final fixes' device runs ran on the same patches before the rebases.
+  - The plan's line numbers are October's, and were found again in today's tree.
+  - Tasks 8–10 no longer waited on Dev 1's and Dev 2's branches, because that work is on main.
+- **State.** The branch is 64 commits on font/manrope 40c88498f, head 926966f04 (the spec-and-plan commit
+  included): the 20 of the build, the final fixes and Verify, 31 from the follow-ups, 3 after the device pass,
+  6 from the owner's three builds and their review's fix, and 4 after their rebase (below), plus this entry.
+  Nothing is pushed. It merges squashed, with Mohamed's OK, after the listening checklist below, and font/manrope
+  with A53 lands with it (no build of font/manrope alone after 594d77dd0).
+
+**The owner's two rules** (28 September), binding on every task:
+1. **Nothing visible changes at default settings** (font scale 1, the phone's contrast setting off). Allowed:
+   semantics, colour gated on the phone's own setting, and layout that changes only where large text is cut
+   today. Not allowed: new default colours, new visible controls, changed touch.
+2. **The Quran is never voiced by TTS or a screen reader.** Surah names, "Ayah 255", translations and dhikr
+   stay readable.
+
+**The owner's answers** (26 November), against the spec's eleven questions:
+1. The scope mapping stands.
+2. Android's high contrast follows the High contrast level only, not Medium. The new colours are accepted,
+   and he sees them before and after the merge.
+3. The player bar stays after the content in reading order.
+4. The two extra stops (the iOS tasbeeh count, and the search count) and the repeated rollover sentence are
+   accepted. The dhikr is said without its meaning line.
+5. The Qibla guidance in 15° steps, at most every 1.5 s, is accepted.
+6. No ellipsis on the reader's title at 100 %.
+7. Yes to onboarding's overflow-only scroll. Built in the final fixes (f3cf558a1, below).
+8. Differentiate Without Colour gets a later round.
+9. The widget's duration comes from the phone's formatter.
+10. Settings values restack from 150 %.
+11. A language review, plus his own reading of the Arabic.
+
+Commits carry no Co-Authored-By trailer, and their subjects are "Area: sentence".
+
+**What each task did.**
+- **Task 1, high contrast from the phone** (47de3d7e3, "Design: …").
+  - `taqwaColors(dark, highContrast)` returns today's `LightColors` and `DarkColors` objects themselves
+    whenever the setting is off. `PaletteContrastTest` pins their colours byte for byte, plus the new `track`
+    (equal to `hairline`) and `passedAlpha` (0.44).
+  - Under the setting there are two new palettes:
+    - light: hairline #8E8D82, secondary #5C5B50, tertiary #6F6E62, accent #936909, ring #A87808;
+    - dark: hairline #6B746E, secondary #A9B0AB, tertiary #8C948F;
+    - in both, passed prayers are drawn at 0.85.
+  - The setting is read here:
+    - iOS: Increase Contrast (`UIAccessibilityDarkerSystemColorsEnabled`), live.
+    - Android: the contrast level at High (`UiModeManager.getContrast()` > 0.75, API 34+), or high-contrast
+      text (API 36+), live.
+  - Twelve progress tracks moved from `hairline` to `track`.
+- **Task 2, the tasbeeh is heard** (7636673ae).
+  - The counting surface is one node:
+    - its name is the dhikr, with the round from round 2;
+    - its state is "13 of 100", "33 of 100. Next, Alhamdulillah", "100 of 100. Round complete", or the
+      rollover's "Round complete. 0 of 100, round 2";
+    - its click label is "Count".
+  - iOS gets a 1 dp live announcer, because VoiceOver does not speak a focused element's new value.
+  - The chips are radio buttons with their selected state, and a custom chip has the action "Edit dhikr".
+  - The plus is a button, the title is a heading, and the two sideways panes are traversal groups.
+  - The six strings are the watches' reviewed `WatchWords`, held equal by `WatchWordsResourcesTest`. Bengali's
+    action is "গণনা", the watch review's word.
+- **Task 3, the player bar's words and seek** (f0783ebd2).
+  - The place says "Al-Baqarah, Ayah 255" (joined with "، " under Arabic and Urdu). Its click label is
+    "Go to the ayah being recited".
+  - The seek line is "Position", "12 minutes of 2 hours 6 minutes", in whole minutes.
+  - A screen reader's swipe moves one minute through `SurahTimeline.minuteStep` and the new
+    `seekToMinute` on both players. It always lands on an ayah's start, and never on a gap or a translation.
+  - The play disc and the transport buttons are buttons.
+- **Task 4, small labels on the Quran screens** (92e5ac8ac).
+  - The book button is a switch: "On, Mushaf".
+  - "Aa" and the speaker are buttons.
+  - The empty search field is named "Search the Quran", by a description on the field, not by moving the
+    placeholder (that would have changed touch in three languages).
+  - A 1 dp live node beside the field says the result count. A hit says "Al-Baqarah, Ayah 64".
+  - The size slider is "Arabic size, 28" on the iPhone, and its caption row is cleared. On Android the name
+    did not reach TalkBack until the final fixes (ff419aabe).
+- **Task 5, small labels on settings and shared parts** (27fa31358).
+  - A plain `TaqwaRow` is one stop: "City, Cape Town".
+  - A downloads row says "36, Ya-Sin, 6.1 MB", and its Delete says "Delete Ya-Sin, 6.1 MB, Button".
+  - An adjustment row is one adjustable node: "Fajr, +5 min, <time>", ±59 minutes, one minute a swipe.
+  - The widget pictures are silent.
+  - `TaqwaPrimaryButton` and `TaqwaTextLink` are buttons with no semantics children.
+- **Task 6, large text in the shared parts** (7030cf150).
+  - `ringDiameter` and `RingBox`: the countdown ring and the tasbeeh ring grow only from the size at which a
+    line would cross the stroke, never past the caller's room.
+  - The tab bar takes `heightIn(min = 60 dp)`.
+  - A row's value goes under its label from 150 %.
+  - The "Back to ayah" pill takes `heightIn`.
+  - The monogram's letter stops growing at 0.7 of the disc (`drawnLetterSize`).
+- **Task 7, large text on the screens** (ab4f8702e, with fixes 01d35f1bd and a4a5a63dc).
+  - The reader's title gets two lines above 100 % in Arabic, Urdu and Bengali, whole words or a smaller size.
+  - The surah-number circle grows past "114".
+  - The downloads number column widens.
+  - The tasbeeh hint and part line wrap, and the ring stays put when the hint leaves.
+  - Above 100 %, Prayer sideways and the no-location screen scroll with `overscrollEffect = null`.
+- **Task 8, the player bar grows** (acf40584c).
+  - Above 100 % its rows take `heightIn` and it reports its drawn height.
+  - `barClearance` keeps the reader, the Mushaf and the lists clear of it.
+  - At 100 % the clearance is the old design height whatever was measured.
+- **Task 9, the Qibla says which way to turn** (3bd7b9b87).
+  - :watchcore's `QiblaGuidanceTracker` feeds `Searching.guidance`.
+  - The dial is a live node: "Turn right about 30 degrees" in 15° steps, at most every 1.5 s.
+  - The one subtitle call site is live: "Facing qibla".
+  - The column scrolls above 100 % only.
+  - The compass letters stop at their ring (`dialLetterSize`).
+  - The glow and tick alphas follow `LocalTaqwaDark`, not `colors == DarkColors`.
+- **Task 10, the widgets say one sentence** (f71841e7e, with fixes 539b32bb2 and 8fe0d45e0).
+  - `PrayerWidgetSpeech` builds "Isha in 20 minutes, at <time>", plus the rows on the larger cards and
+    "then Isha, …" on the rectangular Lock Screen widget.
+    - The duration comes from the phone's formatter: `MeasureFormat` WIDE, `DateComponentsFormatter` .full.
+    - Each prayer widget's root is one element on both platforms.
+  - Android's fit moved into `PrayerWidgetFit`:
+    - today's sizes to the bit at font scale ≤ 1;
+    - above it, the largest size that fits, never smaller than at 100 %; since the follow-ups the rows keep
+      their size from before round 2 wherever it fits by the fit's line model, the strip's number keeps its
+      100 % room, and every card's texts fit as one column wherever they fit at 100 % (37eb704f0, 56dab6270);
+    - a card that no longer fits gives way to the next card (two-column → stacked → single cell).
+  - `TaqwaWidgets.registerTextSizeRefresh` redraws the cards when the font scale changes, while the app's
+    process is alive.
+  - The widget palettes follow the phone's setting:
+    - light accent #8A6100;
+    - translucent card floor 0.95;
+    - secondary floor 0.75;
+    - on the iPhone, a Frosted card is drawn solid under Increase Contrast.
+- **Languages** (e4a58dd84). Every new string was read in all seven languages. One fix: Turkish
+  "%1$s suresini sil, %2$s". Three notes are for the owner (below).
+
+**Rulings that changed the plan** (the ledger has 139, each with its cost; the larger ones):
+- Task 1: Android's level counts only at High, per the owner's answer 2. High-contrast text still chooses
+  the palette.
+- Task 2: "no semantics children" is asserted as `isClearingSemantics || children.isEmpty()` on the unmerged
+  node. The test framework's unmerged tree keeps a cleared node's children, which Android drops. Tasks 3–5
+  use the same condition.
+- Task 3: the play disc is cleared after its clickable, because its background's `Shape` semantics were a
+  child. A swipe at a surah's very end is no step.
+- Task 4: the search field is named by a description, not by moving the placeholder (touch).
+- Task 7: Latin-script reader titles keep the 1.8.0 shrink on one line; only Arabic, Urdu and Bengali take
+  two lines.
+- Task 9: at 100 % some Qibla states are cut sideways and stay cut, because no scroll is allowed at 100 %.
+  The owner may want onboarding's answer there too.
+- Task 10: Glance hoists the click onto a wrapper and leaves the description on the child. The emulator
+  showed that TalkBack still reads the card as one stop. The ayah widgets keep today's palette under the
+  setting (spec §6 names the prayer widgets).
+- Task 10 fix 2: above 100 % the two-column number keeps its 100 % size while its block's room is under
+  40 sp, so the list beside it never moves as the countdown changes. This one is the owner's call.
+
+**Final fixes** (28 November, after the whole-branch review; red first where a test applies, then green).
+- **The player bar's place while it plays** (a766f5c64). With the place focused, TalkBack said each new ayah
+  over the reciter, because the description carried the ayah and TalkBack speaks a focused node's new
+  description.
+  - While the bar plays, the place says the surah's name alone; paused, "Al-Baqarah, Ayah 255", with the
+    read-aloud word while the voice reads. The same on the iPhone.
+  - It still changes once at the listener's own play or pause, at a surah's end and when the next surah
+    starts, never between ayahs.
+  - Emulator: 30 s of recitation and 30 s of read-aloud with the place focused, both silent.
+- **The size slider's name on Android** (ff419aabe). material3's round thumb paints itself with `background`,
+  a semantics modifier, so the slider had a semantics child and Android withheld its description.
+  - The thumb is drawn behind itself instead, the same size, held width, shape and colour.
+  - TalkBack: "28, Arabic size, Slider" in reader mode and in the Adhkar sheet, "… disabled" in Mushaf mode.
+  - The sheets are the same pixel for pixel at rest, held and dragged, in the simulator against material3's
+    thumb and on the emulator against e4a58dd84.
+- **The Qibla column's Arabic pins** (1c582fec5, tests only). They allow the pixel an Arabic line moves with
+  the classes run before it; the Latin pins keep half a pixel, and a new pin holds the dial's distance to the
+  text under it exactly in both languages. The leaking state was not found.
+- **Owner's answer 7, onboarding** (f3cf558a1). Since 25 October (1bccc7c48) onboarding's copy scrolls on its
+  own only where it overflows, with the buttons kept at the foot, so sideways at 100 % its buttons are whole.
+  - That scroll no longer stretches past its ends.
+  - Where the buttons themselves are taller than the window (split screen, or a short phone sideways at a
+    large text size), a button was cut; there the whole page now scrolls, opening at its foot.
+  - Wherever the buttons fit, the pages are the old ones pixel for pixel. Emulator: upright nothing moves
+    under a drag; sideways the copy scrolls and stops, where the old build stretched and sprang back.
+- **This entry** carries no clock time: a place, a day and an exact time together are not published (R69,
+  R327). The emulator's exact words stay in `Taqwa-work/a11y-round-2/task11/`.
+- **The suite on the final head** (f3cf558a1): `scripts/test.sh` with every check PASS or clean and 0 failures
+  in every set: shared 3,022 iOS tests (QiblaSemanticsTest among them, in the whole run) and 2,871 host;
+  widgetcore 160 iOS and 187 host; watchcore 206 iOS and 241 host; wearApp 644; swift test and the timetables
+  compile green; `:androidApp:assembleDebug` and `scripts/ios-build.sh` green (TaqwaWidget.appex at 4 MB of its
+  15).
+
+**Follow-ups** (28 November, after Verify; four lanes, each with its own review, every commit in the
+worktree's identity with no trailer; all at font scale 1 unchanged, or tests, comments and the spec).
+- **Widgets** (37eb704f0, 4ee809890; then 56dab6270 in the fix lane).
+  - Above 100 % the Android rows keep their size from before round 2 wherever it fits by the line model;
+    `PrayerWidgetFitTest` now sweeps Android's own font-scale tables (API 34 and 35+).
+  - The strip's number went back to its 100 % room, and every card's texts fit as one column wherever they
+    fit at 100 % (the first version let a larger strip number push its label and time out).
+  - The iPhone ayah widget's Arabic is hidden from VoiceOver in its own right.
+- **App, Tasks 1 to 5** (11 commits): under the phone's contrast setting the iPhone's "Show me how" step tiles
+  and search field keep their pale ground (c7a0f89cb); the rest are tests (the contrast of a passed prayer on
+  the card, the ring's track, the tasbeeh's plus and chips, the seek line's minute steps), comments and the
+  spec. Lint: `:androidApp:lintDebug` 0 errors, none of its warnings in a file the branch changed; `:shared`'s
+  Android code is reached by no lint task in this build.
+- **App, Tasks 6 to 9 and the whole-branch review** (12 commits; then 82aa99b92 and 8ce23ae2d in the fix lane):
+  above 100 % only — a capped ring keeps its lines inside it (b8b366a30, 82aa99b92); from 150 % a value that
+  fits beside a wrapped label stays there (13322a276); the bar's pixel rounding no longer moves the screens
+  under it (fb889433d, which amends spec §3's sentence for the Lead); three speed-ups (c7032de06, d969f941f,
+  d714686c5); and tests: the monogram pinned at 100 % to the commit before round 2, the tasbeeh's hint and part
+  line apart, the grown bar's heights, the Qibla dial's halo, the shared parts' cut checks read afresh.
+- **Fix lane** (6 commits): the two widgets fixes above, A29 and A10, the monogram pin's commit name, the header
+  buttons' comment, and the spec's corrected sentences (4a435e6a5).
+- **After the device pass** (3 commits; red first, then green): the downloads list widens its number column
+  only where the row keeps its widest size, its whole Delete and some width for the name, so in Urdu at 200 %
+  the row is as before the round, its name's stop back (ec36e2e9a, D2); each tasbeeh chip says its own place
+  among the presets, and the row and column are no longer a selectable group, so TalkBack says "8 of 8" for
+  the eighth (01e698e45, D3); the spec's two sentences (a1063bfb5). The tests: 56 iOS classes, 422 tests, 0
+  failures; `:androidApp:assembleDebug` green; emulator checks of both, and at 100 % the tasbeeh and the
+  downloads list identical to the head before them.
+- **The suite on 4a435e6a5:** `scripts/test.sh` with every check PASS or clean and 0 failures: shared 3,056 iOS
+  and 2,878 host, widgetcore 160 iOS and 191 host, watchcore 206 iOS and 241 host, wearApp 644; swift test and
+  the timetables compile green; `:androidApp:assembleDebug` green; `scripts/ios-build.sh` green.
+
+**The owner's three builds** (his answers of 28 November to A20, W6 and A53: "Yes build the three recommended
+accessibility changes"; each reviewed, the A20 review's findings fixed, the W6 and A53 reviews' recorded; commits
+as on the branch after the rebase below, the shas before it given too).
+- **A20, the search count** (1be296e38 and spec 414389a56; the review's fix 0e4a9235a and spec f5ac9cac0; before:
+  5f473658f, b1c81efe9, dddb23045, 6b5495a2c). The count beside the search field is a live region only once the
+  field has been typed into on that screen (choice 3). A kept search, run again on the way back from a hit, fills
+  in silently, its count still a stop to swipe to; the flag goes with the filter item, so a scroll away and back
+  is silent too. The fix reads the flag in composition, so the first letter typed into a kept search no longer has
+  the kept count said before its own echo. `QuranLabelsTest` 19 tests, four from the review (red on the code before
+  the fix or on a mutant, then green).
+- **W6, a wide card that gives way** (5445dfee4 and spec 7bcabb3cf; before: d038979fa, 17a06676b). Above 100 %,
+  a two-column card that gives way takes the stacked card only where the stacked card's column fits the cell at
+  100 % within 1 dp, and otherwise the single cell's card (choice 2). Nothing changes at 100 % and below.
+  `PrayerWidgetFitTest` 20 tests, two new (one sweeping every cell 40–420 × 40–320 dp on Android's own scales),
+  red on the old code, then green.
+- **A53, the Bengali reader title, on font/manrope** (594d77dd0 and its sweep 40c88498f, as a 1.8.0 type fix). The
+  1.8.0 shrink follows the title's own script, so a surah's Latin name under the Bengali interface steps down to fit
+  as under the Latin interfaces (choice 2). Round 2 was rebased onto it: 60 of 60 commits applied, two conflicts in
+  `ReaderHeader.kt` resolved with the title's shrink only where the header gives it one line (a905a8b90,
+  865ba575a), so above 100 % the Bengali title keeps round 2's two held lines and the header does not move between
+  surahs. Then a4e627830 (the shrink's parameter and comments), 60f225a90 (the Bengali Al-Mumtahanah pinned whole
+  at 100 %), 978df7aad (the reader sweep leaves Arabic, Urdu and Bengali above 100 % to the hold tests) and
+  926966f04 (the spec).
+- **Tests.** The whole suite was green on 6b5495a2c before the rebase: shared 3,064 iOS and 2,878 host, widgetcore
+  160 iOS and 193 host, watchcore 206 and 241, wearApp 644, `scripts/test.sh` exit 0, `:androidApp:assembleDebug`
+  green. After the rebase the header and large-text tests on the iPhone simulator (68 tests, 0 failures), their
+  Android host tests and the compiles were green. Then the whole suite on 926966f04 itself: green, shared 3,066 iOS
+  and 2,878 host run afresh (widgetcore, watchcore and wearApp up to date, since the rebase changed nothing outside
+  `:shared`), `scripts/ios-build.sh` BUILD SUCCEEDED with the bundle checks holding, and lint with no new issue
+  against the round's earlier run. font/manrope 40c88498f alone: the whole suite and `scripts/ios-build.sh` green too.
+
+**Checked, and where.**
+- **The suite and builds** (Task 10 fix 1, on 5e6703355).
+  - `scripts/test.sh` with every check PASS or clean. 0 failures in every set except one:
+    - shared: 3,010 iOS tests (1 failed) and 2,869 host tests;
+    - widgetcore: 160 iOS and 186 host;
+    - watchcore: 206 iOS and 241 host;
+    - wearApp: 644.
+  - `:androidApp:assembleDebug` and `scripts/ios-build.sh` were green (TaqwaWidget.appex at 4 MB of its 15).
+  - **The one failure** is `QiblaSemanticsTest.whereItsContentFitsTheColumnIsWhereItWas` ("ar at 1.15x, the
+    text's top is at 565.0, not 564.0").
+    - It passes when run alone, so it depends on the tests before it.
+    - It already failed on Task 9's head, so it was Task 9's. Fixed in 1c582fec5 (Final fixes, above).
+  - Fix 2's widgetcore host suite was 187 tests with 0 failures. Every task added tests that failed on the base
+    where behaviour changed, and pins that hold the base where it must not.
+- **27 November, Android emulator** (emulator-5562, Pixel_8_Pro, Android 16, 1344×2992 at 480 dpi, English,
+  light, Cape Town, gesture navigation).
+  - Setup:
+    - started with `-port 5562 -no-snapshot-save -read-only -no-window -feature -WiFiPacketStream`;
+    - adb only as `-s emulator-5562`, and stopped with `emu kill`;
+    - without the feature flag this AVD segfaulted at boot four times.
+  - Builds: base.apk from 6e46cfdcd (the branch's base, no code change since font/manrope) and head.apk from
+    e4a58dd84. Each run started from the same preferences file, with the clock pinned
+    (`cmd alarm set-time`) before every live screen.
+  - **At default settings nothing moved.** 24 screens were compared:
+    - Prayer upright and sideways, the tasbeeh upright and sideways, Qibla;
+    - Settings, Location, Prayer times, Manual adjustments, Notifications, Appearance, Widgets with both
+      previews, Recitation, the reciter picker, the downloads list;
+    - the Quran root, a search, the Mushaf, the Mushaf under the player bar, the reader, the reading sheet,
+      the reader scrolled to the surah's end under the bar;
+    - the no-location screen upright and sideways.
+  - 22 were pixel-identical outside the top 140 px, with no other mask, countdowns included.
+    - Qibla differed only inside the dial, which turns with the emulator's heading between any two shots of
+      one build (head against head: 422–4,819 px).
+    - The Mushaf under the bar differed only in the bar's elapsed clock and seek fill (3 s against 2 s in).
+    - So the bar's clearance at 100 % carries no gesture inset: the reader's end and the Mushaf page sit
+      exactly as on the base.
+    - The method was round 1's: per-pixel luminance difference, threshold 8.
+  - **A drag at 100 % moves nothing.** A finger was put down, moved in 12 steps, and the screen captured
+    mid-drag and after release, up and down. Tested on Prayer sideways' ring pane, Qibla upright and sideways
+    (dial masked) and the no-location screen upright and sideways: identical. The same held at 115 %, except
+    Qibla sideways: its last line is cut at rest there, so it scrolls about 33 px and stays put, with no
+    stretch.
+  - **130 %**, base against head: Prayer (the Qibla card's mini dial), Settings, Prayer times, Recitation, the
+    reciter picker's monograms, the downloads list and the Quran root were identical. Values cut by design
+    keep their "…" on the label's line.
+  - **200 %**, base against head. Identical where nothing was cut. Changed where text was cut:
+    - row values under their labels;
+    - the mini dial's N held inside its ring;
+    - the upright tasbeeh ring and hint;
+    - the downloads number column;
+    - the player bar's clock and "Ayah 1" whole (the base clipped both), with the page and the reader's end
+      kept clear;
+    - Prayer sideways' ring pane scrolls to a whole ring (the base cut it under the tab bar).
+  - **High contrast.** `settings put secure contrast_level 1.0` and Android 16's `high_text_contrast_enabled 1`
+    each switched the app live, light and dark (the ring went from #E3A21C to #A87808). Off brought today's
+    palette back with no relaunch. The fills read on today's track: the Prayer and tasbeeh rings, the
+    continue-reading bar, the seek line and the size slider.
+  - **TalkBack 16.** Verbose log; touches through `adb emu event mouse`. uiautomator dumps suspend TalkBack,
+    so none were taken while it listened.
+    - Tasbeeh:
+      - "0 of 100, SubhanAllah, Double-tap to Count";
+      - **each double-tap says the new count** ("1 of 100"), so spec Risks' first case did not happen;
+      - the 33rd: "Alhamdulillah", then "33 of 100. Next, Alhamdulillah";
+      - the 100th: "100 of 100. Round complete" to its last word, and 2.6 s later "Round complete. 0 of 100,
+        round 2", whole;
+      - the chip: "Selected, After prayer, Radio button, 1 of 7".
+    - The player bar:
+      - the place: "Al-Mulk, Ayah 1, Double-tap to Go to the ayah being recited";
+      - the seek line: "0 minutes of 8 minutes, Position, Slider";
+      - seven swipes each said the next minute and landed 2 min 22 s, 3 min 12 s and 4 min 7 s in, then 3 min 13 s, 2 min 22 s,
+        1 min 20 s and 1 s (Ayah 10, 14, 18, 14, 10, 6 and 1);
+      - left focused, it said its minute once a minute.
+    - The reader's header: "On, Mushaf, Switch" (then "Off"), "Reading settings, Button", "Recitation, Button".
+    - Search:
+      - "Edit box, Search the Quran";
+      - typing said the first count, "100+ ayahs";
+      - while results show, the field is reached by swiping left, and the count is a stop of its own after it.
+    - Settings rows:
+      - "City, Cape Town" is one stop;
+      - "1, Al-Fatihah, 0.4 MB", then "Delete Al-Fatihah, 0.4 MB, Button";
+      - "Delete, Button" and "Cancel, Button";
+      - the Fajr adjustment: "0 min, <time>, Fajr, Slider", one minute a swipe both ways.
+    - Qibla: opening it said "Hold your phone flat", then "Turn right about 45 degrees". Turning the emulated
+      device spoke new guidance.
+    - Widgets on the launcher: the 2x2 is one stop, "Isha in 20 minutes, at <time>". The 4x2 is one stop with
+      its five rows. At font scale 2.0 the card redrew at once, and back at 1.0 it was today's within 3 s.
+    - Arabic interface: "1 من 100", "سُبْحَانَ ٱللَّٰهِ، الجولة 3", "ابحث في القرآن", "لا توجد آيات مطابقة".
+  - **The Quran rule in the trees.** Across all 24 dumps, the only Arabic-script strings a screen reader gets
+    are surah names. Search results, the reader, the reading sheet's preview and the player bar expose no
+    ayah text.
+  - The artifacts are in `Taqwa-work/a11y-round-2/task11/`, not in the repository:
+    - `shots/` (base, head, 130 and 200 %, hc);
+    - `dumps/`, `talkback/` and `logs/`;
+    - the helper scripts in `tools/`.
+- **27 November, iOS simulator** ("A11y iPhone 17 Pro", iOS 27.1, 402×874 pt, English, Cape Town).
+  - Setup:
+    - driven through an XCUITest driver copied from the 1.8.0 Manrope lane, under the simulator lock;
+    - the clock pinned by that lane's `clockpin` dylib;
+    - each run started from the emulator's preferences file.
+  - Builds: `scripts/ios-build.sh` for 6e46cfdcd and e4a58dd84, both green.
+  - **At default settings nothing moved.** 19 screens were compared:
+    - Prayer upright and sideways, the tasbeeh upright and sideways, Qibla (the simulator has no compass);
+    - Settings, Location, Prayer times, Manual adjustments, Notifications, Appearance, Widgets, Recitation,
+      the downloads list;
+    - the Quran root, the Mushaf, the reader, the reading sheet.
+
+    All were identical outside the status bar. A search differed only in the system keyboard's suggestion
+    bar.
+  - **The largest text size** (relaunched), base against head:
+    - Settings values sit under their labels;
+    - the tasbeeh ring grew round "ROUND 1 / 0 / of 100", which crossed the base's ring;
+    - the player bar is taller, with "Ayah 2" whole (the base clipped it);
+    - the Prayer ring, the tab bar and the Quran root are the base's.
+
+    The driver's sideways drag ran across the scroll axis, so the sideways scroll is shown on Android only.
+  - **Increase Contrast** (`simctl ui increase_contrast`) switches the palette, light and dark. The widget
+    picture route shows the prayer widgets' amber and grey change, with the ayah widget unchanged.
+  - **The trees** (XCUITest's elements, which VoiceOver is given):
+    - the tasbeeh surface is a Button "SubhanAllah" with the value "0 of 100", beside the 1 dp announcer
+      "0 of 100";
+    - the chips are Buttons, and the selected one has Selected;
+    - the book button is a Switch "Mushaf" (the base had a Button);
+    - "Reading settings" (the base had "Reading settings, Aa");
+    - the seek line is "Position" with the value "0 minutes of 1 minute", and the place is "Al-Fatihah,
+      Ayah 1";
+    - the slider is "Arabic size", value 28;
+    - the search count is a 1 dp node after the field;
+    - downloads, adjustments and City read as on Android;
+    - the Prayer rows have the values Passed, Current prayer and Next prayer;
+    - no Arabic beyond surah names (the base's monogram letter "م" is gone).
+  - The artifacts are in `Taqwa-work/a11y-round-2/task11/ios/` (the driver, the steps, `out/`).
+
+- **28 November, after the follow-ups** (the same emulator and simulator; base font/manrope cf1769c19 built from
+  a scratch worktree, head 4a435e6a5; captures in `Taqwa-work/a11y-round-2/followups/devices/`).
+  - **At default settings nothing moved**, in English light, English dark and Arabic light:
+    - Android: 26 screens each (Task 11's 24, the Adhkar screen and its reading sheet), every pair identical
+      but for a live part (the ring's seconds, the Qibla dial, the search cursor, the bar's elapsed fill);
+      onboarding's first page upright and sideways identical;
+    - iPhone: 26 captures each (the bar over the Mushaf and the reader, the Adhkar sheet and the widget
+      picture's three pages among them), identical but for the seek line's elapsed fill;
+    - the Android home-screen prayer widget at four sizes, each background and the 12-hour setting, identical.
+  - **Screen readers.** TalkBack: the bar's place says the surah alone while it plays and nothing for 30 s,
+    and the ayah when paused; the size slider is "28, Arabic size, Slider" in all three places; touching and
+    swiping through three Mushaf pages spoke only "Ayah N", the ayah's actions and the page number, never
+    Arabic; the prayer widget is one stop and the ayah widget says its English sentence only; the counts are
+    said from the second double-tap (above). The iPhone trees: the place "Al-Fatihah" while playing and with the
+    ayah when paused, the slider "Arabic size" in all three places, the tasbeeh's value and announcer, no
+    Arabic on a Mushaf page but the surah names.
+  - **Large text** (base against head): the compass letters never below their 100 % size and held inside the
+    ticks on Android in English, Arabic, Urdu and Bengali, sideways at their 100 % size; the Mushaf header
+    still across juz and surah boundaries in Arabic, Urdu and Bengali on 360 dp, with a blank caption line from
+    130 % in Arabic and Urdu, and an Arabic caption the base cut at 150 % on 320 dp now whole on two lines;
+    settings values beside a wrapped label from 150 %; the player bar grown at 150 and 200 % with the reader's
+    end and the Mushaf page at its edge, no inset gap, and at 115 % (at three densities) the screens under it as
+    on the base; the tasbeeh in round 10 on a short window as on the base.
+  - **Android widgets above 100 %:** whole where the base cut (a one-cell widget from 180 %, the 4x2 at 200 %); a
+    wide one-row cell gave way from 130 % to the stacked card with its last line cut (first read as the one-cell
+    card; the W6 build corrected it, and W6 now gives it the one-cell card); the two smaller texts found above (D1).
+  - **The redraws.** A text-size change made with the app's process killed leaves a card fitted for 200 % for
+    258 s; the contrast level reaches the widgets after about four to six minutes, with the process alive or not.
+  - **High contrast.** A fresh capture matched the sheets of 27 November but the iPhone's Widgets screen, whose
+    step tiles now keep their ground (its two sheets re-taken).
+
+- **29 November, after the owner's three builds** (the same emulator and simulator; base a1063bfb5, the head
+  proven identical to font/manrope cf1769c19 at default settings, built from a scratch worktree; head 926966f04;
+  captures in `Taqwa-work/a11y-round-2/owner-builds/devices/`).
+  - **At default settings nothing moved but A53's titles.** Android: 26 screens in English light, English dark and
+    Arabic light, every pair identical but for a live part; onboarding's first page identical; the home-screen
+    prayer widget at four sizes, each background and the 12-hour setting, identical. iPhone: 26 captures in each,
+    identical but for the seek line's fill.
+  - **A53.** Under the Bengali interface at 100 %, on a 360 dp phone Al-Mumtahanah is now whole and a little
+    smaller, and the other three were and stay whole; on 411 dp all four are whole at their own size, unchanged; on
+    320 dp Al-Munafiqun is now whole, Al-Baqarah and Ash-Shu'ara become whole, and Al-Mumtahanah, Al-Muzzammil and
+    Al-Muddaththir stay cut at the shrink's floor, as in English (A53b). The same names in English and Arabic,
+    other Bengali names, and Bengali at 130 % and 200 % are unchanged. On the iPhone simulator (402 pt) nothing
+    changes: all four fit at their own size there.
+  - **A20.** TalkBack says the first typed count once; back from a hit it names the screen and the list but never
+    the count; with a recitation playing it says nothing at all; the first letter typed after the return is
+    followed by the new count, never the kept one; a scroll away and back says no count. The build before said the
+    count again on the way back. On the iPhone simulator the count stays in the tree after a return and a scroll.
+  - **W6.** The W6 build's shots, retaken on this head, are pixel for pixel its own. On the emulator's cells the
+    4x2, 2x2 and 1x1 are unchanged at 115, 130 and 200 %; the 4x1 is unchanged up to 115 % and from 130 % draws the
+    single cell's card, whole, where the build before drew the stacked card with its last line cut.
+  - **The Quran is not voiced.** TalkBack on three Mushaf pages spoke "Ayah N", the ayah's actions and the page
+    number, never Arabic.
+
+**Found.**
+- **The player bar's place speaks each ayah while it is focused.** During a recitation TalkBack said "Al-Mulk,
+  Ayah 2" and then "Ayah 3", over the reciter, with nothing touched.
+  - The place's description now carries the ayah, and TalkBack speaks a focused node's description change.
+  - Spec §3 meant the spoken position to change at most once a minute, and only on the seek line.
+  - Before the round the description was the constant "Go to the ayah being recited".
+  - Fixed in a766f5c64 (Final fixes, above); the owner listens (checklist 3.2).
+- **The size slider's name is not spoken on Android while it works.** In reader mode TalkBack says "28,
+  Slider": the node's contentDescription is null. Disabled, in Mushaf mode, it says "28, Slider, Arabic size,
+  disabled". The caption above is cleared, so "Arabic size" is heard nowhere.
+  - androidx ui 1.12.1 (`AndroidComposeViewAccessibilityDelegateCompat.android.kt:729–739`) gives a merging
+    node with semantics children no contentDescription, and the enabled slider's thumb is such a child.
+  - The iOS tests read Compose's tree, not Android's mapping, so they could not see it.
+  - Fixed in ff419aabe (Final fixes, above); the owner listens (checklist 4.4).
+- **The rollover's state stays.** Until the next count, the surface keeps "Round complete. 0 of 100, round N"
+  as its state, so a later focus repeats "Round complete" before the name. For the checklist (1.6).
+- **The seek line's total is rounded up.** A surah 7 min 36 s long is "8 minutes", as `SeekSpeech` builds it.
+- **The downloads name is still cut at 200 %.** The surah name ellipsizes ("Al-Fatih…") on both builds. Spec
+  §7 named only the number column.
+- **Owner's answer 7 was not built by the plan** (it had no task for it). Built in f3cf558a1 (Final fixes,
+  above).
+
+- **The widgets' children in the simulator's tree.** In the in-app widget picture route, the XCUITest tree
+  lists each widget's children under its one element, the ayah widget's Arabic among them, though both
+  roots carry `.accessibilityElement(children: .ignore)`. The follow-ups hide the ayah's Arabic from
+  VoiceOver explicitly (4ee809890, drawing nothing), and the tree still lists it, as on the base: it is not
+  what VoiceOver is given. Only the owner's iPhone can settle it (checklist 7.3, 7.4), and the merge waits on
+  it.
+- **The iOS steppers.** The manual-adjustment steppers are Buttons labelled "−" and "+". The round did not
+  change them; the row itself is adjustable.
+- **Found by the device pass after the follow-ups** (followups/devices-report.md):
+  - Two Android widget cards draw text smaller than before the round where it fitted: the 4x2's rows at 180 %
+    and a one-cell widget's label and clock at 150 % (owner call D1).
+  - The Urdu downloads row at 200 % on a 360 dp phone gives the name no width, so the row's own screen-reader
+    stop leaves the tree and its Delete is cut (D2). Fixed after the device pass (ec36e2e9a).
+  - TalkBack says a scrolled-in custom chip's place among the chips on screen ("3 of 8" for the eighth, D3).
+    Fixed after the device pass (01e698e45): "8 of 8".
+  - TalkBack did not say the first count after the counting area was touched, on this build and on the one of
+    27 November; every later count was said (checklist 1.3). Only with TalkBack turned on over the open
+    tasbeeh: Compose starts comparing a screen's semantics at its first change after a screen reader starts,
+    so that change is not announced. With TalkBack on before the tasbeeh opens, all three counts were said.
+    The build before the round says no count at all.
+  - Going back from a search hit says the count again, over a playing recitation too (A20). Built as answered
+    (1be296e38, 0e4a9235a): the return is now silent, with a recitation playing too.
+- **Found by the device pass after the owner's builds** (owner-builds/devices-report.md), the same before them:
+  - On Android under the Bengali interface above 100 %, a surah name too long for its line at 100 % breaks inside
+    its word in the reader's header, never at its hyphen, since Android ends no line after a hyphen there: on a
+    360 dp phone Al-Mumtahanah, "Al-Mumtahana" over "h" (whole at 100 % since A53), on 320 dp six of the ten names
+    shot at 130 %. In the Mushaf on 360 dp at 130 % the header is a line taller on Al-Mumtahanah's pages, so the
+    turn from page 551 to 552 moves the page 21 px (OB1). The round's simulator tests break at the hyphen, so they
+    do not see it.
+  - On a 320 dp phone the Bengali caption loses its page number (OB2), as A53b's Indonesian caption does.
+
+**Not verified.**
+- **Nobody listened.** TalkBack ran on the emulator with no audio, its speech read as text. VoiceOver cannot
+  run on the simulator, so nothing VoiceOver says was observed: the 1 dp announcer and VoiceOver's own speech
+  cutting it, the rollover, the search count (A20's first typed count, the silent return and scroll), an
+  adjustment's new value after a swipe (A24), the Lock Screen widgets, and whether VoiceOver reads the ayah
+  widget's Arabic (W4, checklist 7.4).
+- **The Qibla walk.** "Facing qibla", leaving alignment and the 1.5 s pacing: the emulator's rotation vector
+  could not be steered onto the qibla; the simulator has no compass.
+- **Sounds.** Whether the count's direction marks make a sound (A23 b), a paused adjustment's words (A26), and
+  the volume-key steps (injected keys go to the media volume).
+- **Android widgets:** the one-row strip (the launcher's cells are 134 dp tall, so a 60–79 dp strip cannot be
+  made), the Arabic and Bengali cards above 100 % beyond W6's 326 × 93 dp cell, the app's own 12-hour setting,
+  a W6 cell on a launcher with taller cells, and W6 on the S23's own font.
+- **The bar's incoming-download strip** at large text and the Mushaf's re-fit while it slides in (A57).
+- **The rest:** the "Edit dhikr" action, Voice Access and Voice Control, French, Turkish and Indonesian beyond
+  the Notifications rows, and any real phone.
+
+**The listening checklist** is `Taqwa-work/a11y-round-2/owner-checklist.md`: each screen, the gesture, what to
+hear in English and Arabic, and what to look for, on the S23 and the iPhone 12. The merge waits for it. The
+before-and-after sheets of the high-contrast colours are in `Taqwa-work/a11y-round-2/send/`.
+
+**Strings for review.** The language review read every new string in en, ar, bn, fr, id/in, tr and ur. The
+owner reads the Arabic.
+
+| Key | en | ar |
+|---|---|---|
+| `tasbeeh_a11y_count` | %1$s of %2$s | %1$s من %2$s |
+| `tasbeeh_a11y_next` | %1$s. Next, %2$s | %1$s. التالي: %2$s |
+| `tasbeeh_a11y_set_complete` | %1$s. Round complete | %1$s. اكتملت الجولة |
+| `tasbeeh_a11y_round` | Round complete. %1$s, round %2$s | اكتملت الجولة. %1$s، الجولة %2$s |
+| `tasbeeh_a11y_count_action` | Count | عُدّ |
+| `tasbeeh_a11y_name_round` | %1$s, round %2$s | %1$s، الجولة %2$s |
+| `qibla_a11y_turn_right` | Turn right about %1$s degrees | استدر يمينًا حوالي %1$s درجة (few: درجات) |
+| `qibla_a11y_turn_left` | Turn left about %1$s degrees | استدر يسارًا حوالي %1$s درجة (few: درجات) |
+| `recitation_a11y_position` | Position | الموضع |
+| `recitation_a11y_position_state` | %1$s of %2$s | %1$s من %2$s |
+| `recitation_downloads_a11y_delete` | Delete %1$s, %2$s | حذف %1$s، %2$s |
+| `widget_prayer_a11y_countdown` / `prayer_widget_a11y_countdown` | %1$s in %2$s, at %3$s | %1$s بعد %2$s، الساعة %3$s |
+| `widget_prayer_a11y_countdown_soon` / `prayer_widget_a11y_countdown_soon` | %1$s in under a minute, at %2$s | %1$s بعد أقل من دقيقة، الساعة %2$s |
+
+- **Bengali.** `tasbeeh_a11y_count_action` is "গণনা", the watches' reviewed word.
+- **Turkish.** The Delete is "%1$s suresini sil, %2$s" (e4a58dd84).
+
+The language review's three notes for the owner:
+1. Arabic "م.ب" and Urdu "ایم بی" may be spelled out by a voice. A spoken-only size string would be a code
+   change.
+2. The widget sentence joins its rows with a Latin comma and full stop in every language, on both platforms
+   (the joiners are `:widgetcore`'s), and Bengali ends each row with "." rather than "।" (W3).
+3. "Count" is an imperative in Arabic and Turkish.
+
+**Owner questions still open** (followups/owner-calls.md has each in full; each with a recommendation).
+- **Listening (checklist):**
+  - 3.2: the place says the surah alone while the bar plays, on both platforms; the iPhone could keep the ayah,
+    where VoiceOver stays silent. Recommend: keep one rule, unless the iPhone pass misses the ayah.
+  - 3.2: the place speaks once at a surah's end and when the next surah starts. Recommend: keep.
+  - 1.5 and 1.6: the rollover's repeated "Round complete", and a later focus repeating it. Recommend: keep
+    unless it grates by ear; the fallback keeps the last counted sentence.
+  - 1.3: the first count after touching the area was silent on the emulator, only with TalkBack turned on
+    over the open tasbeeh. Recommend: listen on the S23 with TalkBack on before opening it.
+  - 1.8b (D3): fixed, each chip says its index. Recommend: listen to the eighth chip's "8 of 8" on the S23.
+  - A20: built as answered (choice 3). Listen for the first typed count, and the silent return, with a recitation
+    playing too, on the S23 and the iPhone 12 (checklist 5.2, 5.6, 5.6b, 5.7).
+  - A26: a paused adjustment does not say it is paused. Recommend: keep for this round.
+  - A3: Android 16's high-contrast text also turns the palette on. Recommend: keep.
+  - A13: "SubhanAllah" under French, Turkish and Indonesian, and عُدّ against عدّ. Recommend: the language
+    review, and your Arabic read.
+  - W3: the widget sentence's Latin joiners. Recommend: keep.
+- **Looking (checklist §8 and the shots):**
+  - A34 and A54 (b): the Mushaf header's held blank line (from 130 % in Arabic and Urdu on Android). Recommend:
+    choice 2 if it reads as a gap.
+  - A54 (a): the tasbeeh ring's 13 dp move on a set-to-phrase swap in Bengali at 200 % on 320 dp. Recommend:
+    keep for this round.
+  - A54 (c), (e): the Latin header's few-dp move at 200 %, and "المحفوظات" broken inside the word at 200 %.
+    Recommend: keep for this round.
+  - A53: built as answered on font/manrope (choice 2). Look at the four Bengali titles at 100 % (checklist §8).
+  - A53b: on a 320 dp phone the longest titles stay cut at the shrink's floor, in the Latin interfaces and in
+    Bengali, and the Indonesian caption loses its page number. Recommend: break such a title at its hyphen, and
+    step the Indonesian caption down, once a phone at a large display size has been seen.
+  - OB1 (new): on Android under the Bengali interface above 100 %, long surah names break inside their word, and
+    the 360 dp Mushaf moves at Al-Mumtahanah's pages at 130 %. Recommend: let such a title step down on one line to
+    its 100 % size, after a sweep of the Bengali titles above 100 % that measures Android's line breaks.
+  - OB2 (new): on a 320 dp phone the Bengali caption loses its page number. Recommend: keep for this release and
+    decide it with A53b.
+  - A35: the downloads row at 200 %, where the row has the room, a whole number and an ellipsis-only name
+    (D2's lost name is fixed). Recommend: keep for this round, the restack later.
+  - A43, A44: the bar grows from 150 % in Latin interfaces, and its incoming strip grows. Recommend: keep both.
+  - A48: compass letters stop 1–3 % early on the full dial. Recommend: keep.
+  - Task 9: the Qibla states cut sideways at 100 % stay cut (no scroll at 100 %). Recommend: give them
+    onboarding's overflow-only scroll in a later round, with your OK.
+  - The final fix: onboarding's copy no longer stretches past its ends where it overflows. Recommend: keep.
+- **Widgets:**
+  - D1: two cards draw smaller text above 100 % than before the round where it fitted. The 4x2's cause is
+    its wider block, not the line model, and the rows at their old size would cut "Maghrib · المغرب" there.
+    Recommend: keep for this release, a block sized to its countdown and a line model per script later.
+  - Task 10 fix 2 and "W1, the strip's half": the two-column number and the strip's number keep their 100 %
+    size from 115 %. Recommend: keep both.
+  - W6: built as answered (choice 2). Look at a wide one-row widget at large text on the S23 (checklist 7.5).
+  - W6b: where a wide card gave way, the countdown can draw smaller than at 100 % (30 dp against 33 on the
+    emulator's 4x1 at 130 %), and the bare countdown under the name can read as the prayer's time. Recommend: a
+    number at least its 100 % size, and the countdown's heading as the label, decided on the emulator at 130 and
+    150 % first.
+  - W7: a strip under about 65 dp tall that gives way lands on a one-cell card cut at its foot. Recommend: keep for
+    this release; decide on a launcher that makes one-row strips.
+  - D1, the digits' half: Arabic-Indic digits draw taller lines than the fit counts, so at 100 % a one-row
+    widget's clock time shows only the tops of its digits under ar-EG, as in 1.7.0, and above 100 % a stacked card
+    a wide card gives way to can lose its clock line. Recommend: only the half above 100 % (the give-way counts the
+    digits' lines) for this release if W6's rule should hold there too; the line model per script later.
+  - W2: a text-size change with the app not running reaches the cards at the next redraw (258 s on the
+    emulator). Recommend: accept.
+  - W5: the contrast setting reaches the Android cards after about four to six minutes. Recommend: accept for
+    this release.
+  - The ayah widgets keep today's palette under the phone's setting. Recommend: a later step.
+- **For the Lead:** the spec §3 amendment in fb889433d, and the squash messages (f38688cc9's "a second" child,
+  37eb704f0's strip sentence, 3bd7b9b87's "never below today's 100 % size").
+
+**What is left** (spec "Not in this round"). These would break a rule:
+- the tasbeeh "−1", page buttons, the bookmark undo, a Mushaf zoom, a haptics switch and the deaf vibration
+  choice (each a new visible control);
+- the colour-only marks (they wait for Differentiate Without Colour, its own round);
+- Arabic-script line height, the ayah action labels and iOS Dynamic Type;
+- larger touch targets, the public notification and Now Playing changes;
+- the player bar's appearance announcement;
+- the "Open in browser" labels.
+
+Outside items 6–12:
+- pane titles (sr-focus), Following, the download sheet's labels, "Copied", the ayah card's visible Play
+  label and the Mushaf pill;
+- B20's no-sensor Qibla;
+- language spans in notifications, Android display size, and the custom-dhikr fields' labels;
+
+## Sunrise on the prayer widgets (29 November 2026), branch `widget/sunrise`
+
+A Play review asked for sunrise in the app and on the home-screen widget. The app already had Settings › Prayer times › Show sunrise (`PrayerSettings.showSunrise`, off by default), which adds Sunrise to the Prayer screen's list and to the watch, but the widgets never showed it: `WidgetContentBuilder` maps its rows over the five obligatory prayers, and the iPhone's widget views said Sunrise was absent by construction. The owner's answer (Mohamed, 28 November 2026): "is it something we can do and show nicely even if text is smaller a bit? if that's the case I think we should add that so people with the setting off, their widget remain as is now and then people who have it on makes sense to show on the widget too", then "Okay great, let's do that". It ships in 1.8.0, which takes nothing else new. The design note is `docs/superpowers/specs/2026-11-29-widget-sunrise-design.md` (decisions D1 to D9); the step reports, owner calls, captures and logs are in `apps/Taqwa-work/widget-sunrise/`, outside the repo. The branch is 21 commits on `a11y/round-2-build` `926966f04`.
+
+- **With Show sunrise off nothing changes (D1).** The mirror keeps its twelve fields to the byte, and `WidgetContent`, every widget, the in-app pictures and every spoken sentence are the build before's. `WidgetMirrorSunriseGoldenTest` holds the mirror at every minute of four made-up days (an ordinary day, a night whose Isha falls after midnight, a far-north day and a polar day) in six formats, and the content from eight write moments across 49 hours, digested, against goldens taken at `926966f04`; it passes on the iOS simulator against the goldens taken on the JVM, so both platforms write the same bytes. On an Android 16 emulator the base and the branch were captured with the setting off across five placed widgets (4x2, 4x1, 3x2, 2x2, 1x1), four backgrounds, both clocks, 100 and 200 % text, after Isha and in Egyptian Arabic. Every text, content description and stored mirror was identical, and so was Settings › Widgets in six languages. Where pixels differed, the differences were the launcher's own: a band at the top of the 4x2 and a few numeral pixels of the 2x2, which repeat captures of one build also show. On the iOS simulator, 27,776 renders of the widget code, base against branch, in five languages and both clocks, were identical, and Settings › Widgets and the preview route differed by 0 pixels outside the status bar, with the same accessibility tree.
+- **With it on, the day's list gains Sunrise after Fajr (D2, D3)**, in the Android two-column card, the iPhone medium widget and the in-app pictures of those two cards. Nowhere else changes: the next prayer, countdown, ring, highlight, the Lock Screen's "then" line, the small and single-cell cards and the accessories never read it. `WidgetContent.rows` stays the five, and the sunrise travels in a field of its own, `WidgetContent.sunrise`, which is null with the setting off, on an older mirror or on a day without one. The mirror carries each list day's sunrise as a thirteenth field, written only while the setting is on, so any older mirror reads as off. Both writers (`WidgetMirrorRefresher` and the Prayer screen's `PrayerViewModel`) pass the setting, so they never undo each other. The name is `PrayerNaming`'s, the app's own `prayer_sunrise` in every language ("Sunrise · الشروق", "Lever du soleil · الشروق", "সূর্যোদয় · الشروق"; الشروق and طلوعِ آفتاب alone), with no new translation, and the time comes through the rows' own formatter. The row is drawn as an ordinary row that is not current, as the Prayer screen draws it, and it is never lit. Between sunrise and Dhuhr the widgets still light Fajr, by their existing rule (R8, which moves to the screen's rule in the Ramadan release). That leaves Fajr lit with the Sunrise row already past under it, owner call 3, kept as built.
+- **Android: six rows only where they fit whole (D5).** `choose()` still picks the card from the five-row fit, so Sunrise never makes a card give way. `PrayerWidgetFit.card` draws six rows only where three things hold: every row keeps the 11 sp floor, every row's name and time fit the width, measured in the face the widget draws (`WidgetListWidths`), and every row's ink stays inside its row by the platform's own glyph bounds (`rowBoxEm`). Everywhere else the card is the five-row card exactly. The ink check came from the review: on the stock 4x1, Urdu's طلوعِ آفتاب lost its kasra below the row. With it, the stock 4x1 and the other cells with 15 dp rows keep five rows in every language, owner call 4, kept as built. The card speaks exactly the rows it draws, `PrayerWidgetSpeech.withList`, from the same answer (D7). `PrayerWidgetSunriseFitTest` sweeps 45,506 cells at both clocks and 22 text sizes, Android's own font-scale curves included (`AndroidFontScale`, `FitSweep`).
+- **iPhone: SwiftUI decides (D6).** The medium widget's `ViewThatFits` takes the first card that fits: the six rows, then the six rows held to the five prayer rows' width (so Sunrise does not come and go through the day where the next-prayer line takes two lines), then the five-row card. Each card carries its own VoiceOver sentence. The in-app picture asks that same card through a hook installed by `iOSApp.init`. Measured on the simulator, six rows fit on every medium size in Arabic, Urdu and Bengali. In English, French, Turkish and Indonesian they fit everywhere except the 292 x 141 pt widget from iOS 17, which is 1 pt short and keeps five rows (owner call 1). In Bengali with the 12-hour clock on the 4.7-inch phones, Sunrise shows for part of the day (owner call 2). Both are kept as built. The extension has no test target, so `medium(_:)`'s comment says that a change to its three cards needs the renders again, with the setting on and off, against the build before.
+- **The switch redraws the widgets (D8).** `WidgetMirrorRefresher.refreshThenRedraw` is the widget half of `refreshForNewTimes`, moved out unchanged so a test reaches it. On the emulator the placed 4x2 showed the new list at the first read after the switch, about five seconds later, in both directions and in English and Arabic. It also kept the new list when the process was killed after the switch. On the simulator the placed medium widget followed on, off and on without the app being opened.
+- **Checks.** Test first at each step, each red run logged in the work folder. The whole suite on the branch's head, the test tasks forced to run again, all green: `swift test` (19), `scripts/test.sh`'s checks, and `:shared` (3,091 tests on the iOS simulator, 2,893 on the Android host), `:widgetcore` (176 and 221), `:watchcore` (206 and 241, unchanged) and `:wearApp` (644, unchanged), with 0 failures. That is 25, 15, 16 and 28 more than `926966f04`, exactly the tests added. `:androidApp:assembleDebug` succeeded. `scripts/ios-build.sh` built the app and its widget extension for the simulator, and its size guards and watch bundle checks passed. Lint (`:androidApp:lintDebug`, `:shared:lintAndroidMain`, `:widgetcore:lintAndroidMain`) has no issue that round 2's run did not, and no NewApi. On devices, TalkBack on the emulator and the simulator's accessibility tree say Sunrise after Fajr where it is drawn, and the five-row sentence where it is not. With the clock just after Fajr and around sunrise, every widget counts down to Dhuhr.
+- **Not proven here.** The owner's Galaxy S23 and iPhone 12. Any launcher but the Pixel Launcher, and any other launcher grid. Android 11 and older, where RemoteViews are heavier: the six-row card is modelled 13 % heavier than the five-row one, and the blank-widget report from an Infinix on Android 11 is open beside it. iOS 16 and the 4.7-inch phones' sizes, which were only rendered at Apple's published sizes on an iOS 27 simulator.
+
+## 1.8.0's last fixes (29–30 November) — branch `fix/widgets-1.8.0`
+
+The owner answered the Lead on 29 November. 1.8.0's scope stays fixed, and these are its last changes:
+- the wide Android prayer widget goes back to the old card at large text;
+- the Sunrise rows stay as built;
+- the small widget's countdown cut to "3:…" on Android 8 and 9 is fixed in 1.8.0;
+- the support email gains one line on the widgets, about the size of the notification line;
+- OB1, the Bengali reader titles broken inside a word on Android at large text, is fixed in the same round.
+
+The work was built on two branches from `widget/sunrise` (`309f82e38`): `fix/widgets-1.8.0` and `fix/reader-ob1`.
+The reader's eight commits were then cherry-picked onto the widgets branch. At the default text size nothing
+changes, except the Android 8-9 countdown and the new email line.
+
+- **The wide card at large text** (W6 choice 4, superseding W6's choice 2 and W6b).
+  - **The card.** Above 100 %, a two-column card that gives way takes the stacked card again, "Fajr in" over the
+    number. It goes on to the single cell's card only where even the heading and the number would not fit whole.
+  - **The lines.** Each line of a countdown block is counted at its height as the phone's TextView lays it out,
+    measured in the widget's own process (`WidgetCountdownFaces.lines`). This counts the Arabic-Indic digits' taller
+    lines (D1's digits half). A heading wider than its room counts its two lines.
+  - **The clock line.** It is left out, never drawn cut, where it would not fit whole: in height, or in width for a
+    long 12-hour time.
+  - **TalkBack** still says the clock time.
+  - **Checked on emulator-5562 (Android 16):** at 100 % the 90 prayer-widget crops are the base's, apart from the
+    launcher's one-shade noise. Above 100 % no clock line is cut, against 43 of 105 in the base, and TalkBack's
+    sentence is the same in 180 of 180 comparisons.
+- **Android 8 and 9.**
+  - **The cut.** Glance draws the countdown's Medium weight bold there, and Roboto Bold's digits are wider than the
+    fit's model, so the 2x2's number ended in an ellipsis.
+  - **The number.** Below Android 10 it is now sized by its measured bold width. The two-column block widens only
+    for a number it cannot hold, which is Bengali digits of ten hours or more.
+  - **The texts beside it** (heading, clock line, label, short name) keep their sizes from Android 10, so only the
+    number changes.
+  - **Checked on emulator-5564 (Android 9):** the 2x2 and 3x2 numbers are whole in en, ar-EG and bn at 100 and
+    200 %, and the 2x2's heading and clock line are the base's to the pixel box.
+  - **Android 8** has no image here. Android 9 stands for it, on the same Glance path.
+- **The support email's widget line** (Settings › About Taqwa › Report a problem). It is one line after the
+  notification lines, at most 85 characters. It reads "widgets:", each placed Taqwa widget by a short name, and
+  then, on Android:
+  - the launcher's cell in portrait and the card drawn there ("2col", "stack");
+  - the home screen app;
+  - roughly when a widget last failed to draw, from this build's install or update on.
+
+  Where it is too long it gives way in this order: first the error's class, then the home app (cut from its front),
+  then the widgets after the first, which are counted ("+N"). The first widget always stays. The iPhone names
+  each widget and its WidgetKit family. `reportMailBody` writes the whole body, so a test holds the line's place.
+- **OB1** (Android only). Above 100 %, under the Bengali interface, a Latin surah name with no whole-word layout
+  keeps one line at its 100 % size instead of breaking inside the word. On a 360 dp phone, the Mushaf header no
+  longer moves at Al-Mumtahanah's pages. The iPhone draws every title as before.
+
+**How it was checked.**
+- **The whole suite on the final widget code, every test task forced:**
+
+  | Part | Result |
+  |---|---|
+  | swift test | 19 |
+  | timetables | compiled |
+  | `scripts/test.sh` | exit 0, privacy gate clean |
+  | `shared` | 3,139 on the iOS simulator, 2,930 on the Android host |
+  | `widgetcore` | 176 and 236 |
+  | `watchcore` | 206 and 241 |
+  | `wearApp` | 644 |
+  | failures | none |
+  | `:androidApp:assembleDebug` | green |
+
+- **Against `309f82e38`:** tests were only added. The exception is two W6 tests that pinned the single cell's card,
+  which now pin the stacked card.
+- **`scripts/ios-build.sh`:** BUILD SUCCEEDED, and the bundle checks hold.
+- **Lint against the Sunrise build's run:** no new issue, and no NewApi.
+
+**The owner's answers of 30 November** ("Yes, all three", to the Lead's picks):
+- **A2, choice 3** (branch `fix/widgets-a2`, merged). On Android 14 and later, where a wide card gave way at large
+  text and even the stacked card's heading and number would not fit whole, the stacked card is still drawn: its
+  number shrinks to what the column leaves beside the heading at the size it is drawn, never below the larger of
+  the cell's 100 % card's number and the single cell's number at the phone's size, and only below that does the
+  card give way to the single cell's. On the launcher's own 4x1 and 3x1 that is the stacked card at 130 and 150 % in
+  every script, and at 200 % in Arabic-Indic and Bengali digits too. At 100 % nothing changes (the host's digests;
+  on emulator-5562 18 of 21 crops pixel-identical and the other three the launcher's one-shade noise; on
+  emulator-5564, Android 9, 12 of 12), and TalkBack's sentence is the same in 84 of 84 pairs. In wide cells 80 to
+  100 dp tall the heading is up to 1 dp under the 100 % card's; the owner kept that rather than floor it (3b, which
+  brings the single cell's card back in some of those cells, not built). Its tests failed first on the base (6 of
+  38); the whole suite on the branch is green (`widgetcore`'s host tests 239, the 3 added); lint no new issue, no
+  NewApi.
+- **R1, approved.** The privacy policy's sentence on the widget line, in all seven languages (`PRIVACY*.md`, dated
+  30 November 2026), with `docs/STORE-PRIVACY.md`'s 1.8.0 note: the store answers stay "Data Not Collected", since
+  the person sends the email from their own mail app. Its seven rows in `tools/privacy-check.py` are approved: the
+  strict gate reads 270 rows, 270 approved, and its 47 tests pass.
+- A1, A3, A4, B1 and R2 as built.
+
+**Not proven on a device:** the owner's S23 and iPhone 12, Android 8 itself, launchers with other cells, and the
+Infinix-type phones.
+
 ## Cape Town's December 2026 and the MJC's Asr from 1 January 2027 (2 December) — ruling R331, branch `engine/za-mjc-asr-january`
 
 The MJC's December 2026, read by hand at the month's turn (the night of 30 November) and proven on 1 December, was not

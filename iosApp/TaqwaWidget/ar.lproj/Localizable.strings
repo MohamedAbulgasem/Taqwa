@@ -22,3 +22,11 @@
 
 /* The prayer after the next one on the rectangular complication; %@ is its display name. */
 "lock_widget_then" = "ثم %@";
+
+/* Spoken only: the prayer widgets' sentence for VoiceOver, the Prayer screen ring's own words
+   (prayer_a11y_countdown), copied byte for byte. %1$@ the prayer, %2$@ how long until it in the
+   phone's own words, %3$@ its time. */
+"prayer_widget_a11y_countdown" = "%1$@ بعد %2$@، الساعة %3$@";
+
+/* Spoken only: the same under a minute before it. %1$@ the prayer, %2$@ its time. */
+"prayer_widget_a11y_countdown_soon" = "%1$@ بعد أقل من دقيقة، الساعة %2$@";

@@ -25,6 +25,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -47,13 +48,15 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import world.taqwa.app.about.AboutLinks
 import world.taqwa.app.crash.ReportMail
 import world.taqwa.app.crash.crashLogStore
 import world.taqwa.app.crash.deviceInfoOrUnknown
-import world.taqwa.app.crash.notificationDiagnosticsOrNone
+import world.taqwa.app.crash.reportMailBody
+import world.taqwa.app.crash.widgetState
 import world.taqwa.app.design.LocalTaqwaColors
 import world.taqwa.app.design.LocalTaqwaDark
 import world.taqwa.app.design.TaqwaText
@@ -125,6 +128,8 @@ fun AboutScreen(onBack: () -> Unit, onOpenAttribution: () -> Unit) {
     // Rate and Share read what they need from the composition and the platform: nothing about
     // them is state the caller holds, so nothing is passed in for them.
     val shareLine = stringResource(Res.string.settings_share_message)
+    // Report a problem waits for the widget line, which WidgetKit answers asynchronously.
+    val scope = rememberCoroutineScope()
     // A device with no browser fails silently rather than crashing (spec §6.3).
     fun open(url: String) {
         runCatching { uriHandler.openUri(url) }
@@ -187,11 +192,15 @@ fun AboutScreen(onBack: () -> Unit, onOpenAttribution: () -> Unit) {
                             },
                         )
                         // The support email (crash spec §3.2), carrying the last crash report if there is one,
-                        // and what the phone says about Taqwa's notifications (NotificationDiagnostics).
+                        // what the phone says about Taqwa's notifications (NotificationDiagnostics) and its
+                        // widgets (WidgetDiagnostics), as reportMailBody writes it. The widget read waits a
+                        // second at most, on iPhone only; Android answers at once.
                         AboutRow.REPORT -> LinkRow(stringResource(Res.string.about_report_problem), null, forward) {
-                            val info = deviceInfoOrUnknown()
-                            val body = ReportMail.body(info, crashLogStore.read(), noReportLine, notificationDiagnosticsOrNone())
-                            open(ReportMail.mailto(AboutLinks.SUPPORT_EMAIL, ReportMail.subject(info), body))
+                            scope.launch {
+                                val info = deviceInfoOrUnknown()
+                                val body = reportMailBody(info, crashLogStore.read(), noReportLine) { widgetState() }
+                                open(ReportMail.mailto(AboutLinks.SUPPORT_EMAIL, ReportMail.subject(info), body))
+                            }
                         }
                         AboutRow.WEBSITE ->
                             LinkRow(stringResource(Res.string.about_website), stringResource(Res.string.about_website_value), forward) {
@@ -268,7 +277,7 @@ private fun AboutHero(onOpenWebsite: () -> Unit) {
             stringResource(Res.string.about_version_chip, stringResource(Res.string.settings_version_value)),
             // Tracked like a label in Latin script only, for the reason TaqwaText.forScript gives.
             style = TaqwaText.forScript(
-                TaqwaText.Latin.caption.copy(fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.06.em),
+                TaqwaText.caption.copy(fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.06.em),
                 arabic = !isLatinScriptUi(),
             ),
             color = colors.textSecondary,

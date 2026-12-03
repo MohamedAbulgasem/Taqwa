@@ -46,6 +46,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -75,6 +76,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -86,7 +88,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
-import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import world.taqwa.app.design.LocalTaqwaColors
 import world.taqwa.app.design.TabRootTitleTop
@@ -111,10 +112,8 @@ import world.taqwa.app.i18n.PlatformFormat
 import world.taqwa.app.i18n.isolated
 import world.taqwa.app.i18n.isolatedClock
 import world.taqwa.app.i18n.localizedPrayerName
+import world.taqwa.app.i18n.spokenDuration
 import world.taqwa.app.resources.Res
-import world.taqwa.app.resources.a11y_hours
-import world.taqwa.app.resources.a11y_minutes
-import world.taqwa.app.resources.duration_hours_minutes
 import world.taqwa.app.resources.notifications_allow_exact_alarms
 import world.taqwa.app.resources.onboarding_location_body
 import world.taqwa.app.resources.qibla_title
@@ -305,7 +304,9 @@ private fun PortraitBody(
                 Spacer(Modifier.height(32.dp))
             }
             Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                Countdown(state, zone, format)
+                // The page scrolls, so above the default text size the ring may grow to its row's
+                // width where its text would cross the stroke (spec §7).
+                Countdown(state, zone, format, room = Dp.Infinity)
             }
             Spacer(Modifier.height(36.dp))
 
@@ -343,21 +344,43 @@ private fun LandscapeBody(
     // that the city and the date above it still fit above the fold on a short sideways screen.
     val ring = minOf(CountdownRingSize, width / 2 - Gutter * 2, height - 120.dp)
         .coerceAtLeast(96.dp)
+    // Each pane is a traversal group, so a screen reader reads the city, the dates and the ring
+    // together and then the list, and never the countdown between two timeline rows (audit
+    // sr-landscape). The list's scroll already made it one; it is said here too, so it stays one.
+    // Semantics only.
     Row(Modifier.fillMaxSize()) {
-        Column(
-            Modifier.weight(1f).fillMaxHeight().contentWidth().padding(horizontal = Gutter),
-            verticalArrangement = Arrangement.Center,
-        ) {
+        val ringPane: @Composable ColumnScope.() -> Unit = {
             CityAndDates(state, actions, horizontalPadding = 0.dp, topPadding = 12.dp)
             Spacer(Modifier.height(20.dp))
             Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                 Countdown(state, zone, format, diameter = ring)
             }
         }
+        if (LocalDensity.current.fontScale <= 1f) {
+            Column(
+                Modifier.weight(1f).fillMaxHeight().contentWidth().padding(horizontal = Gutter)
+                    .semantics { isTraversalGroup = true },
+                verticalArrangement = Arrangement.Center,
+                content = ringPane,
+            )
+        } else {
+            // Above the default text size the city, the dates and the ring can be taller than a
+            // sideways screen, and the ring's foot was cut (accessibility round 2, spec §7), so the
+            // pane scrolls; see [CentredScroll]. Its scroll counts as a touch on Home, as the list's does.
+            val ringScroll = rememberScrollState()
+            ReportScrolls(ringScroll, actions.onHomeTouched)
+            CentredScroll(
+                Modifier.weight(1f).fillMaxHeight(),
+                ringScroll,
+                Modifier.contentWidth().padding(horizontal = Gutter).semantics { isTraversalGroup = true },
+                content = ringPane,
+            )
+        }
         val scroll = rememberScrollState()
         ReportScrolls(scroll, actions.onHomeTouched)
         Column(
-            Modifier.weight(1f).fillMaxHeight().contentWidth().verticalScroll(scroll),
+            Modifier.weight(1f).fillMaxHeight().contentWidth().verticalScroll(scroll)
+                .semantics { isTraversalGroup = true },
         ) {
             Spacer(Modifier.height(16.dp))
             if (state.clockWarning != null) {
@@ -648,6 +671,8 @@ private fun Countdown(
     zone: TimeZone,
     format: PlatformFormat,
     diameter: Dp = CountdownRingSize,
+    /** See [CountdownRing]'s room: the default keeps the ring at [diameter] at every text size. */
+    room: Dp = diameter,
 ) {
     val name = localizedPrayerName(state.today.next.prayer)
     val clock = formatClock(state.today.next.instant, zone, format)
@@ -660,13 +685,7 @@ private fun Countdown(
     val description = if (parts.underAMinute) {
         stringResource(Res.string.prayer_a11y_countdown_soon, name, isolatedClock(clock))
     } else {
-        val hours = pluralStringResource(Res.plurals.a11y_hours, parts.hours, format.localizedDigits(parts.hours))
-        val minutes = pluralStringResource(Res.plurals.a11y_minutes, parts.minutes, format.localizedDigits(parts.minutes))
-        val duration = when {
-            parts.hours == 0 -> minutes
-            parts.minutes == 0 -> hours
-            else -> stringResource(Res.string.duration_hours_minutes, hours, minutes)
-        }
+        val duration = spokenDuration(parts.hours * 60 + parts.minutes)
         stringResource(Res.string.prayer_a11y_countdown, name, duration, isolatedClock(clock))
     }
     CountdownRing(
@@ -680,6 +699,7 @@ private fun Countdown(
         clockTime = clock,
         diameter = diameter,
         description = description,
+        room = room,
     )
 }
 
@@ -966,15 +986,7 @@ private fun ForwardChevron() {
 @Composable
 private fun NeedsLocationBody(onChooseCity: () -> Unit, onOpenLocationSettings: () -> Unit) {
     val colors = LocalTaqwaColors.current
-    Column(
-        Modifier
-            .fillMaxSize()
-            .windowInsetsPadding(androidx.compose.foundation.layout.WindowInsets.safeDrawing)
-            .contentWidth()
-            .padding(horizontal = 32.dp),
-        verticalArrangement = Arrangement.Center,
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
+    val body: @Composable ColumnScope.() -> Unit = {
         Text(
             stringResource(Res.string.prayer_no_location_title),
             style = TaqwaText.screenTitle,
@@ -996,6 +1008,62 @@ private fun NeedsLocationBody(onChooseCity: () -> Unit, onOpenLocationSettings: 
         // refusal the prompt cannot come back, and a screen that explains and then raises the
         // prompt beside a second button is what App Review rejects (guideline 5.1.1(iv)).
         TaqwaTextLink(stringResource(Res.string.prayer_location_settings), onOpenLocationSettings)
+    }
+    if (LocalDensity.current.fontScale <= 1f) {
+        Column(
+            Modifier
+                .fillMaxSize()
+                .windowInsetsPadding(androidx.compose.foundation.layout.WindowInsets.safeDrawing)
+                .contentWidth()
+                .padding(horizontal = 32.dp),
+            verticalArrangement = Arrangement.Center,
+            horizontalAlignment = Alignment.CenterHorizontally,
+            content = body,
+        )
+    } else {
+        // Above the default text size the title, the sentence and the two buttons can be taller
+        // than a sideways screen, and the link fell off its foot (accessibility round 2, spec §7),
+        // so the screen scrolls; see [CentredScroll].
+        CentredScroll(
+            Modifier.fillMaxSize().windowInsetsPadding(androidx.compose.foundation.layout.WindowInsets.safeDrawing),
+            rememberScrollState(),
+            Modifier.contentWidth().padding(horizontal = 32.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            content = body,
+        )
+    }
+}
+
+/**
+ * A column centred in the room [modifier] gives it (a modifier that fills its height), as a
+ * `fillMaxHeight` column with `Arrangement.Center` centres it, that scrolls once its content is
+ * taller than that room. Used above the default text size only, where a sideways screen's pane can
+ * no longer hold its text (accessibility round 2, spec §7). At the default size each caller keeps its
+ * plain column and has no scroll at all: a scroll whose content fits still takes a vertical drag and
+ * hands it to Android's stretch or iOS's rubber band, new touch behaviour at default settings (the
+ * owner's rules). Here the column is at least the room's height, so while its content fits, the
+ * arrangement centres it exactly as the plain column does at the same size, and it has no overscroll,
+ * so a drag on a column that fits moves nothing ([verticalScroll]'s `overscrollEffect = null`).
+ * [columnModifier] is the plain column's own modifiers after its `fillMaxHeight`, in their order.
+ */
+@Composable
+private fun CentredScroll(
+    modifier: Modifier,
+    scroll: ScrollState,
+    columnModifier: Modifier,
+    horizontalAlignment: Alignment.Horizontal = Alignment.Start,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    BoxWithConstraints(modifier) {
+        Column(
+            Modifier
+                .verticalScroll(scroll, overscrollEffect = null)
+                .heightIn(min = maxHeight)
+                .then(columnModifier),
+            verticalArrangement = Arrangement.Center,
+            horizontalAlignment = horizontalAlignment,
+            content = content,
+        )
     }
 }
 

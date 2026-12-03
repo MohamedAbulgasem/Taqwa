@@ -15,8 +15,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -94,7 +96,9 @@ fun DownloadSheet(
     // The switch's position (spec §15.3): ticked until the reader has confirmed a sheet once,
     // then whatever they last chose. Written only when a download is actually asked for.
     var autoDownload by remember(sheet.surah, sheet.reciter.id) { mutableStateOf(sheet.autoDownloadDefault) }
-    Column(Modifier.padding(horizontal = 24.dp)) {
+    // Scrolls: at twice the text size the sheet holds more than a phone's screen, and its last
+    // controls ("Download the whole Quran") were below the edge with no way to reach them.
+    Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 24.dp)) {
         if (arabic) {
             Text(surahName, fontFamily = mushafFamily(), fontSize = 26.sp, color = colors.textPrimary, maxLines = 1)
         } else {
@@ -267,7 +271,7 @@ private fun Running(sheet: DownloadSheetState, phase: SheetPhase.Downloading, on
             .fillMaxWidth()
             .height(48.dp)
             .clip(RoundedCornerShape(percent = 50))
-            .background(colors.hairline),
+            .background(colors.track),
         contentAlignment = Alignment.Center,
     ) {
         // Start-aligned inside a centred Box: the bar fills from the reading edge, which under

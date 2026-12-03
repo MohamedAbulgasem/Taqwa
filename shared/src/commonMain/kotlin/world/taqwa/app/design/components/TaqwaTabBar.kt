@@ -14,7 +14,9 @@ import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.displayCutout
@@ -149,7 +151,13 @@ fun TaqwaTabBar(current: Tab?, onSelect: (Tab) -> Unit, modifier: Modifier = Mod
                 .windowInsetsPadding(
                     BarInsets.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom),
                 )
-                .height(BarHeight)
+                // 60 dp, and taller only when a label needs it (accessibility round 2, spec §7): at
+                // twice the size "Paramètres" and "Pengaturan" wrap, and a fixed 60 dp cut their
+                // second line off. The height is the tallest tab's own (`IntrinsicSize.Min`) with
+                // 60 dp as the floor, the pattern TaqwaSegmented uses; at the default size the
+                // tallest tab (22 dp glyph, 5 dp gap, one line) is well under 60, so the bar is 60.
+                .heightIn(min = BarHeight)
+                .height(IntrinsicSize.Min)
                 .selectableGroup(),
         ) {
             Tab.entries.forEach { tab ->

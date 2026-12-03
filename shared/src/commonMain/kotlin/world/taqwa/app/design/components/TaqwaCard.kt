@@ -19,8 +19,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.layoutId
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.onClick
@@ -28,11 +30,13 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.state.ToggleableState
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import world.taqwa.app.design.LocalTaqwaColors
+import world.taqwa.app.design.MixedScriptText
 import world.taqwa.app.design.TaqwaText
 import kotlin.math.max
 import kotlin.math.min
@@ -60,6 +64,28 @@ private const val LABEL_ID = "label"
 private const val VALUE_ID = "value"
 private const val TRAILING_ID = "trailing"
 
+/**
+ * One of [TaqwaRow]'s texts: a plain `Text`, exactly as before, or, for a row of [mixedScript]
+ * texts, a [MixedScriptText].
+ */
+@Composable
+private fun RowText(
+    text: String,
+    mixedScript: Boolean,
+    style: TextStyle,
+    color: Color,
+    modifier: Modifier = Modifier,
+    maxLines: Int = Int.MAX_VALUE,
+    overflow: TextOverflow = TextOverflow.Clip,
+    textAlign: TextAlign? = null,
+) {
+    if (mixedScript) {
+        MixedScriptText(text, style, modifier, color, textAlign = textAlign, overflow = overflow, maxLines = maxLines)
+    } else {
+        Text(text, modifier, color, style = style, maxLines = maxLines, overflow = overflow, textAlign = textAlign)
+    }
+}
+
 /** Space between the label block and whatever sits to its end side. */
 private val RowGap = 12.dp
 
@@ -76,6 +102,17 @@ val RowSubtitleGap = 4.dp
  * detail the next screen will repeat in full.
  */
 private const val LABEL_MIN_SHARE = 0.6f
+
+/**
+ * From this text size a value that the old measuring would cut on its label's line goes under it,
+ * whole, as a [TaqwaRow]'s `wholeValue` does (accessibility round 2, spec §7): the audit's own
+ * threshold, "At 150% and above, put the value on its own line under the label" (owner's answer 10).
+ * A value that keeps its whole width beside a label that only wraps stays beside it, as below this
+ * size: nothing of it is cut. Not from 101 %: the same trigger is already true at 100 % for a value
+ * cut by design ([LABEL_MIN_SHARE], the calculation method's on a narrow phone), and a row cannot tell
+ * that cut from one large text makes, so below this the old measuring runs unchanged, ellipsis and all.
+ */
+private const val VALUE_OWN_LINE_FROM_SCALE = 1.5f
 
 /**
  * [subtitle] is for a caveat the row itself cannot express, a known limitation of the option,
@@ -127,8 +164,27 @@ fun TaqwaRow(
      * subtitle is not null): a line that depends on a switch. Null, the row is as it always was.
      */
     revealSubtitle: Boolean? = null,
+    /**
+     * True for a [value] that has to be read whole (the Prayer times row's timetable, which the row
+     * exists to name): one that cannot sit beside the label on one line goes under it, at the row's
+     * full width and on as many lines as it takes, instead of ending in an ellipsis. One that fits
+     * is drawn beside the label exactly as it is when this is false. From the audit's 150 % text size
+     * every value is whole, and goes under the label where beside it it would be cut
+     * ([VALUE_OWN_LINE_FROM_SCALE]).
+     */
+    wholeValue: Boolean = false,
+    /**
+     * True for a row whose texts may be in any script whatever the interface's (a Quran
+     * translation's name and translator, in their own language): under a Latin-script interface
+     * the letters Manrope lacks draw in the system face ([MixedScriptText]). False, the row is
+     * drawn exactly as before.
+     */
+    mixedScript: Boolean = false,
 ) {
     val colors = LocalTaqwaColors.current
+    // The 1.8.0 rule for a value that must be read whole, extended to every value from the audit's
+    // 150 % (spec §7, owner's answer 10): below it [wholeValue] alone decides, as before.
+    val whole = wholeValue || LocalDensity.current.fontScale >= VALUE_OWN_LINE_FROM_SCALE
     val clickModifier = when {
         selected != null -> Modifier.selectable(
             selected = selected,
@@ -137,7 +193,10 @@ fun TaqwaRow(
             role = Role.RadioButton,
             onClick = onClick ?: {},
         )
-        onClick == null -> Modifier
+        // A plain information row is one stop, "City, Tripoli", where it was two (audit sr-rows).
+        // Semantics only; a clickable in its trailing slot stays a stop of its own, since a merge
+        // stops at a descendant that merges itself. A toggle row already merges in toggleSemantics.
+        onClick == null -> if (toggle == null) Modifier.semantics(mergeDescendants = true) {} else Modifier
         selectable || !ripple -> Modifier.clickable(
             interactionSource = remember { MutableInteractionSource() },
             indication = null,
@@ -171,31 +230,35 @@ fun TaqwaRow(
         content = {
             if (revealSubtitle != null) {
                 Column(Modifier.layoutId(LABEL_ID)) {
-                    Text(label, style = TaqwaText.rowLabel, color = colors.textPrimary)
+                    RowText(label, mixedScript, TaqwaText.rowLabel, colors.textPrimary)
                     SettingsReveal(visible = revealSubtitle && subtitle != null) {
                         Column {
                             Spacer(Modifier.height(RowSubtitleGap))
-                            Text(subtitle.orEmpty(), style = TaqwaText.caption, color = colors.textTertiary)
+                            RowText(subtitle.orEmpty(), mixedScript, TaqwaText.caption, colors.textTertiary)
                         }
                     }
                 }
             } else if (subtitle == null) {
-                Text(label, style = TaqwaText.rowLabel, color = colors.textPrimary, modifier = Modifier.layoutId(LABEL_ID))
+                RowText(label, mixedScript, TaqwaText.rowLabel, colors.textPrimary, Modifier.layoutId(LABEL_ID))
             } else {
                 Column(Modifier.layoutId(LABEL_ID)) {
-                    Text(label, style = TaqwaText.rowLabel, color = colors.textPrimary)
+                    RowText(label, mixedScript, TaqwaText.rowLabel, colors.textPrimary)
                     Spacer(Modifier.height(RowSubtitleGap))
-                    Text(subtitle, style = TaqwaText.caption, color = colors.textTertiary)
+                    RowText(subtitle, mixedScript, TaqwaText.caption, colors.textTertiary)
                 }
             }
             if (value != null) {
-                Text(
+                RowText(
                     value,
+                    mixedScript,
                     style = TaqwaText.caption,
                     color = colors.textSecondary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    textAlign = TextAlign.End,
+                    // Whole, the value is measured beside the label only when it fits there on one
+                    // line, where its alignment makes no difference; under the label it starts
+                    // where the label does.
+                    maxLines = if (whole) Int.MAX_VALUE else 1,
+                    overflow = if (whole) TextOverflow.Clip else TextOverflow.Ellipsis,
+                    textAlign = if (whole) TextAlign.Start else TextAlign.End,
                     modifier = Modifier.layoutId(VALUE_ID),
                 )
             }
@@ -223,11 +286,32 @@ fun TaqwaRow(
         val labelWanted = labelMeasurable.maxIntrinsicWidth(Constraints.Infinity)
         val valueWanted = valueMeasurable?.maxIntrinsicWidth(Constraints.Infinity) ?: 0
         val valueGap = if (valueMeasurable != null) gap else 0
+        val besideFits = labelWanted + valueGap + valueWanted <= available
+        // Under the label: for [wholeValue] wherever the two do not fit one line (the 1.8.0 rule); from
+        // [VALUE_OWN_LINE_FROM_SCALE] only where the measuring below would cut the value, which is where
+        // what the label keeps (its own width, but at least [LABEL_MIN_SHARE] of the row) leaves the
+        // value less than it needs. A value that fits beside a wrapped label stays beside it.
+        val cutBeside = available - valueGap - valueWanted < min(labelWanted, (available * LABEL_MIN_SHARE).roundToInt())
+        val under = !besideFits && (wholeValue || (whole && cutBeside))
+
+        if (valueMeasurable != null && under) {
+            val labelPlaceable = labelMeasurable.measure(Constraints(maxWidth = available))
+            val valuePlaceable = valueMeasurable.measure(Constraints(maxWidth = available))
+            val gapUnder = RowSubtitleGap.roundToPx()
+            val block = labelPlaceable.height + gapUnder + valuePlaceable.height
+            val height = max(constraints.minHeight, max(block, trailingPlaceable?.height ?: 0))
+            return@Layout layout(width, height) {
+                val top = (height - block) / 2
+                labelPlaceable.placeRelative(0, top)
+                valuePlaceable.placeRelative(0, top + labelPlaceable.height + gapUnder)
+                trailingPlaceable?.placeRelative(width - trailingPlaceable.width, (height - trailingPlaceable.height) / 2)
+            }
+        }
 
         // A label that fits is measured against everything the value leaves it, not against its
         // own intrinsic width: shaped Arabic can lay out a pixel wider than it measures, and a
         // constraint cut to the exact intrinsic width then wrapped the last letter onto its own line.
-        val labelWidth = if (labelWanted + valueGap + valueWanted <= available) {
+        val labelWidth = if (besideFits) {
             available - valueGap - valueWanted
         } else {
             val floor = (available * LABEL_MIN_SHARE).roundToInt()

@@ -97,6 +97,10 @@ private val CardSpacing = 12.dp
  * [selectInitialAyah] additionally opens that ayah selected, as though the reader had arrived and
  * the user had tapped it: the ayah widget shows one ayah with its actions, so a tap on it lands on
  * the same ayah with the same actions rather than on a surah scrolled to roughly the right place.
+ *
+ * The display is kept on while the voice goes by the app, above this screen (KeepReaderAwake, in
+ * App.kt), and not here: the voice moving on to the next surah replaces this reader with another,
+ * and the hold's 30 minutes without a touch go on counting across that.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

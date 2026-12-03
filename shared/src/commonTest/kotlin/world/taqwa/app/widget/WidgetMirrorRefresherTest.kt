@@ -90,6 +90,65 @@ class WidgetMirrorRefresherTest {
         assertFalse(snapshot.nextClockTime.contains(NBSP), snapshot.nextClockTime)
     }
 
+    /**
+     * Show sunrise turned on writes each list day's sunrise beside the rest (widget sunrise, D4);
+     * turned off again, the mirror is the one written before it was ever on, to the byte (D1).
+     */
+    @Test
+    fun turningShowSunriseOnWritesTheSunrisesAndOffWritesTheMirrorAsBefore() = runTest {
+        val settings = settings("show-sunrise")
+        settings.setLocation(london)
+        val store = MemoryMirrorStore()
+        WidgetMirrorRefresher.refresh(settings, engine, store = store, format = EnglishPlatformFormat, now = now)
+        val before = assertNotNull(store.getString(WidgetInputsMirror.KEY))
+        assertTrue(WidgetInputsMirror.deserialize(before)!!.sunriseClockTimes.isEmpty())
+
+        settings.setShowSunrise(true)
+        WidgetMirrorRefresher.refresh(settings, engine, store = store, format = EnglishPlatformFormat, now = now)
+        val on = assertNotNull(WidgetMirrorWriter.read(store))
+        assertEquals(setOf(0, 1), on.sunriseClockTimes.keys)
+        assertEquals(WidgetInputsMirror.deserialize(before)!!.schedule, on.schedule)
+
+        settings.setShowSunrise(false)
+        WidgetMirrorRefresher.refresh(settings, engine, store = store, format = EnglishPlatformFormat, now = now)
+        assertEquals(before, store.getString(WidgetInputsMirror.KEY))
+    }
+
+    /**
+     * What turning Show sunrise on or off does to the widgets (D8): Settings › Prayer times writes
+     * the setting and runs `refreshForNewTimes`, whose widget half is [WidgetMirrorRefresher.refreshThenRedraw]:
+     * the mirror rewritten from the stored settings, then the platform asked to redraw, once, with
+     * the new mirror already in the store.
+     */
+    @Test
+    fun aSettingsChangeRewritesTheMirrorThenAsksForOneRedraw() = runTest {
+        val settings = settings("redraw")
+        settings.setLocation(london)
+        val store = MemoryMirrorStore()
+        val redrawn = mutableListOf<Map<Int, String>>()
+        val redraw = { redrawn += WidgetMirrorWriter.read(store)!!.sunriseClockTimes }
+
+        settings.setShowSunrise(true)
+        WidgetMirrorRefresher.refreshThenRedraw(settings, engine, store = { store }, redraw = redraw)
+        assertEquals(1, redrawn.size)
+        assertEquals(setOf(0, 1), redrawn.single().keys)
+
+        settings.setShowSunrise(false)
+        WidgetMirrorRefresher.refreshThenRedraw(settings, engine, store = { store }, redraw = redraw)
+        assertEquals(2, redrawn.size)
+        assertTrue(redrawn.last().isEmpty())
+    }
+
+    /** With no location there is nothing to write, and the redraw is asked for all the same, as before. */
+    @Test
+    fun aSettingsChangeWithNoLocationStillAsksForTheRedraw() = runTest {
+        val store = MemoryMirrorStore()
+        var redraws = 0
+        WidgetMirrorRefresher.refreshThenRedraw(settings("redraw-no-location"), engine, store = { store }, redraw = { redraws++ })
+        assertEquals(1, redraws)
+        assertEquals(null, store.getString(WidgetInputsMirror.KEY))
+    }
+
     @Test
     fun withNoLocationNothingIsWritten() = runTest {
         val store = MemoryMirrorStore()

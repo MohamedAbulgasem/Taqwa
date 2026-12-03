@@ -74,6 +74,7 @@ Ring stroke in light mode uses `#E3A21C` — a large-area stroke tolerates a lig
 ### Typography
 
 - **Latin:** Manrope (OFL, variable 200–800, ~90 KB subset). Bundled.
+  - Note, 23 November 2026: the app has shipped static weights, not a variable font: Light, Regular, SemiBold and ExtraBold through 1.7.0, and Bold beside them since 1.8.0 (`shared/src/commonMain/composeResources/font/`). Through 1.7.0 most styles did not carry it (about 220 call sites drew in the system font); since 1.8.0 every Latin-script style does, in English, French, Turkish and Indonesian. Arabic, Urdu and Bengali interfaces and Arabic-script content are unchanged. See `2026-11-23-taqwa-manrope-design.md`.
 - **Arabic:** system default — SF Arabic on iOS, the OEM font on Android. Not bundled.
 - Tabular figures everywhere a time is shown. Correction, 9 September 2026: Manrope's default figures are proportional (the "1" is 0.37em against the "0" at 0.59em); the font carries them under the `tnum` feature, which `TaqwaText.Latin.TABULAR` now enables on the countdown and row-time styles.
 

@@ -153,7 +153,7 @@
     <string name="settings_not_set">নির্ধারিত নয়</string>
     <string name="settings_notifications_off">বন্ধ</string>
     <string name="settings_notifications_on_count">%1$sটি চালু</string>
-    <string name="settings_version_value">1.7.0</string>
+    <string name="settings_version_value">1.8.0</string>
 
     <!-- About screen. The product name is written তাকওয়া here, as on the icon. -->
     <string name="about_tagline">বিনামূল্যে, সবার জন্য, চিরকালের জন্য।</string>
@@ -613,6 +613,14 @@
     <string name="qibla_cardinal_east">পূ</string>
     <string name="qibla_cardinal_south">দ</string>
     <string name="qibla_cardinal_west">প</string>
+    <plurals name="qibla_a11y_turn_right">
+        <item quantity="one">ডানে প্রায় %1$s ডিগ্রি ঘুরুন</item>
+        <item quantity="other">ডানে প্রায় %1$s ডিগ্রি ঘুরুন</item>
+    </plurals>
+    <plurals name="qibla_a11y_turn_left">
+        <item quantity="one">বাঁয়ে প্রায় %1$s ডিগ্রি ঘুরুন</item>
+        <item quantity="other">বাঁয়ে প্রায় %1$s ডিগ্রি ঘুরুন</item>
+    </plurals>
     <string name="notifications_exact_alarms_off">তাকওয়ার জন্য সুনির্দিষ্ট অ্যালার্ম বন্ধ আছে, তাই নোটিফিকেশন এক ঘণ্টা পর্যন্ত দেরিতে আসতে পারে। নোটিফিকেশন যাতে কাঁটায় কাঁটায় বাজতে পারে, সেজন্য “অ্যালার্ম ও রিমাইন্ডার” অনুমতি দিন।</string>
     <string name="notifications_allow_exact_alarms">সুনির্দিষ্ট অ্যালার্মের অনুমতি দিন</string>
     <string name="notifications_blocked">সিস্টেম সেটিংসে তাকওয়ার নোটিফিকেশন বন্ধ আছে, তাই আবার অনুমতি না দেওয়া পর্যন্ত নামাজের কোনো নোটিফিকেশন দেখানো যাবে না।</string>
@@ -703,6 +711,12 @@
     <string name="tasbeeh_custom_add">যোগ করুন</string>
     <string name="tasbeeh_custom_save">সংরক্ষণ</string>
     <string name="tasbeeh_custom_delete">মুছুন</string>
+    <string name="tasbeeh_a11y_count">%2$s-এর মধ্যে %1$s</string>
+    <string name="tasbeeh_a11y_next">%1$s। এরপর %2$s</string>
+    <string name="tasbeeh_a11y_set_complete">%1$s। রাউন্ড সম্পূর্ণ</string>
+    <string name="tasbeeh_a11y_round">রাউন্ড সম্পূর্ণ। %1$s, রাউন্ড %2$s</string>
+    <string name="tasbeeh_a11y_count_action">গণনা</string>
+    <string name="tasbeeh_a11y_name_round">%1$s, রাউন্ড %2$s</string>
     <!-- Quran recitation -->
     <string name="recitation_play">শুনুন</string>
     <string name="recitation_reciter">কারি</string>
@@ -742,6 +756,8 @@
     <string name="recitation_a11y_change_reciter">কারি বদলান</string>
     <string name="recitation_a11y_go_to_playing">যে আয়াত তিলাওয়াত হচ্ছে সেখানে যান</string>
     <string name="recitation_a11y_preview">এই কারির তিলাওয়াত শুনুন</string>
+    <string name="recitation_a11y_position">অবস্থান</string>
+    <string name="recitation_a11y_position_state">%2$s-এর মধ্যে %1$s</string>
     <string name="recitation_bar_translation">অনুবাদ</string>
     <string name="recitation_bar_tafsir">তাফসির</string>
     <!-- Settings > Quran > Recitation, and its Downloads screen -->
@@ -765,6 +781,7 @@
     <string name="recitation_downloads_delete_all">এই কারির সবগুলো মুছুন</string>
     <string name="recitation_downloads_confirm">%1$s মুছবেন?</string>
     <string name="recitation_downloads_empty">এই কারির কিছুই ফোনে নেই।</string>
+    <string name="recitation_downloads_a11y_delete">%1$s মুছুন, %2$s</string>
     <string name="recitation_gigabytes">%1$s জিবি</string>
     <string name="credit_recitations">তিলাওয়াত</string>
     <string name="credit_recitations_detail">ইসলামিক নেটওয়ার্ক (alquran.cloud) থেকে আয়াতভিত্তিক তিলাওয়াত; কারিরা নিজেদের প্রকাশিত বিটরেটে বিনামূল্যে ও অবাণিজ্যিক পুনর্বিতরণের অনুমতি দিয়েছেন। একই বিটরেটে, অপরিবর্তিতভাবে মিরর করা।</string>

@@ -14,6 +14,7 @@ import kotlinx.coroutines.test.runTest
 import okio.Path.Companion.toPath
 import world.taqwa.app.qibla.Haptics
 import world.taqwa.app.settings.TasbeehStore
+import world.taqwa.app.tasbeeh.TasbeehEngine
 import world.taqwa.app.tasbeeh.TasbeehPresets
 import world.taqwa.app.tasbeeh.TasbeehState
 import kotlin.random.Random
@@ -438,6 +439,34 @@ class TasbeehViewModelTest {
         advanceTimeBy(TasbeehViewModel.SET_COMPLETE_HOLD_MS * 2)
         runCurrent()
         assertEquals(TasbeehState("after_prayer", 1, 2), vm.state.value.state)
+    }
+
+    /**
+     * The rollover as a screen reader hears it (accessibility round 2, spec §1): the hundredth tap
+     * is the set's end; the hold's own rollover a second later is a new round, whose sentence
+     * repeats the completion, so the first sentence being cut loses nothing; and a tap inside the
+     * hold is a plain count, with no rollover landing after it.
+     */
+    @Test
+    fun theRolloverIsHeardAsANewRoundAndATapThroughItAsACount() = runTest {
+        val vm = viewModel(TasbeehStore(dataStore()))
+        runCurrent()
+        fun moment() = vm.state.value.let { countMoment(it.count, it.state.round, TasbeehEngine.partEnds(it.preset)) }
+
+        repeat(100) { vm.tap() }
+        assertEquals(CountMoment.SetDone, moment())
+        advanceTimeBy(TasbeehViewModel.SET_COMPLETE_HOLD_MS + 1)
+        runCurrent()
+        assertEquals(CountMoment.NewRound, moment())
+
+        repeat(100) { vm.tap() }
+        assertEquals(CountMoment.SetDone, moment())
+        advanceTimeBy(TasbeehViewModel.SET_COMPLETE_HOLD_MS / 2)
+        vm.tap()
+        assertEquals(CountMoment.Plain, moment())
+        advanceTimeBy(TasbeehViewModel.SET_COMPLETE_HOLD_MS * 2)
+        runCurrent()
+        assertEquals(CountMoment.Plain, moment(), "no rollover lands on a tap through the hold")
     }
 
     /** Leaving on the hundred stores the round it was about to open, not the hundred itself. */

@@ -73,8 +73,10 @@ import world.taqwa.app.feature.recitation.PlayingMark
 import world.taqwa.app.design.components.drawCopy
 import world.taqwa.app.design.components.drawShare
 import world.taqwa.app.design.contentWidth
+import world.taqwa.app.design.mixed
 import world.taqwa.app.design.mushafFamily
 import world.taqwa.app.i18n.LocalPlatformFormat
+import world.taqwa.app.i18n.isLatinScriptUi
 import world.taqwa.app.i18n.isRtlLocale
 import world.taqwa.app.quran.LineType
 import world.taqwa.app.quran.MushafLine
@@ -257,6 +259,7 @@ fun MushafPageView(
                             page.lines.forEachIndexed { index, line ->
                                 when (line.type) {
                                     LineType.SURAH -> line.surah?.let(surahOf)?.let { SurahBand(it, layout.sizeSp, family) }
+                                    // face: Hafs, the Quran's own (spec rule 3), in every interface.
                                     LineType.BASMALA -> BasicText(
                                         HafsSpelling.forDrawing(basmala, following[index], QuranPlace(1, 1)),
                                         modifier = Modifier
@@ -264,6 +267,7 @@ fun MushafPageView(
                                             .height(lineHeight)
                                             // Quran text: not for a phone voice (design §5).
                                             .clearAndSetSemantics {},
+                                        // face: Hafs, through `family`.
                                         style = TextStyle(
                                             fontFamily = family,
                                             fontSize = layout.sizeSp.sp,
@@ -313,7 +317,7 @@ fun MushafPageView(
                 // numeral the page prints.
                 val pageLabel = stringResource(Res.string.quran_a11y_page_n, LocalPlatformFormat.current.localizedDigits(page.number))
                 Text(
-                    QuranText.arabicIndic(page.number),
+                    mushafNumeral(page.number),
                     style = TaqwaText.caption,
                     color = colors.textSecondary,
                     // 14 dp above, not 8: the reference pill hangs 16 dp past the frame's bottom
@@ -364,6 +368,7 @@ private fun layoutPage(
     measurer: TextMeasurer,
     density: Density,
 ): PageLayout {
+    // face: Hafs, through `family`: the lines are measured in the face they are drawn in.
     fun style(sizeSp: Float) = TextStyle(fontFamily = family, fontSize = sizeSp.sp, textDirection = TextDirection.Rtl)
     fun measure(text: AnnotatedString, sizeSp: Float): TextLayoutResult =
         measurer.measure(text, style(sizeSp), softWrap = false, maxLines = 1, layoutDirection = LayoutDirection.Rtl, density = density)
@@ -553,6 +558,16 @@ private fun MushafTextLine(
     }
 }
 
+/**
+ * A number the Mushaf prints (the page's, under the page, and a surah's ayah count, on its band):
+ * Arabic-Indic digits in every interface language, as the printed page has them. Manrope has no
+ * such digits, so under a Latin-script interface they draw in the system face ([mixed]), as in
+ * 1.7.0, and not in the face the iPhone's CoreText would fill in from Manrope (spaced apart, with
+ * another two).
+ */
+@Composable
+internal fun mushafNumeral(number: Int): AnnotatedString = TaqwaText.mixed(QuranText.arabicIndic(number))
+
 /** The line above the frame (spec §2.4): the juz on the start (right, under the page's own RTL)
  * side, the surah on the other. */
 @Composable
@@ -564,12 +579,20 @@ private fun PageCaption(page: MushafPage, surah: Surah?) {
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(
-            stringResource(Res.string.quran_juz_n, format.localizedDigits(page.juz)),
-            style = TaqwaText.caption.copy(fontSize = 12.sp),
-            color = colors.textSecondary,
-            maxLines = 1,
-        )
+        // The juz is the interface's words, so under a Latin-script interface it is laid out in the
+        // interface's own left-to-right direction, as the Adhkar page's transliteration is. In the
+        // page's right-to-left one, a caption that opens with its number, Turkish's "3. cüz", came
+        // out as "cüz .3". The row still sets it on the right. Arabic, Urdu and Bengali keep the
+        // page's direction, in which theirs already read in order.
+        val juzDirection = if (isLatinScriptUi()) LayoutDirection.Ltr else LocalLayoutDirection.current
+        CompositionLocalProvider(LocalLayoutDirection provides juzDirection) {
+            Text(
+                stringResource(Res.string.quran_juz_n, format.localizedDigits(page.juz)),
+                style = TaqwaText.caption.copy(fontSize = 12.sp),
+                color = colors.textSecondary,
+                maxLines = 1,
+            )
+        }
         if (surah != null) PageCaptionSurahName(surah)
     }
 }
@@ -588,12 +611,18 @@ private fun PageCaptionSurahName(surah: Surah) {
             maxLines = 1,
         )
     } else {
-        Text(
-            surah.nameLatin,
-            style = TaqwaText.caption.copy(fontSize = 12.sp),
-            color = colors.textSecondary,
-            maxLines = 1,
-        )
+        // Latin text whatever the interface, Bengali's included, so it is laid out left to right, as
+        // the juz is under a Latin-script interface: in the page's right-to-left direction, a name
+        // that opens with a mark, surah 80's "'Abasa", came out as "Abasa'". The row still sets it
+        // on the left.
+        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+            Text(
+                surah.nameLatin,
+                style = TaqwaText.caption.copy(fontSize = 12.sp),
+                color = colors.textSecondary,
+                maxLines = 1,
+            )
+        }
     }
 }
 
@@ -625,13 +654,14 @@ internal fun SurahBand(surah: Surah, sizeSp: Float, family: FontFamily) {
         // Arabic-Indic in every UI language, like the page number beneath: the band belongs to the
         // Mushaf, not to the interface.
         Text(
-            QuranText.arabicIndic(surah.ayahCount),
+            mushafNumeral(surah.ayahCount),
             style = TaqwaText.caption.copy(fontSize = 11.sp),
             color = colors.textSecondary,
             maxLines = 1,
             textAlign = TextAlign.Start,
             modifier = Modifier.weight(1f).clearAndSetSemantics { contentDescription = ayahCount },
         )
+        // face: Hafs, through `family`: the surah's Arabic name is the Quran's (spec rule 3).
         BasicText(
             surah.nameArabic,
             style = TextStyle(

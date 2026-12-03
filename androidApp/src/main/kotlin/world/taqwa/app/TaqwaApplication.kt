@@ -11,10 +11,12 @@ import world.taqwa.app.widget.WidgetPlacement
 import world.taqwa.app.widget.androidAyahWidgetUpdateHook
 import world.taqwa.app.widget.androidWidgetPinHook
 import android.appwidget.AppWidgetManager
+import world.taqwa.app.widget.androidPlacedWidgetsHook
 import world.taqwa.app.widget.androidWidgetPlacementHook
 import world.taqwa.app.widget.androidWidgetUpdateHook
 import world.taqwa.app.widget.anyAyahWidgetPlaced
 import world.taqwa.app.widget.anyWidgetPlaced
+import world.taqwa.app.widget.placedWidgets
 
 class TaqwaApplication : Application() {
     override fun onCreate() {
@@ -43,10 +45,16 @@ class TaqwaApplication : Application() {
                 )
             }
         }
+        // The support email's widget line (WidgetDiagnostics): the widgets placed now, their cells
+        // and their cards, read only when the person opens Report a problem.
+        androidPlacedWidgetsHook = { placedWidgets(applicationContext) }
         // Unlocking is when the home screen is actually read, so it is when the countdown most
         // needs to be current. Runtime registration is not a choice: ACTION_USER_PRESENT is one of
         // the broadcasts the platform refuses to deliver to manifest-declared receivers.
         TaqwaWidgets.registerUnlockRefresh(this)
+        // Above 100 % the prayer cards are fitted to the phone's text size when they draw, so a
+        // change of the text size redraws them at once rather than at the next tick.
+        TaqwaWidgets.registerTextSizeRefresh(this)
         // The twice-daily rebuild of the alarm plan, for the cases no broadcast covers; see the
         // worker. WorkManager is already initialised here for the widgets and the downloads.
         NotificationTopUpWorker.ensureScheduled(this)

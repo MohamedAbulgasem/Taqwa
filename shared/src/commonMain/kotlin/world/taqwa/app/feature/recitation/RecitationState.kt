@@ -95,6 +95,26 @@ fun barCaption(ayah: String, number: String, reading: String?, fits: (String) ->
     return forms.firstOrNull { fits(it.text) } ?: forms.last()
 }
 
+/**
+ * What the bar's place says to a screen reader (accessibility round 2, spec §3): the surah's name
+ * as drawn, then [ayahCaption] always in full ("Ayah 255", never the bar's short "255"), then the
+ * read-aloud word while the voice reads. Joined by the comma of the interface's script, "، " under
+ * Arabic and Urdu ([rtl]), as the prayer rows are (`prayerRowDescription`).
+ *
+ * That whole place is said while the bar is paused. While it plays ([playing]) the place says the
+ * surah's name alone, and nothing that moves with the recitation: TalkBack speaks a focused node's
+ * new description, so a place that carried the ayah and the read-aloud word was heard at every
+ * ayah and every translation, over the reciter ("Al-Mulk, Ayah 2", then "Al-Mulk, Ayah 3" twelve
+ * seconds later, with nothing touched), where nothing new is to be said while a reciter recites.
+ * The same on iOS, so both screen readers say the same. Playing with no name yet, it says nothing
+ * rather than an ayah that would move.
+ */
+internal fun barSpokenPlace(surahName: String, ayahCaption: String, reading: String?, rtl: Boolean, playing: Boolean): String {
+    val name = surahName.takeIf { it.isNotBlank() }
+    if (playing) return name.orEmpty()
+    return listOfNotNull(name, ayahCaption, reading).joinToString(if (rtl) "، " else ", ")
+}
+
 /** Which of the download sheet's three faces is showing (spec §5.4). */
 sealed interface SheetPhase {
     /** The primary button, priced. [needsWifiNote] carries the "Over Wi-Fi." line and its override. */

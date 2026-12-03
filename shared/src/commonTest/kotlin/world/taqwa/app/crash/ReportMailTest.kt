@@ -4,10 +4,13 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import kotlin.time.Instant
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.test.runTest
 
 class ReportMailTest {
     private val info = DeviceInfo("1.0.0", "20", "Android 16 (SDK 36)", "samsung SM-S918B", "en")
     private val at = Instant.parse("2026-09-13T21:05:12Z")
+    private val now = Instant.parse("2026-11-29T18:00:00Z")
     private val noReport = "No crash report is saved on this phone."
 
     /** The two notification lines at their longest (NotificationDiagnosticsTest). */
@@ -15,6 +18,9 @@ class ReportMailTest {
         "notifications: off, exact alarms: off, battery: not optimised, ringer: do not disturb",
         "last alarm: under 1 h ago (no channel), app updated: under 1 h ago",
     )
+
+    /** The widget line at its bound (WidgetDiagnosticsTest's longest), which follows the notification lines. */
+    private val widgetLine = "widgets: prayer 396x252 2col, prayer 396x252 2col, home: com.sec.android.app.launcher"
 
     /**
      * What follows the newline that ends the last filled-in line: two more. Gmail for Android drew
@@ -91,6 +97,63 @@ class ReportMailTest {
         )
     }
 
+    @Test
+    fun withoutAReportTheWidgetLineFollowsTheNotificationLines() {
+        assertEquals(
+            "No crash report is saved on this phone.\n" +
+                "app: 1.0.0 (20)\n" +
+                "platform: Android 16 (SDK 36)\n" +
+                "device: samsung SM-S918B\n" +
+                "language: en\n" +
+                "notifications: off, exact alarms: off, battery: not optimised, ringer: do not disturb\n" +
+                "last alarm: under 1 h ago (no channel), app updated: under 1 h ago\n" +
+                "widgets: prayer 396x252 2col, prayer 396x252 2col, home: com.sec.android.app.launcher\n" +
+                "\n\n",
+            ReportMail.body(info, null, noReport, lines + widgetLine),
+        )
+        // An iPhone, which reports no notification lines, has the widget line alone below the language.
+        assertEquals(
+            "No crash report is saved on this phone.\n" +
+                "app: 1.0.0 (20)\n" +
+                "platform: Android 16 (SDK 36)\n" +
+                "device: samsung SM-S918B\n" +
+                "language: en\n" +
+                "widgets: prayer small, ayah large\n" +
+                "\n\n",
+            ReportMail.body(info, null, noReport, listOf("widgets: prayer small, ayah large")),
+        )
+    }
+
+    @Test
+    fun reportAProblemsBodyHasTheWidgetLineDirectlyAfterTheNotificationLines() = runTest {
+        // What the About screen's Report a problem row writes (reportMailBody): the device lines, the
+        // notification lines, then the widget line read from the platform.
+        val body = reportMailBody(info, null, noReport, now, notificationLines = lines) {
+            WidgetState(listOf(PlacedWidget("prayer", 396, 252, WidgetCard.TWO_COLUMN)), home = "com.miui.home")
+        }
+        assertEquals(
+            ReportMail.body(info, null, noReport, lines + "widgets: prayer 396x252 2col, home: com.miui.home"),
+            body,
+        )
+        assertTrue(body.contains(lines.last() + "\nwidgets: prayer 396x252 2col, home: com.miui.home\n"), body)
+        // With a crash report saved, the report's lines and then the same two kinds of line.
+        val withReport = reportMailBody(info, CrashReport(at, shortReport), noReport, now, notificationLines = lines) { WidgetState(emptyList()) }
+        assertEquals(ReportMail.body(info, CrashReport(at, shortReport), noReport, lines + "widgets: none"), withReport)
+        // An iPhone, which writes no notification lines, has the widget line alone below the device lines.
+        assertEquals(
+            ReportMail.body(info, null, noReport, listOf("widgets: prayer small")),
+            reportMailBody(info, null, noReport, now, notificationLines = emptyList()) { WidgetState(listOf(PlacedWidget("prayer", family = "small"))) },
+        )
+    }
+
+    @Test
+    fun aWidgetReadThatFailsOrIsSlowLeavesReportAProblemsBodyAsItWas() = runTest {
+        val before = ReportMail.body(info, null, noReport, lines)
+        assertEquals(before, reportMailBody(info, null, noReport, now, notificationLines = lines) { error("AppWidgetManager died") })
+        assertEquals(before, reportMailBody(info, null, noReport, now, notificationLines = lines) { null })
+        assertEquals(before, reportMailBody(info, null, noReport, now, notificationLines = lines) { delay(1_001); WidgetState(emptyList()) })
+    }
+
     /** Hand-written rather than rendered: a real trace under the test runner is longer than the cap. */
     private val shortReport = "Taqwa crash report\nsaved: 2026-09-13T21:05:12Z\napp: 1.0.0 (20)\nplatform: Android 16 (SDK 36)\n" +
         "device: samsung SM-S918B\nlanguage: en\nthread: main\n\njava.lang.RuntimeException: boom\n\tat a.b.C.d(C.kt:1)\n"
@@ -163,6 +226,19 @@ class ReportMailTest {
         assertTrue(body.length <= ReportMail.BODY_MAX, "${body.length}")
         // Short frames: the cut leaves less than one frame of the cap unused.
         assertTrue(body.length > ReportMail.BODY_MAX - "\tat a.b.C.d(C.kt:200)\n".length, "${body.length}")
+    }
+
+    @Test
+    fun aLongReportCutWithTheWidgetLineTooIsExactlyTheMostFramesThatFit() {
+        val three = lines + widgetLine
+        val body = ReportMail.body(info, CrashReport(at, longTrace), noReport, three)
+        assertEquals(expectedCut(three), body)
+        assertTrue(body.length <= ReportMail.BODY_MAX, "${body.length}")
+        assertTrue(body.endsWith(CrashReportFormat.TRIMMED + "\n" + three.joinToString("") { "$it\n" } + typingPlace), body)
+        // The cap is the same: the widget line costs the trace its own length and newline, no more.
+        val withoutIt = ReportMail.body(info, CrashReport(at, longTrace), noReport, lines)
+        assertTrue(withoutIt.length - body.length < "\tat a.b.C.d(C.kt:200)\n".length, "${withoutIt.length} ${body.length}")
+        assertEquals(1_800, ReportMail.BODY_MAX)
     }
 
     @Test

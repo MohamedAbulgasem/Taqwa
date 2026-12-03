@@ -5,15 +5,19 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -22,10 +26,16 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import world.taqwa.app.design.LocalTaqwaColors
 import world.taqwa.app.design.TaqwaText
@@ -35,7 +45,11 @@ import world.taqwa.app.i18n.DigitGrouping
 import world.taqwa.app.i18n.LocalPlatformFormat
 import world.taqwa.app.i18n.PlatformFormat
 import world.taqwa.app.qibla.CompassLowReason
+import world.taqwa.app.qibla.Guidance
+import world.taqwa.app.qibla.Turn
 import world.taqwa.app.resources.Res
+import world.taqwa.app.resources.qibla_a11y_turn_left
+import world.taqwa.app.resources.qibla_a11y_turn_right
 import world.taqwa.app.resources.qibla_bearing
 import world.taqwa.app.resources.qibla_best_effort_calibration
 import world.taqwa.app.resources.qibla_best_effort_interference
@@ -78,44 +92,67 @@ fun QiblaScreen(state: QiblaUiState, onBack: () -> Unit, modifier: Modifier = Mo
         // it another 90; on a sideways phone that leaves less than the dial's full 312 dp, so the
         // dial shrinks to what is actually there rather than running off the bottom of the screen.
         val dialSize = minOf(DialSize, maxHeight - 210.dp, maxWidth - 32.dp)
-        Column(
-            Modifier.fillMaxSize().contentWidth(),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
+        val body: @Composable ColumnScope.() -> Unit = {
             // Pushed from the Prayer screen's Qibla card (iteration 8), so it gets the same chevron
             // every other pushed screen has, in the same place.
             Box(Modifier.fillMaxWidth()) { BackChevron(onBack) }
             Text(stringResource(Res.string.qibla_title), style = TaqwaText.screenTitle, color = colors.textPrimary)
             Spacer(Modifier.height(4.dp))
-            when (state) {
-                is QiblaUiState.NoSensor ->
-                    Subtitle(stringResource(Res.string.qibla_no_sensor_title), colors.textSecondary)
-                is QiblaUiState.Searching ->
-                    Subtitle(stringResource(Res.string.qibla_hold_flat), colors.textSecondary)
-                is QiblaUiState.Aligned ->
-                    Subtitle(stringResource(Res.string.qibla_facing_qibla), colors.accent, FontWeight.SemiBold)
+            // One subtitle for every state, whose words alone change, so that its live region is
+            // one node a screen reader hears change (accessibility round 2, spec §2): a node made
+            // anew by a state change gets no event on Android (`…DelegateCompat.android.kt:2518`).
+            val subtitle = when (state) {
+                is QiblaUiState.NoSensor -> SubtitleLook(Res.string.qibla_no_sensor_title, colors.textSecondary)
+                is QiblaUiState.Searching -> SubtitleLook(Res.string.qibla_hold_flat, colors.textSecondary)
+                is QiblaUiState.Aligned -> SubtitleLook(Res.string.qibla_facing_qibla, colors.accent, FontWeight.SemiBold)
                 // Amber, never red: a compass that wants a wiggle is not an error state. Which
                 // wiggle depends on the reason — a phone sitting in a 500 µT field cannot be
                 // waved back into calibration, and telling it to try is the older bug.
-                is QiblaUiState.LowAccuracy -> Subtitle(
-                    stringResource(
-                        when (state.reason) {
-                            CompassLowReason.CALIBRATION -> Res.string.qibla_needs_calibrating
-                            CompassLowReason.INTERFERENCE -> Res.string.qibla_interference_title
-                        },
-                    ),
+                is QiblaUiState.LowAccuracy -> SubtitleLook(
+                    when (state.reason) {
+                        CompassLowReason.CALIBRATION -> Res.string.qibla_needs_calibrating
+                        CompassLowReason.INTERFERENCE -> Res.string.qibla_interference_title
+                    },
                     colors.accent,
                     FontWeight.SemiBold,
                 )
                 // Not amber: nothing here is going to be fixed by doing something, so this is a
                 // statement of fact in the secondary colour rather than a call to action.
-                is QiblaUiState.BestEffort ->
-                    Subtitle(stringResource(Res.string.qibla_best_effort_title), colors.textSecondary)
+                is QiblaUiState.BestEffort -> SubtitleLook(Res.string.qibla_best_effort_title, colors.textSecondary)
             }
+            Subtitle(stringResource(subtitle.text), subtitle.color, subtitle.weight)
 
             // The dial and its readout sit as one block in the middle of what is left, rather than
             // riding at the top of a mostly empty screen.
             Spacer(Modifier.weight(1f))
+            // One dial for every state that draws one, so that its node, and the live region on it,
+            // survive every change between them (spec §2). It is the first child of each of those
+            // states' blocks, as it was, and remembers nothing but a text measurer, so keeping its
+            // node draws nothing differently.
+            val dial = when (state) {
+                is QiblaUiState.NoSensor -> null
+                is QiblaUiState.Searching -> DialLook(state.headingDegrees, state.bearingDegrees, aligned = false, dimmed = false)
+                is QiblaUiState.Aligned -> DialLook(state.headingDegrees, state.bearingDegrees, aligned = true, dimmed = false)
+                // No needle, as in best effort: a heading the gate does not trust is no
+                // direction, and a dimmed needle still points somewhere — at the bearing as
+                // measured from the top of the phone. The spec's low accuracy "does not point
+                // anywhere" (§4.3).
+                is QiblaUiState.LowAccuracy -> DialLook(0.0, state.bearingDegrees, aligned = false, dimmed = true, needle = false)
+                // Twenty seconds of an unusable compass. The dial stays, so the screen is still
+                // the same screen, but with no needle and no marker: there is nothing to point at.
+                is QiblaUiState.BestEffort -> DialLook(0.0, state.bearingDegrees, aligned = false, dimmed = true, needle = false)
+            }
+            if (dial != null) {
+                QiblaDial(
+                    dial.heading,
+                    dial.bearing,
+                    aligned = dial.aligned,
+                    dimmed = dial.dimmed,
+                    needle = dial.needle,
+                    diameter = dialSize,
+                    description = (state as? QiblaUiState.Searching)?.guidance?.let { turnWords(it) },
+                )
+            }
             when (state) {
                 is QiblaUiState.NoSensor -> {
                     Text(
@@ -130,29 +167,11 @@ fun QiblaScreen(state: QiblaUiState, onBack: () -> Unit, modifier: Modifier = Mo
                     Readout(state.bearingDegrees, state.distanceKm)
                 }
 
-                is QiblaUiState.Searching -> {
-                    QiblaDial(state.headingDegrees, state.bearingDegrees, aligned = false, dimmed = false, diameter = dialSize)
-                    Readout(state.bearingDegrees, state.distanceKm)
-                }
+                is QiblaUiState.Searching -> Readout(state.bearingDegrees, state.distanceKm)
 
-                is QiblaUiState.Aligned -> {
-                    QiblaDial(state.headingDegrees, state.bearingDegrees, aligned = true, dimmed = false, diameter = dialSize)
-                    Readout(state.bearingDegrees, state.distanceKm)
-                }
+                is QiblaUiState.Aligned -> Readout(state.bearingDegrees, state.distanceKm)
 
                 is QiblaUiState.LowAccuracy -> {
-                    // No needle, as in best effort: a heading the gate does not trust is no
-                    // direction, and a dimmed needle still points somewhere — at the bearing as
-                    // measured from the top of the phone. The spec's low accuracy "does not point
-                    // anywhere" (§4.3).
-                    QiblaDial(
-                        0.0,
-                        state.bearingDegrees,
-                        aligned = false,
-                        dimmed = true,
-                        needle = false,
-                        diameter = dialSize,
-                    )
                     Spacer(Modifier.height(12.dp))
                     // The figure of eight is drawn only when it is the actual remedy. Under
                     // interference it would be an instruction that cannot work.
@@ -170,20 +189,10 @@ fun QiblaScreen(state: QiblaUiState, onBack: () -> Unit, modifier: Modifier = Mo
                     )
                 }
 
-                // Twenty seconds of an unusable compass. The dial stays, so the screen is still
-                // the same screen, but with no needle and no marker: there is nothing to point
-                // at. The bearing and the distance are arithmetic on the location and are as
-                // correct here as in any other state, so they are shown — under a caveat that
-                // does not go away, saying which of the two problems this device has.
+                // The bearing and the distance are arithmetic on the location and are as correct
+                // here as in any other state, so they are shown — under a caveat that does not go
+                // away, saying which of the two problems this device has.
                 is QiblaUiState.BestEffort -> {
-                    QiblaDial(
-                        0.0,
-                        state.bearingDegrees,
-                        aligned = false,
-                        dimmed = true,
-                        needle = false,
-                        diameter = dialSize,
-                    )
                     Readout(state.bearingDegrees, state.distanceKm)
                     Spacer(Modifier.height(15.dp))
                     Help(
@@ -198,8 +207,60 @@ fun QiblaScreen(state: QiblaUiState, onBack: () -> Unit, modifier: Modifier = Mo
             }
             Spacer(Modifier.weight(1f))
         }
+        if (LocalDensity.current.fontScale <= 1f) {
+            Column(
+                Modifier.fillMaxSize().contentWidth(),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                content = body,
+            )
+        } else {
+            // Above the default text size the title, the subtitle, the readout and the help can be
+            // taller than the screen, and the help ran off its foot (accessibility round 2, spec §2),
+            // so the column scrolls. It is at least the screen's height, so while its content fits,
+            // the two weighted spacers centre it exactly as the plain column does at the same size
+            // (a column's weights share its minimum height when its maximum is unbounded), and it has
+            // no overscroll, so a drag on a column that fits moves nothing. At the default size the
+            // column above has no scroll at all: a scroll whose content fits still takes a drag and
+            // hands it to Android's stretch or iOS's rubber band, new touch behaviour (the owner's
+            // rules).
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState(), overscrollEffect = null)
+                    .heightIn(min = maxHeight)
+                    .contentWidth(),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                content = body,
+            )
+        }
     }
 }
+
+/** The subtitle's words, colour and weight in one state. */
+private class SubtitleLook(val text: StringResource, val color: Color, val weight: FontWeight? = null)
+
+/** How the dial is drawn in one state: [QiblaDial]'s arguments, as each state's branch passed them. */
+private class DialLook(
+    val heading: Double,
+    val bearing: Double,
+    val aligned: Boolean,
+    val dimmed: Boolean,
+    val needle: Boolean = true,
+)
+
+/**
+ * "Turn right about 30 degrees", the dial's words while the compass searches (spec §2): the turn
+ * `QiblaGuidanceTracker` holds, in the interface's digits.
+ */
+@Composable
+private fun turnWords(guidance: Guidance): String = pluralStringResource(
+    when (guidance.turn) {
+        Turn.RIGHT -> Res.plurals.qibla_a11y_turn_right
+        Turn.LEFT -> Res.plurals.qibla_a11y_turn_left
+    },
+    guidance.degrees,
+    LocalPlatformFormat.current.localizedDigits(guidance.degrees),
+)
 
 /** The one paragraph of body copy the non-pointing states share, so they stay identical. */
 @Composable
@@ -213,6 +274,11 @@ private fun Help(text: String) {
     )
 }
 
+/**
+ * The screen's one subtitle, a live region (spec §2): "Facing qibla" on entering alignment, the
+ * accuracy titles as they come, and "Hold your phone flat" again, each heard as it changes. A
+ * screen reader that reads the screen hears it once at first, as it hears the rest.
+ */
 @Composable
 private fun Subtitle(text: String, color: Color, weight: FontWeight? = null) {
     Text(
@@ -220,6 +286,7 @@ private fun Subtitle(text: String, color: Color, weight: FontWeight? = null) {
         style = TaqwaText.caption.let { if (weight != null) it.copy(fontWeight = weight) else it },
         color = color,
         textAlign = TextAlign.Center,
+        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
     )
 }
 

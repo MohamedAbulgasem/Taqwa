@@ -8,8 +8,8 @@ import kotlinx.coroutines.test.runTest
 
 /**
  * The iPhone source, with a stand-in for the hook `iOSApp.swift` installs. Swift hands over the
- * kinds WidgetKit reports as placed, or nothing when WidgetKit failed; which widget each kind is,
- * is decided here, where it can be tested.
+ * widgets WidgetKit reports as placed, each as its kind and its family, or nothing when WidgetKit
+ * failed; which widget each kind is, is decided here, where it can be tested.
  *
  * The case that matters most is the first. The Lock Screen widget is a kind of its own, and it
  * used to be folded into the prayer widget, so a Lock Screen widget alone put the check on the
@@ -44,6 +44,15 @@ class WidgetPlacementIosTest {
         assertEquals(WidgetPlacement(prayer = false, ayah = true, lockScreen = false), createWidgetPlacementSource().current())
         answering(listOf("TaqwaAyahWidget", "TaqwaLockScreenWidget", "TaqwaHomeWidget", "TaqwaHomeWidget"))
         assertEquals(WidgetPlacement(prayer = true, ayah = true, lockScreen = true), createWidgetPlacementSource().current())
+    }
+
+    @Test
+    fun `each widget Swift reports with its family is still its own widget`() = runTest {
+        // Swift hands over each widget as its kind, a space and its family, for the support email.
+        answering(listOf("TaqwaLockScreenWidget accessoryRectangular"))
+        assertEquals(WidgetPlacement(prayer = false, ayah = false, lockScreen = true), createWidgetPlacementSource().current())
+        answering(listOf("TaqwaHomeWidget systemSmall", "TaqwaAyahWidget systemLarge"))
+        assertEquals(WidgetPlacement(prayer = true, ayah = true, lockScreen = false), createWidgetPlacementSource().current())
     }
 
     @Test

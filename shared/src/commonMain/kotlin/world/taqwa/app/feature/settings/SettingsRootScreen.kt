@@ -37,6 +37,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import org.jetbrains.compose.resources.stringResource
+import androidx.compose.ui.text.AnnotatedString
 import world.taqwa.app.design.LocalTaqwaColors
 import world.taqwa.app.design.TaqwaText
 import world.taqwa.app.design.contentWidth
@@ -48,6 +49,7 @@ import world.taqwa.app.domain.NotificationSettings
 import world.taqwa.app.domain.ObligatoryPrayers
 import world.taqwa.app.domain.PrayerSound
 import world.taqwa.app.i18n.LocalPlatformFormat
+import world.taqwa.app.i18n.isLatinScriptUi
 import world.taqwa.app.resources.Res
 import world.taqwa.app.resources.settings_about
 import world.taqwa.app.resources.settings_appearance
@@ -103,7 +105,7 @@ internal fun SettingsScaffold(
         // The scroller stays full-bleed so the background reaches both edges; only the column of
         // chrome and cards inside it is capped, chevron and title included — a title pinned to
         // the far left of a 900 dp landscape screen would sit half a hand away from its cards.
-        Column(Modifier.contentWidth()) {
+        Column((anchor?.slack ?: Modifier).contentWidth()) {
             if (onBack == null) {
                 // With the title's own 4 dp on top, this puts the title `TabRootTitleTop` below the
                 // status bar, level with the Prayer and Quran titles — the tabs the user switches
@@ -190,6 +192,17 @@ internal fun SettingsNote(text: String, gutter: Dp = SettingsGutter) {
     )
 }
 
+/** The same note for a text that carries faces of its own ([world.taqwa.app.design.mixed]). */
+@Composable
+internal fun SettingsNote(text: AnnotatedString, gutter: Dp = SettingsGutter) {
+    Text(
+        text,
+        style = TaqwaText.caption,
+        color = LocalTaqwaColors.current.textSecondary,
+        modifier = Modifier.padding(horizontal = gutter + 4.dp),
+    )
+}
+
 @Composable
 internal fun SettingsCard(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
     TaqwaCard(modifier.padding(horizontal = SettingsGutter), content = content)
@@ -263,10 +276,14 @@ fun SettingsRootScreen(
                 onClick = onOpenLocation,
             )
             CardDivider()
+            // The timetable's name is what this row is for, so it is shown whole: Manrope is wider
+            // than the system face, and "Cape community calendar" no longer fit beside the label.
+            // Under a Latin-script interface only: Arabic, Urdu and Bengali draw what 1.7.0 did.
             TaqwaRow(
                 stringResource(Res.string.settings_prayer_times),
                 value = methodName,
                 onClick = onOpenPrayerTimes,
+                wholeValue = isLatinScriptUi(),
             )
             CardDivider()
             TaqwaRow(

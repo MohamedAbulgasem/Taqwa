@@ -324,6 +324,8 @@ class PrayerViewModel(
             format = widgetFormat(),
             days = listOf(today, tomorrow),
             yesterday = yesterday,
+            // As every writer does, so this screen and the refresher never undo each other.
+            showSunrise = prefs.showSunrise,
         )
         if (mirror != lastWrittenMirror) {
             lastWrittenMirror = mirror

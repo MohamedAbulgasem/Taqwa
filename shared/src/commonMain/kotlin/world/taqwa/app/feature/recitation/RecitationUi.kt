@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -12,6 +13,8 @@ import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
@@ -21,6 +24,8 @@ import org.jetbrains.compose.resources.stringResource
 import world.taqwa.app.design.LocalTaqwaColors
 import world.taqwa.app.design.LocalTaqwaDark
 import world.taqwa.app.design.components.Equaliser
+import world.taqwa.app.design.components.MONOGRAM_LETTER_CAP
+import world.taqwa.app.design.components.drawnLetterSize
 import world.taqwa.app.design.mushafFamily
 import world.taqwa.app.i18n.LocalPlatformFormat
 import world.taqwa.app.i18n.isRtlLocale
@@ -42,6 +47,7 @@ import world.taqwa.app.resources.recitation_kbps
 import world.taqwa.app.resources.recitation_megabytes
 import world.taqwa.app.resources.recitation_on_phone
 import world.taqwa.app.resources.recitation_style_murattal
+import kotlin.math.roundToInt
 
 /**
  * A reciter's monogram (spec §3, §12.5): the initial of the given name in the Hafs face on a deep
@@ -56,6 +62,22 @@ import world.taqwa.app.resources.recitation_style_murattal
 fun ReciterMonogram(reciter: Reciter, size: Dp, modifier: Modifier = Modifier) {
     val dark = LocalTaqwaDark.current
     val hue = reciter.hueColors
+    val density = LocalDensity.current
+    // The letter at half the disc in sp. The Hafs face draws well above and below its baseline (it
+    // is a Quran face, built for full vocalisation), so an initial set at the usual 60 % of a disc
+    // runs out of it; 46 % is what leaves the same optical margin at 40 dp and at 56 dp.
+    // It grows with the phone's text size exactly as before until its ink would leave the disc, and
+    // stops there (accessibility round 2, spec §7, "Letters inside drawings"): equal to the old
+    // letter at 100 %, never smaller than it, and never the dp conversion that would shrink it for
+    // every large-text user from 101 %.
+    val nominal = size * 0.5f
+    val letter = with(density) { drawnLetterSize(nominal, nominal.value.sp.toDp(), size * MONOGRAM_LETTER_CAP) }
+    // The line the letter sits on is the theme's (bodyLarge's 24 sp) while it fits the disc, and the
+    // disc's own height where it would not: past that the old Text overflowed its box, so it was
+    // clipped there and laid out from the box's top, and the letter slid down out of the disc and
+    // lost its foot (the 32 dp disc from about 135 %). Below that size this is the old line exactly.
+    val inherited = LocalTextStyle.current.lineHeight
+    val lineHeight = with(density) { if (inherited.isSp && inherited.toDp() > size) size.toSp() else TextUnit.Unspecified }
     Box(
         modifier.size(size).background(Color(hue.disc(dark)), CircleShape),
         contentAlignment = Alignment.Center,
@@ -63,7 +85,8 @@ fun ReciterMonogram(reciter: Reciter, size: Dp, modifier: Modifier = Modifier) {
         Text(
             reciter.monogram,
             fontFamily = mushafFamily(),
-            fontSize = monogramSize(size),
+            fontSize = with(density) { letter.toSp() },
+            lineHeight = lineHeight,
             color = Color(hue.glyph(dark)),
             textAlign = TextAlign.Center,
             maxLines = 1,
@@ -71,17 +94,12 @@ fun ReciterMonogram(reciter: Reciter, size: Dp, modifier: Modifier = Modifier) {
             // for a full stack of vocalisation marks, so a bare «م» centred on its line box sits
             // visibly low in the disc; lifting it by a tenth of the disc puts the ink in the
             // middle, which is what the eye reads as centred.
-            modifier = Modifier.offset(y = -(size.value * 0.09f).dp),
+            // Decoration (audit sr-noise): the reciter's name beside it, or the control it sits in,
+            // is what a screen reader says.
+            modifier = Modifier.offset(y = -(size.value * 0.09f).dp).clearAndSetSemantics {},
         )
     }
 }
-
-/**
- * The letter at half the disc. The Hafs face draws well above and below its baseline (it is a
- * Quran face, built for full vocalisation), so an initial set at the usual 60 % of a disc runs out
- * of it; 46 % is what leaves the same optical margin at 40 dp and at 56 dp.
- */
-private fun monogramSize(disc: Dp): TextUnit = (disc.value * 0.50f).sp
 
 /** The reciter's name in the language the UI is in (spec §5.5). */
 @Composable
@@ -234,10 +252,29 @@ fun playerBarHeight(bar: BarState?): Dp = when {
 fun playerBarShown(bar: BarState?, onQuranTab: Boolean): Boolean = bar != null && onQuranTab
 
 /**
- * The room a screen keeps clear at its foot for the bar, on top of its own bottom gap: the bar's
- * height while it is drawn, and nothing at all while it is not, so a screen without the bar is
- * laid out exactly as it was before the bar existed. The surah, juz and bookmark lists, the search
- * results, the reader and the Mushaf all add it.
+ * The clearance the bar needs under it (accessibility round 2, spec §3). At the default text size it
+ * is [playerBarHeight], whatever was [measured]: the bar's rows round to whole pixels one by one, so
+ * at a density such as 2.75 the drawn bar is a pixel taller than 83 dp, and the measurement would
+ * move the reader's and the Mushaf's room by that pixel. Above it the rows grow with their text, and
+ * the clearance is the bar's [measured] height where the bar has grown: where it is taller, in whole
+ * pixels at [density], than its rows drawn at their design heights, each rounded on its own
+ * ([playerBarRows]). A bar that has only rounded up keeps [playerBarHeight], as at 100 %, so the
+ * reader's end, its follow room, the "Back to ayah" pill and the Mushaf's page move only where a text
+ * in the bar was cut.
  */
-fun playerBarSpace(bar: BarState?, onQuranTab: Boolean): Dp =
-    if (playerBarShown(bar, onQuranTab)) playerBarHeight(bar) else 0.dp
+fun barClearance(bar: BarState?, measured: Dp, fontScale: Float, density: Float): Dp = when {
+    bar == null -> 0.dp
+    fontScale <= 1f -> playerBarHeight(bar)
+    (measured.value * density).roundToInt() > playerBarRows(bar).sumOf { (it.value * density).roundToInt() } ->
+        maxOf(playerBarHeight(bar), measured)
+    else -> playerBarHeight(bar)
+}
+
+/**
+ * The room a screen keeps clear at its foot for the bar, on top of its own bottom gap: the bar's
+ * clearance ([barClearance]) while it is drawn, and nothing at all while it is not, so a screen
+ * without the bar is laid out exactly as it was before the bar existed. The surah, juz and bookmark
+ * lists, the search results, the reader and the Mushaf all add it.
+ */
+fun playerBarSpace(bar: BarState?, onQuranTab: Boolean, measured: Dp = 0.dp, fontScale: Float = 1f, density: Float = 1f): Dp =
+    if (playerBarShown(bar, onQuranTab)) barClearance(bar, measured, fontScale, density) else 0.dp

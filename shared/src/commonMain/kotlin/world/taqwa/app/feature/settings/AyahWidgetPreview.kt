@@ -54,6 +54,7 @@ import world.taqwa.app.widget.WidgetPalette
 import world.taqwa.app.widget.WidgetPaletteColors
 import world.taqwa.app.widget.createWidgetKeyValueStore
 import kotlin.time.Clock
+import world.taqwa.app.design.MixedScriptText
 
 /** The card's own aspect ratio (design spec §2): Android's default 4×3 cell, width:height. */
 private const val CardAspectRatio = 320f / 236f
@@ -106,7 +107,11 @@ fun AyahWidgetPreview(
             .fillMaxWidth()
             .clip(RoundedCornerShape(corner))
             .background(PreviewWallpaper)
-            .padding(14.dp),
+            .padding(14.dp)
+            // A picture of the widget, not the reader's ayah of the day (audit sr-noise): the
+            // card's label and title in Settings › Widgets say what it is. Cleared here, inside the
+            // component, so every caller gets it; the Arabic was already hidden (round 1).
+            .clearAndSetSemantics {},
     ) {
         AyahCardSurface(shown, colors)
     }
@@ -120,7 +125,7 @@ fun AyahWidgetPreview(
  * [arabicIndicDigits] is the mirror's recorded digit choice, null on the same sample, where the
  * device's own format answers instead.
  */
-private data class AyahPreviewContent(
+internal data class AyahPreviewContent(
     val entry: AyahPoolEntry,
     val showsTranslation: Boolean,
     val translationRtl: Boolean,
@@ -128,8 +133,18 @@ private data class AyahPreviewContent(
     val arabicIndicDigits: Boolean?,
 )
 
+/**
+ * The card as both real Ayah widgets draw it. Its translation and footer are the interface's own
+ * face, Manrope under a Latin interface, through `TaqwaText.caption`, on Android and the iPhone
+ * alike: the Android card is a bitmap that draws them in Manrope and the iPhone's widget does since
+ * 1.8.0 (spec rules 8 and 9), so unlike the prayer picture ([widgetPictured]) there is no platform
+ * to tell apart. A translation in a script Manrope lacks (Urdu, the Arabic tafsir, Bengali) keeps
+ * the system face for those letters, as both real widgets draw it ([MixedScriptText]; on the iPhone
+ * `TaqwaWidgetFont.text`). The Arabic is the Quran's Hafs, whatever the interface. Arabic, Urdu and Bengali
+ * interfaces keep the platform's own face for the Latin-script words, as in 1.7.0 (rule 2).
+ */
 @Composable
-private fun AyahCardSurface(shown: AyahPreviewContent, colors: WidgetPaletteColors) {
+internal fun AyahCardSurface(shown: AyahPreviewContent, colors: WidgetPaletteColors) {
     val (entry, showsTranslation, translationRtl, languageTag, arabicIndicDigits) = shown
     val textColor = Color(colors.textArgb)
     Column(
@@ -161,7 +176,9 @@ private fun AyahCardSurface(shown: AyahPreviewContent, colors: WidgetPaletteColo
                 Spacer(Modifier.height(8.dp))
                 val translationDirection = if (translationRtl) LayoutDirection.Rtl else LayoutDirection.Ltr
                 CompositionLocalProvider(LocalLayoutDirection provides translationDirection) {
-                    Text(
+                    // An Urdu, Arabic or Bengali translation under a Latin-script interface draws its
+                    // letters in the system face, as the real iPhone widget does (TaqwaWidgetFont.text).
+                    MixedScriptText(
                         entry.translation,
                         style = TaqwaText.caption.copy(fontSize = translationSizeFor(entry.translation)),
                         color = textColor.copy(alpha = 0.62f),
@@ -284,6 +301,8 @@ private fun ayahArabicStyle(arabic: String): TextStyle {
         words <= 16 -> 20f
         else -> 18f
     }
+    // face: none of its own: the Arabic is the Quran's, and its Text names Hafs through mushafFamily() (spec
+    // rule 3; the picture of the Android widget's Arabic, which is a picture there too).
     return TextStyle(
         fontSize = size.sp,
         lineHeight = (size * 1.75f).sp,
@@ -311,7 +330,7 @@ private fun translationSizeFor(translation: String) =
  * on a fresh install before the pool exists. The Arabic, and 13:29 after it, are the bundled
  * `quran.db`'s bytes, which `AyahPoolDbTest` holds them to.
  */
-private val SampleEntry = AyahPoolEntry(
+internal val SampleEntry = AyahPoolEntry(
     surah = 13,
     ayah = 28,
     surahLatin = "Ar-Ra'd",

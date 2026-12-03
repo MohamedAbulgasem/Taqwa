@@ -1,6 +1,8 @@
 package world.taqwa.app.widget
 
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withContext
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.plus
@@ -23,8 +25,8 @@ import kotlin.time.Instant
  *  - Android's `SystemEventReceiver`, on boot and the other system events it listens for;
  *  - Android's `NotificationTopUpWorker`, twice a day: the one left when notifications are off;
  *  - iOS's `BackgroundRefreshBridge`, from its daily background refresh;
- *  - `refreshForNewTimes` (SettingsRoutes), after a settings change, a new location and, on iOS,
- *    each time the app is in front (bug hunt B1).
+ *  - `refreshForNewTimes` (SettingsRoutes, through [refreshThenRedraw]), after a settings change,
+ *    a new location and, on iOS, each time the app is in front (bug hunt B1).
  *
  * Cheap (three days of prayer times) and quiet: no location fix is requested, and a missing
  * location simply writes nothing.
@@ -56,7 +58,29 @@ object WidgetMirrorRefresher {
         // prayer looks across yesterday's, which the mirror carries past midnight (spec §3.3).
         val timeline = TimelineBuilder.buildForWidgets(yesterday, today, tomorrow, now, prefs.showSunrise, zone)
         val fmt = format ?: createPlatformFormat(settings.clockFormat.first())
-        WidgetMirrorWriter.write(store, timeline, location.timeZoneId, fmt, listOf(today, tomorrow), yesterday)
+        WidgetMirrorWriter.write(store, timeline, location.timeZoneId, fmt, listOf(today, tomorrow), yesterday, prefs.showSunrise)
         return true
+    }
+
+    /**
+     * The widgets' half of a settings change (`refreshForNewTimes`, ruling R53), Show sunrise's
+     * among them (widget sunrise design, D8): the mirror rewritten from the stored settings in the
+     * stored clock format, off the main thread (the engine's days are cold after a change), then
+     * [redraw], whether or not there was a location to write. [redraw] is `refreshWidgets()`:
+     * Android's `TaqwaWidgets.updateAll`, the iPhone's `WidgetCenter.reloadAllTimelines`.
+     */
+    suspend fun refreshThenRedraw(
+        settings: SettingsRepository,
+        engine: PrayerTimesEngine,
+        store: () -> KeyValueStore = ::createWidgetKeyValueStore,
+        redraw: () -> Unit = ::refreshWidgets,
+    ) {
+        withContext(Dispatchers.Default) {
+            // Null, not the composition's format: that is rebuilt on a new clock format only a
+            // frame after the write that just happened, so it can still be the old one. Null
+            // builds the mirror's from the stored setting, which is always current.
+            refresh(settings, engine, store = store(), format = null)
+        }
+        redraw()
     }
 }

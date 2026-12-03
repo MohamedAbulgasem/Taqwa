@@ -112,8 +112,11 @@ object NotificationDiagnostics {
     private fun alarm(a: RecordedAlarm, now: Instant) =
         ago(a.at, now) + if (a.channelMissing) " (no channel)" else ""
 
-    /** A moment, to the hour at best (see [NotificationState]); a future one after a clock change. */
-    private fun ago(at: Instant, now: Instant): String =
+    /**
+     * A moment, to the hour at best (see [NotificationState]); a future one after a clock change.
+     * The widget line's error time too ([WidgetDiagnostics]).
+     */
+    internal fun ago(at: Instant, now: Instant): String =
         if (at <= now) "${coarse(now - at)} ago" else "in ${coarse(at - now)}"
 
     /** No finer than the hour, so that no moment can be put back on the clock. */

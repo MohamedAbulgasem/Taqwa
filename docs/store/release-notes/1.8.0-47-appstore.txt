@@ -1,0 +1,55 @@
+App Store "What's New" for 1.8.0 (47): one block per localization, iPhone and Apple Watch items only, no other platform named.
+Each block is the Play set's as its native readers checked it on 29 November 2026, less the widget countdown line, with the accessibility line in its iPhone form (Taqwa alone, VoiceOver).
+
+=== English (UK) ===
+What's new in 1.8.0:
+• Turn on Show sunrise and the Prayer times widget shows Sunrise too, where there's room
+• A new, clearer font
+• Taqwa works better with large text and with VoiceOver
+• City search finds places more easily, and more cities show their name in your language
+• In Tunisia, prayer times follow the 2027 timetable from 1 January
+
+=== Arabic ===
+الجديد في الإصدار 1.8.0:
+• فعّل «إظهار الشروق» وستعرض أداة «مواقيت الصلاة» الشروق أيضًا، إن اتّسع المكان
+• يعمل تقوى على نحو أفضل مع أحجام النص الكبيرة ومع VoiceOver
+• البحث عن المدن يعثر على الأماكن بسهولة أكبر، وتظهر مدن أكثر بأسمائها في لغتك
+• في تونس، تتبع مواقيت الصلاة جدول عام 2027 بدءًا من 1 يناير
+
+=== French ===
+Nouveautés de la 1.8.0 :
+• Activez « Afficher le lever du soleil » et le widget « Horaires de prière » l’affichera aussi, s’il a la place
+• Une nouvelle police, plus lisible
+• Taqwa fonctionne mieux avec un texte agrandi et VoiceOver
+• Rechercher une ville est plus facile, et davantage de villes sont nommées dans votre langue
+• En Tunisie, les horaires suivent le calendrier 2027 dès le 1er janvier
+
+=== Turkish ===
+1.8.0 sürümündeki yenilikler:
+• “Güneşi göster” ayarını açtığınızda “Namaz vakitleri” widget’ı, yer varsa Güneş vaktini de gösterir
+• Yeni, daha okunaklı bir yazı tipi
+• Taqwa büyük yazı boyutlarında ve VoiceOver ile daha iyi çalışıyor
+• Şehir aramasında yerler daha kolay bulunuyor ve daha fazla şehir dilinizdeki adıyla gösteriliyor
+• Tunus’ta namaz vakitleri 1 Ocak’tan itibaren 2027 takvimine uyacak
+
+=== Indonesian ===
+Yang baru di versi 1.8.0:
+• Aktifkan “Tampilkan waktu terbit” agar widget “Waktu salat” juga menampilkan waktu terbit, bila ruangnya cukup
+• Jenis huruf baru yang lebih jelas
+• Taqwa bekerja lebih baik dengan teks besar dan VoiceOver
+• Pencarian kota lebih mudah menemukan tempat, dan lebih banyak nama kota tampil dalam bahasa Anda
+• Di Tunisia, waktu salat mengikuti jadwal 2027 mulai 1 Januari
+
+=== Urdu ===
+1.8.0 میں نیا کیا ہے:
+• "طلوعِ آفتاب دکھائیں" آن کریں تو جگہ ہونے پر "نماز کے اوقات" ویجٹ بھی طلوعِ آفتاب دکھائے گا
+• تقویٰ بڑے متن اور VoiceOver کے ساتھ بہتر کام کرتا ہے
+• شہر کی تلاش جگہیں زیادہ آسانی سے ڈھونڈ لیتی ہے، اور مزید شہروں کے نام آپ کی زبان میں نظر آتے ہیں
+• تیونس میں، 1 جنوری سے نماز کے اوقات 2027 کے نقشۂ اوقات کے مطابق ہوں گے
+
+=== Bengali ===
+1.8.0 সংস্করণে যা নতুন:
+• "সূর্যোদয় দেখান" চালু করলে "নামাজের সময়" উইজেটও সূর্যোদয় দেখায়, যদি জায়গা থাকে
+• তাকওয়া বড় লেখায় আর VoiceOver-এর সঙ্গে আরও ভালোভাবে কাজ করে
+• শহর খুঁজে পাওয়া আরও সহজ হয়েছে, আর আরও বেশি শহরের নাম আপনার ভাষায় দেখা যায়
+• তিউনিসিয়ায় নামাজের সময় 1 জানুয়ারি থেকে 2027 সালের সময়সূচি মেনে চলবে

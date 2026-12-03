@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -26,9 +27,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
@@ -51,6 +56,7 @@ import world.taqwa.app.i18n.ClockFormat
 import world.taqwa.app.i18n.LocalPlatformFormat
 import world.taqwa.app.i18n.createPlatformFormat
 import world.taqwa.app.i18n.highLatitudeDisplayName
+import world.taqwa.app.i18n.isLatinScriptUi
 import world.taqwa.app.i18n.schoolDisplayName
 import world.taqwa.app.i18n.timetableDisplayName
 import world.taqwa.app.prayer.engine.method.AsrSchool
@@ -99,7 +105,7 @@ import world.taqwa.app.resources.timetable_paused_note
 private const val HIGH_LATITUDE_DEGREES = 48
 
 /** The Asr control's choices, as stored: the place's own school, then the two. */
-private val SCHOOLS = listOf("automatic", "standard", "hanafi")
+internal val SCHOOLS = listOf("automatic", "standard", "hanafi")
 
 /**
  * Settings › **Prayer times** (spec §2.2, mockup section 3). Every control writes its own field on
@@ -141,10 +147,15 @@ fun PrayerTimesSettingsScreen(
     var timeFormatOpen by remember { mutableStateOf(false) }
     SettingsScaffold(stringResource(Res.string.settings_prayer_times), onBack) {
         SettingsCard {
+            // The timetable's name is what the times come from, so it is shown whole, as on the
+            // Settings root's Prayer times row: at the iPhone's largest text sizes "Egyptian General
+            // Authority" ended in an ellipsis. Under a Latin-script interface only: Arabic, Urdu and
+            // Bengali draw what 1.7.0 did.
             TaqwaRow(
                 stringResource(Res.string.prayer_times_timetable),
                 value = timetableValue(settings, status),
                 onClick = onOpenTimetable,
+                wholeValue = isLatinScriptUi(),
             )
             if (status?.saudiFajr == true) {
                 CardDivider()
@@ -366,12 +377,41 @@ private fun adjustmentsSummary(adjustments: Map<Prayer, Int>, paused: Boolean): 
     return if (paused && active > 0) stringResource(Res.string.prayer_times_paused_value, summary) else summary
 }
 
-/** Amber is the only colour, so the selected segment carries it and everything else is quiet. */
+/**
+ * Amber is the only colour, so the selected segment carries it and everything else is quiet.
+ *
+ * At a larger text size, under a Latin-script interface, the labels are drawn as large as they can
+ * be without a line ending inside a word, never smaller than the default text size draws them
+ * ([segmentLabelSize]): at twice the size on a 360 dp phone the Asr switch drew "Autom|atic" and
+ * "Standar|d" (1.7.0 drew "Automa|tic"), as the Quran tab's switch drew "Bookm|arks"
+ * ([world.taqwa.app.design.components.TaqwaSegmented] has the same rule). At the default text size,
+ * and under Arabic, Urdu and Bengali at every size, the switch is exactly as it was (spec rule 2).
+ * The width it reads comes from [BoxWithConstraints], so nothing above it may ask it for its
+ * intrinsic size; the screen's scrolling column does not.
+ */
 @Composable
-private fun <T> SegmentedControl(
+internal fun <T> SegmentedControl(
     options: List<Pair<T, String>>,
     selected: T,
     onSelect: (T) -> Unit,
+) {
+    if (LocalDensity.current.fontScale > 1f && isLatinScriptUi()) {
+        BoxWithConstraints {
+            val size = if (constraints.hasBoundedWidth) segmentLabelSize(options.map { it.second }, constraints.maxWidth) else TextUnit.Unspecified
+            SegmentedOptions(options, selected, onSelect, size)
+        }
+    } else {
+        SegmentedOptions(options, selected, onSelect, TextUnit.Unspecified)
+    }
+}
+
+@Composable
+private fun <T> SegmentedOptions(
+    options: List<Pair<T, String>>,
+    selected: T,
+    onSelect: (T) -> Unit,
+    /** The labels' size, or [TextUnit.Unspecified] for the caption's own. */
+    labelSize: TextUnit,
 ) {
     val colors = LocalTaqwaColors.current
     Row(
@@ -381,9 +421,9 @@ private fun <T> SegmentedControl(
             .clip(RoundedCornerShape(18.dp))
             .background(colors.surface)
             .border(1.dp, colors.hairline, RoundedCornerShape(18.dp))
-            .padding(4.dp)
+            .padding(SegmentInset)
             .selectableGroup(),
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        horizontalArrangement = Arrangement.spacedBy(SegmentGap),
     ) {
         options.forEach { (value, label) ->
             val isSelected = value == selected
@@ -400,12 +440,68 @@ private fun <T> SegmentedControl(
                 Text(
                     label,
                     style = TaqwaText.caption,
+                    fontSize = labelSize,
                     fontWeight = if (isSelected) FontWeight.ExtraBold else FontWeight.SemiBold,
                     color = if (isSelected) colors.background else colors.textSecondary,
                     textAlign = TextAlign.Center,
                 )
             }
         }
+    }
+}
+
+/** The pill's padding inside its hairline, around the segments. */
+private val SegmentInset = 4.dp
+
+/** The space between two segments. */
+private val SegmentGap = 4.dp
+
+/** How finely [segmentLabelSize] looks between the size asked for and the default size's. */
+private const val SegmentSizeSteps = 24
+
+/**
+ * The size [labels] are drawn at in a switch [maxWidth] px wide (the gutters included): the
+ * largest, from the caption's own size at this text size down to the size the default text size
+ * draws on screen, at which no line of any label ends inside a word. Each label is measured in its
+ * own segment's width (the segments share the row equally) at both of the weights it can be drawn
+ * at, the selected ExtraBold and the unselected SemiBold. Where even the default size breaks a
+ * word (a switch narrower than its labels at that size), it is drawn at that size.
+ */
+@Composable
+private fun segmentLabelSize(labels: List<String>, maxWidth: Int): TextUnit {
+    val density = LocalDensity.current
+    val measurer = rememberTextMeasurer()
+    val style = TaqwaText.caption.copy(textAlign = TextAlign.Center)
+    val asked = style.fontSize
+    val floor = 1f / density.fontScale
+    return remember(labels, maxWidth, density, style, measurer) {
+        val room = with(density) {
+            val content = maxWidth - SettingsGutter.roundToPx() * 2 - SegmentInset.roundToPx() * 2
+            (content - SegmentGap.roundToPx() * (labels.size - 1)) / labels.size
+        }
+        fun wholeWords(size: TextUnit): Boolean = room > 0 && labels.all { label ->
+            listOf(FontWeight.ExtraBold, FontWeight.SemiBold).all { weight ->
+                val layout = measurer.measure(
+                    label,
+                    style.copy(fontSize = size, fontWeight = weight),
+                    constraints = Constraints(maxWidth = room),
+                )
+                (0 until layout.lineCount).all { line ->
+                    val end = layout.getLineEnd(line)
+                    end >= label.length || label[end - 1].isWhitespace()
+                }
+            }
+        }
+        fun size(step: Int) = asked * (1f - (1f - floor) * step / SegmentSizeSteps)
+        // The fewest steps down from the size asked for at which every word is whole; a larger
+        // size only ever needs more room, so the search halves.
+        var low = 0
+        var high = SegmentSizeSteps
+        while (low < high) {
+            val mid = (low + high) / 2
+            if (wholeWords(size(mid))) high = mid else low = mid + 1
+        }
+        size(low)
     }
 }
 

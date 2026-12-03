@@ -22,6 +22,8 @@ import androidx.glance.layout.fillMaxSize
 import kotlinx.coroutines.flow.first
 import world.taqwa.app.MainActivity
 import world.taqwa.app.R
+import world.taqwa.app.crash.AndroidWidgetErrors
+import world.taqwa.app.crash.WidgetErrorLog
 import world.taqwa.app.di.appContainer
 import world.taqwa.app.i18n.createPlatformFormat
 import world.taqwa.app.domain.WidgetBackground
@@ -62,6 +64,12 @@ class TaqwaAyahGlanceWidget : GlanceAppWidget() {
         // invalidate a live ayah session (see [WidgetRedraw]).
         provideContent { AyahWidgetContent(readAyahRender(context, WidgetRedraw.ayahRevision)) }
     }
+
+    /** As the prayer widgets: noted for the support email, then Glance's own error card. */
+    override fun onCompositionError(context: Context, glanceId: GlanceId, appWidgetId: Int, throwable: Throwable) =
+        WidgetErrorLog.noteThenShow({ AndroidWidgetErrors.record(context, throwable) }) {
+            super.onCompositionError(context, glanceId, appWidgetId, throwable)
+        }
 }
 
 /** Everything one draw of the ayah widget needs, resolved before the content lambda runs. */

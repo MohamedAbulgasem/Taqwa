@@ -51,11 +51,76 @@ private enum TaqwaWidgetStrings {
         String(format: localized("lock_widget_then", en: "then %@", ar: "ثم %@"), prayer)
     }
 
+    /// The sentence VoiceOver says for a prayer widget (accessibility round 2, spec §6): the Prayer
+    /// screen ring's own words, `prayer_a11y_countdown` and `_soon`, copied into this table with
+    /// `%n$@` places, which `:widgetcore`'s `PrayerWidgetSpeech` fills.
+    static var countdownTemplate: String {
+        localized("prayer_widget_a11y_countdown", en: "%1$@ in %2$@, at %3$@", ar: "%1$@ بعد %2$@، الساعة %3$@")
+    }
+
+    static var countdownSoonTemplate: String {
+        localized("prayer_widget_a11y_countdown_soon", en: "%1$@ in under a minute, at %2$@", ar: "%1$@ بعد أقل من دقيقة، الساعة %2$@")
+    }
+
     private static func localized(_ key: String, en: String, ar: String) -> String {
         let value = Bundle.main.localizedString(forKey: key, value: key, table: nil)
         guard value == key else { return value }
         let arabic = Locale.current.language.languageCode?.identifier.hasPrefix("ar") ?? false
         return arabic ? ar : en
+    }
+}
+
+// MARK: - What VoiceOver says
+
+/// One sentence for each prayer widget (accessibility round 2, spec §6), built by `:widgetcore`'s
+/// `PrayerWidgetSpeech`, the sentence Android's cards say: "Dhuhr in 1 hour, 5 minutes, at 13:42",
+/// "Dhuhr in under a minute, at 13:42", or, with no honest countdown, "Dhuhr, 13:42". Before it the
+/// views had no accessibility modifiers, and VoiceOver read their fragments: "Dhuhr in", "1:05" as a
+/// clock time, "13:42". The name is the interface's own (`nextPrayerShortName`), as the ring speaks
+/// it, not the drawn "Maghrib · المغرب".
+enum TaqwaWidgetSpeech {
+    static func sentence(_ entry: TaqwaEntry, _ content: WidgetContent) -> String {
+        PrayerWidgetSpeech.shared.sentence(
+            name: content.nextPrayerShortName,
+            clock: content.nextClockTime,
+            remainingMinutes: entry.countdownMinutes.map { KotlinLong(value: $0) },
+            countdownTemplate: TaqwaWidgetStrings.countdownTemplate,
+            soonTemplate: TaqwaWidgetStrings.countdownSoonTemplate,
+            duration: { parts in duration(hours: parts.hours, minutes: parts.minutes, languageTag: entry.languageTag) }
+        )
+    }
+
+    /// The sentence, then the rows the medium widget draws (". Fajr, " and its time, and so on),
+    /// Sunrise after Fajr where `drawsSunrise` says its card draws it (widget sunrise, D7). Not drawn,
+    /// it is the day's five rows word for word, as before.
+    static func sentenceWithList(_ entry: TaqwaEntry, _ content: WidgetContent, drawsSunrise: Bool) -> String {
+        PrayerWidgetSpeech.shared.withList(
+            sentence: sentence(entry, content), content: content, languageTag: entry.languageTag, drawsSunrise: drawsSunrise
+        )
+    }
+
+    /// The sentence, then the rectangular Lock Screen widget's "then" line with its time.
+    static func sentenceWithThen(_ entry: TaqwaEntry, _ content: WidgetContent, _ then: WidgetPrayerRow?) -> String {
+        let said = sentence(entry, content)
+        guard let then else { return said }
+        let name = PrayerNaming.shared.name(prayer: then.prayer, languageTag: entry.languageTag)
+        return PrayerWidgetSpeech.shared.withLine(sentence: said, line: TaqwaWidgetStrings.then(name), clock: then.clockTime)
+    }
+
+    /// "1 hour, 5 minutes" in the phone's own words, in the mirror's language, a zero part left out.
+    /// The owner accepted a comma's difference from the ring's own join (26 November 2026).
+    static func duration(hours: Int64, minutes: Int64, languageTag: String) -> String {
+        let formatter = DateComponentsFormatter()
+        formatter.unitsStyle = .full
+        formatter.allowedUnits = [.hour, .minute]
+        formatter.zeroFormattingBehavior = .dropAll
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.locale = languageTag.isEmpty ? Locale.current : Locale(identifier: languageTag)
+        formatter.calendar = calendar
+        var components = DateComponents()
+        components.hour = Int(hours)
+        components.minute = Int(minutes)
+        return formatter.string(from: components) ?? ""
     }
 }
 
@@ -178,7 +243,8 @@ struct TaqwaTimelineProvider: TimelineProvider {
             rows: rows,
             ringProgress: 0.86,
             countdownLabel: PrayerNaming.shared.countdownLabel(prayer: .maghrib, languageTag: tag),
-            nextPrayerShortName: PrayerNaming.shared.shortName(prayer: .maghrib, languageTag: tag)
+            nextPrayerShortName: PrayerNaming.shared.shortName(prayer: .maghrib, languageTag: tag),
+            sunrise: nil
         )
         return TaqwaEntry(
             date: Date(), content: content, countdownMinutes: 21, headline: content.countdownLabel,
@@ -298,14 +364,36 @@ struct TaqwaHomeWidgetView: View {
     /// Set only by the in-app debug preview, where there is no widget environment to read.
     var familyOverride: WidgetFamily? = nil
     var inWidgetContainer: Bool = true
+    /// Set only by `mediumDrawsSunrise`, to measure one of the medium cards `medium(_:)` chooses
+    /// between; the widget and the debug preview leave it to that choice.
+    var mediumListOverride: TaqwaMediumList? = nil
 
     private var family: WidgetFamily { familyOverride ?? environmentFamily }
+
+    /// Manrope under a Latin-script interface, the system font otherwise (`TaqwaWidgetFont`).
+    private var latin: Bool { TaqwaWidgetFont.latin(languageTag: entry.languageTag) }
+
+    /// The reader's Bold Text (Settings › Accessibility › Display & Text Size). The system font
+    /// follows it by itself; a custom face does not, so `TaqwaWidgetFont` steps Manrope up a
+    /// weight for it (`Weight.bolder`).
+    @Environment(\.legibilityWeight) private var legibilityWeight
+    private var bold: Bool { legibilityWeight == .bold }
+
+    /// The reader's Increase Contrast (Settings › Accessibility › Display & Text Size): the widgets'
+    /// high-contrast palette (accessibility round 2, spec §6). Off, the palette is today's.
+    @Environment(\.colorSchemeContrast) private var colorSchemeContrast
+    private var highContrast: Bool { colorSchemeContrast == .increased }
 
     private var colors: WidgetPaletteColors {
         // FOLLOW_THEME resolves against the widget's own rendering environment, which is what the
         // user actually sees — not the app process's last known appearance.
-        WidgetPalette.shared.colorsFor(background: entry.background, systemIsDark: colorScheme == .dark)
+        WidgetPalette.shared.colorsFor(background: entry.background, systemIsDark: colorScheme == .dark, highContrast: highContrast)
     }
+
+    /// The clock line's opacity: this widget's own 0.7, lifted under Increase Contrast to the
+    /// palette's floor. The Double 0.7 itself while the floor is 0, not 0.7 by way of a Float
+    /// (0.69999998…), so the default widget draws the alpha it always drew.
+    private var secondaryOpacity: Double { max(0.7, Double(colors.secondaryAlphaFloor)) }
 
     var body: some View {
         Group {
@@ -319,7 +407,9 @@ struct TaqwaHomeWidgetView: View {
                 placeholder
             }
         }
-        .taqwaSurface(colors, frosted: entry.background == .translucentOrFrosted, inWidgetContainer: inWidgetContainer)
+        // Under Increase Contrast a Frosted widget is drawn on its solid card: the system material
+        // shows the wallpaper through it, and no text colour holds 4.5 : 1 over every wallpaper.
+        .taqwaSurface(colors, frosted: entry.background == .translucentOrFrosted && !highContrast, inWidgetContainer: inWidgetContainer)
     }
 
     /// Spec §4.5 small: next prayer name, countdown, clock time. One question answered.
@@ -329,66 +419,97 @@ struct TaqwaHomeWidgetView: View {
             // الظهر") — never compose an "in" suffix here, or a hardcoded English word leaks into
             // every non-English locale, which is exactly the bug this field exists to close. With
             // no honest countdown it is the name alone and the number below is left out (B16).
-            Text(entry.headline)
-                .font(.system(size: 15, weight: .semibold))
+            TaqwaWidgetFont.text(entry.headline, .semiBold, 15, latin: latin, bold: bold)
                 .minimumScaleFactor(0.7)
                 .lineLimit(2)
                 .foregroundColor(Color(argb: colors.accentArgb))
             if let countdown = entry.countdownText {
                 Text(countdown)
-                    .font(.system(size: 34, weight: .medium, design: .rounded))
+                    .font(TaqwaWidgetFont.countdown(34, latin: latin, bold: bold))
                     .monospacedDigit()
                     .minimumScaleFactor(0.6)
                     .lineLimit(1)
                     .foregroundColor(Color(argb: colors.textArgb))
             }
-            Text(content.nextClockTime)
-                .font(.system(size: 15, weight: .regular))
-                .foregroundColor(Color(argb: colors.textArgb).opacity(0.7))
+            TaqwaWidgetFont.text(content.nextClockTime, .regular, 15, latin: latin, bold: bold)
+                .foregroundColor(Color(argb: colors.textArgb).opacity(secondaryOpacity))
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(TaqwaWidgetSpeech.sentence(entry, content))
     }
 
     /// Spec §4.5 medium: countdown on the left, all five times on the right, current in accent.
+    ///
+    /// With Show sunrise on, the mirror carries the row day's sunrise (`content.sunrise`) and the list
+    /// gains it after Fajr wherever six rows fit the widget whole and only the list changes (widget
+    /// sunrise, D6), as SwiftUI lays the card out, on every medium size, text size and Bold Text:
+    /// `ViewThatFits` takes the first of three cards that fits.
+    /// - `.six`: the six rows, where the whole card fits at its own size both ways. Every text is
+    ///   then whole on its own lines, and the countdown block's texts, whole at their own width beside
+    ///   the list, draw as on the five-row card, the block centred as before.
+    /// - `.sixWithinFive`: the six rows, where Sunrise is no wider than the widest prayer row, so the
+    ///   list keeps the five rows' width and the block its column, and the six fit the height. This is
+    ///   the card where the block's own text already takes two lines on the five-row card (a Bengali
+    ///   "next prayer in" on the smallest widget), which the first card cannot fit at its own size.
+    /// - `.five`: the five-row card, as with the setting off.
+    /// With the setting off there is no sunrise, and the five-row card is drawn alone, as before.
+    ///
+    /// No test target reaches this card, its three choices, `TaqwaWithinTheFiveRows` or
+    /// `mediumDrawsSunrise`: the widget extension has none. They were proven by renders of every
+    /// published medium size, with Show sunrise on and off, against the build before, and a change to
+    /// any of them needs the same renders again before it ships.
+    @ViewBuilder
     private func medium(_ content: WidgetContent) -> some View {
+        if let list = mediumListOverride {
+            mediumCard(content, list: list)
+        } else if content.sunrise == nil {
+            mediumCard(content, list: .five)
+        } else {
+            ViewThatFits {
+                mediumCard(content, list: .six)
+                ViewThatFits(in: .vertical) {
+                    mediumCard(content, list: .sixWithinFive)
+                    mediumCard(content, list: .five)
+                }
+            }
+        }
+    }
+
+    /// The medium card with `list` as its list, and its one VoiceOver sentence naming exactly the rows
+    /// it draws (D7).
+    private func mediumCard(_ content: WidgetContent, list: TaqwaMediumList) -> some View {
         HStack(alignment: .center, spacing: 14) {
             VStack(alignment: .leading, spacing: 4) {
                 // See `small(_:)` — same already-localised "next prayer in" phrase.
-                Text(entry.headline)
-                    .font(.system(size: 14, weight: .semibold))
+                TaqwaWidgetFont.text(entry.headline, .semiBold, 14, latin: latin, bold: bold)
                     .minimumScaleFactor(0.7)
                     .lineLimit(2)
                     .foregroundColor(Color(argb: colors.accentArgb))
                 if let countdown = entry.countdownText {
                     Text(countdown)
-                        .font(.system(size: 36, weight: .medium, design: .rounded))
+                        .font(TaqwaWidgetFont.countdown(36, latin: latin, bold: bold))
                         .monospacedDigit()
                         .minimumScaleFactor(0.6)
                         .lineLimit(1)
                         .foregroundColor(Color(argb: colors.textArgb))
                 }
-                Text(content.nextClockTime)
-                    .font(.system(size: 13))
-                    .foregroundColor(Color(argb: colors.textArgb).opacity(0.7))
+                TaqwaWidgetFont.text(content.nextClockTime, .regular, 13, latin: latin, bold: bold)
+                    .foregroundColor(Color(argb: colors.textArgb).opacity(secondaryOpacity))
             }
             .frame(maxWidth: .infinity, alignment: .leading)
 
-            VStack(alignment: .leading, spacing: 2) {
-                // Sunrise is absent by construction: `rows` comes from `ObligatoryPrayers`.
-                ForEach(content.rows, id: \.prayer) { row in
-                    HStack(spacing: 8) {
-                        // No `minimumScaleFactor` here: in the old fixed 130 pt column the longest
-                        // name ("Maghrib · المغرب") shrank on its own and read as a different size
-                        // from the four rows around it. Every row is set at the same size now.
-                        Text(row.displayName)
-                            .font(.system(size: 12, weight: row.isCurrent ? .semibold : .regular))
-                            .lineLimit(1)
-                        Spacer(minLength: 8)
-                        Text(row.clockTime)
-                            .font(.system(size: 12, weight: row.isCurrent ? .semibold : .regular))
-                            .monospacedDigit()
+            // `rows` comes from `ObligatoryPrayers`; Sunrise joins it only through `listRows`, and is
+            // never current, so it draws as a row that is not, as the Prayer screen draws it.
+            Group {
+                if list == .sixWithinFive {
+                    TaqwaWithinTheFiveRows(sunriseIndex: content.listRows(withSunrise: true).firstIndex { $0.prayer == .sunrise } ?? -1) {
+                        ForEach(content.listRows(withSunrise: true), id: \.prayer) { row in mediumRow(row) }
                     }
-                    .foregroundColor(Color(argb: row.isCurrent ? colors.accentArgb : colors.textArgb))
+                } else {
+                    VStack(alignment: .leading, spacing: 2) {
+                        ForEach(content.listRows(withSunrise: list == .six), id: \.prayer) { row in mediumRow(row) }
+                    }
                 }
             }
             // Exactly as wide as its longest row and no wider, so the countdown block on the
@@ -397,20 +518,93 @@ struct TaqwaHomeWidgetView: View {
             .fixedSize(horizontal: true, vertical: false)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(TaqwaWidgetSpeech.sentenceWithList(entry, content, drawsSunrise: list != .five))
+    }
+
+    /// One row of the medium card's list.
+    private func mediumRow(_ row: WidgetPrayerRow) -> some View {
+        HStack(spacing: 8) {
+            // No `minimumScaleFactor` here: in the old fixed 130 pt column the longest
+            // name ("Maghrib · المغرب") shrank on its own and read as a different size
+            // from the four rows around it. Every row is set at the same size now.
+            // The Arabic beside a Latin name ("Maghrib · المغرب") is not in Manrope,
+            // so the system font draws it, as the app's own rows do.
+            TaqwaWidgetFont.text(row.displayName, row.isCurrent ? .semiBold : .regular, 12, latin: latin, bold: bold)
+                .lineLimit(1)
+            Spacer(minLength: 8)
+            TaqwaWidgetFont.text(row.clockTime, row.isCurrent ? .semiBold : .regular, 12, latin: latin, bold: bold)
+                .monospacedDigit()
+        }
+        .foregroundColor(Color(argb: row.isCurrent ? colors.accentArgb : colors.textArgb))
+    }
+
+    /// Whether the medium card draws `entry`'s sunrise in a widget whose content is `size`, as
+    /// `medium(_:)`'s `ViewThatFits` decides it: the `.six` card at its own size fits `size` both ways,
+    /// or the `.sixWithinFive` card, in `size`'s width, fits its height. With `bold`, the reader's Bold
+    /// Text. The in-app picture of the widget asks it (`TaqwaMediumWidgetFit`, the app's) on the main
+    /// thread; the widget itself never does.
+    static func mediumDrawsSunrise(_ entry: TaqwaEntry, in size: CGSize, bold: Bool) -> Bool {
+        guard entry.content?.sunrise != nil else { return false }
+        func card(_ list: TaqwaMediumList) -> some View {
+            TaqwaHomeWidgetView(entry: entry, familyOverride: .systemMedium, inWidgetContainer: false, mediumListOverride: list)
+                .environment(\.legibilityWeight, bold ? .bold : .regular)
+        }
+        let six = UIHostingController(rootView: card(.six).fixedSize()).sizeThatFits(in: size)
+        if six.width <= size.width && six.height <= size.height { return true }
+        let within = UIHostingController(rootView: card(.sixWithinFive).fixedSize(horizontal: false, vertical: true)).sizeThatFits(in: size)
+        return within.height <= size.height
     }
 
     private var placeholder: some View {
         VStack(spacing: 4) {
-            Text(TaqwaWidgetStrings.placeholderTitle)
-                .font(.system(size: 15, weight: .semibold))
+            TaqwaWidgetFont.text(TaqwaWidgetStrings.placeholderTitle, .semiBold, 15, latin: latin, bold: bold)
                 .foregroundColor(Color(argb: colors.accentArgb))
-            Text(TaqwaWidgetStrings.placeholderBody)
-                .font(.system(size: 12))
+            TaqwaWidgetFont.text(TaqwaWidgetStrings.placeholderBody, .regular, 12, latin: latin, bold: bold)
                 .multilineTextAlignment(.center)
-                .foregroundColor(Color(argb: colors.textArgb).opacity(0.7))
+                .foregroundColor(Color(argb: colors.textArgb).opacity(secondaryOpacity))
         }
         .padding(8)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        // Before the app's first run the widget is one VoiceOver stop too: its two texts, read
+        // together ("Taqwa, Open Taqwa to load your prayer times.").
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// The medium card's lists (`TaqwaHomeWidgetView.medium(_:)`): the day's five prayers, or six with
+/// Sunrise after Fajr, as wide as their widest row or held to the five prayer rows' width.
+enum TaqwaMediumList {
+    case five, six, sixWithinFive
+}
+
+/// The six rows of the medium card's `.sixWithinFive` list, laid out as its `VStack(spacing: 2)` lays
+/// the others, but as wide as the five prayer rows alone, so the countdown block keeps the column it
+/// has on the five-row card. A Sunrise row wider than all five could not be drawn whole there: the
+/// list then asks for more height than any widget has, and `ViewThatFits` passes the card by.
+struct TaqwaWithinTheFiveRows: Layout {
+    let sunriseIndex: Int
+    private let spacing: CGFloat = 2
+    /// Taller than any widget, finite so no size sum overflows.
+    private let tooTall: CGFloat = 100_000
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let sizes = subviews.map { $0.sizeThatFits(.unspecified) }
+        let width = sizes.indices.filter { $0 != sunriseIndex }.map { sizes[$0].width }.max() ?? 0
+        guard sizes.indices.contains(sunriseIndex), sizes[sunriseIndex].width <= width else {
+            return CGSize(width: width, height: tooTall)
+        }
+        let height = sizes.map(\.height).reduce(0, +) + spacing * CGFloat(max(0, sizes.count - 1))
+        return CGSize(width: width, height: height)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        var y = bounds.minY
+        for subview in subviews {
+            let height = subview.sizeThatFits(.unspecified).height
+            subview.place(at: CGPoint(x: bounds.minX, y: y), anchor: .topLeading, proposal: ProposedViewSize(width: bounds.width, height: height))
+            y += height + spacing
+        }
     }
 }
 
@@ -422,6 +616,17 @@ struct TaqwaLockScreenWidgetView: View {
     var familyOverride: WidgetFamily? = nil
 
     private var family: WidgetFamily { familyOverride ?? environmentFamily }
+
+    /// Manrope under a Latin-script interface, the system font otherwise (`TaqwaWidgetFont`). The
+    /// Lock Screen draws these two families in the font they ask for; only an inline widget is
+    /// drawn in the system's own whatever it asks, and this widget offers none.
+    private var latin: Bool { TaqwaWidgetFont.latin(languageTag: entry.languageTag) }
+
+    /// The reader's Bold Text (Settings › Accessibility › Display & Text Size). The system font
+    /// follows it by itself; a custom face does not, so `TaqwaWidgetFont` steps Manrope up a
+    /// weight for it (`Weight.bolder`).
+    @Environment(\.legibilityWeight) private var legibilityWeight
+    private var bold: Bool { legibilityWeight == .bold }
 
     /// The one after the next — the "then …" line. `rows` is in prayer order and excludes
     /// Sunrise, so the row following the next prayer is the answer, wrapping past Isha to Fajr.
@@ -455,13 +660,12 @@ struct TaqwaLockScreenWidgetView: View {
                             // whatever the ring's size, and every name fits it at 11 pt: Maghrib,
                             // the widest at 45 pt, draws at 0.9; المغرب needs 34. Clipping to four letters cut
                             // every Arabic name and left "Akşa" in Turkish (B37).
-                            Text(content.nextPrayerShortName)
-                                .font(.system(size: 11, weight: .medium))
+                            TaqwaWidgetFont.text(content.nextPrayerShortName, .medium, 11, latin: latin, bold: bold)
                                 .minimumScaleFactor(0.6)
                                 .lineLimit(1)
                             if let countdown = entry.countdownText {
                                 Text(countdown)
-                                    .font(.system(size: 12, weight: .bold))
+                                    .font(TaqwaWidgetFont.fixed(.bold, 12, latin: latin, bold: bold))
                                     .monospacedDigit()
                                     .minimumScaleFactor(0.6)
                                     .lineLimit(1)
@@ -470,38 +674,51 @@ struct TaqwaLockScreenWidgetView: View {
                     }
                     .gaugeStyle(.accessoryCircularCapacity)
                 }
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(TaqwaWidgetSpeech.sentence(entry, content))
             default:
                 VStack(alignment: .leading, spacing: 1) {
                     HStack {
                         // The next prayer's name as the list writes it, beside its start time, as
                         // the "then" line names the one after: "Maghrib in" beside a start time read
                         // as a countdown (the owner's decision, 3 Nov 2026).
-                        Text(content.nextPrayerDisplayName)
-                            .font(.headline)
+                        TaqwaWidgetFont.text(content.nextPrayerDisplayName, .semiBold, 17, relativeTo: .headline, latin: latin, bold: bold)
                             .lineLimit(1)
                             .minimumScaleFactor(0.6)
                         Spacer(minLength: 4)
-                        Text(content.nextClockTime)
-                            .font(.headline)
+                        TaqwaWidgetFont.text(content.nextClockTime, .semiBold, 17, relativeTo: .headline, latin: latin, bold: bold)
                             .monospacedDigit()
                     }
                     // The prayer after the next, with its time at the line's end under the next
                     // prayer's (the owner's decision of 1 November: a name with no time said little).
                     if let then = Self.prayerAfterNext(content) {
                         HStack {
-                            Text(TaqwaWidgetStrings.then(then.displayName))
+                            TaqwaWidgetFont.text(TaqwaWidgetStrings.then(then.displayName), .regular, 11, relativeTo: .caption2, latin: latin, bold: bold)
                                 .lineLimit(1)
                                 .minimumScaleFactor(0.6)
                             Spacer(minLength: 4)
-                            Text(then.clockTime)
+                            TaqwaWidgetFont.text(then.clockTime, .regular, 11, relativeTo: .caption2, latin: latin, bold: bold)
                                 .monospacedDigit()
                         }
-                        .font(.caption2)
                         .opacity(0.7)
                     }
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(TaqwaWidgetSpeech.sentenceWithThen(entry, content, Self.prayerAfterNext(content)))
             }
+        } else {
+            placeholderTitle
+        }
+    }
+
+    /// The placeholder's one word, before the app has written a mirror. It names no font in 1.7.0,
+    /// so it draws the environment's, the body style; under a Latin-script interface that becomes
+    /// Manrope at the body style's size, and otherwise the text is left exactly as it was.
+    @ViewBuilder
+    private var placeholderTitle: some View {
+        if latin {
+            TaqwaWidgetFont.text(TaqwaWidgetStrings.placeholderTitle, .regular, 17, relativeTo: .body, latin: true, bold: bold)
         } else {
             Text(TaqwaWidgetStrings.placeholderTitle)
         }

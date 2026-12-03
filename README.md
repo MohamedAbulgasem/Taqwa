@@ -76,7 +76,7 @@ Taqwa comes to the watch too, on Galaxy Watch and other Wear OS watches and on A
   <img src="docs/screenshots/settings-widgets.png" width="200" alt="Settings › Widgets: the widget background choice, then each widget with its preview and a button to add it to the home screen">
 </p>
 
-Three widgets, on Android and iOS: a **small** one with the next prayer and a live countdown, a **medium** one that adds the day's five times, and the **ayah of the day** in the reader's own typeface with its translation. They update on their own, all day, without the app being opened, and their background can follow the system, stay light or dark, or blend into the wallpaper. Settings › Widgets holds that choice and shows each widget with its preview, adding it in one tap where the phone allows and giving the steps where it does not. Tapping a prayer widget opens the Prayer screen; tapping the ayah opens that verse in the reader.
+Three widgets, on Android and iOS: a **small** one with the next prayer and a live countdown, a **medium** one that adds the day's five times (and Sunrise, where it fits, with Show sunrise on), and the **ayah of the day** in the reader's own typeface with its translation. They update on their own, all day, without the app being opened, and their background can follow the system, stay light or dark, or blend into the wallpaper. Settings › Widgets holds that choice and shows each widget with its preview, adding it in one tap where the phone allows and giving the steps where it does not. Tapping a prayer widget opens the Prayer screen; tapping the ayah opens that verse in the reader.
 
 ## More screens
 

@@ -41,13 +41,31 @@ struct TaqwaWidgetPreviewScreen: View {
     private static let circular = CGSize(width: 76, height: 76)
     private static let rectangular = CGSize(width: 172, height: 76)
 
-    private var entry: TaqwaEntry { TaqwaTimelineProvider.entries(from: Date()).first! }
-    private var ayahEntry: AyahEntry { AyahTimelineProvider.entries(from: Date()).first! }
+    /// `-taqwaWidgetPreviewSample 1` (or `TAQWA_WIDGET_PREVIEW_SAMPLE=1`): the widget gallery's own
+    /// sample day and ayah (`sampleEntry`, in the launch language) instead of the App Group mirror,
+    /// so a capture is the same on any simulator at any hour, onboarded or not, and two builds can
+    /// be compared to the pixel.
+    private static var sampleRequested: Bool {
+        UserDefaults.standard.bool(forKey: "taqwaWidgetPreviewSample")
+            || ProcessInfo.processInfo.environment["TAQWA_WIDGET_PREVIEW_SAMPLE"] == "1"
+    }
+
+    private var entry: TaqwaEntry {
+        Self.sampleRequested
+            ? TaqwaTimelineProvider.sampleEntry(background: TaqwaMirror.background())
+            : TaqwaTimelineProvider.entries(from: Date()).first!
+    }
+    private var ayahEntry: AyahEntry {
+        Self.sampleRequested
+            ? AyahTimelineProvider.sampleEntry(background: TaqwaMirror.background())
+            : AyahTimelineProvider.entries(from: Date()).first!
+    }
 
     /// Only counts a mirror as missing for the section that is actually on screen — a route
     /// narrowed to `ayah` must not report "no mirror data" over an ayah card that rendered fine
     /// just because the (unshown) prayer mirror happens to be absent, and vice versa.
     private var headerText: String {
+        if Self.sampleRequested { return "Widget gallery sample data" }
         let prayerMissing = showsPrayer && entry.content == nil
         let ayahMissing = showsAyah && ayahEntry.entry == nil
         switch (prayerMissing, ayahMissing) {
@@ -61,8 +79,10 @@ struct TaqwaWidgetPreviewScreen: View {
     var body: some View {
         ScrollView {
             VStack(spacing: 20) {
+                // face: the debug route's own captions, not a widget's, so the system font.
                 Text("Taqwa widget preview")
                     .font(.headline)
+                // face: the debug route's own caption, as above.
                 Text(headerText)
                     .font(.caption)
                     .foregroundColor(.secondary)
@@ -122,6 +142,7 @@ struct TaqwaWidgetPreviewScreen: View {
     @ViewBuilder
     private func labelled<Content: View>(_ title: String, @ViewBuilder _ content: () -> Content) -> some View {
         VStack(spacing: 6) {
+            // face: the debug route's label over each widget, not a widget's, so the system font.
             Text(title)
                 .font(.caption2.weight(.semibold))
                 .foregroundColor(.white.opacity(0.8))
@@ -148,7 +169,8 @@ struct TaqwaWidget_Previews: PreviewProvider {
             ],
             ringProgress: 0.42,
             countdownLabel: "Dhuhr in",
-            nextPrayerShortName: "Dhuhr"
+            nextPrayerShortName: "Dhuhr",
+            sunrise: nil
         ),
         countdownMinutes: 209,
         headline: "Dhuhr in",

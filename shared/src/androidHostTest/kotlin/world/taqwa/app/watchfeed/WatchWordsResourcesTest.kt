@@ -90,6 +90,68 @@ class WatchWordsResourcesTest {
         }
     }
 
+    /**
+     * The tasbeeh's six spoken phrases (accessibility round 2, spec §1) are one set of words on the
+     * phone and on both watches: the phone's resources hold what `WatchWords` has carried since the
+     * watches' native review read them as drafts (plan 5 Task 11), so a watch counting beside the
+     * phone says what the phone says, and the feed can read them from the resources without a word
+     * changing.
+     */
+    @Test
+    fun theTasbeehsSpokenPhrasesAreTheWatchesOwn() {
+        for ((directory, language) in directories) {
+            val xml = strings(directory)
+            val words = WatchWords.screens(language)
+            val phrases = mapOf(
+                "tasbeeh_a11y_count" to words.countSpoken,
+                "tasbeeh_a11y_next" to words.nextSpoken,
+                "tasbeeh_a11y_set_complete" to words.setCompleteSpoken,
+                "tasbeeh_a11y_round" to words.roundSpoken,
+                "tasbeeh_a11y_name_round" to words.nameRoundSpoken,
+                "tasbeeh_a11y_count_action" to words.countAction,
+            )
+            for ((name, watch) in phrases) {
+                assertEquals(watch, xml.string(name), "$directory $name")
+            }
+        }
+    }
+
+    /**
+     * The Qibla's turns (accessibility round 2, spec §2) are one set of words on the phone and on
+     * both watches, as the tasbeeh's phrases are: at every 15-degree step a turn can take, the
+     * phone's plural gives the phrase `WatchWords` carries for it since the watches' native review
+     * (plan 5 Task 11), Arabic's few (105, درجات) and its other steps (درجة) included.
+     */
+    @Test
+    fun theQiblasSpokenTurnsAreTheWatchesOwn() {
+        for ((directory, language) in directories) {
+            val xml = strings(directory)
+            val words = WatchWords.screens(language)
+            for ((name, runs) in listOf("qibla_a11y_turn_right" to words.turnRight, "qibla_a11y_turn_left" to words.turnLeft)) {
+                val items = assertNotNull(xml.pluralItems(name), "$directory $name")
+                for (degrees in 15..180 step 15) {
+                    val watch = runs.first { degrees <= it.upTo }.phrase
+                    val category = stepCategory(language, degrees)
+                    assertEquals(watch, items[category], "$directory $name at $degrees degrees ($category)")
+                }
+            }
+        }
+    }
+
+    /**
+     * CLDR's cardinal category for a turn's [degrees], 15 to 180: Arabic's many for 11–99 (mod 100)
+     * and few for 3–10, so 105 alone is few; Indonesian has only other; and every other language
+     * the app ships says other for any number above 1.
+     */
+    private fun stepCategory(language: UiLanguage, degrees: Int): String = when (language) {
+        UiLanguage.ARABIC -> when (degrees % 100) {
+            in 3..10 -> "few"
+            in 11..99 -> "many"
+            else -> "other"
+        }
+        else -> "other"
+    }
+
     @Test
     fun everyLanguageHasTheSpokenWords() {
         for ((directory, _) in directories) {

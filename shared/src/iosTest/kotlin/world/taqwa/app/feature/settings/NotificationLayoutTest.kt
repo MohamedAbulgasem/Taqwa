@@ -214,6 +214,69 @@ class NotificationLayoutTest {
         flipIqamaOffAtTheEnd(iqama)
     }
 
+    // A little short of the end, with less to scroll back to than Iqama's lines take off below the
+    // row: the row holds while the range has room, then moves with what goes below it, frame by
+    // frame, as at the end, never by more in one frame than went below it in that frame (and a
+    // pixel). It settles on the real end, moved by the shortfall, with no blank space left under the
+    // last card and no late jump once the lines have gone.
+    @Test
+    fun theIqamaRowMovesOnlyByTheShortfallWhenItGoesOffALittleShortOfTheEnd() = runComposeUiTest {
+        val iqama = iqamaScreen(480.dp)
+        val voluntary = onNodeWithText(getString(Res.string.notifications_voluntary_label))
+        val last = onNode(isToggleable() and hasText(getString(Res.string.notifications_adhkar)))
+        fun belowTheRow() = voluntary.top() - iqama.top()
+        val offBelow = belowTheRow()
+        scrollToTheEnd()
+        val footAtTheEnd = footUnderTheLastCard(last)
+        flipIqamaAndHoldStill(iqama, "a little short, on")
+        scrollToTheEnd()
+        val removed = belowTheRow() - offBelow
+        assertTrue(removed > 40.dp, "Iqama's subtitle, Sound and note take $removed below the row")
+        // Back by half of what goes: a gap to the end, 0 < gap < what the off flip takes below.
+        val back = with(density) { (removed / 2).toPx() }
+        onNode(hasScrollAction()).performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, -back) }
+        waitForIdle()
+        val gap = with(density) { (scrollRange().maxValue() - scrollRange().value()).toDp() }
+        assertTrue(gap > 0.dp && gap < removed, "a gap of $gap to the end, short of $removed")
+
+        val before = iqama.top()
+        val pixel = with(density) { 1f.toDp() }
+        var row = before
+        var below = belowTheRow()
+        fun stepAndCheck(where: String) {
+            val rowNow = iqama.top()
+            val belowNow = belowTheRow()
+            val step = abs((belowNow - below).value)
+            assertTrue(
+                abs((rowNow - row).value) <= step + pixel.value + 0.01f,
+                "the Iqama row moved from $row to $rowNow while $step dp went below it ($where)",
+            )
+            row = rowNow
+            below = belowNow
+        }
+        mainClock.autoAdvance = false
+        iqama.performSemanticsAction(SemanticsActions.OnClick)
+        // The reveal's frames and well past them, so a release of held slack falls in a checked frame.
+        repeat(60) { frame ->
+            mainClock.advanceTimeByFrame()
+            stepAndCheck("short of the end, off, frame $frame")
+        }
+        mainClock.autoAdvance = true
+        waitForIdle()
+        stepAndCheck("short of the end, off, after the frames")
+        iqama.assertIsOff()
+        // The row moved by the shortfall, as at the end, and the screen settled on its real end.
+        assertStill(before + (removed - gap), iqama.top(), "short of the end, off, settled")
+        val range = scrollRange()
+        assertTrue(range.value() == range.maxValue(), "at ${range.value()}, not the new end ${range.maxValue()}")
+        // No slack: under the last card sits what sat there on the screen before anything was flipped.
+        assertStill(footAtTheEnd, footUnderTheLastCard(last), "the foot under the last card")
+    }
+
+    /** From the foot of the last card to the foot of the scroller: only the content's own padding. */
+    private fun ComposeUiTest.footUnderTheLastCard(last: SemanticsNodeInteraction): Dp =
+        onNode(hasScrollAction()).getUnclippedBoundsInRoot().bottom - last.getUnclippedBoundsInRoot().bottom
+
     @Test
     fun theIqamaRowHoldsStillOnAScreenThatDidNotScroll() = runComposeUiTest {
         var height by mutableStateOf(480.dp)

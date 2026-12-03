@@ -51,7 +51,7 @@ import world.taqwa.app.share.shareText
 import world.taqwa.app.design.components.TaqwaBottomSheet
 
 /** The Madinah Mushaf's own page count (spec §2.4) — the pager's whole extent. */
-private const val MUSHAF_PAGES = 604
+internal const val MUSHAF_PAGES = 604
 
 /**
  * Mushaf mode (spec §2.4): the reader header over a pager of the 604 printed pages. The pager is
@@ -67,6 +67,9 @@ private const val MUSHAF_PAGES = 604
  * already bound (spec 2b §2.3); it suspends because the tapped ayah's text is not on this screen,
  * so the pill's copy and share run it in [rememberCoroutineScope] and this screen — like the
  * reader — is what touches the clipboard and the platform share sheet.
+ *
+ * The display is kept on while the voice goes by the app, above this screen (KeepReaderAwake, in
+ * App.kt), exactly as for the reader.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -146,6 +149,12 @@ fun MushafScreen(
         recitation.header
     }
 
+    // Every surah's name as the header names it: above the default text size the header keeps the
+    // height of the tallest, so that a page turn into another surah does not move it (ReaderHeader).
+    val titles = remember(ready?.surahsByNumber, arabic) {
+        ready?.surahsByNumber?.values?.map { if (arabic) it.nameArabic else it.nameLatin }.orEmpty()
+    }
+
     // safeDrawing, not systemBars: sideways the navigation bar and the camera cutout sit on the
     // left and right edges. The pager inside pads nothing of its own, so this is the only place
     // the page is inset and there is nothing here to double up with.
@@ -160,6 +169,7 @@ fun MushafScreen(
                 )
             } ?: "",
             mushafSelected = true,
+            titles = titles,
             onBack = onBack,
             onToggleMode = onToggleMode,
             onOpenSheet = { showSheet = true },

@@ -117,7 +117,11 @@ gitx() {
 gt() { gitx -C "$T" "$@"; }
 commit() { gt add -A && gt commit -q -m "$1"; }
 
-# fresh: a new scratch repository, committed once, untagged.
+# fresh: a new scratch repository, committed once, untagged, at 1.7.0 (46). The cases below are written
+# for the watch's last store build, 1.7.0 (46, wearApp 100046); the real tree is bumped past it at a cut,
+# so the copy is set to that version before its first commit, whatever version the real tree is at.
+BASE_NAME=1.7.0
+BASE_CODE=46
 BUILD_FILES=()
 while IFS= read -r f; do BUILD_FILES+=("$f"); done < <(git ls-files '*.gradle.kts')
 fresh() {
@@ -134,13 +138,15 @@ fresh() {
   echo "class Core" > "$T/watchcore/src/commonMain/kotlin/Core.kt"
   echo "<WatchFace/>" > "$T/watchface/src/main/res/raw/watchface.xml"
   echo "class Phone" > "$T/shared/src/Phone.kt"
+  bash "$T/scripts/bump-version.sh" "$BASE_NAME" "$BASE_CODE" > "$WORK/base.txt" 2>&1 || {
+    indent < "$WORK/base.txt"; echo "bump-version.sh could not set the scratch tree to $BASE_NAME ($BASE_CODE)" >&2; exit 2; }
   gt init -q
   commit "the scratch tree"
 }
 tag() { gt tag -a -m "$1" "$1" "${2:-HEAD}"; }
-# The phone's version, read from the copy; bump moves it to the next minor name and code 58, bump_to
-# to that name and the code given.
-NAME=$(sed -n 's/^ *versionName = "\([^"]*\)" *$/\1/p' "$PHONE_GRADLE")
+# The scratch tree's version (1.7.0, set by fresh); bump moves it to the next minor name and code 58,
+# bump_to to that name and the code given.
+NAME=$BASE_NAME
 NEXT_NAME=$(awk -F. '{ print $1 "." $2 + 1 ".0" }' <<< "$NAME")
 bump_to() { bash "$T/scripts/bump-version.sh" "$NEXT_NAME" "$1" > "$WORK/bump.txt" 2>&1 || { indent < "$WORK/bump.txt"; echo "bump-version.sh failed in the scratch repository" >&2; exit 2; }; }
 bump() { bump_to 58; }

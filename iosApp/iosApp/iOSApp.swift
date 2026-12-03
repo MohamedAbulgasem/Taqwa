@@ -78,6 +78,7 @@ struct iOSApp: App {
 		Self.installWatchSession()
 		Self.installWatchFaceShare()
 		Self.installWidgetPlacementHook()
+		Self.installWidgetPictureHook()
 		Self.scheduleNextRefresh()
 	}
 
@@ -216,11 +217,13 @@ struct iOSApp: App {
 	/// the only thing that knows, it is Swift-only, and it answers asynchronously, so the shared code
 	/// hands over a completion and this fills it in.
 	///
-	/// It hands back the kind of every placed widget, or nil when WidgetKit failed, and the shared
-	/// side decides which widget each kind is (`WidgetPlacement.ios.kt`, where that is tested): the
-	/// Lock Screen widget is a kind of its own and must never read as the prayer widget on the Home
-	/// Screen. The `answered` guard is not defensive dressing: `getCurrentConfigurations` is not
-	/// contractually single-shot, and the Kotlin side treats a second resume as a programming error.
+	/// It hands back every placed widget as its kind, a space and its family ("TaqwaHomeWidget
+	/// systemMedium"; the family is for the support email's widget line), or nil when WidgetKit
+	/// failed, and the shared side decides which widget each kind is (`WidgetPlacement.ios.kt`, where
+	/// that is tested): the Lock Screen widget is a kind of its own and must never read as the prayer
+	/// widget on the Home Screen. The `answered` guard is not defensive dressing:
+	/// `getCurrentConfigurations` is not contractually single-shot, and the Kotlin side treats a
+	/// second resume as a programming error.
 	/// A failure is "cannot tell", which shows no status and offers nothing, never "placed".
 	static func installWidgetPlacementHook() {
 		WidgetPlacement_iosKt.iosWidgetPlacementHook = { completion in
@@ -235,12 +238,20 @@ struct iOSApp: App {
 			WidgetCenter.shared.getCurrentConfigurations { result in
 				switch result {
 				case .success(let widgets):
-					answer(widgets.map { $0.kind })
+					answer(widgets.map { "\($0.kind) \($0.family)" })
 				case .failure:
 					answer(nil)
 				}
 			}
 		}
+	}
+
+	/// Settings › Widgets' picture of the wide prayer widget draws Sunrise where this iPhone's medium
+	/// widget would (widget sunrise, D2). That decision is the widget's own SwiftUI card's, and SwiftUI
+	/// is Swift-only, so the shared code asks through this hook (`WidgetPictureSunrise.ios.kt`, where
+	/// the medium widget's size for this iPhone is worked out and tested).
+	static func installWidgetPictureHook() {
+		WidgetPictureBridge.shared.mediumWidget = TaqwaMediumWidgetFit.shared
 	}
 
 	/// Only ever read or written on the main thread — see `reloadWidgets()`. Covers every mirror a
@@ -291,6 +302,32 @@ struct iOSApp: App {
 			lastMirrorKey = key
 			WidgetCenter.shared.reloadAllTimelines()
 		}
+	}
+}
+
+/// The picture's question to the medium prayer widget (widget sunrise, D2 and D6): does it draw the
+/// day's Sunrise in a medium widget whose content is `width` x `height` points? The widget's own
+/// card answers (`TaqwaHomeWidgetView.mediumDrawsSunrise`), for the mirror's content as the picture
+/// shows it, in the interface's face and digits, with the reader's Bold Text, so the picture follows
+/// the widget's rule rather than a copy of it. On the main thread, which SwiftUI's measuring needs;
+/// Compose asks it there.
+final class TaqwaMediumWidgetFit: NSObject, MediumWidgetSunriseHook {
+
+	static let shared = TaqwaMediumWidgetFit()
+
+	func drawsSunrise(content: WidgetContent, languageTag: String, arabicIndicDigits: Bool, width: Double, height: Double) -> Bool {
+		let entry = TaqwaEntry(
+			date: Date(), content: content, countdownMinutes: content.countdownMinutes, headline: content.countdownLabel,
+			ringProgress: content.ringProgress, background: .followTheme, languageTag: languageTag,
+			arabicIndicDigits: arabicIndicDigits
+		)
+		let size = CGSize(width: width, height: height)
+		guard Thread.isMainThread else {
+			return DispatchQueue.main.sync {
+				TaqwaHomeWidgetView.mediumDrawsSunrise(entry, in: size, bold: UIAccessibility.isBoldTextEnabled)
+			}
+		}
+		return TaqwaHomeWidgetView.mediumDrawsSunrise(entry, in: size, bold: UIAccessibility.isBoldTextEnabled)
 	}
 }
 

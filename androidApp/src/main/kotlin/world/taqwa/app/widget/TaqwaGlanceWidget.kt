@@ -3,10 +3,14 @@ package world.taqwa.app.widget
 import android.content.Context
 import android.content.Intent
 import android.content.res.Configuration
+import android.icu.text.MeasureFormat
+import android.icu.util.Measure
+import android.icu.util.MeasureUnit
+import android.icu.util.ULocale
+import android.util.TypedValue
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -34,12 +38,18 @@ import androidx.glance.layout.fillMaxWidth
 import androidx.glance.layout.height
 import androidx.glance.layout.padding
 import androidx.glance.layout.width
+import androidx.glance.semantics.contentDescription
+import androidx.glance.semantics.semantics
 import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import androidx.glance.text.TextAlign
 import androidx.glance.text.TextStyle
 import androidx.glance.unit.ColorProvider
 import world.taqwa.app.MainActivity
+import world.taqwa.app.R
+import world.taqwa.app.crash.AndroidWidgetErrors
+import world.taqwa.app.crash.WidgetErrorLog
+import world.taqwa.app.design.readPhoneHighContrast
 import world.taqwa.app.domain.WidgetBackground
 
 /**
@@ -53,7 +63,8 @@ import world.taqwa.app.domain.WidgetBackground
  * [SizeMode.Exact] is what makes this honest. Under `Responsive` Glance reported the *declared*
  * size nearest to the cell rather than the cell itself, so a 4x2 that the launcher actually drew
  * at 267x150 dp laid itself out for 250x110 and left a band of dead space above and below. Every
- * number below is derived from the real width and height.
+ * number is derived from the real width and height, by [PrayerWidgetFit] in `:widgetcore`, and
+ * above the default text size with the phone's text size as well (accessibility round 2).
  */
 
 /** Everything one draw of the widget needs, resolved at the moment it draws. */
@@ -81,9 +92,10 @@ internal class WidgetRender(
  * at the call site — inside the content lambda — is what invalidates that lambda when a mirror
  * changes, and so that the read cannot be mistaken for dead code and deleted. See [WidgetRedraw]
  * for why a Glance `updateAll` alone does not re-run this function (D1), and for why the prayer
- * widgets read their own counter rather than the ayah widget's.
+ * widgets read their own counter rather than the ayah widget's. The support email's widget line
+ * reads it too ([placedWidgets]), outside any composition.
  */
-private fun readWidgetRender(
+internal fun readWidgetRender(
     context: Context,
     @Suppress("UNUSED_PARAMETER") redrawRevision: Int,
 ): WidgetRender {
@@ -106,7 +118,9 @@ private fun readWidgetRender(
         // and the unlock receiver, and after Isha it has to say "Fajr in" without the app's help.
         content = snapshot?.let { WidgetContentBuilder.build(it, at) },
         remainingMinutes = snapshot?.let { WidgetCountdown.remainingMinutesAt(it, at) },
-        colors = WidgetPalette.colorsFor(background, systemIsDark),
+        // The phone's contrast setting, read at each redraw as the app reads it (accessibility
+        // round 2, spec §6): with it off, today's palette to the bit.
+        colors = WidgetPalette.colorsFor(background, systemIsDark, readPhoneHighContrast(context)),
         // The app's answer, written into the mirror beside the clock times this countdown has to
         // agree with — not the CLDR default for the tag, which an `ar-LY` device disagrees with
         // (D2). A mirror from an older build carries `false`, exactly what it used to draw.
@@ -119,118 +133,57 @@ private fun readWidgetRender(
 
 private fun WidgetPaletteColors.cardBackground() = Color(backgroundArgb).copy(alpha = backgroundAlpha)
 private fun WidgetPaletteColors.primaryText() = Color(textArgb)
-private fun WidgetPaletteColors.secondaryText() = Color(textArgb).copy(alpha = 0.62f)
+private fun WidgetPaletteColors.secondaryText() = Color(textArgb).copy(alpha = secondaryAlpha(0.62f))
 private fun WidgetPaletteColors.accent() = Color(accentArgb)
 
 // -- Layout selection --------------------------------------------------------------------------
 
-/** Below this height the cell is a single launcher row and the card becomes a strip. */
-private val STRIP_MAX_HEIGHT = 80.dp
-
-/** Below this width a strip is a single cell and carries the countdown alone. */
-private val TINY_MAX_WIDTH = 100.dp
-
 /**
- * From this width the card has room for the prayer list beside the countdown. Derived, not
- * guessed: the smallest countdown block is 61 dp, the longest row needs 11.5 sp x 10.1 em beside
- * it, plus padding and gaps, which comes to about 230 dp. A Pixel's 2x2 is 190 dp and stays a
- * stacked card; a 3x2 or 4x2 on any launcher measured so far clears it.
- *
- * This is the width for a card of 24-hour times, the default. A card whose times carry a 12-hour
- * marker needs [TWO_COLUMN_MIN_WIDTH_12_HOUR]; see [WidgetRender.twelveHour].
+ * The phone's text size as the launcher draws the widget's sp: Glance sets every font size in sp,
+ * and the launcher draws it at the phone's scale, Android 14's non-linear curve included, which
+ * `TypedValue.applyDimension` is the platform's own word for. [PrayerWidgetFit] does not ask it at
+ * the default text size or below.
  */
-private val TWO_COLUMN_MIN_WIDTH = 230.dp
-
-/**
- * The same threshold for a card showing 12-hour times ("6:32 PM"), whose longest row is
- * [LONGEST_ROW_EM] + [DAY_PERIOD_MARKER_EM] = 11.68 em instead of 10.1: the smallest countdown
- * block is 61 dp, the row needs 11.5 sp x 11.68 em (134.3 dp), plus the same 8 dp of slack,
- * 2 x 16 dp of padding and 12 dp gap: 61 + 134.3 + 8 + 32 + 12 = 247.3, which comes to about
- * 250 dp. Chosen per card, so a 24-hour widget keeps the 230 dp it always had.
- */
-private val TWO_COLUMN_MIN_WIDTH_12_HOUR = 250.dp
-
-/** "12:34" in the widget face: two digits, a colon and two more, in em. The two-column card
- * sizes its countdown block to this worst case so the prayer list beside it never moves. */
-private const val COUNTDOWN_EM = 2.51f
-
-/**
- * The width of the countdown actually on screen, in em: a digit is about 0.56 em and the colon
- * 0.28 em in the system face. "0:08" is 1.96 em, "12:34" is 2.52. The single-block layouts size
- * the number for the string they have rather than for the worst case, which is why the 2x2 no
- * longer draws a 56 sp number inside a card that could hold 70.
- */
-private fun countdownEm(text: String): Float =
-    text.count { it.isDigit() } * 0.56f + text.count { !it.isDigit() } * 0.28f
-
-/** The longest prayer row, "Maghrib · المغرب" in bold and "18:32" beside it, in em. */
-private const val LONGEST_ROW_EM = 10.1f
-
-/**
- * What a 12-hour time adds to that row, "6:32 PM" against "18:32": two capitals at about 0.65 em
- * each and a space at 0.28 em. Added only to a card whose times carry a marker
- * ([WidgetRender.twelveHour]), so a card of 24-hour times is laid out with exactly the numbers it
- * had before the 12-hour option existed.
- */
-private const val DAY_PERIOD_MARKER_EM = 1.58f
-
-private fun twoColumnMinWidth(render: WidgetRender): Dp =
-    if (render.twelveHour) TWO_COLUMN_MIN_WIDTH_12_HOUR else TWO_COLUMN_MIN_WIDTH
-
-/** One prayer row at the smallest row size (11 sp) with its line height, in dp. */
-private const val MIN_ROW_HEIGHT_DP = 15f
-
-private fun Float.sp(min: Float, max: Float): TextUnit = coerceIn(min, max).sp
+private fun widgetTextScale(context: Context): WidgetTextScale {
+    val metrics = context.resources.displayMetrics
+    return WidgetTextScale.of(context.resources.configuration.fontScale) { sp ->
+        TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, sp, metrics) / metrics.density
+    }
+}
 
 /**
  * Two blocks side by side, iOS's medium widget on Android: the countdown block on the start
  * side and the five prayers spread down the full height of the end side, current one in accent.
+ * [rows] are the ones its list draws ([PrayerCardChoice.listRows]): the five, and with Show sunrise
+ * on Sunrise after Fajr where the six fit, drawn as a row that is not current (widget sunrise, D2).
  */
 @Composable
-private fun TwoColumnCard(render: WidgetRender, size: DpSize) {
+private fun TwoColumnCard(render: WidgetRender, fit: TwoColumnFit, rows: List<WidgetPrayerRow>?) {
     val colors = render.colors
-    val content = render.content
     val padH = 16.dp
-    // A single launcher row on a tall-celled phone still clears the strip threshold, and there
-    // the card cannot spare its two-row padding: the rows were clipped at the baseline.
-    val padV = if (size.height < 110.dp) 8.dp else 14.dp
+    val padV = fit.padVDp.dp
     val columnGap = 12.dp
-    val available = size.width - padH * 2 - columnGap
-    // The countdown block is exactly as wide as "12:34" needs at its size, no wider: every dp it
-    // does not use goes to the prayer list, whose bilingual names are the longest text on the card.
-    val countdown = minOf(size.height.value * 0.28f, available.value * 0.40f / COUNTDOWN_EM).sp(22f, 40f)
-    val leftWidth = (countdown.value * COUNTDOWN_EM + 6f).dp
-    val label = (countdown.value * 0.38f).sp(12f, 15f)
-    val clock = (countdown.value * 0.36f).sp(12f, 14f)
-    // The list sits inside its own vertical inset, so the five rows gather slightly toward the
-    // middle of the card rather than touching the top and bottom padding, as iOS's do. The inset
-    // is only what the height can spare: five rows at the smallest size need about 15 dp each,
-    // and on a one-row cell that leaves nothing, so the rows keep the full height they had.
-    val listHeight = size.height.value - padV.value * 2
-    val listInset = ((listHeight - 5f * MIN_ROW_HEIGHT_DP) / 2f).coerceIn(0f, 8f).dp
-    val innerHeight = listHeight - listInset.value * 2
-    val rowByHeight = innerHeight / 5f * 0.58f
-    // "Maghrib · المغرب" in bold plus its time is about ten em, and a 12-hour time's marker adds
-    // about one and a half more; a row is sized so that fits the list column whole, and the
-    // height only ever makes it larger, never the width smaller.
-    val longestRowEm = if (render.twelveHour) LONGEST_ROW_EM + DAY_PERIOD_MARKER_EM else LONGEST_ROW_EM
-    val rowByWidth = (available.value - leftWidth.value - 8f) / longestRowEm
-    val rowText = minOf(rowByHeight, rowByWidth).sp(11f, 15f)
+    val leftWidth = fit.leftWidthDp.dp
+    val label = fit.labelSp.sp
+    val countdown = fit.countdownSp.sp
+    val clock = fit.clockSp.sp
+    val listInset = fit.listInsetDp.dp
+    val rowText = fit.rowSp.sp
 
     Row(
         modifier = GlanceModifier.fillMaxSize().padding(horizontal = padH, vertical = padV),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(modifier = GlanceModifier.width(leftWidth).fillMaxHeight(), contentAlignment = Alignment.CenterStart) {
-            NextPrayerBlock(render, label, countdown, clock, labelGap = 2.dp, clockGap = 2.dp, centered = false)
+            NextPrayerBlock(render, label, countdown, clock, labelGap = 2.dp, clockGap = 2.dp, centered = false, drawsClock = fit.drawsClock)
         }
         Spacer(GlanceModifier.width(columnGap))
         Column(modifier = GlanceModifier.defaultWeight().fillMaxHeight().padding(vertical = listInset)) {
-            content?.rows?.forEach { row ->
+            rows?.forEach { row ->
                 val rowColor = ColorProvider(if (row.isCurrent) colors.accent() else colors.primaryText())
                 val rowWeight = if (row.isCurrent) FontWeight.Bold else FontWeight.Normal
-                // Each row takes an equal share of the height, so five of them fill the card
-                // however tall the launcher draws it instead of huddling in the middle.
+                // Each row takes an equal share of the height, so five of them (six with Sunrise)
+                // fill the card however tall the launcher draws it instead of huddling in the middle.
                 Row(
                     modifier = GlanceModifier.fillMaxWidth().defaultWeight(),
                     verticalAlignment = Alignment.CenterVertically,
@@ -257,29 +210,25 @@ private fun TwoColumnCard(render: WidgetRender, size: DpSize) {
 
 /** The 2x2 and everything square-ish: label, countdown, clock time, stacked and centred. */
 @Composable
-private fun StackedCard(render: WidgetRender, size: DpSize) {
+private fun StackedCard(render: WidgetRender, fit: StackedFit) {
     val pad = 10.dp
-    val em = render.remainingMinutes?.let { countdownEm(countdownText(it, render.arabicIndicDigits, render.languageTag)) } ?: COUNTDOWN_EM
-    // The label and clock line take about 1.3 em of the countdown between them, so the number is
-    // capped at 44% of the height, and by whatever the width allows for its own digits.
-    val countdown = minOf((size.width.value - pad.value * 2) / em, size.height.value * 0.44f).sp(24f, 72f)
-    val label = (countdown.value * 0.27f).sp(11f, 17f)
-    val clock = (countdown.value * 0.34f).sp(12f, 22f)
-    val gap = (countdown.value * 0.10f).dp
+    val gap = fit.gapDp.dp
     Box(modifier = GlanceModifier.fillMaxSize().padding(pad), contentAlignment = Alignment.Center) {
-        NextPrayerBlock(render, label, countdown, clock, labelGap = gap, clockGap = gap * 0.6f, centered = true)
+        NextPrayerBlock(
+            render, fit.labelSp.sp, fit.countdownSp.sp, fit.clockSp.sp,
+            labelGap = gap, clockGap = gap * 0.6f, centered = true, drawsClock = fit.drawsClock,
+        )
     }
 }
 
 /** A single launcher row, two or more cells wide: label and clock on the start side, countdown
  * on the end side. */
 @Composable
-private fun StripCard(render: WidgetRender, size: DpSize) {
+private fun StripCard(render: WidgetRender, fit: StripFit) {
     val colors = render.colors
     val padH = 14.dp
-    val em = render.remainingMinutes?.let { countdownEm(countdownText(it, render.arabicIndicDigits, render.languageTag)) } ?: COUNTDOWN_EM
-    val countdown = minOf(size.height.value * 0.50f, (size.width.value * 0.5f) / em).sp(18f, 36f)
-    val small = (countdown.value * 0.45f).sp(11f, 13f)
+    val countdown = fit.countdownSp.sp
+    val small = fit.smallSp.sp
     Row(
         modifier = GlanceModifier.fillMaxSize().padding(horizontal = padH, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -311,11 +260,10 @@ private fun StripCard(render: WidgetRender, size: DpSize) {
 
 /** One cell: the prayer's short name and the countdown, nothing else fits. */
 @Composable
-private fun TinyCard(render: WidgetRender, size: DpSize) {
+private fun TinyCard(render: WidgetRender, fit: TinyFit) {
     val colors = render.colors
-    val em = render.remainingMinutes?.let { countdownEm(countdownText(it, render.arabicIndicDigits, render.languageTag)) } ?: COUNTDOWN_EM
-    val countdown = minOf((size.width.value - 12f) / em, size.height.value * 0.46f).sp(14f, 30f)
-    val label = (countdown.value * 0.5f).sp(9f, 12f)
+    val countdown = fit.countdownSp.sp
+    val label = fit.labelSp.sp
     Column(
         modifier = GlanceModifier.fillMaxSize().padding(4.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -357,6 +305,11 @@ private fun countdownText(remainingMinutes: Long, nativeDigits: Boolean, languag
     return WidgetDigits.localize("$hours:${minutes.toString().padStart(2, '0')}", nativeDigits, languageTag)
 }
 
+/**
+ * The heading, the countdown and the clock time, stacked. [drawsClock] false leaves the clock line out,
+ * which the fit does above the default text size where it would not fit whole ([PrayerWidgetFit.choose]);
+ * the card's sentence still says the time.
+ */
 @Composable
 private fun NextPrayerBlock(
     render: WidgetRender,
@@ -366,6 +319,7 @@ private fun NextPrayerBlock(
     labelGap: Dp,
     clockGap: Dp,
     centered: Boolean,
+    drawsClock: Boolean,
 ) {
     val colors = render.colors
     val align = if (centered) TextAlign.Center else TextAlign.Start
@@ -386,6 +340,7 @@ private fun NextPrayerBlock(
                 maxLines = 1,
             )
         }
+        if (!drawsClock) return@Column
         Spacer(GlanceModifier.height(clockGap))
         Text(
             text = content.nextClockTime,
@@ -414,6 +369,10 @@ private fun launchIntent(context: Context) = Intent(context, MainActivity::class
  * Rounded card, no border, shared by every Taqwa widget. The in-app cards carry a hairline, but on a home screen the launcher
  * clips the widget to its own corner radius and the stretched 1dp stroke image showed up as a
  * bright rim around the dark card; iOS never had one, and the card reads as a card without it.
+ *
+ * [description] is what a screen reader says for the one target (accessibility round 2, spec §6):
+ * the prayer cards' sentence. Null leaves the card to its own content, as the ayah widget's image
+ * carries its own description.
  */
 @Composable
 internal fun WidgetCard(
@@ -421,33 +380,104 @@ internal fun WidgetCard(
     // The whole card is one target, and what that target opens is the caller's business: the
     // Prayer screen for the prayer widgets, the ayah itself for the ayah widget (spec §8).
     onClick: Action = actionStartActivity(launchIntent(LocalContext.current)),
+    description: String? = null,
     content: @Composable () -> Unit,
 ) {
+    val card = GlanceModifier
+        .fillMaxSize()
+        .background(ColorProvider(colors.cardBackground()))
+        .cornerRadius(19.dp)
+        .appWidgetBackground()
+        .clickable(onClick)
     Box(
-        modifier = GlanceModifier
-            .fillMaxSize()
-            .background(ColorProvider(colors.cardBackground()))
-            .cornerRadius(19.dp)
-            .appWidgetBackground()
-            .clickable(onClick),
+        modifier = if (description == null) card else card.semantics { contentDescription = description },
         contentAlignment = Alignment.Center,
     ) {
         content()
     }
 }
 
-/** The one layout decision, from the measured cell. */
+/**
+ * The one layout decision, from the measured cell and the phone's text size ([PrayerWidgetFit]): the
+ * card, and with Show sunrise on whether its list draws Sunrise as a sixth row, its rows measured as
+ * this phone draws them ([WidgetListWidths]). The list and the sentence come from the same answer,
+ * so the card says exactly the rows it draws (widget sunrise, D5 and D7). With the setting off the
+ * content carries no sunrise, nothing is measured, and the card is the one [PrayerWidgetFit.choose]
+ * picks.
+ *
+ * Above the default text size the countdown block's lines are measured as this phone draws them
+ * ([WidgetCountdownFaces.lines]), the heading's width and its two lines too, so a clock line that would
+ * not fit whole, under a heading on one line or on two, is left out; at the default size and below
+ * nothing is measured. Below Android 10, where Glance draws the countdown bold, its
+ * width there sizes it ([WidgetCountdownFaces.widthEm]), so it is never cut to "3:…".
+ */
 @Composable
 internal fun TaqwaWidgetContent(render: WidgetRender) {
     val size = LocalSize.current
-    WidgetCard(render.colors) {
-        when {
-            size.height < STRIP_MAX_HEIGHT && size.width < TINY_MAX_WIDTH -> TinyCard(render, size)
-            size.height < STRIP_MAX_HEIGHT -> StripCard(render, size)
-            size.width >= twoColumnMinWidth(render) -> TwoColumnCard(render, size)
-            else -> StackedCard(render, size)
+    val context = LocalContext.current
+    val choice = prayerCardChoice(context, render, size.width.value, size.height.value)
+    val fit = choice.fit
+    WidgetCard(render.colors, description = prayerSentence(context, render, choice)) {
+        when (fit) {
+            is TinyFit -> TinyCard(render, fit)
+            is StripFit -> StripCard(render, fit)
+            is TwoColumnFit -> TwoColumnCard(render, fit, render.content?.let(choice::listRows))
+            is StackedFit -> StackedCard(render, fit)
         }
     }
+}
+
+/**
+ * The card [TaqwaWidgetContent] draws for [render] in a [widthDp] x [heightDp] cell, at the phone's
+ * text size now: the one decision, which the support email's widget line asks too ([placedWidgets]),
+ * so the line names the card the widget draws rather than one worked out by a second rule.
+ */
+internal fun prayerCardChoice(context: Context, render: WidgetRender, widthDp: Float, heightDp: Float): PrayerCardChoice {
+    val countdown = render.remainingMinutes?.let { countdownText(it, render.arabicIndicDigits, render.languageTag) }
+    val lines = if (context.resources.configuration.fontScale > 1f) {
+        WidgetCountdownFaces.lines(labelText(render), countdown, render.content?.nextClockTime.orEmpty())
+    } else {
+        CountdownLines.LineModel
+    }
+    return PrayerWidgetFit.card(
+        widthDp, heightDp, render.twelveHour, countdown, widgetTextScale(context),
+        render.content, lines = lines, countdownWidthEm = countdown?.let(WidgetCountdownFaces::widthEm),
+        measure = WidgetListWidths::sixRows,
+    )
+}
+
+/**
+ * What TalkBack says for the prayer card (accessibility round 2, spec §6): one sentence for the one
+ * target, "Dhuhr in 1 hour, 5 minutes, at 13:42", built by `:widgetcore`'s [PrayerWidgetSpeech] from
+ * the Prayer screen ring's own words, and on the two-column card the rows its list draws after it,
+ * Sunrise among them where [choice] draws it ([PrayerCardChoice.spoken]). Before
+ * this the card had no description and TalkBack read its fragments: "Dhuhr in", "1:05" as a clock
+ * time, "13:42". Null before the app has written a mirror: the card's one word, "Taqwa", is read.
+ */
+private fun prayerSentence(context: Context, render: WidgetRender, choice: PrayerCardChoice): String? {
+    val content = render.content ?: return null
+    val sentence = PrayerWidgetSpeech.sentence(
+        name = content.nextPrayerShortName,
+        clock = content.nextClockTime,
+        remainingMinutes = render.remainingMinutes,
+        countdownTemplate = context.getString(R.string.widget_prayer_a11y_countdown),
+        soonTemplate = context.getString(R.string.widget_prayer_a11y_countdown_soon),
+    ) { parts -> spokenDuration(parts, render.languageTag) }
+    return choice.spoken(sentence, content, render.languageTag)
+}
+
+/**
+ * "1 hour, 5 minutes" in the phone's own words, in the mirror's language (ICU's MeasureFormat,
+ * WIDE), with a zero part left out: "2 hours", "5 minutes". The owner accepted a comma's difference
+ * from the ring's own join (26 November 2026).
+ */
+private fun spokenDuration(parts: PrayerWidgetSpeech.Parts, languageTag: String): String {
+    val measures = buildList {
+        if (parts.hours > 0L) add(Measure(parts.hours, MeasureUnit.HOUR))
+        if (parts.minutes > 0L) add(Measure(parts.minutes, MeasureUnit.MINUTE))
+    }
+    val locale = if (languageTag.isBlank()) ULocale.getDefault() else ULocale.forLanguageTag(languageTag)
+    return MeasureFormat.getInstance(locale, MeasureFormat.FormatWidth.WIDE).formatMeasures(*measures.toTypedArray())
 }
 
 /** Both receivers draw this; they differ only in the default cell declared in their XML. */
@@ -468,6 +498,15 @@ abstract class TaqwaGlanceWidget : GlanceAppWidget() {
         // all — the two are deliberately separate so a daily ayah redraw does not touch this one.
         provideContent { TaqwaWidgetContent(readWidgetRender(context, WidgetRedraw.prayerRevision)) }
     }
+
+    /**
+     * An error Glance caught while drawing this widget: noted for the support email's widget line
+     * (its moment and class), then Glance's own error card, as before.
+     */
+    override fun onCompositionError(context: Context, glanceId: GlanceId, appWidgetId: Int, throwable: Throwable) =
+        WidgetErrorLog.noteThenShow({ AndroidWidgetErrors.record(context, throwable) }) {
+            super.onCompositionError(context, glanceId, appWidgetId, throwable)
+        }
 }
 
 class TaqwaSmallGlanceWidget : TaqwaGlanceWidget()

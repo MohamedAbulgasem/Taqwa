@@ -15,6 +15,14 @@ if ! bump_test=$(bash scripts/test-bump-version.sh 2>&1); then echo "$bump_test"
 echo "test-bump-version.sh: PASS"
 if ! ships_test=$(bash scripts/test-watch-ships.sh 2>&1); then echo "$ships_test"; exit 1; fi
 echo "test-watch-ships.sh: PASS"
+# The type (the 1.8.0 Manrope design): the check's own tests, then the check, which holds every
+# Manrope weight to one file wherever it is shipped, the app's font folder to the five weights and
+# the Quran's face, and every text that builds its own style to a `// face:` line saying which face
+# it draws. A failure shows the whole output; a pass, the check's last line.
+if ! fonts_test=$(bash scripts/test-check-fonts.sh 2>&1); then echo "$fonts_test"; exit 1; fi
+echo "test-check-fonts.sh: PASS"
+if ! fonts=$(bash scripts/check-fonts.sh 2>&1); then echo "$fonts"; exit 1; fi
+echo "${fonts##*$'\n'}"
 # The privacy lines (plan 5 Task 9): the gate's own tests, then every line of plan 2's privacy
 # report, as ruled or as Mohamed approved it (M3, 31 October 2026), in each of its languages, with
 # the policies' dates and plan 2's sweep. Since M3 this is the cut gate's own strict run: a row

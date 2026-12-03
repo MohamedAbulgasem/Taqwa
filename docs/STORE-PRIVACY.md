@@ -135,6 +135,36 @@ phone did not send.
   say settings stay on the person's own devices. The person sends it from their own mail app, so
   the answers stay "Data Not Collected"; the policy's crash paragraph says so in all seven
   languages, first dated 7 November 2026.
+- **Report a problem (1.8.0 (47)):** the About screen's support email carries one more line,
+  `widgets: …`, on Android and on iPhone (`crash/WidgetDiagnostics.kt`), at most 85 characters (the
+  notification lines' longest). On Android: each placed Taqwa widget by a short name (`prayer`,
+  `next`, `ayah`), the portrait cell the launcher gives it in dp and, for the two prayer widgets, the
+  card it draws there (`2col`, `stack`, `cell` or `strip`, chosen with the phone's text size as the
+  widget itself chooses it); the default home screen app's package; and roughly when Glance last
+  failed to draw a Taqwa widget, to the hour as the 1.5.1 lines' times ("under 1 h ago", "5 h ago",
+  "2 d ago"), with the error's class (its simple name, never its message) when the line has room. An
+  error from before this build's install or update is not shown (`WidgetState.android.kt`,
+  `androidApp` `PlacedWidgets.kt`, `WidgetErrorLog.kt`). On iPhone: each widget WidgetKit reports as
+  placed, Lock Screen widgets included, by kind (`prayer`, `ayah`, `lock`) and family (`small`,
+  `medium`, `large`, `circular`, `rectangular`, `inline`), from `WidgetCenter`'s current
+  configurations within one second (`WidgetState.ios.kt`, `WidgetPlacement.ios.kt`); no home screen
+  app and no error. Past 85 characters the error's class goes first, then the home app's package is
+  cut from its front ("…nexuslauncher"), then the widgets after the first are counted ("+2"); a read
+  that fails or takes too long leaves the line out. Device facts only, as the 1.5.1 lines: nothing
+  that identifies a person, no moment finer than the hour, and none of the person's Taqwa settings
+  (not the widget background, not Show sunrise, which is why the two-column card is `2col` whatever
+  its rows, owner call R2), since About, the site and the policy say settings stay on the person's
+  own devices. The home screen app is an installed-app fact: from Android 11 Taqwa sees it only
+  through a second intent in the manifest's one `<queries>` element, `android.intent.action.MAIN`
+  with `android.intent.category.HOME`, beside read-aloud's `TTS_SERVICE`; only the default one is
+  resolved (`resolveActivity` with `MATCH_DEFAULT_ONLY`), no other app is looked at, no permission
+  is asked, and the manifest does not ask for `QUERY_ALL_PACKAGES`, so Play needs no declaration.
+  The error's note is one small preference file of its own (`taqwa_widget_log`), overwritten in
+  place and never backed up (`allowBackup="false"`), and it leaves the phone only inside this email.
+  `WidgetCenter` is not a required-reason API, so neither iOS privacy manifest changes. The person
+  sees the email and sends it from their own mail app, so the answers stay "Data Not Collected" on
+  both stores; the policy's crash paragraph says so in all seven languages, dated 30 November 2026.
+  The crash sheet's email still carries no diagnostics.
 - **Read-aloud (1.0.0 (33)):** during recitation, the phone's own text-to-speech voice can read
   the translation or tafsir after each ayah. Taqwa uses only voices that make their speech on the
   phone (on Android a voice its engine marks as needing no connection and not network synthesis,

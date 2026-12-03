@@ -46,6 +46,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.jetbrains.compose.resources.stringResource
 import world.taqwa.app.design.LocalTaqwaColors
+import world.taqwa.app.design.MixedScriptText
 import world.taqwa.app.design.TaqwaText
 import world.taqwa.app.design.components.CardDivider
 import world.taqwa.app.design.components.TaqwaCard
@@ -69,6 +70,25 @@ import world.taqwa.app.resources.recitation_a11y_pause
 import world.taqwa.app.resources.recitation_play
 import world.taqwa.app.widget.HafsSpelling
 import world.taqwa.app.widget.QuranPlace
+
+/**
+ * The card's translation. It may be in any script whatever the interface's (an Urdu or Bengali
+ * translation, the Arabic tafsir, under English): under a Latin-script interface the letters
+ * Manrope lacks keep the system face ([MixedScriptText]), as 1.7.0 drew the whole paragraph (spec
+ * rule 3). Its own composable so a test can read its layout: the card's row clears its semantics,
+ * since the card itself speaks the translation.
+ */
+@Composable
+internal fun AyahTranslationText(translation: String, modifier: Modifier = Modifier) {
+    MixedScriptText(
+        translation,
+        style = TaqwaText.caption,
+        color = LocalTaqwaColors.current.textSecondary,
+        lineHeight = 21.sp,
+        textAlign = TextAlign.Start,
+        modifier = modifier,
+    )
+}
 
 /**
  * One ayah's card (spec §2.3): the Uthmani Arabic with the ayah roundel inline, an optional
@@ -254,14 +274,7 @@ fun AyahCard(
                                         .size(14.dp),
                                 ) { drawReadAloudMark(colors.accent, pointsForward = forward) }
                             }
-                            Text(
-                                translation,
-                                style = TaqwaText.caption,
-                                color = colors.textSecondary,
-                                lineHeight = 21.sp,
-                                textAlign = TextAlign.Start,
-                                modifier = Modifier.weight(1f),
-                            )
+                            AyahTranslationText(translation, Modifier.weight(1f))
                         }
                     }
                 }

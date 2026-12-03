@@ -882,6 +882,13 @@ actual class RecitationPlayer actual constructor(
         go(clock.snapToAyah(positionMs) { !built.isAyah(it) })
     }
 
+    /** A screen reader's swipe on the bar's line: the start of the ayah the timeline picks for [minute]. */
+    actual fun seekToMinute(minute: Int, forward: Boolean) {
+        val built = queue ?: return
+        val clock = timeline ?: return
+        go(clock.minuteStep(surahPositionMs, minute, forward) { !built.isAyah(it) } ?: return)
+    }
+
     private fun unwireCommands() {
         if (!commandsWired) return
         commandsWired = false

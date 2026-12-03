@@ -293,6 +293,17 @@ actual class RecitationPlayer actual constructor(
         bound.seekTo(positionMs.coerceIn(0L, _state.value.surahDurationMs))
     }
 
+    // A screen reader's swipe on the bar's line moves by item, as next() does, to the ayah the
+    // app side's own clock picks for the minute: not through the session's seek on the surah's
+    // clock, whose snap to the ayah holding a moment would keep the next minute in this one.
+    actual fun seekToMinute(minute: Int, forward: Boolean) {
+        val bound = live ?: return
+        val built = queue ?: return
+        val clock = timeline?.takeIf { it.size == built.size } ?: return
+        val index = clock.minuteStep(_state.value.surahPositionMs, minute, forward) { !built.isAyah(it) } ?: return
+        bound.seekTo(index, 0L)
+    }
+
     actual fun next() {
         val bound = live ?: return
         val target = queue?.next(bound.currentMediaItemIndex) ?: return

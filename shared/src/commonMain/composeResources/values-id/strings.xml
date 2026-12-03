@@ -151,7 +151,7 @@
     <string name="settings_not_set">Belum diatur</string>
     <string name="settings_notifications_off">Nonaktif</string>
     <string name="settings_notifications_on_count">%1$s aktif</string>
-    <string name="settings_version_value">1.7.0</string>
+    <string name="settings_version_value">1.8.0</string>
 
     <!-- Layar «Tentang Taqwa». Nama «Taqwa» tetap dalam huruf Latin, seperti pada ikonnya. -->
     <string name="about_tagline">Gratis, untuk semua, selamanya.</string>
@@ -608,6 +608,12 @@
     <string name="qibla_cardinal_east">T</string>
     <string name="qibla_cardinal_south">S</string>
     <string name="qibla_cardinal_west">B</string>
+    <plurals name="qibla_a11y_turn_right">
+        <item quantity="other">Putar badan ke kanan sekitar %1$s derajat</item>
+    </plurals>
+    <plurals name="qibla_a11y_turn_left">
+        <item quantity="other">Putar badan ke kiri sekitar %1$s derajat</item>
+    </plurals>
     <string name="notifications_exact_alarms_off">Alarm tepat waktu dimatikan untuk Taqwa, sehingga notifikasi bisa terlambat sampai satu jam. Izinkan “Alarm &amp; pengingat” agar notifikasi bisa berbunyi tepat pada menitnya.</string>
     <string name="notifications_allow_exact_alarms">Izinkan alarm tepat waktu</string>
     <string name="notifications_blocked">Notifikasi dimatikan untuk Taqwa di pengaturan sistem, sehingga tidak ada peringatan salat yang bisa muncul sampai notifikasi diizinkan lagi.</string>
@@ -695,6 +701,12 @@
     <string name="tasbeeh_custom_add">Tambah</string>
     <string name="tasbeeh_custom_save">Simpan</string>
     <string name="tasbeeh_custom_delete">Hapus</string>
+    <string name="tasbeeh_a11y_count">%1$s dari %2$s</string>
+    <string name="tasbeeh_a11y_next">%1$s. Berikutnya, %2$s</string>
+    <string name="tasbeeh_a11y_set_complete">%1$s. Putaran selesai</string>
+    <string name="tasbeeh_a11y_round">Putaran selesai. %1$s, putaran %2$s</string>
+    <string name="tasbeeh_a11y_count_action">Hitung</string>
+    <string name="tasbeeh_a11y_name_round">%1$s, putaran %2$s</string>
     <!-- Quran recitation (spec 3a §5) -->
     <string name="recitation_play">Putar</string>
     <string name="recitation_reciter">Qari</string>
@@ -734,6 +746,8 @@
     <string name="recitation_a11y_change_reciter">Ganti qari</string>
     <string name="recitation_a11y_go_to_playing">Ke ayat yang sedang dibaca</string>
     <string name="recitation_a11y_preview">Dengarkan qari ini</string>
+    <string name="recitation_a11y_position">Posisi</string>
+    <string name="recitation_a11y_position_state">%1$s dari %2$s</string>
     <string name="recitation_bar_translation">Terjemahan</string>
     <string name="recitation_bar_tafsir">Tafsir</string>
     <!-- Settings > Quran > Recitation -->
@@ -757,6 +771,7 @@
     <string name="recitation_downloads_delete_all">Hapus semua dari qari ini</string>
     <string name="recitation_downloads_confirm">Hapus %1$s?</string>
     <string name="recitation_downloads_empty">Tidak ada tilawah qari ini di ponsel.</string>
+    <string name="recitation_downloads_a11y_delete">Hapus %1$s, %2$s</string>
     <string name="recitation_gigabytes">%1$s GB</string>
     <string name="credit_recitations">Tilawah</string>
     <string name="credit_recitations_detail">Tilawah per ayat dari Islamic Network (alquran.cloud), dilisensikan kepada mereka oleh para qari untuk penyebaran ulang gratis dan nonkomersial pada bitrate yang mereka terbitkan. Disalin tanpa perubahan, pada bitrate yang sama.</string>

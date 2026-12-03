@@ -16,6 +16,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.unit.LayoutDirection
@@ -61,8 +62,11 @@ import world.taqwa.app.notifications.returnToFrontReschedules
 import world.taqwa.app.resources.Res
 import world.taqwa.app.resources.ui_language
 import world.taqwa.app.feature.quran.QuranRootScreen
+import world.taqwa.app.feature.recitation.KeepReaderAwake
 import world.taqwa.app.feature.recitation.PlayerBar
 import world.taqwa.app.feature.recitation.playerBarShown
+import world.taqwa.app.feature.recitation.readerTouches
+import world.taqwa.app.feature.recitation.rememberReaderAwake
 import world.taqwa.app.feature.recitation.playerBarSpace
 import world.taqwa.app.feature.recitation.PlayerBarHost
 import world.taqwa.app.resources.recitation_a11y_next_ayah
@@ -161,6 +165,9 @@ fun App(container: AppContainer) {
     // The reader's reading-settings sheet, held here so it outlives the voice's own move to the
     // next surah (the follow below); it comes back once that surah has loaded (ReaderSheet).
     val readerSheet = remember { ReaderSheet() }
+    // The display held awake while the voice goes on the reader, held here for the same move: its
+    // 30 minutes without a touch go on counting across it (ReaderAwake, KeepReaderAwake below).
+    val readerAwake = rememberReaderAwake()
     val openReading: (Screen) -> Unit = { target -> readerSheet.openReading(navigator, target) }
     val jumpScope = rememberCoroutineScope()
     val openPlaying: (yieldToRequestsSince: Long?) -> Unit = { since ->
@@ -320,7 +327,11 @@ fun App(container: AppContainer) {
         LocalUriHandler provides uriHandler,
     ) {
         TaqwaTheme(themeMode) {
-            Box(Modifier.fillMaxSize().background(LocalTaqwaColors.current.background)) {
+            // Every touch on the app's main window is read here on its way down, and none is
+            // changed (readerTouches): the reader's 30 minutes start again at each, the player bar
+            // over the reader included. The reader's sheets are windows of their own, so touches
+            // inside them are not read here; the touch that opened each one was.
+            Box(Modifier.fillMaxSize().background(LocalTaqwaColors.current.background).readerTouches(readerAwake)) {
                 if (!startResolved) return@Box
                 val screen = backStack.last()
                 LaunchedEffect(screen) { readerSheet.onTop(screen) }
@@ -356,7 +367,12 @@ fun App(container: AppContainer) {
                 val barSurahName = rememberSurahName(bar?.surah) { container.quranRepository.surah(it) }
                 val incomingSurahName = rememberSurahName(bar?.incoming?.surah) { container.quranRepository.surah(it) }
                 val barShown = playerBarShown(bar, quranTab)
-                val barSpace = playerBarSpace(bar, quranTab)
+                // The bar's drawn height, which counts only above the default text size, where its
+                // rows grow with their text (accessibility round 2, spec §3). Read only there, so at
+                // 100 % its changes, as the incoming strip slides in, recompose nothing here.
+                var measuredBar by remember { mutableStateOf(0.dp) }
+                val fontScale = LocalDensity.current.fontScale
+                val barSpace = playerBarSpace(bar, quranTab, if (fontScale > 1f) measuredBar else 0.dp, fontScale, LocalDensity.current.density)
                 // A surah skip (spec §15.1) takes the page with the voice: a reader on the surah
                 // that was playing is moved to the one now playing, at its first ayah, as the
                 // "Next" row at the foot of a surah would move them. A reader on some other surah
@@ -374,6 +390,19 @@ fun App(container: AppContainer) {
                     if (before == null || before == playingSurah) return@LaunchedEffect
                     navigator.followSurahSkip(before, playingSurah)
                 }
+                // The reader, in either view and on any surah, keeps the display on while the voice
+                // goes and for a few seconds after it stops, so the breath between surahs never
+                // lets go, and lets go after 30 minutes without a touch (recitation spec §20.1).
+                // Paused once those seconds are over, stopped, idle, any other screen and the
+                // background are as they always were. Here, above the screens, so the voice moving
+                // the reader on to the next surah does not start the 30 minutes again, and so the
+                // screens still compose under the iOS UI tests, where KeepScreenOn cannot run. live
+                // is what the reader's own QuranRecitation is given (ReaderRoute, MushafRoute).
+                KeepReaderAwake(
+                    awake = readerAwake,
+                    reading = screen is Screen.Reader || screen is Screen.Mushaf,
+                    live = bar?.playing == true,
+                )
                 TaqwaTabScaffold(
                     tab,
                     navigator::selectTab,
@@ -393,6 +422,8 @@ fun App(container: AppContainer) {
                                     incomingSurahName = incomingSurahName,
                                     onOpenPlaying = { openPlaying(null) },
                                     onSeek = recitation::seekToFraction,
+                                    onSeekMinute = recitation::seekToMinute,
+                                    onHeightChanged = { measuredBar = it },
                                 )
                             }
                         }

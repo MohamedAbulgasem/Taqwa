@@ -61,11 +61,17 @@ internal fun QuranRootRoute(
         // start() first: setFilter needs the scope to run its search.
         // immediate: nobody is typing, so the debounce would only leave the
         // ayah section blank for a quarter of a second on the way back.
+        // Nobody typed it into this field either, so its count fills in
+        // silently: the filter's summary node is a live region only once
+        // the field has been typed into (QuranSearchFilter), and a return
+        // under a reciter announces nothing.
         if (quranQuery.text.isNotEmpty()) {
             viewModel.setFilter(quranQuery.text, immediate = true)
         }
     }
-    // The debug harnesses' typed search (see LaunchRequests.search).
+    // The debug harnesses' typed search (see LaunchRequests.search). It
+    // does not go through the field, so its count is not announced unless
+    // the field was typed into first: a listening check types into the field.
     LaunchedEffect(viewModel) {
         LaunchRequests.pendingSearch.collect { asked ->
             asked ?: return@collect

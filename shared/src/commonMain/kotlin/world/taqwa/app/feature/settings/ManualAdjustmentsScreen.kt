@@ -24,6 +24,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.progressBarRangeInfo
+import androidx.compose.ui.semantics.setProgress
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.LayoutDirection
@@ -42,6 +48,7 @@ import world.taqwa.app.domain.PrayerSettings
 import world.taqwa.app.feature.common.authorityShortName
 import world.taqwa.app.feature.prayer.formatClock
 import world.taqwa.app.i18n.LocalPlatformFormat
+import world.taqwa.app.i18n.isRtlLocale
 import world.taqwa.app.i18n.localizedPrayerName
 import world.taqwa.app.prayer.engine.EngineDay
 import world.taqwa.app.prayer.engine.registry.Registry
@@ -60,6 +67,7 @@ import world.taqwa.app.resources.minutes_count
 import world.taqwa.app.resources.prayer_times_manual
 import world.taqwa.app.resources.prayer_times_paused_value
 import world.taqwa.app.resources.timetable_source_latest
+import kotlin.math.roundToInt
 import kotlin.time.Instant
 
 /**
@@ -251,7 +259,7 @@ private fun PausedLine(text: String, onClick: () -> Unit) {
 internal const val ADJUSTMENT_LIMIT = 59
 
 @Composable
-private fun AdjustmentRow(
+internal fun AdjustmentRow(
     label: String,
     clock: String?,
     minutes: Int,
@@ -259,11 +267,39 @@ private fun AdjustmentRow(
     onChange: (Int) -> Unit,
 ) {
     val colors = LocalTaqwaColors.current
+    val offset = formatOffset(minutes)
+    val state = spokenParts(offset, clock, rtl = isRtlLocale())
     Row(
         Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Column(Modifier.weight(1f)) {
+        Column(
+            Modifier
+                .weight(1f)
+                .clearAndSetSemantics {
+                    // One adjustable node per prayer (audit sr-steppers), where "−" and "+" said no
+                    // prayer and confirmed nothing: its name, "+5 min, 5:17" as drawn, and a swipe
+                    // (or a volume key) that moves a minute. TalkBack says the new state; VoiceOver
+                    // is expected to, but CMP 1.12.1 gives it the value cached at the last sync, so
+                    // whether it says the new offset or the one before is for listening. Android
+                    // steps by 118 / 118, iOS by 118 / 117, which rounds to one. A step goes through
+                    // the row's own onChange, so a step to an early time still asks first. Semantics
+                    // only: the steppers keep their nodes and their touch.
+                    contentDescription = label
+                    stateDescription = state
+                    progressBarRangeInfo = ProgressBarRangeInfo(
+                        minutes.toFloat(),
+                        -ADJUSTMENT_LIMIT.toFloat()..ADJUSTMENT_LIMIT.toFloat(),
+                        steps = 2 * ADJUSTMENT_LIMIT - 1,
+                    )
+                    setProgress { target ->
+                        if (target.isNaN()) return@setProgress false
+                        val next = target.roundToInt().coerceIn(-ADJUSTMENT_LIMIT, ADJUSTMENT_LIMIT)
+                        if (next != minutes) onChange(next)
+                        true
+                    }
+                },
+        ) {
             Text(label, style = TaqwaText.rowLabel, color = colors.textPrimary)
             if (clock != null) {
                 Text(clock, style = TaqwaText.caption, color = colors.textSecondary)
@@ -273,15 +309,15 @@ private fun AdjustmentRow(
             onChange((minutes - 1).coerceAtLeast(-ADJUSTMENT_LIMIT))
         }
         Text(
-            formatOffset(minutes),
+            offset,
             style = TaqwaText.rowTime,
             fontWeight = FontWeight.SemiBold,
             // A paused value is stored but not applied, so it is not drawn as one that is.
             color = if (minutes == 0 || !applied) colors.textTertiary else colors.accent,
             textAlign = TextAlign.Center,
             // Wide enough for the longest form the unit takes: Arabic's dual, "+٢ دقيقتان",
-            // which wrapped to two lines in the 64.dp this column used to be.
-            modifier = Modifier.width(78.dp),
+            // which wrapped to two lines in the 64.dp this column used to be. Said by the row.
+            modifier = Modifier.width(78.dp).clearAndSetSemantics {},
         )
         StepperButton("+", enabled = minutes < ADJUSTMENT_LIMIT) {
             onChange((minutes + 1).coerceAtMost(ADJUSTMENT_LIMIT))

@@ -156,7 +156,7 @@
     <string name="settings_not_set">Non définie</string>
     <string name="settings_notifications_off">Désactivées</string>
     <string name="settings_notifications_on_count">%1$s activées</string>
-    <string name="settings_version_value">1.7.0</string>
+    <string name="settings_version_value">1.8.0</string>
 
     <!-- About screen (privacy spec §6). "Taqwa" is the product name and stays in Latin script in
          every locale, as on the icon. -->
@@ -632,6 +632,14 @@
     <string name="qibla_cardinal_east">E</string>
     <string name="qibla_cardinal_south">S</string>
     <string name="qibla_cardinal_west">O</string>
+    <plurals name="qibla_a11y_turn_right">
+        <item quantity="one">Tournez à droite d’environ %1$s degrés</item>
+        <item quantity="other">Tournez à droite d’environ %1$s degrés</item>
+    </plurals>
+    <plurals name="qibla_a11y_turn_left">
+        <item quantity="one">Tournez à gauche d’environ %1$s degrés</item>
+        <item quantity="other">Tournez à gauche d’environ %1$s degrés</item>
+    </plurals>
     <string name="notifications_exact_alarms_off">Les alarmes exactes sont désactivées pour Taqwa, une notification peut donc arriver jusqu’à une heure en retard. Autorisez « Alarmes et rappels » pour qu’elle puisse sonner à la minute près.</string>
     <string name="notifications_allow_exact_alarms">Autoriser les alarmes exactes</string>
     <string name="notifications_blocked">Les notifications sont désactivées pour Taqwa dans les paramètres du système : aucune alerte de prière ne peut s’afficher tant qu’elles ne sont pas réautorisées.</string>
@@ -726,6 +734,12 @@
     <string name="tasbeeh_custom_add">Ajouter</string>
     <string name="tasbeeh_custom_save">Enregistrer</string>
     <string name="tasbeeh_custom_delete">Supprimer</string>
+    <string name="tasbeeh_a11y_count">%1$s sur %2$s</string>
+    <string name="tasbeeh_a11y_next">%1$s. Ensuite, %2$s</string>
+    <string name="tasbeeh_a11y_set_complete">%1$s. Série terminée</string>
+    <string name="tasbeeh_a11y_round">Série terminée. %1$s, série %2$s</string>
+    <string name="tasbeeh_a11y_count_action">Compter</string>
+    <string name="tasbeeh_a11y_name_round">%1$s, série %2$s</string>
     <!-- Quran recitation (spec 3a §5) -->
     <string name="recitation_play">Écouter</string>
     <string name="recitation_reciter">Récitateur</string>
@@ -765,6 +779,8 @@
     <string name="recitation_a11y_change_reciter">Changer de récitateur</string>
     <string name="recitation_a11y_go_to_playing">Aller au verset en cours de récitation</string>
     <string name="recitation_a11y_preview">Écouter ce récitateur</string>
+    <string name="recitation_a11y_position">Position</string>
+    <string name="recitation_a11y_position_state">%1$s sur %2$s</string>
     <string name="recitation_bar_translation">Traduction</string>
     <string name="recitation_bar_tafsir">Tafsir</string>
     <!-- Settings > Quran > Recitation, and its Downloads screen (spec 3a §5.6) -->
@@ -788,6 +804,7 @@
     <string name="recitation_downloads_delete_all">Tout supprimer pour ce récitateur</string>
     <string name="recitation_downloads_confirm">Supprimer %1$s ?</string>
     <string name="recitation_downloads_empty">Aucune sourate de ce récitateur n’est sur ce téléphone.</string>
+    <string name="recitation_downloads_a11y_delete">Supprimer %1$s, %2$s</string>
     <string name="recitation_gigabytes">%1$s Go</string>
     <string name="credit_recitations">Récitations</string>
     <string name="credit_recitations_detail">Récitations verset par verset de l’Islamic Network (alquran.cloud), que les récitateurs lui ont concédées pour une rediffusion gratuite et non commerciale aux débits qu’il publie. Copiées sans modification, à ces mêmes débits.</string>

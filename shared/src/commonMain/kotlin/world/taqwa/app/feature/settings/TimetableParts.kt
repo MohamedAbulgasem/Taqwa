@@ -22,8 +22,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -228,7 +230,7 @@ internal fun ChevronRow(
 }
 
 /**
- * The check's progress: 3 dp of accent over the hairline, filling from the reading edge, as the
+ * The check's progress: 3 dp of accent over the track, filling from the reading edge, as the
  * whole-Quran download's line does.
  */
 @Composable
@@ -240,7 +242,7 @@ internal fun CheckProgressLine(fraction: Float) {
             .fillMaxWidth()
             .height(3.dp)
             .clip(RoundedCornerShape(percent = 50))
-            .background(colors.hairline),
+            .background(colors.track),
         contentAlignment = Alignment.CenterStart,
     ) {
         Box(Modifier.fillMaxWidth(width).height(3.dp).background(colors.accent))
@@ -300,6 +302,9 @@ internal fun ConfirmSheetContent(
     val colors = LocalTaqwaColors.current
     Column(
         Modifier
+            // Scrolls: at twice the text size the question and its two answers are taller than the
+            // sheet, and the second answer was below the screen's edge with no way to reach it.
+            .verticalScroll(rememberScrollState())
             .padding(horizontal = 24.dp)
             .padding(bottom = 24.dp)
             .windowInsetsPadding(WindowInsets.navigationBars),

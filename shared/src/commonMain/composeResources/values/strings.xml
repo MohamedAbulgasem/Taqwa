@@ -176,7 +176,7 @@
     <string name="settings_not_set">Not set</string>
     <string name="settings_notifications_off">Off</string>
     <string name="settings_notifications_on_count">%1$s on</string>
-    <string name="settings_version_value">1.7.0</string>
+    <string name="settings_version_value">1.8.0</string>
 
     <!-- About screen (privacy spec §6). "Taqwa" is the product name and stays in Latin script in
          both locales, as on the icon. -->
@@ -672,6 +672,20 @@
     <string name="qibla_cardinal_east">E</string>
     <string name="qibla_cardinal_south">S</string>
     <string name="qibla_cardinal_west">W</string>
+    <!-- Spoken only. The Qibla dial's turn, said while the compass searches (accessibility round 2,
+         spec §2): %1$s the degrees, a step of 15 from 15 to 180, in the interface's digits. The same
+         words as the watches' (WatchWords, turnRight). -->
+    <plurals name="qibla_a11y_turn_right">
+        <item quantity="one">Turn right about %1$s degrees</item>
+        <item quantity="other">Turn right about %1$s degrees</item>
+    </plurals>
+    <!-- Spoken only. The Qibla dial's turn, said while the compass searches (accessibility round 2,
+         spec §2): %1$s the degrees, a step of 15 from 15 to 180, in the interface's digits. The same
+         words as the watches' (WatchWords, turnLeft). -->
+    <plurals name="qibla_a11y_turn_left">
+        <item quantity="one">Turn left about %1$s degrees</item>
+        <item quantity="other">Turn left about %1$s degrees</item>
+    </plurals>
     <string name="notifications_exact_alarms_off">Exact alarms are turned off for Taqwa, so a notification can arrive up to an hour late. Allow “Alarms &amp; reminders” so it can ring at the exact minute.</string>
     <string name="notifications_allow_exact_alarms">Allow exact alarms</string>
     <string name="notifications_blocked">Notifications are turned off for Taqwa in system settings, so no prayer alert can be shown until they are allowed again.</string>
@@ -767,6 +781,24 @@
     <string name="tasbeeh_custom_add">Add</string>
     <string name="tasbeeh_custom_save">Save</string>
     <string name="tasbeeh_custom_delete">Delete</string>
+    <!-- Spoken only. The tasbeeh counting surface's state after a count: %1$s the count, %2$s the
+         target, both in the interface's digits. -->
+    <string name="tasbeeh_a11y_count">%1$s of %2$s</string>
+    <!-- Spoken only. The state at a part's end: %1$s the tasbeeh_a11y_count sentence, %2$s the next
+         part's spoken name. -->
+    <string name="tasbeeh_a11y_next">%1$s. Next, %2$s</string>
+    <!-- Spoken only. The state at the set's end: %1$s the tasbeeh_a11y_count sentence. -->
+    <string name="tasbeeh_a11y_set_complete">%1$s. Round complete</string>
+    <!-- Spoken only. The state at 0 of a later round: %1$s the tasbeeh_a11y_count sentence, %2$s the
+         round. It opens with tasbeeh_a11y_set_complete's own words: the rollover lands a second after
+         the set's end and cuts that sentence off, so this one says the completion whole. -->
+    <string name="tasbeeh_a11y_round">Round complete. %1$s, round %2$s</string>
+    <!-- Spoken only. The counting surface's action, TalkBack's click label and VoiceOver's hint. -->
+    <string name="tasbeeh_a11y_count_action">Count</string>
+    <!-- Spoken only. The counting surface's name from round 2: %1$s the dhikr's spoken name, %2$s the
+         round, in the words tasbeeh_a11y_round ends with. The ring's visible "ROUND 3" is inside the
+         cleared surface, so this is where a screen reader hears the round. -->
+    <string name="tasbeeh_a11y_name_round">%1$s, round %2$s</string>
     <!-- Quran recitation (spec 3a §5) -->
     <string name="recitation_play">Play</string>
     <string name="recitation_reciter">Reciter</string>
@@ -806,6 +838,13 @@
     <string name="recitation_a11y_change_reciter">Change reciter</string>
     <string name="recitation_a11y_go_to_playing">Go to the ayah being recited</string>
     <string name="recitation_a11y_preview">Hear this reciter</string>
+    <!-- Spoken only. The player bar's seek line: its name, heard before its state
+         (recitation_a11y_position_state). -->
+    <string name="recitation_a11y_position">Position</string>
+    <!-- Spoken only. The seek line's state, in whole minutes: %1$s the time elapsed, %2$s the
+         surah's whole length, each built from a11y_hours, a11y_minutes and duration_hours_minutes
+         ("12 minutes of 2 hours 6 minutes"). The same words as tasbeeh_a11y_count. -->
+    <string name="recitation_a11y_position_state">%1$s of %2$s</string>
     <string name="recitation_bar_translation">Translation</string>
     <string name="recitation_bar_tafsir">Tafsir</string>
     <!-- Settings > Quran > Recitation, and its Downloads screen (spec 3a §5.6) -->
@@ -829,6 +868,10 @@
     <string name="recitation_downloads_delete_all">Delete all for this reciter</string>
     <string name="recitation_downloads_confirm">Delete %1$s?</string>
     <string name="recitation_downloads_empty">Nothing of this reciter is on the phone.</string>
+    <!-- Spoken only. A downloaded surah's Delete, which the screen draws as the bare word: %1$s the
+         surah's name, %2$s its size as the row draws it (recitation_megabytes), "Delete Ya-Sin, 6.1 MB".
+         The verb is recitation_downloads_delete's. -->
+    <string name="recitation_downloads_a11y_delete">Delete %1$s, %2$s</string>
     <string name="recitation_gigabytes">%1$s GB</string>
     <string name="credit_recitations">Recitations</string>
     <string name="credit_recitations_detail">Per-ayah recitations from the Islamic Network (alquran.cloud), licensed to them by the reciters for free, non-commercial redistribution at the bitrates they publish. Mirrored unmodified, at those bitrates.</string>

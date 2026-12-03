@@ -41,6 +41,7 @@ import world.taqwa.app.prayer.engine.registry.Registry
 import world.taqwa.app.settings.ResolvedCityName
 import world.taqwa.app.settings.SettingsRepository
 import world.taqwa.app.widget.KeyValueStore
+import world.taqwa.app.widget.WidgetInputsMirror
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -594,6 +595,36 @@ class PrayerViewModelTest {
         val writes = probe.store.writes - writesBefore
         assertTrue(writes in 1..6, "90 ticks produced $writes mirror writes")
         assertEquals(writes, probe.refreshes - refreshesBefore)
+    }
+
+    /**
+     * The Prayer screen writes the widgets' mirror with the same Show sunrise as every other writer
+     * (widget sunrise, D4 and D8): with it on, each list day's sunrise is in the mirror; turned off,
+     * the next tick writes the mirror without it, once, and nudges the widgets once, so the two
+     * writers never take turns undoing each other.
+     */
+    @Test
+    fun theScreensMirrorFollowsShowSunriseAndAToggleIsOneWriteAndOneNudge() = runTest {
+        val repo = settings("widget-sunrise")
+        repo.setHijriOffsetDays(0)
+        repo.setShowSunrise(true)
+        val probe = WidgetTrafficProbe(london, repo)
+        probe.viewModel.refresh()
+        val on = WidgetInputsMirror.deserialize(probe.store.getString(WidgetInputsMirror.KEY)!!)!!
+        assertEquals(setOf(0, 1), on.sunriseClockTimes.keys)
+
+        val writes = probe.store.writes
+        val refreshes = probe.refreshes
+        repo.setShowSunrise(false)
+        probe.viewModel.refresh()
+        val off = WidgetInputsMirror.deserialize(probe.store.getString(WidgetInputsMirror.KEY)!!)!!
+        assertTrue(off.sunriseClockTimes.isEmpty())
+        assertEquals(on.schedule, off.schedule)
+        assertEquals(writes + 1, probe.store.writes)
+        assertEquals(refreshes + 1, probe.refreshes)
+
+        probe.viewModel.refresh()
+        assertEquals(writes + 1, probe.store.writes)
     }
 
     // -- the lifecycle-gated tick -----------------------------------------------------------
