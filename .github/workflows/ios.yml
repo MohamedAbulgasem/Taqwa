@@ -72,7 +72,8 @@ jobs:
     # macOS 26 on Apple silicon: its Xcode is always a 26.x, which Kotlin 2.4's CoreLocation
     # bindings need (docs/BUILD-LOG.md), and the app builds for Apple-silicon simulators only.
     runs-on: macos-26
-    timeout-minutes: 60
+    # 1.8.0's added iOS tests outgrew 60 minutes on the hosted runner (main 4e50c9bf0 was cancelled with its tests passing).
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
       - uses: actions/setup-java@de7274f081f381c8f8158605e0321c36c376e2e6 # v6.0.1
