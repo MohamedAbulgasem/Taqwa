@@ -1008,29 +1008,36 @@ PDF, on 13 November 2026) while the imsak of that Ramadan still rests on the Ims
 
 The ministry's all-localities day page (`mara.gov.om/arabic/calendar_page4.asp`) computes one page for the
 day asked, for any day of 2021 to 2031: there is no edition, no file to compare and no notice when the
-ministry corrects a locality. It was read once, on 12 November 2026: every day from 1 November 2026 to
+ministry corrects a locality. It was read in full on 12 November 2026: every day from 1 November 2026 to
 31 December 2027, and the 1st and 15th of each month of 2029. No fetcher reads it: every day but today's
-is had only through the page's day picker (a form sent by GET, `?year=&month=&day=`), which the engine
-line's web rule, as the Lead tightened it on 13 November 2026 (no pickers by script), keeps out of the
-weekly monitor, and the server sends no intermediate certificate. The read is `mara_days.py`, a script run
-by hand, never by the weekly monitor; the first read asked one second apart, the day before that rule's
-two seconds. Whether the two reads below may go through the picker that way is the owner's to say, and it
-is asked in the build log (13 November 2026, ruling R210's entry): until he says, they are not run.
+is had only through the page's day picker (a form the page posts to itself; the reads send its fields in
+the address, `?year=&month=&day=`, as a plain GET, and the server answers with the same page), which the
+engine line's web rule, as the Lead tightened it on 13 November 2026 (no pickers by script), keeps out of
+the weekly monitor, and the server sends no intermediate certificate. The read is `mara_days.py`, a script
+run by hand, never by the weekly monitor; the first read asked one second apart, the day before that rule's
+two seconds. Asked on 14 November 2026 "May Oman's ministry day page be re-read by hand? It is about 366
+plain GETs at 2 seconds apart, due by 15 December for Ramadan 1448", the owner answered "Yes".
 So nothing watches the ministry between reads, and nothing but `sources.tsv`'s date (om-mara,
 `next_expected`, "Manual source due") says when the next read is due: the stale-proof horizon stays quiet
 for om.mara until December 2030, because the 2029 days and Muscat's 2031 months carry the proof's last
 day past the held year. Two reads:
 
-1. **By 15 December 2026**, before the Ramadan 1448 build is cut: Ramadan 1448's days again (about
-   8 February to 9 March 2027, 30 pages, about four minutes), compared with the tables held. With the
-   owner's say for the picker: `MARA_FETCHED=<today> python3 -I mara_days.py fetch <archive root> 2027-02-08 2027-03-09`
-   (the archive's `code/manual/om-mara/`; one page at a time, 2 s apart; the read's own day names its
-   folders and the script refuses a read with no day or no days named, so the first read stays as it
-   was), `parse --write` the same way, then a diff of each
-   locality's 30 days against the same days of its held `<id>-2027.txt`. No difference: note the date read in the
-   archive's MANIFEST and move `next_expected` to 2027-10. A difference: the new pages are the table
-   (new files, new gate rows in `official/gate/om-mara.tsv`, the whole gate; an early start is mended in
-   `Gulf`, never listed away), and the whole of 2027 is read again.
+1. **By 15 December 2026**, before the Ramadan 1448 build is cut: Ramadan 1448's days again (about 8
+   February to 9 March 2027, 30 pages, about four minutes), compared with the tables held. By hand:
+   `MARA_FETCHED=<today> python3 -I mara_days.py fetch <archive root> 2027-02-08 2027-03-09` (the
+   archive's `code/manual/om-mara/`; one page at a time, 2 s apart; the read's own day names its folders
+   and the script refuses a read with no day or no days named, so the first read stays as it was),
+   `parse --write` the same way, then `compare_reads.py` beside it (each locality's days against the same
+   days of its held `<id>-2027.txt`, counts only). No difference: `write_manifest.py` notes the read in a
+   `MANIFEST.tsv` beside its raw pages (from the fetch's output stamped as its docstring shows), the
+   tables `parse --write` made are not kept (the held tables stay the table), and `next_expected` moves to
+   2027-10. A difference: the new pages are the table (new files, new gate rows in
+   `official/gate/om-mara.tsv`, the whole gate; an early start is mended in `Gulf`, never listed away),
+   and the whole of 2027 is read again. **Read on 8 December 2026**: the Ramadan guard's 32 days (7
+   February to 10 March 2027: the 30 above and the guard's two edge days), 32 pages in two runs, about two
+   minutes in all, kept with their `MANIFEST.tsv` in the archive's `raw/manual/om-mara/2026-12-08/`. Every
+   locality's every time equals its held table's, so `next_expected` is 2027-10 (the build log's entry of
+   8 December).
 2. **Each October** (first in 2027, for 2028): every day of the coming year for all 86 localities (366
    pages, about 45 to 50 minutes: the first read's 426 pages took about 50 at one second apart, the
    server answering in about six), filed and parsed the same way, one `<id>-<year>.txt` a locality; its

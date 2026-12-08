@@ -10154,6 +10154,8 @@ also hold inside a neighbour's circle. Recommended: no; the neighbour's printed 
 read of 12 November through the ministry's day page (at 1 s) stays as class B's table, and whether the two re-reads
 (by 15 December 2026, and October 2027) may be run by hand at 2 s. Recommended: yes; a plain GET of the ministry's own
 public page, no POST, key or login.
+*(4): only its second half was put to the owner, in chat on 14 November, and he answered "Yes"; the first half was
+not put to him. The first re-read is the entry of 8 December, below.*
 ## Pakistan and India: Dawat-e-Islami's month-picker months and Ramadan cards come out, and every card keeps the same 45 s (13 November) — rulings R235–R237, branch `engine/pakistan-plain`
 
 Branch `engine/pakistan-plain`, off `engine/ramadan-final` (157b2fa6d); archive branch `pakistan-plain`, off 370a3a10.
@@ -17289,3 +17291,40 @@ release carries it once ESA publishes (the owner's answer of 29 November).
   from 1 January 2027, the owner's margin) came into the release on the night of 2 to 3 December as one commit on
   `f5b403877`, merged before either repository was pushed, and reached main as its own commit ahead of 1.8.0's:
   `3c045ba33`, after the archive's `b02e2d87`.
+
+## Oman's Ramadan 1448 re-read (8 December) — no new ruling, branch `data/oman-reread-2026-12-08`
+
+The first of the two Oman reads `docs/MONITOR.md` asks for by hand ("By 15 December 2026, then each October"). Asked
+in chat on 14 November 2026 "May Oman's ministry day page be re-read by hand? It is about 366 plain GETs at 2 seconds
+apart, due by 15 December for Ramadan 1448", the owner answered "Yes": the second half of question (4) of the
+13 November entry above. Its first half, the read of 12 November kept as class B's table, was not put to him and
+stands as the Lead's recommendation; that read is the table the gate holds. The Ramadan guard's 32 days, 7 February
+to 10 March 2027 (the 30 days the step names and the guard's two edge days), were read again from the ministry's
+all-localities day page: 32 plain GETs, one at a time and two seconds apart, in two runs and about two minutes
+(`MARA_FETCHED=2026-12-08 python3 -I mara_days.py fetch <archive> <first> <last>`), every page kept untouched in the
+archive's `raw/manual/om-mara/2026-12-08/` with a `MANIFEST.tsv` (each page's address, the second it was kept, the
+request and the SHA-256 of the page as served; no status code was recorded, and the column says so).
+`mara_days.py parse` found all 86 localities on every page under the same names, each day's six times in order, and
+the archive's new `compare_reads.py` found every one of the 16,512 times (86 localities, 32 days, six times) equal to
+the same day's in the held tables of the 12 November read (`tables/manual/om-mara/2026-11-12/`). So the ministry
+corrected no locality's Ramadan between the two reads, and the held tables stay the table: no new table is kept, and
+no gate row, stamp, reach or envelope row, label or page changes. The public `official/MANIFEST.tsv` lists no
+`manual/om-mara` table (the 13 November entry on the audit's Egypt findings, above), so the read's note is its own
+`MANIFEST.tsv` beside its pages, as other hand reads' are; the archive's README now says so.
+
+- `official/monitor/sources.tsv`, om-mara: `next_expected` moves from 2026-12-15 to 2027-10, the October read (every
+  day of 2028 for all 86 localities, 366 pages, before the held year ends on 2027-12-31); its note says the first read
+  was made and matched, that the owner said yes to re-reading the page by hand, and how the picker is asked.
+- `docs/MONITOR.md`, the Oman step: the owner's question and answer in place of "until he says, they are not run";
+  the read of 8 December under its step 1, with `compare_reads.py` and `write_manifest.py` named, and the tables made
+  for the comparison not kept when nothing differs.
+- The day picker, corrected here and in the archive's `mara_days.py`: the page's own form posts year, month and day
+  to itself; the reads send the same fields in the address as a plain GET, which the server answers with the same
+  page. The texts of 12 and 13 November called it "a form sent by GET"; nothing read or proven changes.
+- The 13 November entry's question (4) gains a note pointing here.
+- Checks: `gate -Pentry=om.mara` against the archive's branch `oman-reread-2026-12-08`: 10,413 rows, 703,790
+  place-days (39,127 of them the tables' own) and 869,206 more held to the promise alone, none early and none over a
+  limit, `stamps/om.mara.json` written byte for byte as it was; `monitor/tests.py` 184 OK; an independent check
+  re-derived the equality from both reads' raw pages with a parser of its own.
+
+The branch reaches main as one commit (R60), after the archive's `712daa28`.
