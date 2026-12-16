@@ -44,6 +44,7 @@ import world.taqwa.app.feature.common.authorityShortName
 import world.taqwa.app.feature.prayer.formatClock
 import world.taqwa.app.i18n.LocalPlatformFormat
 import world.taqwa.app.i18n.isolatedClock
+import world.taqwa.app.i18n.lineSeparator
 import world.taqwa.app.resources.Res
 import world.taqwa.app.resources.match_both
 import world.taqwa.app.resources.match_fajr_begins
@@ -285,7 +286,7 @@ private fun CandidateRow(option: TimetableOption, zone: TimeZone) {
 private fun optionName(option: TimetableOption?): String = when {
     option == null -> ""
     option.id == AUTOMATIC_TIMETABLE ->
-        stringResource(Res.string.timetable_automatic) + " · " + authorityShortName(option.nameKey)
+        stringResource(Res.string.timetable_automatic) + lineSeparator() + authorityShortName(option.nameKey)
     else -> authorityShortName(option.nameKey)
 }
 
@@ -336,6 +337,7 @@ internal fun boardDigits(typed: String): String = buildString {
             in '٠'..'٩' -> '0' + (c - '٠')
             in '۰'..'۹' -> '0' + (c - '۰')
             in '০'..'৯' -> '0' + (c - '০')
+            in '०'..'९' -> '0' + (c - '०')
             else -> null
         }
         if (digit != null && length < 4) append(digit)

@@ -1,5 +1,6 @@
 package world.taqwa.timetables
 
+import world.taqwa.app.i18n.UiLanguage
 import java.io.File
 import kotlin.io.path.createTempDirectory
 import kotlin.test.Test
@@ -24,6 +25,13 @@ class CatalogTest {
 
     private fun list(vararg rows: String): File = File.createTempFile("cities", ".tsv").apply {
         writeText("# slug\tid\tlanguages\tfeatured\tnames\n" + rows.joinToString("\n") + "\n")
+    }
+
+    @Test
+    fun theSiteIsWrittenInEveryLanguageOfTheAppInItsOrder() {
+        // The app's About and Share links open taqwa.world in the interface's own language (AboutLinks), and every
+        // label of the site's prayer-time pages comes from the app's strings in it, so the two lists are one.
+        assertEquals(UiLanguage.codes, SITE_LANGUAGES)
     }
 
     @Test

@@ -5,11 +5,12 @@
      it holds a feed. Everything the app's screens and the Tile write once a feed is held is the
      feed's, in the phone's language.
 
-     They ship in the phone's seven languages, in the folders the phone's own resources use
-     (values-ar, -fr, -tr, -in, -ur, -bn: Android spells Indonesian "in"). A phrase the phone
-     already has is the phone's own text there; every other one had its native review (plan 5 Task
-     11: Mohamed read the Arabic at M8), and none is marked a draft. SystemStringsTest holds all
-     seven to this file. -->
+     They ship in the phone's ten languages, in the folders the phone's own resources use
+     (values-ar, -fr, -tr, -in, -ur, -bn, -fa, -ms, -hi: Android spells Indonesian "in"). A phrase
+     the phone already has is the phone's own text there. The first seven languages' other phrases
+     had their native review (plan 5 Task 11: Mohamed read the Arabic at M8); Persian's, Malay's
+     and Hindi's came with the three-languages design (3 December 2026). None is marked a draft.
+     SystemStringsTest holds all ten to this file. -->
 <resources>
     <string name="app_name">Taqwa</string>
     <!-- What the watch shows on every page and the Tile until the phone has sent a feed (spec 2.6). -->

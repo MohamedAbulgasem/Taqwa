@@ -116,6 +116,9 @@ class MosqueMatcherTest {
         assertEquals(hm(20, 27), MosqueMatcher.parseBoardTime("٢٠:٢٧"))
         assertEquals(hm(20, 27), MosqueMatcher.parseBoardTime("۲۰:۲۷"))
         assertEquals(hm(5, 14), MosqueMatcher.parseBoardTime("৫:১৪"))
+        // A Hindi phone set to Devanagari digits types its board in them.
+        assertEquals(hm(5, 14), MosqueMatcher.parseBoardTime("५:१४"))
+        assertEquals(hm(20, 27), MosqueMatcher.parseBoardTime("२०२७"))
     }
 
     @Test
@@ -134,5 +137,7 @@ class MosqueMatcherTest {
         assertEquals("514", boardDigits("5:14"))
         assertEquals("2027", boardDigits("٢٠٢٧"))
         assertEquals("2027", boardDigits("202734"))
+        assertEquals("514", boardDigits("५:१४"))
+        assertEquals("2027", boardDigits("२०२७३४"))
     }
 }

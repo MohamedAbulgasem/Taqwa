@@ -6,6 +6,7 @@ import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import okio.Path.Companion.toPath
+import world.taqwa.app.domain.GeoLocation
 import world.taqwa.app.quran.Ayah
 import world.taqwa.app.quran.AyahShareText
 import world.taqwa.app.quran.LineType
@@ -23,8 +24,10 @@ import kotlin.random.Random
 import kotlin.random.nextULong
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 /**
  * Mushaf mode's view model and the two pure layout rules its page view leans on (spec §2.4).
@@ -101,6 +104,41 @@ class MushafViewModelTest {
     private suspend fun MushafViewModel.awaitReady(): MushafUiState.Ready =
         state.first { it is MushafUiState.Ready } as MushafUiState.Ready
 
+    /** The Mushaf on an English phone under [uiLanguage], the phone's zone London's: [ReaderViewModelTest]'s `reader`. */
+    private fun mushaf(
+        source: FakeQuranSource,
+        settings: SettingsRepository,
+        bookmarks: BookmarkStore,
+        startPage: Int,
+        uiLanguage: String = "en",
+        deviceZone: String = "Europe/London",
+    ) = MushafViewModel(source, settings, bookmarks, "en", uiLanguage, { deviceZone }, startPage = startPage)
+
+    /**
+     * The Malaysia rule (QuranTransliteration): the sheet over the printed page offers the
+     * transliteration's switch exactly where the reader does, and the Mushaf never loads the line.
+     */
+    @Test
+    fun theSheetOffersTheTransliterationOnlyOutsideMalaysiaAndTheMalayInterface() = runTest {
+        suspend fun offered(name: String, uiLanguage: String, place: GeoLocation?): Boolean {
+            val repo = settingsRepo(name)
+            repo.setReadingSettings(ReadingSettings(transliteration = true))
+            if (place != null) repo.setLocation(place)
+            val src = source()
+            val vm = mushaf(src, repo, bookmarkStore(name), startPage = 3, uiLanguage = uiLanguage)
+            vm.start(backgroundScope)
+            val ready = vm.awaitReady()
+            assertTrue(ready.settings.transliteration, "$name keeps the stored choice")
+            assertTrue(src.translationLoads.isEmpty(), "$name loads no text beside the page")
+            return ready.transliterationOffered
+        }
+        val london = GeoLocation(51.507, -0.128, "Europe/London", "London", "GB")
+        val kualaLumpur = GeoLocation(3.139, 101.687, "Asia/Kuala_Lumpur", "Kuala Lumpur", "MY")
+        assertFalse(offered("offer-malay", "ms", london))
+        assertFalse(offered("offer-kl", "en", kualaLumpur))
+        assertTrue(offered("offer-london", "en", london))
+    }
+
     /** [BookmarkStore] is real, disk-backed DataStore even here, so its emissions arrive on a
      * dispatcher virtual time cannot advance: every bookmark assertion waits for the state to say
      * so rather than reading `.value` and racing the write. */
@@ -111,7 +149,7 @@ class MushafViewModelTest {
 
     @Test
     fun aPageLoadsItsLinesFromTheSource() = runTest {
-        val vm = MushafViewModel(source(), settingsRepo("page-load"), bookmarkStore("page-load"), "en", startPage = 3)
+        val vm = mushaf(source(), settingsRepo("page-load"), bookmarkStore("page-load"), startPage = 3)
         vm.start(backgroundScope)
         vm.awaitReady()
 
@@ -124,7 +162,7 @@ class MushafViewModelTest {
     @Test
     fun aPageAlreadyLoadedIsServedFromTheCache() = runTest {
         val src = source()
-        val vm = MushafViewModel(src, settingsRepo("page-cache"), bookmarkStore("page-cache"), "en", startPage = 3)
+        val vm = mushaf(src, settingsRepo("page-cache"), bookmarkStore("page-cache"), startPage = 3)
         vm.start(backgroundScope)
         vm.awaitReady()
 
@@ -145,7 +183,7 @@ class MushafViewModelTest {
             translationsList = listOf(sahih),
             pagesByNumber = pages,
         )
-        val vm = MushafViewModel(src, settingsRepo("page-evict"), bookmarkStore("page-evict"), "en", startPage = 1)
+        val vm = mushaf(src, settingsRepo("page-evict"), bookmarkStore("page-evict"), startPage = 1)
         vm.start(backgroundScope)
         vm.awaitReady()
 
@@ -159,7 +197,7 @@ class MushafViewModelTest {
 
     @Test
     fun theHeaderNamesTheSurahAndJuzOfThePageShown() = runTest {
-        val vm = MushafViewModel(source(), settingsRepo("header"), bookmarkStore("header"), "en", startPage = 3)
+        val vm = mushaf(source(), settingsRepo("header"), bookmarkStore("header"), startPage = 3)
         vm.start(backgroundScope)
         val ready = vm.awaitReady()
 
@@ -170,7 +208,7 @@ class MushafViewModelTest {
 
     @Test
     fun turningThePageRenamesTheHeader() = runTest {
-        val vm = MushafViewModel(source(), settingsRepo("header-turn"), bookmarkStore("header-turn"), "en", startPage = 3)
+        val vm = mushaf(source(), settingsRepo("header-turn"), bookmarkStore("header-turn"), startPage = 3)
         vm.start(backgroundScope)
         vm.awaitReady()
 
@@ -182,7 +220,7 @@ class MushafViewModelTest {
     @Test
     fun thePageShownIsNotWrittenBeforeTheDebounceElapses() = runTest {
         val repo = settingsRepo("position-early")
-        val vm = MushafViewModel(source(), repo, bookmarkStore("position-early"), "en", startPage = 1)
+        val vm = mushaf(source(), repo, bookmarkStore("position-early"), startPage = 1)
         vm.start(backgroundScope)
         vm.awaitReady()
 
@@ -195,7 +233,7 @@ class MushafViewModelTest {
     @Test
     fun thePageShownIsWrittenAsTheFirstTextLinesAyahAfterTheDebounce() = runTest {
         val repo = settingsRepo("position-late")
-        val vm = MushafViewModel(source(), repo, bookmarkStore("position-late"), "en", startPage = 1)
+        val vm = mushaf(source(), repo, bookmarkStore("position-late"), startPage = 1)
         vm.start(backgroundScope)
         vm.awaitReady()
 
@@ -208,7 +246,7 @@ class MushafViewModelTest {
     @Test
     fun rapidPageTurnsCollapseIntoASingleWriteForTheLastPage() = runTest {
         val repo = settingsRepo("position-collapse")
-        val vm = MushafViewModel(source(), repo, bookmarkStore("position-collapse"), "en", startPage = 1)
+        val vm = mushaf(source(), repo, bookmarkStore("position-collapse"), startPage = 1)
         vm.start(backgroundScope)
         vm.awaitReady()
 
@@ -225,7 +263,7 @@ class MushafViewModelTest {
     fun switchingToTheReaderReturnsThePagesFirstAyahAndStoresTranslationMode() = runTest {
         val repo = settingsRepo("switch")
         repo.setReadingSettings(ReadingSettings(mode = ReadingMode.MUSHAF))
-        val vm = MushafViewModel(source(), repo, bookmarkStore("switch"), "en", startPage = 3)
+        val vm = mushaf(source(), repo, bookmarkStore("switch"), startPage = 3)
         vm.start(backgroundScope)
         vm.awaitReady()
 
@@ -236,7 +274,7 @@ class MushafViewModelTest {
     @Test
     fun theBasmalaAndSizePreviewComeFromTheDatabase() = runTest {
         val src = source()
-        val vm = MushafViewModel(src, settingsRepo("basmala"), bookmarkStore("basmala"), "en", startPage = 2)
+        val vm = mushaf(src, settingsRepo("basmala"), bookmarkStore("basmala"), startPage = 2)
         vm.start(backgroundScope)
         val ready = vm.awaitReady()
 
@@ -246,7 +284,7 @@ class MushafViewModelTest {
 
     @Test
     fun everySurahOnThePageIsAvailableForItsBand() = runTest {
-        val vm = MushafViewModel(source(), settingsRepo("bands"), bookmarkStore("bands"), "en", startPage = 1)
+        val vm = mushaf(source(), settingsRepo("bands"), bookmarkStore("bands"), startPage = 1)
         vm.start(backgroundScope)
         val ready = vm.awaitReady()
 
@@ -259,7 +297,7 @@ class MushafViewModelTest {
     fun bookmarksArriveInStateAsSurahAyahPairsAndToggleFlips() = runTest {
         val store = bookmarkStore("mushaf-bm")
         store.toggle(2, 6)
-        val vm = MushafViewModel(source(), settingsRepo("mushaf-bm"), store, "en", startPage = 3)
+        val vm = mushaf(source(), settingsRepo("mushaf-bm"), store, startPage = 3)
         vm.start(backgroundScope)
         // All of them, not only the current page's: a page can hold the end of one surah and the
         // start of the next, so the pill's own ayah is looked up by the full pair (spec 2b §2.5).
@@ -275,7 +313,7 @@ class MushafViewModelTest {
     @Test
     fun theShareTextNeverCarriesATranslation() = runTest {
         val src = source()
-        val vm = MushafViewModel(src, settingsRepo("mushaf-share"), bookmarkStore("mushaf-share"), "en", startPage = 1)
+        val vm = mushaf(src, settingsRepo("mushaf-share"), bookmarkStore("mushaf-share"), startPage = 1)
         vm.start(backgroundScope)
         vm.awaitReady()
 
@@ -291,7 +329,7 @@ class MushafViewModelTest {
 
     @Test
     fun theShareTextIsNullForAnAyahTheSurahDoesNotHave() = runTest {
-        val vm = MushafViewModel(source(), settingsRepo("mushaf-share-miss"), bookmarkStore("mushaf-share-miss"), "en", startPage = 1)
+        val vm = mushaf(source(), settingsRepo("mushaf-share-miss"), bookmarkStore("mushaf-share-miss"), startPage = 1)
         vm.start(backgroundScope)
         vm.awaitReady()
 
@@ -303,7 +341,7 @@ class MushafViewModelTest {
     @Test
     fun twoSharesOfTheSameSurahLoadItsAyahsOnce() = runTest {
         val src = source()
-        val vm = MushafViewModel(src, settingsRepo("mushaf-share-cache"), bookmarkStore("mushaf-share-cache"), "en", startPage = 3)
+        val vm = mushaf(src, settingsRepo("mushaf-share-cache"), bookmarkStore("mushaf-share-cache"), startPage = 3)
         vm.start(backgroundScope)
         vm.awaitReady()
         // Al-Faatiha is loaded at startup for the basmala; Al-Baqarah is not, so the counter below

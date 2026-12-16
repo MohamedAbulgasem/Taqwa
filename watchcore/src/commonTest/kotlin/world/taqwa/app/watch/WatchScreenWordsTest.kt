@@ -120,7 +120,7 @@ class WatchScreenWordsTest {
         assertEquals(english, Fixtures.capeTownSample().ui.screens)
         assertEquals(english, Fixtures.capeTownSamples().getValue("en12").ui.screens)
         assertEquals(Fixtures.ARABIC_SCREENS, Fixtures.capeTownSamples().getValue("ar-ly12").ui.screens)
-        assertEquals(Fixtures.ARABIC_SCREENS, Fixtures.capeTownSamples().getValue("ar-sa").ui.screens)
+        assertEquals(Fixtures.ARABIC_INDIC_SCREENS, Fixtures.capeTownSamples().getValue("ar-sa").ui.screens)
     }
 
     @Test

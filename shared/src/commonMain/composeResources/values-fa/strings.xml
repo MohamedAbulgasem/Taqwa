@@ -1,0 +1,863 @@
+<resources>
+    <string name="app_name">تقوا</string>
+    <string name="ui_language">fa</string>
+
+    <string name="language_name">فارسی</string>
+
+    <!-- Navigation: what a screen reader calls the drawn back chevron. -->
+    <string name="nav_a11y_back">بازگشت</string>
+    <!-- The sound and adhan-voice sheets' preview buttons; %1$s is the option's own name. -->
+    <string name="sound_a11y_preview">شنیدن %1$s</string>
+    <string name="sheet_a11y_drag_handle">دستگیرهٔ کشیدن</string>
+
+    <!-- Onboarding -->
+    <string name="onboarding_welcome_title">تقوا</string>
+    <string name="onboarding_welcome_body">اوقات نماز، قبله و قرآن. برای همیشه رایگان. بدون تبلیغ، بدون حساب کاربری، و بدون اینترنت هم کار می‌کند.</string>
+    <string name="onboarding_welcome_cta">شروع کنید</string>
+    <string name="onboarding_location_title">کجا هستید؟</string>
+    <string name="onboarding_location_body">اوقات نماز به مکان شما بستگی دارد. همه‌چیز روی دستگاه خودتان محاسبه می‌شود. مکان شما را فقط دستگاه‌های خودتان می‌توانند ببینند.</string>
+    <string name="onboarding_continue">ادامه</string>
+    <string name="onboarding_notifications_title">اعلان‌های نماز</string>
+    <string name="onboarding_notifications_body">برای هر نماز یک اعلان. صدای هر نماز را جداگانه انتخاب می‌کنید و هر وقت بخواهید می‌توانید آن را تغییر دهید.</string>
+    <string name="onboarding_notifications_secondary">اکنون نه</string>
+    <string name="onboarding_exact_title">زنگ‌های هشدار و یادآوری‌ها</string>
+    <string name="onboarding_exact_body">اندروید فقط وقتی می‌تواند درست سر وقت نماز زنگ بزند که «زنگ‌های هشدار و یادآوری‌ها» برای تقوا مجاز باشد. بدون آن، ممکن است اعلان تا یک ساعت دیرتر برسد.</string>
+    <string name="onboarding_widget_title">روی صفحهٔ اصلی</string>
+    <string name="onboarding_widget_body">ابزارک تقوا نماز بعدی و شمارش معکوس زنده را نشان می‌دهد، بدون اینکه برنامه را باز کنید.</string>
+    <string name="onboarding_widget_body_ios">ابزارک تقوا نماز بعدی و شمارش معکوس زنده را نشان می‌دهد، بدون اینکه برنامه را باز کنید. برای افزودن آن، نماد تقوا را در صفحهٔ اصلی لمس کنید و نگه دارید و اندازهٔ ابزارک را انتخاب کنید.</string>
+    <string name="onboarding_widget_body_ios_legacy">ابزارک تقوا نماز بعدی و شمارش معکوس زنده را نشان می‌دهد، بدون اینکه برنامه را باز کنید. برای افزودن آن، صفحهٔ اصلی را لمس کنید و نگه دارید، روی علامت + در گوشهٔ بالا ضربه بزنید و سپس تقوا را جستجو کنید.</string>
+    <string name="onboarding_widget_cta_add">افزودن ابزارک</string>
+    <string name="onboarding_widget_cta_done">تمام</string>
+    <string name="onboarding_widget_secondary">شاید بعداً</string>
+    <string name="onboarding_widget_steps_android">صفحهٔ اصلی شما اجازه نمی‌دهد برنامه‌ها ابزارک اضافه کنند، پس خودتان آن را اضافه کنید: جای خالی‌ای از صفحهٔ اصلی را لمس کنید و نگه دارید (یا دو انگشت را روی آن به هم نزدیک کنید)، روی «ابزارک‌ها» یا «ابزاره‌ها» ضربه بزنید، تقوا را پیدا کنید و ابزارک را به جایش بکشید.</string>
+
+    <!-- Prayer names -->
+    <string name="prayer_fajr">صبح</string>
+    <string name="prayer_sunrise">طلوع آفتاب</string>
+    <string name="prayer_dhuhr">ظهر</string>
+    <string name="prayer_asr">عصر</string>
+    <string name="prayer_maghrib">مغرب</string>
+    <string name="prayer_isha">عشا</string>
+
+    <!-- Prayer screen -->
+    <string name="prayer_current_location">مکان فعلی</string>
+    <string name="prayer_next_in">مانده تا %1$s</string>
+    <string name="prayer_a11y_prayer_next">نماز بعدی</string>
+    <string name="prayer_a11y_prayer_current">نماز فعلی</string>
+    <string name="prayer_a11y_prayer_passed">گذشته</string>
+    <string name="prayer_a11y_countdown">%1$s تا %2$s دیگر، ساعت %3$s</string>
+    <string name="prayer_a11y_countdown_soon">%1$s تا کمتر از یک دقیقه دیگر، ساعت %2$s</string>
+    <string name="duration_hours_minutes">%1$s و %2$s</string>
+    <plurals name="a11y_hours">
+        <item quantity="one">%1$s ساعت</item>
+        <item quantity="other">%1$s ساعت</item>
+    </plurals>
+    <plurals name="a11y_minutes">
+        <item quantity="one">%1$s دقیقه</item>
+        <item quantity="other">%1$s دقیقه</item>
+    </plurals>
+    <string name="prayer_exact_alarms_label">زنگ هشدار دقیق خاموش</string>
+    <string name="prayer_exact_alarms_body">تا وقتی «زنگ‌های هشدار و یادآوری‌ها» برای تقوا مجاز نشود، اندروید ممکن است تا یک ساعت دیرتر زنگ بزند.</string>
+    <string name="prayer_no_location_title">هنوز مکانی تعیین نشده</string>
+    <string name="prayer_choose_city">انتخاب شهر</string>
+    <string name="prayer_location_settings">روشن کردن مکان در تنظیمات</string>
+    <string name="prayer_location_settings_ios">روشن کردن مکان در تنظیمات</string>
+    <string name="prayer_jumuah">جمعه</string>
+
+    <!-- Prayer engine: the Prayer screen (Task 10) -->
+    <string name="prayer_whose_checked_title">جدول اوقات %1$s</string>
+    <string name="prayer_whose_checked_body">اوقات %1$s برای %2$s، که تقوا آن‌ها را از نو محاسبه کرده و با جدول منتشرشدهٔ آن سنجیده است.</string>
+    <string name="prayer_whose_checked_copy_body">اوقات %1$s برای %2$s، که تقوا آن‌ها را از نو محاسبه کرده و با نسخهٔ %3$s از جدول منتشرشدهٔ آن سنجیده است.</string>
+    <string name="prayer_whose_checked_part_body">اوقات %1$s برای %2$s، که تقوا آن‌ها را از نو محاسبه کرده و با جدول منتشرشدهٔ آن (بخشی از آن در نسخهٔ %3$s) سنجیده است.</string>
+    <string name="prayer_whose_unchecked_title">روش %1$s، هنوز کامل سنجیده نشده</string>
+    <string name="prayer_whose_unchecked_body">تقوا اوقات %2$s را به روش %1$s و با حاشیهٔ احتیاط محاسبه می‌کند.</string>
+    <string name="prayer_whose_cautious_body">مسجدهای اینجا از جدول‌های اوقات متفاوتی پیروی می‌کنند، پس تقوا هر نماز را وقتی نشان می‌دهد که وقت آن در همهٔ آن‌ها آغاز شده باشد.</string>
+    <string name="prayer_whose_border_body">این مکان ممکن است این سو یا آن سوی یک مرز باشد، پس تقوا هر نماز را وقتی نشان می‌دهد که وقت آن در جدول اوقات هر دو کشور آغاز شده باشد.</string>
+    <string name="prayer_whose_calculated_body">برای اینجا جدول اوقات محلی اهل سنت شناخته‌شده نیست، پس تقوا این اوقات را با احتیاط محاسبه می‌کند.</string>
+    <string name="prayer_whose_calculated_beside_body">تقوا فقط بخشی از جدول اوقاتی را که %1$s منتشر می‌کند در اختیار دارد، پس این اوقات را بر پایهٔ همان بخش و با احتیاط محاسبه می‌کند.</string>
+    <string name="prayer_about_these_times">دربارهٔ این اوقات</string>
+    <string name="prayer_times_by">اوقات %1$s</string>
+    <string name="prayer_whose_a11y">%1$s، %2$s. منبع این اوقات را باز می‌کند</string>
+    <string name="prayer_about_a11y">%1$s، %2$s. «دربارهٔ این اوقات» را باز می‌کند</string>
+    <string name="prayer_set_by_rule">طبق قاعده</string>
+    <string name="prayer_source_published_method">روش منتشرشده</string>
+    <string name="prayer_polar_line">امروز خورشید اینجا نه طلوع می‌کند نه غروب، پس برخی اوقات از نزدیک‌ترین عرض جغرافیایی پیروی می‌کنند که خورشید در آن طلوع و غروب می‌کند.</string>
+    <string name="prayer_card_cautious_title">مسجدهای اینجا از جدول‌های اوقات متفاوتی پیروی می‌کنند</string>
+    <string name="prayer_card_cautious_body">تقوا هر نماز را وقتی نشان می‌دهد که وقت آن در همهٔ آن‌ها آغاز شده باشد.</string>
+    <string name="prayer_card_sunni_title">این اوقات نماز، اوقات اهل سنت است</string>
+    <string name="prayer_card_sunni_body">در فقه شیعه (جعفری)، مغرب و افطار دیرتر است.</string>
+    <string name="prayer_match_my_mosque">تطبیق با مسجد من</string>
+    <string name="prayer_card_ok">تأیید</string>
+    <string name="prayer_watch_title_install">تقوا برای ساعت هوشمندتان</string>
+    <string name="prayer_watch_install_on">نصب روی %1$s</string>
+    <string name="prayer_watch_title_face">تقوا روی ساعتتان است</string>
+    <string name="prayer_watch_try_again">تلاش دوباره</string>
+    <string name="prayer_watch_about">نماز بعدی و شمارش معکوس آن روی صفحهٔ ساعت شما.</string>
+    <string name="prayer_watch_dismiss">بستن</string>
+    <string name="prayer_watch_dismissed">هر وقت خواستید، ساعتتان را از تنظیمات راه‌اندازی کنید.</string>
+    <string name="prayer_watch_undo">برگرداندن</string>
+    <string name="prayer_clock_line">اوقات نماز ممکن است یک ساعت جابه‌جا باشد</string>
+    <string name="prayer_clock_stale_early">%1$s در %2$s ساعت رسمی خود را تغییر داد و تلفن شما هنوز از این تغییر باخبر نشده است، پس اوقات نماز ممکن است یک ساعت زودتر باشد. اگر به‌روزرسانی تازه‌ای برای سیستم هست، آن را نصب کنید و تاریخ و ساعت را روی خودکار نگه دارید: اعلان‌ها فقط وقتی درست‌اند که ساعت خودکار باشد.</string>
+    <string name="prayer_clock_stale_late">%1$s در %2$s ساعت رسمی خود را تغییر داد و تلفن شما هنوز از این تغییر باخبر نشده است، پس اوقات نماز ممکن است یک ساعت دیرتر باشد. اگر به‌روزرسانی تازه‌ای برای سیستم هست، آن را نصب کنید و تاریخ و ساعت را روی خودکار نگه دارید: اعلان‌ها فقط وقتی درست‌اند که ساعت خودکار باشد.</string>
+    <string name="prayer_clock_manual_early">%1$s در %2$s ساعت رسمی خود را تغییر داد. اگر ساعت را دستی تنظیم کرده‌اید، اوقات نماز ممکن است یک ساعت زودتر باشد. تاریخ و ساعت خودکار را روشن کنید: اعلان‌ها فقط وقتی درست‌اند که ساعت خودکار باشد.</string>
+    <string name="prayer_clock_manual_late">%1$s در %2$s ساعت رسمی خود را تغییر داد. اگر ساعت را دستی تنظیم کرده‌اید، اوقات نماز ممکن است یک ساعت دیرتر باشد. تاریخ و ساعت خودکار را روشن کنید: اعلان‌ها فقط وقتی درست‌اند که ساعت خودکار باشد.</string>
+    <string name="prayer_clock_kept_stale_early">%1$s از %2$s در تمام سال یک ساعت رسمی ثابت دارد و تلفن شما هنوز از این تغییر باخبر نشده است، پس اوقات نماز ممکن است یک ساعت زودتر باشد. اگر به‌روزرسانی تازه‌ای برای سیستم هست، آن را نصب کنید و تاریخ و ساعت را روی خودکار نگه دارید: اعلان‌ها فقط وقتی درست‌اند که ساعت خودکار باشد.</string>
+    <string name="prayer_clock_kept_stale_late">%1$s از %2$s در تمام سال یک ساعت رسمی ثابت دارد و تلفن شما هنوز از این تغییر باخبر نشده است، پس اوقات نماز ممکن است یک ساعت دیرتر باشد. اگر به‌روزرسانی تازه‌ای برای سیستم هست، آن را نصب کنید و تاریخ و ساعت را روی خودکار نگه دارید: اعلان‌ها فقط وقتی درست‌اند که ساعت خودکار باشد.</string>
+    <string name="prayer_clock_kept_manual_early">%1$s از %2$s در تمام سال یک ساعت رسمی ثابت دارد. اگر ساعت را دستی تنظیم کرده‌اید، اوقات نماز ممکن است یک ساعت زودتر باشد. تاریخ و ساعت خودکار را روشن کنید: اعلان‌ها فقط وقتی درست‌اند که ساعت خودکار باشد.</string>
+    <string name="prayer_clock_kept_manual_late">%1$s از %2$s در تمام سال یک ساعت رسمی ثابت دارد. اگر ساعت را دستی تنظیم کرده‌اید، اوقات نماز ممکن است یک ساعت دیرتر باشد. تاریخ و ساعت خودکار را روشن کنید: اعلان‌ها فقط وقتی درست‌اند که ساعت خودکار باشد.</string>
+    <string name="prayer_clock_region_morocco">مراکش</string>
+    <string name="prayer_clock_region_british_columbia">بریتیش کلمبیا</string>
+    <string name="prayer_clock_region_alberta">آلبرتا</string>
+    <string name="prayer_clock_region_manitoba">مانیتوبا</string>
+    <string name="prayer_clock_region_kazakhstan">قزاقستان</string>
+    <string name="prayer_clock_region_yukon">یوکان</string>
+    <string name="prayer_clock_region_syria">سوریه</string>
+    <string name="prayer_clock_region_jordan">اردن</string>
+    <string name="prayer_clock_region_chihuahua">چیواوا</string>
+    <string name="prayer_clock_region_paraguay">پاراگوئه</string>
+    <string name="prayer_differ_before">طبق %1$s، %2$s ساعت %3$s آغاز می‌شود</string>
+    <string name="prayer_differ_after">طبق %1$s، %2$s آغاز شده است · تقوا آن را از %3$s نشان می‌دهد</string>
+    <string name="prayer_other_asr">عصر %1$s %2$s</string>
+
+    <!-- Settings root -->
+    <string name="settings_title">تنظیمات</string>
+    <string name="settings_group_prayer">نماز</string>
+    <string name="settings_group_app">برنامه</string>
+    <string name="settings_group_about">درباره</string>
+    <string name="settings_location">مکان</string>
+    <string name="settings_prayer_times">اوقات نماز</string>
+    <string name="settings_notifications">اعلان‌ها</string>
+    <string name="settings_appearance">ظاهر</string>
+    <string name="settings_appearance_value">%1$s · %2$s</string>
+    <string name="settings_language">زبان</string>
+    <!-- Settings › App, after Language (plan 4 Task 10): the iPhone’s "Add to Apple Watch", shown
+         while a watch is paired and the Taqwa face is bundled, and the line under it when the
+         face was not added. "Apple Watch" and "Watch" (Apple’s app) are Apple’s names, never
+         translated. -->
+    <string name="settings_add_to_apple_watch">افزودن به Apple Watch</string>
+    <string name="settings_add_to_apple_watch_failed">صفحهٔ ساعت افزوده نشد. از برنامهٔ Watch دوباره امتحان کنید.</string>
+    <!-- Settings › Watch, between App and About (plan 5 Task 6): on Android, "Install on your
+         watch" (its value the watch’s name, as the system gives it) opens Taqwa’s Play page on a
+         watch without Taqwa, and "Add the Taqwa face" (the watch’s own face_add) opens the watch’s
+         face screen; a tap says "Continue on your watch" or "Couldn’t reach your watch" as the
+         row’s value. On the iPhone the section holds "Add to Apple Watch" alone. -->
+    <string name="settings_group_watch">ساعت هوشمند</string>
+    <string name="settings_watch_install">نصب روی ساعت</string>
+    <string name="settings_watch_face">افزودن صفحهٔ ساعت تقوا</string>
+    <string name="settings_watch_continue">روی ساعت ادامه دهید</string>
+    <string name="settings_watch_unreachable">ارتباط با ساعت برقرار نشد</string>
+    <string name="settings_about">دربارهٔ تقوا</string>
+    <string name="settings_attribution">منابع و مجوزها</string>
+    <string name="settings_rate">امتیاز دادن به تقوا</string>
+    <string name="settings_share">هم‌رسانی تقوا</string>
+    <string name="settings_share_message">تقوا: اوقات نماز، قرآن و قبله. رایگان، بدون تبلیغ و بدون حساب کاربری.</string>
+    <string name="settings_not_set">تنظیم نشده</string>
+    <string name="settings_notifications_off">خاموش</string>
+    <string name="settings_notifications_on_count">%1$s روشن</string>
+    <string name="settings_version_value">1.9.0</string>
+
+    <!-- About screen (privacy spec §6). The product name is written تقوا here, as on the icon. -->
+    <string name="about_tagline">رایگان، برای همه، برای همیشه.</string>
+    <string name="about_privacy_label">حریم خصوصی</string>
+    <string name="about_stays_title">روی دستگاه‌های خودتان می‌ماند</string>
+    <string name="about_stays_body">مکان، تنظیمات، نشانک‌ها و شمارش‌هایتان را فقط دستگاه‌های خودتان می‌توانند ببینند.</string>
+    <string name="about_online_title">آنلاین فقط برای آنچه خودتان انتخاب می‌کنید</string>
+    <string name="about_online_body_android">اینترنت برای تلاوت‌هایی به کار می‌رود که خودتان دانلودشان را انتخاب می‌کنید، از مخزن عمومی تقوا در GitHub. اگر تقوا را به ساعتتان اضافه کنید، ممکن است Google داده‌های آن را از راه اینترنت جابه‌جا کند، رمزگذاری‌شده تا فقط تلفن و ساعت شما بتوانند آن را بخوانند.</string>
+    <string name="about_online_body_ios">اینترنت برای تلاوت‌هایی به کار می‌رود که خودتان دانلودشان را انتخاب می‌کنید، از مخزن عمومی تقوا در GitHub. اگر تقوا را به ساعتتان اضافه کنید، ممکن است Apple داده‌های آن را از راه اینترنت جابه‌جا کند، رمزگذاری‌شده تا فقط تلفن و ساعت شما بتوانند آن را بخوانند.</string>
+    <string name="about_nothing_title">بدون حساب کاربری، بدون تبلیغ، بدون آمارگیری</string>
+    <string name="about_nothing_body">نه حسابی برای ورود، نه چیزی برای فروش.</string>
+    <string name="about_privacy_policy">سیاست حریم خصوصی</string>
+    <string name="about_source">کد منبع</string>
+    <string name="about_source_value">GitHub</string>
+    <string name="about_licence">مجوز</string>
+    <string name="about_licence_value">GPL-3.0</string>
+    <string name="about_website">وب‌سایت</string>
+    <string name="about_website_value">taqwa.world</string>
+    <string name="about_icon_open_website">باز کردن taqwa.world</string>
+    <string name="about_report_problem">گزارش مشکل</string>
+
+    <!-- Settings › Widgets and About Taqwa (settings redesign spec, approved 30 Oct 2026). The
+         Widgets row's value counts the widgets on a home screen: %1$s how many are, %2$s how many
+         there are. -->
+    <string name="settings_widgets">ابزارک‌ها</string>
+    <string name="settings_widgets_all">همه افزوده شده</string>
+    <string name="settings_widgets_none">افزوده نشده</string>
+    <string name="settings_widgets_count">%1$s از %2$s افزوده شده</string>
+    <!-- The Widgets screen. iOS has no Persian interface (SpringBoardHome ships no fa.lproj in the
+         iOS 26.2 and 27.0 simulator runtimes), so a Persian reader's iPhone shows its own buttons
+         in another language, most often English: the words in bold that the reader looks for on
+         the phone, Edit, Add Widget and Customize, are iOS's English ones, and the plain words
+         name the Home Screen and the Lock Screen in Persian. In the steps, %1$s is the widget's
+         name as its card gives it (widgets_prayer_name, widgets_ayah_name), which is also how the
+         Android picker and the iPhone's gallery list it. On Android the launcher's own button
+         is ابزارک‌ها in Pixel's launcher on Android 13 and 15 and ابزاره‌ها in Android 16's own
+         launcher (each read from the SDK's system images), so the steps name both, as the Arabic
+         names two. Words between ** and ** show in bold without the stars. -->
+    <string name="widgets_intro">نماز بعدی و آیهٔ امروز روی صفحهٔ اصلی، بدون باز کردن تقوا.</string>
+    <string name="widgets_intro_ios">نماز بعدی و آیهٔ امروز روی صفحهٔ اصلی و صفحهٔ قفل، بدون باز کردن تقوا.</string>
+    <string name="widgets_background_note">برای همهٔ ابزارک‌های تقوا. «سیستم» از تنظیم روشن و تیرهٔ تلفن شما پیروی می‌کند.</string>
+    <string name="widgets_prayer_label">اوقات نماز</string>
+    <string name="widgets_prayer_name">اوقات نماز</string>
+    <string name="widgets_prayer_body">نماز بعدی با شمارش معکوس زنده، و اوقات امروز. کوچک یا پهن.</string>
+    <string name="widgets_prayer_body_ios">نماز بعدی با شمارش معکوس زنده، و اوقات امروز. کوچک یا متوسط.</string>
+    <string name="widgets_ayah_label">آیهٔ روز</string>
+    <string name="widgets_ayah_name">آیهٔ روز</string>
+    <string name="widgets_ayah_body">هر روز آیه‌ای تازه، همراه با ترجمه‌اش. پهن یا بزرگ.</string>
+    <string name="widgets_ayah_body_ios">هر روز آیه‌ای تازه، همراه با ترجمه‌اش. متوسط یا بزرگ.</string>
+    <string name="widgets_on_home">روی صفحهٔ اصلی</string>
+    <string name="widgets_on_home_ios">روی صفحهٔ اصلی</string>
+    <string name="widgets_on_lock_ios">روی صفحهٔ قفل</string>
+    <string name="widgets_refused_title">صفحهٔ اصلی شما اجازه نمی‌دهد برنامه‌ها ابزارک اضافه کنند.</string>
+    <string name="widgets_refused_body">دستی فقط یک لحظه طول می‌کشد:</string>
+    <string name="widgets_step_android_1">جای خالی‌ای از صفحهٔ اصلی را لمس کنید و نگه دارید (یا دو انگشت را روی آن به هم نزدیک کنید).</string>
+    <string name="widgets_step_android_2">روی **ابزارک‌ها** یا **ابزاره‌ها** ضربه بزنید.</string>
+    <string name="widgets_step_android_3">**تقوا** را پیدا کنید، سپس ابزارک «%1$s» را به جایش بکشید.</string>
+    <string name="widgets_how_label">روش افزودن</string>
+    <string name="widgets_step_ios_hold_1">نماد **تقوا** را در صفحهٔ اصلی لمس کنید و نگه دارید.</string>
+    <string name="widgets_step_ios_hold_2">«%1$s» و یک اندازه را انتخاب کنید.</string>
+    <string name="widgets_step_ios_hold_3">ابزارک روی صفحهٔ اصلی قرار می‌گیرد. آن را هر جا خواستید بکشید.</string>
+    <string name="widgets_ios_fallback">با نگه داشتن نماد، ابزارکی نمی‌بینید؟ جای خالی‌ای از صفحهٔ اصلی را لمس کنید و نگه دارید، روی **Edit** در بالا ضربه بزنید (در iOS 27 و نسخه‌های بعد، یک قلم‌مو)، سپس روی **Add Widget** ضربه بزنید و تقوا را جستجو کنید.</string>
+    <string name="widgets_step_ios_plus_1">جای خالی‌ای از صفحهٔ اصلی را لمس کنید و نگه دارید.</string>
+    <string name="widgets_step_ios_plus_2">روی **+** در گوشهٔ بالا ضربه بزنید.</string>
+    <string name="widgets_step_ios_plus_3">تقوا را جستجو کنید و «%1$s» را انتخاب کنید.</string>
+    <string name="widgets_show_how">نمایش روش</string>
+    <string name="widgets_lock_label">صفحهٔ قفل</string>
+    <string name="widgets_lock_name">نماز بعدی در یک نگاه</string>
+    <string name="widgets_lock_body">زیر ساعت صفحهٔ قفل، گرد یا پهن.</string>
+    <string name="widgets_lock_then">سپس %1$s</string>
+    <string name="widgets_step_lock_1">صفحهٔ قفل را لمس کنید و نگه دارید، سپس روی **Customize** ضربه بزنید.</string>
+    <string name="widgets_step_lock_2">صفحهٔ قفل خود را انتخاب کنید، سپس روی فضای زیر ساعت ضربه بزنید.</string>
+    <string name="widgets_step_lock_3">**تقوا** را انتخاب کنید، سپس ابزارک گرد یا پهن را.</string>
+    <!-- About Taqwa as the app's profile page: the chip under the tagline (%1$s is the version,
+         settings_version_value) and the labels of its last two cards. Rate and Share there reuse
+         settings_rate, settings_share and settings_share_message. -->
+    <string name="about_version_chip">نسخهٔ %1$s</string>
+    <string name="about_open_source_label">متن‌باز</string>
+    <string name="about_help_label">راهنما</string>
+
+    <!-- Crash report (crash spec §3): the sheet on the launch after a crash, and the email's
+         line when there is no report to send. -->
+    <string name="crash_sheet_title">تقوا به‌طور ناگهانی بسته شد</string>
+    <string name="crash_sheet_body">یک گزارش فنی روی تلفن شما ذخیره شد. فرستادن آن به support@taqwa.world به رفع مشکل کمک می‌کند. در این گزارش فقط نسخهٔ برنامه، مدل تلفن شما و خطا آمده است، نه چیز دیگری.</string>
+    <string name="crash_send">ارسال گزارش</string>
+    <string name="crash_not_now">اکنون نه</string>
+    <string name="crash_mail_no_report">هیچ گزارش خرابی‌ای روی این تلفن ذخیره نشده است.</string>
+
+    <!-- Appearance -->
+    <string name="appearance_theme_label">طرح زمینه</string>
+    <string name="appearance_language_label">زبان</string>
+    <string name="theme_system">سیستم</string>
+    <string name="theme_light">روشن</string>
+    <string name="theme_dark">تیره</string>
+    <string name="appearance_note">«سیستم» از تنظیم روشن و تیرهٔ دستگاه شما پیروی می‌کند.</string>
+
+    <!-- Location settings -->
+    <string name="location_use_my_location">استفاده از مکان من</string>
+    <string name="location_in_use">در حال استفاده</string>
+    <string name="location_city">شهر</string>
+    <string name="location_country">کشور</string>
+    <string name="location_timezone">منطقهٔ زمانی</string>
+    <string name="location_choose_city_instead">به‌جای آن، شهری انتخاب کنید</string>
+    <string name="location_privacy_note">مختصات روی دستگاه شما ذخیره می‌شود و فقط برای محاسبهٔ اوقات به کار می‌رود. مکان شما را فقط دستگاه‌های خودتان می‌توانند ببینند.</string>
+    <string name="location_denied_note">دسترسی به مکان در حال حاضر رد شده است. می‌توانید آن را در تنظیمات دستگاه مجاز کنید، یا به‌جای آن شهری انتخاب کنید.</string>
+    <string name="location_denied_note_ios">دسترسی به مکان در حال حاضر رد شده است. می‌توانید آن را در تنظیمات دستگاه مجاز کنید، یا به‌جای آن شهری انتخاب کنید.</string>
+
+    <!-- City search -->
+    <string name="city_search_title">انتخاب شهر</string>
+    <string name="city_search_placeholder">جستجوی شهر</string>
+    <string name="city_search_hint">نام شهری را تایپ کنید. پایگاه داده همراه برنامه است، پس جستجو بدون اینترنت هم کار می‌کند.</string>
+    <string name="city_search_no_results">هیچ شهری با «%1$s» مطابقت ندارد.</string>
+
+    <!-- Notification settings -->
+    <string name="notifications_master_toggle">اعلان‌های نماز</string>
+    <string name="notifications_remind_before">یادآوری پیش از وقت</string>
+    <string name="notifications_prayers_label">نمازها</string>
+    <string name="notifications_tahajjud">تهجد</string>
+    <string name="notifications_tahajjud_subtitle">هنگام آغاز یک‌سوم پایانی شب</string>
+    <string name="notifications_tahajjud_sound">صدا</string>
+    <string name="notifications_remind_never">هرگز</string>
+    <plurals name="minutes_count">
+        <item quantity="one">%1$s دقیقه</item>
+        <item quantity="other">%1$s دقیقه</item>
+    </plurals>
+
+    <!-- Sound sheet -->
+    <string name="sound_sheet_title">صدای اعلان</string>
+    <string name="sound_silent">بی‌صدا</string>
+    <string name="sound_notification">آهنگ اعلان</string>
+    <string name="sound_takbir">تکبیر</string>
+    <string name="sound_adhan">اذان</string>
+    <string name="sound_silent_detail">فقط بنر، بدون صدا</string>
+    <string name="sound_notification_detail">آهنگی رسا برای اعلان، %1$s ثانیه</string>
+    <string name="sound_takbir_detail">الله اکبر، الله اکبر، حدود %1$s ثانیه</string>
+    <string name="sound_adhan_detail">اذان، %1$s ثانیهٔ نخست</string>
+    <string name="sound_sheet_footnote">اعلان نماز %1$s ثانیهٔ نخست صدای خود را پخش می‌کند. اذان کامل را می‌توان در خود برنامه پخش کرد.</string>
+    <string name="sound_adhan_detail_full">اذان کامل</string>
+    <string name="sound_sheet_muted_hint">تلفن شما روی بی‌صدا یا «مزاحم نشوید» است، پس پیش‌نمایش‌ها و اعلان‌های نماز صدایی ندارند.</string>
+
+    <!-- Adhan voice -->
+    <string name="adhan_voice_row">اذان</string>
+    <string name="adhan_voice_sheet_title">اذان</string>
+    <string name="adhan_voice_original">اصلی</string>
+    <string name="adhan_voice_azeez">عاقب عزیز</string>
+    <string name="adhan_voice_azemi">بسیم اعظمی</string>
+    <string name="adhan_voice_original_detail">پرتحریر، %1$s</string>
+    <string name="adhan_voice_azeez_detail">ساده و تند، %1$s</string>
+    <string name="adhan_voice_azemi_detail">زنده از مسجد مالمو، %1$s</string>
+    <string name="adhan_voice_makkah">مکه</string>
+    <string name="adhan_voice_madinah">مدینه</string>
+    <string name="adhan_voice_makkah_detail">مسجدالحرام، %1$s</string>
+    <string name="adhan_voice_madinah_detail">مسجدالنبی، %1$s</string>
+    <string name="adhan_voice_taqwa_label">اذان‌های تقوا</string>
+    <string name="adhan_voice_phone_label">از تلفن شما</string>
+    <string name="adhan_voice_choose">انتخاب فایل صوتی</string>
+    <string name="adhan_voice_choose_detail">اذانی ذخیره‌شده روی همین تلفن. همین‌جا می‌ماند.</string>
+    <string name="adhan_voice_custom">فایل صوتی شما</string>
+    <string name="adhan_voice_choose_another">انتخاب فایلی دیگر</string>
+    <string name="adhan_voice_remove">برداشتن</string>
+    <string name="adhan_voice_pick_failed">آن فایل به‌عنوان صدا خوانده نشد.</string>
+    <string name="adhan_voice_custom_detail">%1$s · %2$s</string>
+
+    <!-- Prayer time settings -->
+    <!-- Prayer engine: Settings (Task 12) -->
+    <string name="prayer_times_timetable">جدول اوقات</string>
+    <string name="timetable_automatic">خودکار</string>
+    <string name="timetable_automatic_named">خودکار · %1$s</string>
+    <string name="prayer_times_paused_value">%1$s · متوقف</string>
+    <string name="timetable_out_of_scope">%1$s اینجا به کار نمی‌رود، پس تا بازگشتتان «خودکار» اعمال می‌شود.</string>
+    <string name="timetable_paused_note">%1$s متوقف است: تا وقتی آن را در «جدول اوقات» تأیید نکنید، هیچ نمازی زودتر از وقت «خودکار» نشان داده نمی‌شود.</string>
+    <string name="saudi_fajr_later">نماز صبح را ۵ دقیقه دیرتر بخوانید</string>
+    <string name="saudi_fajr_later_detail">برخی علما توصیه می‌کنند پس از صبح ام‌القری چند دقیقه صبر کنید. صبح نمایش‌داده‌شده و اعلانش جابه‌جا می‌شوند؛ از خوردن و آشامیدن در وقت صبح ام‌القری، یعنی ۵ دقیقه زودتر، دست بکشید.</string>
+    <string name="prayer_times_asr_label">عصر</string>
+    <string name="asr_automatic">خودکار</string>
+    <string name="asr_shadow_standard">سایهٔ هر چیز برابر خود آن</string>
+    <string name="asr_shadow_hanafi">سایهٔ هر چیز دو برابر خود آن</string>
+    <string name="asr_note_automatic_authority">خودکار: %1$s، مطابق %2$s.</string>
+    <string name="asr_note_automatic_majority">خودکار: %1$s، مانند بیشتر مسجدهای اینجا.</string>
+    <string name="asr_note_automatic_unknown">خودکار: %1$s، یعنی وقت دیرتر، چون مذهب اکثریت در %2$s معلوم نیست.</string>
+    <string name="asr_note_automatic_unknown_here">خودکار: %1$s، یعنی وقت دیرتر، چون مذهب اکثریت در اینجا معلوم نیست.</string>
+    <string name="asr_note_standard">جمهور: %1$s.</string>
+    <string name="asr_note_hanafi">حنفی: %1$s.</string>
+    <string name="show_both_asr">نمایش هر دو وقت عصر</string>
+    <string name="show_where_differ">نمایش اختلاف جدول‌های اوقات</string>
+    <string name="show_where_differ_detail">وقتی جدول‌های اوقات %1$s نمازی را در زمان‌های متفاوت آغاز می‌کنند</string>
+    <string name="show_where_differ_detail_here">وقتی جدول‌های اوقات اینجا نمازی را در زمان‌های متفاوت آغاز می‌کنند</string>
+    <string name="prayer_times_about_row">دربارهٔ این اوقات</string>
+    <string name="timetable_auto_authority">جدول اوقاتی که %1$s برای این مکان منتشر می‌کند</string>
+    <string name="timetable_auto_majority">%1$s، که بیشتر مسجدهای اینجا از آن پیروی می‌کنند</string>
+    <string name="timetable_auto_cautious">اوقات احتیاطی: هر نماز وقتی که در همهٔ جدول‌های اوقات این مکان آغاز شده باشد</string>
+    <string name="timetable_auto_calculated">محاسبهٔ تقوا: جدول اوقات اهل سنت برای این مکان شناخته‌شده نیست</string>
+    <string name="timetable_times_today">امروز: صبح %1$s، مغرب %2$s، عشا %3$s</string>
+    <string name="timetable_nearby_label">در نزدیکی هم رایج است</string>
+    <string name="timetable_other_methods">روش‌های دیگر</string>
+    <string name="timetable_other_examples">%1$s، %2$s، %3$s…</string>
+    <string name="timetable_match_mosque">تطبیق با مسجد من</string>
+    <string name="timetable_checking">در حال بررسی ۱۲ ماه آینده…</string>
+    <string name="timetable_paused_row">متوقف: تا تأیید شما، زودتر از «خودکار» نشان داده نمی‌شود</string>
+    <string name="timetable_earlier_start">در این جدول، %1$s در برخی روزها %2$s زودتر از %3$s آغاز می‌شود. فقط اگر مسجدتان از آن پیروی می‌کند، شما هم پیروی کنید.</string>
+    <string name="timetable_earlier_asr_other">در این جدول، عصر %1$s در برخی روزها %2$s زودتر از %3$s آغاز می‌شود. فقط اگر مسجدتان از آن پیروی می‌کند، شما هم پیروی کنید.</string>
+    <string name="timetable_later_sunrise">در این جدول، طلوع آفتاب در برخی روزها %1$s دیرتر از %2$s است. فقط اگر مسجدتان از آن پیروی می‌کند، شما هم پیروی کنید.</string>
+    <string name="timetable_later_fast">در این جدول، امساک در برخی روزها %1$s دیرتر از %2$s است. فقط اگر مسجدتان از آن پیروی می‌کند، شما هم پیروی کنید.</string>
+    <string name="timetable_of_authority">اوقات %1$s</string>
+    <string name="timetable_of_cautious">اوقات احتیاطی</string>
+    <string name="timetable_of_taqwa">اوقات تقوا</string>
+    <plurals name="timetable_minutes">
+        <item quantity="one">%1$s دقیقه</item>
+        <item quantity="other">%1$s دقیقه</item>
+    </plurals>
+    <string name="timetable_keep_automatic">خودکار بماند</string>
+    <string name="timetable_keep_current">%1$s بماند</string>
+    <string name="timetable_follow_it">پیروی از آن</string>
+    <string name="match_note">از روی تابلوی مسجدتان، برای امروز، %1$s. وقت آغاز هر نماز (وقت اذان) را وارد کنید، نه وقت جماعت را.</string>
+    <string name="match_fajr_begins">اذان صبح</string>
+    <string name="match_isha_begins">اذان عشا</string>
+    <string name="match_both">هر دو وقت مطابقت دارد. اوقات دیگر این جدول را هم با تابلو مقایسه کنید: ظهر %1$s، عصر %2$s، مغرب %3$s.</string>
+    <string name="match_hour_apart">هر دو وقت دقیقاً یک ساعت اختلاف دارند: شاید تابلوی شما بر پایهٔ ساعت تابستانی یا زمستانی باشد. در این جدول، صبح ساعت %1$s و عشا ساعت %2$s آغاز می‌شود.</string>
+    <string name="match_one_fajr">در این جدول صبح مطابقت دارد، اما عشا ساعت %1$s آغاز می‌شود.</string>
+    <string name="match_one_isha">در این جدول عشا مطابقت دارد، اما صبح ساعت %1$s آغاز می‌شود.</string>
+    <string name="match_none">هیچ‌یک از جدول‌هایی که تقوا می‌شناسد با هر دو وقت مطابقت ندارد.</string>
+    <string name="match_fajr_isha">صبح %1$s، عشا %2$s</string>
+    <string name="match_use">استفاده از این جدول</string>
+    <string name="match_in_use">تقوا هم‌اکنون از همین جدول پیروی می‌کند.</string>
+    <string name="timetable_source_authority">وقت %1$s</string>
+    <string name="timetable_source_cautious">وقت احتیاطی</string>
+    <string name="timetable_source_taqwa">وقت تقوا</string>
+    <string name="timetable_source_latest">دیرترین جدول اوقات محلی</string>
+    <string name="adjust_paused_for">%1$s · متوقف (تنظیم‌شده برای %2$s)</string>
+    <string name="adjust_timetable_paused_note">تنظیم‌هایی که وقتی را زودتر می‌کنند، تا تأیید %1$s در «جدول اوقات» منتظر می‌مانند.</string>
+    <string name="adjust_confirm_title">%1$s پیش از %2$s نشان داده شود؟</string>
+    <string name="adjust_confirm_body">نمازی که پیش از وقتش خوانده شود باید دوباره خوانده شود. این کار را فقط وقتی انجام دهید که جدول اوقات مسجدتان زودتر باشد.</string>
+    <string name="adjust_confirm_body_maghrib">نمازی که پیش از وقتش خوانده شود باید دوباره خوانده شود، و روزه‌ای که پیش از وقتش افطار شود باید قضا شود. این کار را فقط وقتی انجام دهید که جدول اوقات مسجدتان زودتر باشد.</string>
+    <string name="adjust_strong_body">در تقوا، %1$s ممکن است بسیار نزدیک به %2$s باشد، پس %3$s ممکن است آن را پیش از آن وقت ببرد. نمازی که پیش از وقتش خوانده شود باید دوباره خوانده شود. این کار را فقط وقتی انجام دهید که جدول اوقات مسجدتان همین اندازه زودتر باشد.</string>
+    <string name="adjust_strong_body_maghrib">در تقوا، %1$s ممکن است بسیار نزدیک به %2$s باشد، پس %3$s ممکن است آن را پیش از آن وقت ببرد. نمازی که پیش از وقتش خوانده شود باید دوباره خوانده شود، و روزه‌ای که پیش از وقتش افطار شود باید قضا شود. این کار را فقط وقتی انجام دهید که جدول اوقات مسجدتان همین اندازه زودتر باشد.</string>
+    <string name="adjust_keep">%1$s بماند</string>
+    <string name="adjust_use">اعمال %1$s</string>
+    <string name="adjust_note">هر وقت را تا یک ساعت نسبت به وقت جدول جابه‌جا می‌کند. فقط وقتی از آن استفاده کنید که تابلوی مسجدتان متفاوت باشد.</string>
+    <!-- /Prayer engine: Settings (Task 12) -->
+    <string name="prayer_times_high_latitude">قاعدهٔ عرض‌های بالا</string>
+    <string name="prayer_times_manual">تنظیم‌های دستی</string>
+    <string name="madhab_standard">جمهور</string>
+    <string name="madhab_hanafi">حنفی</string>
+    <string name="prayer_times_hijri_label">تاریخ هجری قمری</string>
+    <string name="hijri_day_before">یک روز زودتر</string>
+    <string name="hijri_day_after">یک روز دیرتر</string>
+    <string name="hijri_method_note">تقویمی حسابی است، نه بر پایهٔ رؤیت هلال. ممکن است یک روز با ام‌القری و با رؤیت هلال محلی شما فرق داشته باشد؛ برای هماهنگی با جامعهٔ خود، از تنظیم استفاده کنید.</string>
+    <string name="prayer_times_show_sunrise">نمایش طلوع آفتاب</string>
+    <string name="adjustments_none">هیچ‌کدام</string>
+    <string name="adjustments_one">۱ نماز</string>
+    <string name="adjustments_many">%1$s نماز</string>
+
+    <string name="method_muslim_world_league">رابطهٔ جهان اسلام</string>
+    <string name="method_isna">انجمن اسلامی آمریکای شمالی</string>
+    <string name="method_egyptian">سازمان عمومی نقشه‌برداری مصر</string>
+    <string name="method_umm_al_qura">ام‌القری (مکه)</string>
+    <string name="method_karachi">دانشگاه علوم اسلامی، کراچی</string>
+    <string name="method_dubai">دبی</string>
+    <string name="method_kuwait">کویت</string>
+    <string name="method_qatar">قطر</string>
+    <string name="method_singapore">سنگاپور</string>
+    <string name="method_turkey">دیانت (ترکیه)</string>
+    <string name="method_moonsighting">کمیتهٔ رؤیت هلال</string>
+    <string name="method_picker_note">نهادهای اهل سنت در اینکه خورشید برای صبح و عشا چقدر باید زیر افق باشد اختلاف دارند. همانی را انتخاب کنید که مسجد محلتان از آن پیروی می‌کند.</string>
+
+    <string name="high_lat_automatic">خودکار</string>
+    <string name="high_lat_middle">نیمهٔ شب</string>
+    <string name="high_lat_seventh">یک‌هفتم شب</string>
+    <string name="high_lat_twilight">زاویهٔ شفق</string>
+    <string name="high_lat_picker_note">در عرض‌های بالاتر از حدود %1$s درجه، خورشید آن‌قدر زیر افق نمی‌رود که صبح و عشا به معنای واقعی فرا برسند، پس یک قاعدهٔ جایگزین به کار می‌رود.</string>
+
+    <!-- Prayer engine: About these times (Task 11) -->
+    <string name="about_times_title">دربارهٔ این اوقات</string>
+    <string name="about_prayer_times_settings">تنظیمات اوقات نماز</string>
+    <string name="timetable_cautious">اوقات احتیاطی</string>
+    <string name="timetable_calculated">محاسبهٔ تقوا</string>
+    <string name="about_who_publishes">چه کسی آن‌ها را منتشر می‌کند</string>
+    <string name="about_who_publishes_body">اوقات نمازی را که در %2$s به کار می‌رود، %1$s منتشر می‌کند.</string>
+    <string name="about_not_affiliated">تقوا هیچ وابستگی‌ای به %1$s ندارد.</string>
+    <string name="about_how_reproduces">تقوا چگونه آن‌ها را از نو محاسبه می‌کند</string>
+    <string name="about_method_intro">روش محاسبهٔ %1$s: %2$s.</string>
+    <string name="about_method_fajr_angle">سپیده‌دم (صبح) در %1$s° زیر افق</string>
+    <string name="about_method_isha_angle">تاریکی شب (عشا) در %1$s° زیر افق</string>
+    <string name="about_method_fajr_curve">سپیده‌دم (صبح) در زاویهٔ شفقی که در طول سال تغییر می‌کند، بین %1$s° و %2$s° زیر افق</string>
+    <string name="about_method_isha_curve">تاریکی شب (عشا) در زاویهٔ شفقی که در طول سال تغییر می‌کند، بین %1$s° و %2$s° زیر افق</string>
+    <string name="about_method_isha_after_maghrib">تاریکی شب (عشا) %1$s دقیقه پس از مغرب</string>
+    <string name="about_method_isha_floor">عشا هرگز کمتر از %1$s دقیقه پس از مغرب نیست</string>
+    <string name="about_method_dhuhr_floor">ظهر هرگز پیش از %1$s نیست</string>
+    <string name="about_method_asr_floor">عصر هرگز پیش از %1$s نیست</string>
+    <string name="about_method_eating_before_fajr">امساک دست‌کم %1$s دقیقه پیش از صبح</string>
+    <string name="about_method_eating_angle">امساک در %1$s° زیر افق</string>
+    <string name="about_method_eating_angle_beside">امساک در %1$s° زیر افق یا در وقت امساک جدول %2$s برای این شهر، هر کدام زودتر باشد، و طلوع آفتاب هرگز دیرتر از طلوع جدول %2$s نیست</string>
+    <string name="about_method_minutes_note">دقیقه‌های ویژهٔ خودش (%1$s)</string>
+    <string name="about_method_rounding_note">و گرد کردن آغاز هر وقت به دقیقهٔ بعد (طلوع آفتاب و امساک به دقیقهٔ قبل)</string>
+    <string name="about_method_daily_sun">موقعیت خورشید که روزی یک بار محاسبه می‌شود</string>
+    <string name="about_method_horizon_dip">افق ویژهٔ خودش، که برای ارتفاع و مه پایین‌تر گرفته شده است</string>
+    <string name="about_how_checked">چگونه سنجیده شد</string>
+    <string name="about_stat_days_at_places">روز در %1$s مکان</string>
+    <string name="about_stat_days_at_one_place">روز در یک مکان</string>
+    <string name="about_stat_never_before">آغاز زودتر از وقت %1$s</string>
+    <string name="about_stat_never_before_copy">آغاز زودتر از وقت %1$s در نسخهٔ %2$s</string>
+    <string name="about_stat_never_before_part">آغاز زودتر از وقت %1$s، بخشی در نسخهٔ %2$s</string>
+    <string name="about_stat_minutes_value">%1$s دقیقه</string>
+    <string name="about_stat_at_most_after">حداکثر دیرتر</string>
+    <string name="about_checked_through">تا %2$s با جدول منتشرشدهٔ %1$s سنجیده شده است.</string>
+    <string name="about_checked_through_copy">تا %2$s با نسخهٔ %3$s از جدول منتشرشدهٔ %1$s سنجیده شده است، نه با صفحه‌های خود %1$s.</string>
+    <string name="about_checked_through_part">تا %2$s با جدول منتشرشدهٔ %1$s سنجیده شده است، بخشی از آن در نسخهٔ %3$s و نه در صفحه‌های خود %1$s.</string>
+    <string name="about_not_compared_after">روزهای پس از آن هنوز مقایسه نشده‌اند، پس تقوا آن‌ها را به‌عنوان روش منتشرشده نشان می‌دهد.</string>
+    <string name="about_not_measured_unit">برای %1$s اندازه‌گیری نشده است.</string>
+    <string name="about_checked_so_far_with_data">تاکنون در %1$s روز سنجیده شده است: هرگز زودتر از وقت %2$s نیست و حداکثر %3$s دقیقه دیرتر است.</string>
+    <string name="about_checked_so_far_with_data_copy">تاکنون در %1$s روز با نسخهٔ %4$s از جدول %2$s سنجیده شده است: هرگز زودتر از آن نیست و حداکثر %3$s دقیقه دیرتر است.</string>
+    <string name="about_checked_so_far_with_data_part">تاکنون در %1$s روز با جدول %2$s (بخشی از آن در نسخهٔ %4$s) سنجیده شده است: هرگز زودتر از آن نیست و حداکثر %3$s دقیقه دیرتر است.</string>
+    <string name="about_checked_so_far_without_data">تقوا هنوز آن‌ها را با جدول خود %1$s مقایسه نکرده است.</string>
+    <string name="about_not_followed_irn_tromso">تقوا صبح %1$s را که بر پایهٔ وقت مکه است، از اواخر آوریل تا نیمهٔ مه و از اواخر ژوئیه تا نیمهٔ اوت که پس از طلوع آفتاب می‌افتد، دنبال نمی‌کند، و طلوع آفتاب آن را هم در روزهای خورشید نیمه‌شب دنبال نمی‌کند؛ مغرب هرگز پیش از غروب واقعی آفتاب نمی‌آید. در چند شبی که نزدیک روزهای خورشید نیمه‌شب، خورشید فقط چند دقیقه غروب می‌کند، مغرب و عشا در بیشتر آن‌ها پیش از صبح بعدی و با اعلان‌هایشان می‌آیند؛ در کوتاه‌ترین این شب‌ها، عشا در وقت صبح بعدی و بدون اعلان نشان داده می‌شود، و در شب‌هایی که از همه کوتاه‌ترند، مغرب و عشا اندکی پس از طلوع بعدی آفتاب و بدون اعلان می‌آیند.</string>
+    <string name="about_authority_method_title">روش %1$s</string>
+    <string name="about_authority_unchecked_body">اوقات نماز %2$s را %1$s منتشر می‌کند. تقوا آن‌ها را به همان روش %1$s و با حاشیهٔ احتیاط محاسبه می‌کند.</string>
+    <string name="about_majority_unchecked_body">بیشتر مسجدهای %2$s از روش %1$s پیروی می‌کنند. تقوا اوقات را با همین روش و با حاشیهٔ احتیاط محاسبه می‌کند.</string>
+    <string name="about_nearby_heading">جدول‌هایی که برخی مسجدهای محلی به‌جای آن دنبال می‌کنند</string>
+    <string name="about_cautious_body">مسجدهای %1$s با حسن نیت از جدول‌های اوقات متفاوتی پیروی می‌کنند و هیچ‌کدام را بیشتر مسجدها دنبال نمی‌کنند. تقوا %2$s را با هم ترکیب می‌کند: هر نماز وقتی که در همهٔ آن‌ها آغاز شده باشد.</string>
+    <string name="about_border_body">این مکان (%1$s) نزدیک یک مرز است و موقعیت و منطقهٔ زمانی این تلفن به کشورهای متفاوتی اشاره می‌کنند. تقوا %2$s را با هم ترکیب می‌کند: هر نماز وقتی که در همهٔ آن‌ها آغاز شده باشد. اگر می‌دانید در کدام سو هستید، جدول اوقات همان کشور را در تنظیمات انتخاب کنید.</string>
+    <string name="about_cautious_maghrib_guard">امروز مغرب استثناست: از خورشید پیروی می‌کند، آن‌گونه که %1$s آن را محاسبه می‌کند، نه از مغرب دیرتر %2$s که با قاعدهٔ عرض‌های بالا تعیین شده است.</string>
+    <string name="about_cautious_maghrib_no_sunset">امروز مغرب استثناست، چون اینجا غروبی نیست: از %1$s پیروی می‌کند که بیش از همه دنبال می‌شود، نه از مغرب دیرتر %2$s.</string>
+    <string name="about_cautious_short_nights">در چند شبی که نزدیک روزهای خورشید نیمه‌شب، خورشید فقط چند دقیقه غروب می‌کند، مغرب و عشا در بیشتر آن‌ها پیش از صبح بعدی و با اعلان‌هایشان می‌آیند؛ در کوتاه‌ترین این شب‌ها، عشا، یا مغرب و عشا، ممکن است در وقت صبح بعدی یا پس از آن و بدون اعلان بیایند.</string>
+    <string name="about_which_decides">امروز کدام جدول هر وقت را تعیین می‌کند</string>
+    <string name="about_stat_never_before_decider">آغاز زودتر از جدولی که آن را تعیین می‌کند</string>
+    <string name="about_cautious_checked">با جدول‌های اوقاتی که اینجا دنبال می‌شوند سنجیده شده است.</string>
+    <string name="about_calculated_body">تقوا هیچ جدول اوقات رسمی اهل سنت برای %1$s پیدا نکرد، پس خودش با احتیاط جدولی محاسبه می‌کند: %2$s.</string>
+    <string name="about_calculated_beside_body">تقوا فقط بخشی از جدول اوقاتی را که %1$s منتشر می‌کند در اختیار دارد، آن‌قدر کم که نمی‌توان آن را جدولی سنجیده‌شده نشان داد. پس اوقات %2$s را بر پایهٔ همان بخش و با احتیاط محاسبه می‌کند: %3$s.</string>
+    <string name="about_asr_heading">عصر</string>
+    <string name="about_asr_known">%1$s: %3$s، چون بیشتر مسجدهای %2$s از آن پیروی می‌کنند.</string>
+    <string name="about_asr_unknown">%1$s: %3$s، یعنی وقت دیرتر، چون مذهب اکثریت در %2$s معلوم نیست. می‌توانید آن را در تنظیمات تغییر دهید.</string>
+    <string name="about_sunni_heading">اوقات اهل سنت</string>
+    <string name="about_sunni_body">این اوقات نماز، اوقات اهل سنت است. در فقه شیعه (جعفری)، مغرب و افطار دیرتر است.</string>
+    <string name="about_check_mosque_heading">با مسجدتان مقایسه کنید</string>
+    <string name="about_check_mosque_body">اوقات محاسبه‌شده ممکن است چند دقیقه با اوقات یک مسجد فرق داشته باشد. اگر اوقات مسجد شما متفاوت است، جدول آن را انتخاب کنید یا وقت نماز را در تنظیمات جابه‌جا کنید.</string>
+    <string name="about_if_fasting">اگر روزه دارید</string>
+    <string name="about_stop_eating">امروز پیش از ساعت %1$s از خوردن و آشامیدن دست بکشید.</string>
+
+    <!-- Attribution -->
+    <string name="attribution_intro">تقوا بر پایهٔ کارهایی ساخته شده که دیگران رایگان در اختیار گذاشته‌اند. مجوزهای آن‌ها ذکر نامشان را لازم می‌داند، و این حق در هر حال بر گردن ماست.</string>
+    <string name="credit_calculation">محاسبهٔ اوقات نماز</string>
+    <string name="credit_calculation_detail">موتور خود تقوا. جهت قبله با کتابخانهٔ Adhan از Batoul Apps محاسبه می‌شود، با مجوز MIT.</string>
+    <string name="credit_cities">پایگاه دادهٔ شهرها</string>
+    <string name="credit_cities_detail">دادهٔ GeoNames cities15000، با مجوز CC BY 4.0.</string>
+    <string name="credit_typeface">قلم Manrope</string>
+    <string name="credit_typeface_detail">مجوز SIL Open Font Licence 1.1.</string>
+    <string name="credit_audio">صدای اذان و تکبیر</string>
+    <string name="credit_audio_detail">صدای «Beautiful adhan» از Adam-synagda، CC0 1.0، از طریق Wikimedia Commons. صدای «The Adhan – Muslim Call to Prayer – Aaqib Azeez»، CC BY-SA 4.0، از طریق Wikimedia Commons. صدای «Eid al-Fitr Fajr azan at Malmö Mosque» از Islamic Center Malmö، CC BY 3.0، از طریق Wikimedia Commons. صدای «Adhan, Great Mosque of Mecca» از Seyfula Islam، CC BY 3.0، از طریق Wikimedia Commons. صدای «Call to prayer from the Prophet’s Mosque» از ejaz215، CC BY 3.0، از طریق Wikimedia Commons.</string>
+    <string name="credit_chime">آهنگ اعلان</string>
+    <string name="credit_chime_detail">صدای «Clear announce tones» از Mixkit، با مجوز Mixkit Sound Effects Free Licence.</string>
+    <string name="credit_quran_text">متن قرآن</string>
+    <string name="credit_quran_text_detail">متن قرآن تنزیل (Tanzil Quran Text v1.1)، با مجوز Creative Commons Attribution 3.0. همان‌گونه که تنزیل منتشر می‌کند نگه داشته شده است، جز اینکه بسم‌الله به‌جای آیهٔ نخست، بالای سوره‌اش آمده است (در سورهٔ فاتحه همچنان آیهٔ نخست است)؛ با کپی و هم‌رسانی، همین متن منتقل می‌شود. فقط روی صفحه‌نمایش، علامت‌های آن به شکل مصحف مدینه کشیده می‌شود و برای قلم حفص مجمع ملک فهد نوشته شده است: سکون، علامت حرف زائد، تنوین و اقلاب شکل‌های مصحف را می‌گیرند؛ کشیدهٔ اتصال (تطویل) پیش از الف کوچک حذف می‌شود؛ لام‌الف همزه و مد خود را دارد؛ همزه در 2:72 تنها روی سطر و در 14 واژه زیر کرسی‌اش می‌نشیند؛ در 2:97 یک کشیدهٔ اتصال افزوده می‌شود؛ سین کوچک سکته روی واژهٔ خودش می‌نشیند؛ 12:11 و 52:37 علامت‌های مجمع را می‌گیرند؛ و روی واژه‌های هر سجده خطی کشیده می‌شود.</string>
+    <string name="credit_quran_font">قلم قرآن</string>
+    <string name="credit_quran_font_detail">قلم KFGQPC Uthmanic Script Hafs از مجمع ملک فهد برای چاپ قرآن کریم. استفاده و توزیع آن بدون تغییر آزاد است.</string>
+    <string name="credit_quran_layout">صفحه‌آرایی</string>
+    <string name="credit_quran_layout_detail">شکست صفحه‌ها و سطرهای مصحف مدینه از داده‌های Quranic Universal Library.</string>
+    <string name="credit_translations">ترجمه‌ها</string>
+    <string name="credit_translations_detail">از پروژهٔ تنزیل، برای استفادهٔ غیرتجاری، در برنامه گنجانده شده است. نام هر مترجم در پایین آمده است.</string>
+
+    <!-- Prayer engine: authority names (Task 10) -->
+    <string name="authority_awqaf_jordan">اوقاف اردن</string>
+    <string name="authority_awqaf_kuwait">اوقاف کویت</string>
+    <string name="authority_awqaf_libya">اوقاف لیبی</string>
+    <string name="authority_awqaf_syria">اوقاف سوریه</string>
+    <string name="authority_awqaf_uae">اوقاف امارات</string>
+    <string name="authority_bahrain_council">شورای عالی بحرین</string>
+    <string name="authority_bik">جامعهٔ اسلامی کوزوو</string>
+    <string name="authority_cape_calendar">تقویم جامعهٔ کیپ‌تاون</string>
+    <string name="authority_chicago">شیکاگو ۱۸°/۱۵°</string>
+    <string name="authority_cosim">شورای عالی ائمهٔ ساحل عاج</string>
+    <string name="authority_council_ulama_tj">شورای علمای تاجیکستان</string>
+    <string name="authority_dar_al_fatwa">دارالفتوا</string>
+    <string name="authority_diyanet">دیانت</string>
+    <string name="authority_diyanet_europe">دیانت اروپا</string>
+    <string name="authority_dum_rd">دارالافتای داغستان</string>
+    <string name="authority_dum_rf">ادارهٔ دینی مسلمانان روسیه</string>
+    <string name="authority_dum_rt">دارالافتای تاتارستان</string>
+    <string name="authority_emb">نهاد اجرایی مسلمانان بلژیک</string>
+    <string name="authority_esa">سازمان نقشه‌برداری مصر</string>
+    <string name="authority_fazilet">فضیلت</string>
+    <string name="authority_fianz">فدراسیون اسلامی نیوزیلند</string>
+    <string name="authority_fids">فدراسیون اسلامی سوئیس</string>
+    <string name="authority_gaza_awqaf">اوقاف غزه</string>
+    <string name="authority_grande_mosquee_paris">مسجد بزرگ پاریس</string>
+    <string name="authority_habous">اوقاف مراکش</string>
+    <string name="authority_iacad">ادارهٔ امور اسلامی دبی</string>
+    <string name="authority_icci">مرکز فرهنگی اسلامی دوبلین</string>
+    <string name="authority_ifb">بنیاد اسلامی بنگلادش</string>
+    <string name="authority_ifi">بنیاد اسلامی ایرلند</string>
+    <string name="authority_ift">بنیاد اسلامی تورنتو</string>
+    <string name="authority_iggo">جامعهٔ دینی اسلامی اتریش</string>
+    <string name="authority_iit">مؤسسهٔ اسلامی</string>
+    <string name="authority_inm">هواشناسی تونس</string>
+    <string name="authority_irn">شورای اسلامی نروژ</string>
+    <string name="authority_isna">انجمن اسلامی آمریکای شمالی</string>
+    <string name="authority_iz_bih">جامعهٔ اسلامی بوسنی</string>
+    <string name="authority_izcg">جامعهٔ اسلامی مونته‌نگرو</string>
+    <string name="authority_jakim">جاکیم</string>
+    <string name="authority_jamiat">جمعیت العلماء</string>
+    <string name="authority_karachi">کراچی</string>
+    <string name="authority_kemenag">وزارت امور دینی اندونزی</string>
+    <string name="authority_kmsh">جامعهٔ مسلمانان آلبانی</string>
+    <string name="authority_kyrgyz_muftiate">دارالافتای قرقیزستان</string>
+    <string name="authority_lakemba">مسجد لاکمبا</string>
+    <string name="authority_london_unified">یکپارچهٔ لندن</string>
+    <string name="authority_mac_toronto">مسجد MAC</string>
+    <string name="authority_marw">وزارت امور دینی</string>
+    <string name="authority_mauritania">وزارت امور اسلامی</string>
+    <string name="authority_mjc">شورای قضایی مسلمانان</string>
+    <string name="authority_mora_brunei">وزارت امور دینی برونئی</string>
+    <string name="authority_muhammadiyah">محمدیه</string>
+    <string name="authority_muis">شورای اسلامی سنگاپور</string>
+    <string name="authority_oman_awqaf">اوقاف عمان</string>
+    <string name="authority_pa_iftaa">دارالافتای فلسطین</string>
+    <string name="authority_qatar_calendar">دارالتقویم قطر</string>
+    <string name="authority_qmdb">دارالافتای قزاقستان</string>
+    <string name="authority_sudan_fiqh">مجمع فقه سودان</string>
+    <string name="authority_sunni_endowment">دیوان وقف اهل سنت</string>
+    <string name="authority_umm_al_qura">ام‌القری</string>
+    <string name="authority_uzbek_board">ادارهٔ مسلمانان ازبکستان</string>
+    <string name="authority_wifaqul_ulama">وفاق العلماء</string>
+    <string name="timetable_twelve_degrees">جدول ۱۲°</string>
+    <string name="timetable_late_dawn">جدول سپیده‌دم دیرتر</string>
+    <string name="timetable_moroccan_calendar">تقویم مراکش</string>
+    <string name="timetable_isha_ninety">جدول عشای ۹۰ دقیقه‌ای</string>
+    <string name="timetable_fifteen_degrees">جدول ۱۵°</string>
+    <string name="timetable_eighteen_degrees">جدول ۱۸°</string>
+    <string name="timetable_chicago_eighteen">جدول شیکاگو ۱۸°</string>
+    <string name="timetable_rabita">رابطهٔ هلسینکی</string>
+
+    <!-- Qibla (plan 2) -->
+    <string name="qibla_no_sensor_title">بدون حسگر قطب‌نما</string>
+    <string name="qibla_no_sensor_body">این دستگاه مغناطیس‌سنج ندارد. از یک قطب‌نمای واقعی همراه با جهت زیر استفاده کنید.</string>
+
+    <!-- Widget background (Settings › Widgets, which took it over from Appearance; the keys keep
+         their names) -->
+    <string name="appearance_widget_background_label">پس‌زمینهٔ ابزارک</string>
+
+    <!-- Offering a widget that is not on the home screen (Settings › Widgets) -->
+    <string name="appearance_widget_add">افزودن به صفحهٔ اصلی</string>
+    <string name="widget_background_follow_theme">سیستم</string>
+    <string name="widget_background_light">روشن</string>
+    <string name="widget_background_dark">تیره</string>
+    <string name="widget_background_translucent_title">نیمه‌شفاف</string>
+    <string name="widget_background_translucent_subtitle">با کاغذدیواری‌تان یکی می‌شود.</string>
+    <string name="widget_background_frosted_title">مات</string>
+    <string name="widget_background_frosted_subtitle">از ظاهر ابزارک‌های سیستم استفاده می‌کند.</string>
+    <!-- Qibla screen -->
+    <string name="qibla_title">قبله</string>
+    <string name="qibla_back">امروز</string>
+    <string name="qibla_hold_flat">تلفن را افقی نگه دارید</string>
+    <string name="qibla_facing_qibla">رو به قبله</string>
+    <string name="qibla_needs_calibrating">قطب‌نما باید کالیبره شود</string>
+    <string name="qibla_calibration_help">تلفن را چند بار در مسیری به شکل عدد 8 لاتین حرکت دهید. تداخل مغناطیسی فلز، قاب و بلندگو می‌تواند خوانش را به هم بزند.</string>
+    <string name="qibla_interference_title">تداخل مغناطیسی</string>
+    <string name="qibla_interference_help">از فلز، آهنربا، قاب و کابل دور شوید. تا وقتی چیزی قوی‌تر در نزدیکی باشد، قطب‌نما نمی‌تواند میدان مغناطیسی زمین را بخواند.</string>
+    <string name="qibla_best_effort_title">قطب‌نما در دسترس نیست</string>
+    <string name="qibla_best_effort_calibration">قطب‌نمای این تلفن کالیبره نشد. جهت و فاصلهٔ نمایش‌داده‌شده درست است — آن‌ها را با یک قطب‌نمای جداگانه به کار ببرید.</string>
+    <string name="qibla_best_effort_interference">تداخل مغناطیسی اینجا برای قطب‌نمای این تلفن بیش از حد قوی است. جهت و فاصلهٔ نمایش‌داده‌شده درست است — آن‌ها را با یک قطب‌نمای جداگانه به کار ببرید.</string>
+    <string name="qibla_distance">مکه · %1$s کیلومتر</string>
+    <string name="qibla_bearing">%1$s°</string>
+    <string name="qibla_cardinal_north">ش</string>
+    <string name="qibla_cardinal_east">ق</string>
+    <string name="qibla_cardinal_south">ج</string>
+    <string name="qibla_cardinal_west">غ</string>
+    <plurals name="qibla_a11y_turn_right">
+        <item quantity="one">حدود %1$s درجه به راست بچرخید</item>
+        <item quantity="other">حدود %1$s درجه به راست بچرخید</item>
+    </plurals>
+    <plurals name="qibla_a11y_turn_left">
+        <item quantity="one">حدود %1$s درجه به چپ بچرخید</item>
+        <item quantity="other">حدود %1$s درجه به چپ بچرخید</item>
+    </plurals>
+    <string name="notifications_exact_alarms_off">زنگ‌های هشدار دقیق برای تقوا خاموش است، پس ممکن است اعلان تا یک ساعت دیرتر برسد. «زنگ‌های هشدار و یادآوری‌ها» را مجاز کنید تا درست سر دقیقه زنگ بزند.</string>
+    <string name="notifications_allow_exact_alarms">مجاز کردن زنگ‌های هشدار دقیق</string>
+    <string name="notifications_blocked">اعلان‌های تقوا در تنظیمات سیستم خاموش است، پس تا وقتی دوباره مجاز نشوند، هیچ اعلان نمازی نشان داده نمی‌شود.</string>
+    <string name="notifications_blocked_ios">اعلان‌های تقوا در تنظیمات سیستم خاموش است، پس تا وقتی دوباره مجاز نشوند، هیچ اعلان نمازی نشان داده نمی‌شود.</string>
+    <string name="notifications_open_settings">باز کردن تنظیمات اعلان</string>
+    <string name="notifications_open_settings_ios">باز کردن تنظیمات اعلان</string>
+    <string name="hijri_tabular">حسابی</string>
+    <!-- Bottom tab bar -->
+    <string name="tab_prayer">نماز</string>
+    <string name="tab_quran">قرآن</string>
+    <string name="tab_settings">تنظیمات</string>
+    <!-- Prayer screen's Qibla card -->
+    <string name="prayer_qibla_detail">%1$s° · %2$s کیلومتر تا مکه</string>
+    <!-- Quran tab root (slice 2a task 5) -->
+    <string name="quran_title">قرآن</string>
+    <string name="quran_search_hint">جستجو در قرآن</string>
+    <string name="quran_continue">ادامهٔ خواندن</string>
+    <string name="quran_continue_detail">آیهٔ %1$s از %2$s · جزء %3$s</string>
+    <string name="quran_tab_surah">سوره</string>
+    <string name="quran_tab_juz">جزء</string>
+    <string name="quran_surah_subtitle">%1$s · %2$s آیه · %3$s</string>
+    <string name="quran_surah_subtitle_arabic_ui">%1$s آیه · %2$s</string>
+    <string name="quran_makki">مکی</string>
+    <string name="quran_madani">مدنی</string>
+    <string name="quran_juz_n">جزء %1$s</string>
+    <string name="quran_juz_range">از %1$s %2$s تا %3$s %4$s</string>
+    <string name="quran_next_surah">بعدی: %1$s</string>
+    <string name="quran_juz_page">جزء %1$s · صفحهٔ %2$s</string>
+    <string name="quran_reader_aa">تنظیمات خواندن</string>
+    <string name="quran_reader_mushaf">مصحف</string>
+    <string name="quran_sheet_size">اندازهٔ متن عربی</string>
+    <string name="quran_sheet_transliteration">آوانگاری لاتین</string>
+    <string name="quran_sheet_translation">ترجمه</string>
+    <string name="quran_translation_off">خاموش</string>
+    <string name="quran_translation_off_detail">فقط عربی، هر کارت یک آیه</string>
+    <string name="quran_sheet_read_aloud">خواندن آن با صدا پس از هر آیه</string>
+    <string name="quran_sheet_read_aloud_missing">به صدای رایگان %1$s در تلفنتان نیاز دارد.</string>
+    <string name="quran_sheet_mode">حالت خواندن</string>
+    <string name="quran_mode_translation">ترجمه</string>
+    <string name="quran_mode_mushaf">مصحف</string>
+    <string name="quran_size_mushaf_note">در حالت مصحف، اندازهٔ صفحه به پهنای صفحه‌نمایش بستگی دارد.</string>
+    <!-- Quran search results and bookmarks (slice 2b) -->
+    <string name="quran_section_surahs">سوره‌ها</string>
+    <string name="quran_section_ayahs">آیه‌ها · %1$s</string>
+    <string name="quran_search_empty">هیچ آیه‌ای پیدا نشد</string>
+    <string name="quran_tab_bookmarks">نشانک‌ها</string>
+    <string name="quran_bookmarks_empty">هنوز نشانکی ندارید. آیه‌ای را باز کنید و روی نشانک ضربه بزنید.</string>
+    <string name="quran_remove_bookmark">برداشتن نشانک</string>
+    <string name="quran_ayah_n">آیهٔ %1$s</string>
+    <string name="quran_action_bookmark">نشانک</string>
+    <string name="quran_action_bookmarked">نشانک‌شده</string>
+    <string name="quran_action_copy">کپی</string>
+    <string name="quran_action_copied">کپی شد</string>
+    <string name="quran_action_share">هم‌رسانی</string>
+    <string name="quran_a11y_read_aloud">در حال خواندن با صدا</string>
+    <string name="quran_a11y_selected">انتخاب‌شده</string>
+    <string name="quran_a11y_page_n">صفحهٔ %1$s</string>
+    <plurals name="quran_a11y_ayah_count">
+        <item quantity="one">%1$s آیه</item>
+        <item quantity="other">%1$s آیه</item>
+    </plurals>
+    <!-- Tasbeeh -->
+    <string name="tasbeeh_title">تسبیح</string>
+    <string name="prayer_open_tasbeeh">تسبیح</string>
+    <string name="tasbeeh_add_custom">افزودن ذکر</string>
+    <string name="tasbeeh_round">دور %1$s</string>
+    <string name="tasbeeh_of">از %1$s</string>
+    <string name="tasbeeh_hint">برای شمردن، هر جا ضربه بزنید</string>
+    <string name="dhikr_meaning_subhanallah">خداوند پاک و منزه است</string>
+    <string name="dhikr_meaning_alhamdulillah">همهٔ ستایش‌ها از آن خداست</string>
+    <string name="dhikr_meaning_allahu_akbar">خداوند از همه بزرگ‌تر است</string>
+    <string name="dhikr_meaning_astaghfirullah">از خداوند آمرزش می‌خواهم</string>
+    <string name="dhikr_meaning_la_ilaha_illallah">هیچ معبودی جز خدا نیست</string>
+    <string name="dhikr_meaning_subhanallahi_wa_bihamdihi">خداوند پاک و منزه است و ستایش از آن اوست</string>
+    <string name="tasbeeh_preset_after_prayer">پس از نماز</string>
+    <string name="tasbeeh_preset_subhanallah">سبحان الله</string>
+    <string name="tasbeeh_preset_alhamdulillah">الحمد لله</string>
+    <string name="tasbeeh_preset_allahu_akbar">الله اکبر</string>
+    <string name="tasbeeh_preset_astaghfirullah">استغفر الله</string>
+    <string name="tasbeeh_preset_la_ilaha_illallah">لا اله الا الله</string>
+    <string name="tasbeeh_preset_subhanallahi_wa_bihamdihi">سبحان الله و بحمده</string>
+    <string name="tasbeeh_reset">صفر کردن</string>
+    <string name="tasbeeh_reset_confirm">شمارش این ذکر صفر شود؟</string>
+    <string name="tasbeeh_custom_title">ذکر دلخواه</string>
+    <string name="tasbeeh_custom_edit_title">ویرایش ذکر</string>
+    <string name="tasbeeh_custom_phrase">عبارت</string>
+    <string name="tasbeeh_custom_target">هدف</string>
+    <string name="tasbeeh_custom_add">افزودن</string>
+    <string name="tasbeeh_custom_save">ذخیره</string>
+    <string name="tasbeeh_custom_delete">حذف</string>
+    <string name="tasbeeh_a11y_count">%1$s از %2$s</string>
+    <string name="tasbeeh_a11y_next">%1$s. بعدی: %2$s</string>
+    <string name="tasbeeh_a11y_set_complete">%1$s. دور کامل شد</string>
+    <string name="tasbeeh_a11y_round">دور کامل شد. %1$s، دور %2$s</string>
+    <string name="tasbeeh_a11y_count_action">شمردن</string>
+    <string name="tasbeeh_a11y_name_round">%1$s، دور %2$s</string>
+    <!-- Quran recitation (spec 3a §5) -->
+    <string name="recitation_play">پخش</string>
+    <string name="recitation_reciter">قاری</string>
+    <string name="recitation_style_murattal">ترتیل</string>
+    <string name="recitation_kbps">%1$s kbps</string>
+    <string name="recitation_megabytes">%1$s مگابایت</string>
+    <string name="recitation_on_phone">%1$s از %2$s سوره روی این تلفن</string>
+    <string name="recitation_download">دانلود · %1$s</string>
+    <string name="recitation_downloading">%1$s از %2$s</string>
+    <string name="recitation_over_wifi">با وای‌فای.</string>
+    <string name="recitation_use_mobile_once">این بار از دادهٔ تلفن همراه استفاده کنید</string>
+    <string name="recitation_keep_reading">می‌توانید به خواندن ادامه دهید. به محض رسیدن فایل، پخش از آیه‌ای که انتخاب کردید آغاز می‌شود.</string>
+    <string name="recitation_waiting_connection">در انتظار اتصال. به محض برقراری اتصال، دانلود خودبه‌خود آغاز می‌شود.</string>
+    <string name="recitation_switch_ready">تا فایل تازه برسد، صدای %1$s همچنان پخش می‌شود.</string>
+    <string name="recitation_switch_running">صدای %1$s همچنان پخش می‌شود. به محض رسیدن فایل، صدا به %2$s تغییر می‌کند.</string>
+    <string name="recitation_cancel">لغو</string>
+    <string name="recitation_retry">تلاش دوباره</string>
+    <string name="recitation_back_to_ayah">بازگشت به آیهٔ %1$s</string>
+    <string name="recitation_fail_no_network">اکنون اتصالی برقرار نیست.</string>
+    <string name="recitation_fail_needs_wifi">دانلود فقط با وای‌فای تنظیم شده است.</string>
+    <string name="recitation_fail_no_space">فضای کافی روی این تلفن نیست.</string>
+    <string name="recitation_fail_server">دانلود کامل نشد. می‌توان آن را دوباره آغاز کرد.</string>
+    <string name="recitation_fail_checksum">فایلی که رسید فایل درست نبود. می‌توان آن را دوباره دریافت کرد.</string>
+    <string name="recitation_fail_cancelled">دانلود پیش از پایان متوقف شد.</string>
+    <string name="recitation_a11y_recitation">تلاوت</string>
+    <string name="recitation_a11y_pause">مکث</string>
+    <string name="recitation_a11y_downloading">در حال دانلود تلاوت</string>
+    <string name="recitation_a11y_next">سورهٔ بعدی</string>
+    <string name="recitation_a11y_previous">سورهٔ قبلی</string>
+    <string name="recitation_a11y_next_ayah">آیهٔ بعدی</string>
+    <string name="recitation_a11y_previous_ayah">آیهٔ قبلی</string>
+    <string name="recitation_auto_download">دانلود سوره‌های بعدی بدون پرسیدن</string>
+    <string name="recitation_arriving_next">بعدی: %1$s · %2$s</string>
+    <string name="recitation_arriving_voice">%1$s · %2$s</string>
+    <string name="recitation_percent">%1$s%</string>
+    <string name="recitation_a11y_close">بستن پخش‌کننده</string>
+    <string name="recitation_a11y_change_reciter">تغییر قاری</string>
+    <string name="recitation_a11y_go_to_playing">رفتن به آیه‌ای که تلاوت می‌شود</string>
+    <string name="recitation_a11y_preview">شنیدن این قاری</string>
+    <string name="recitation_a11y_position">موقعیت</string>
+    <string name="recitation_a11y_position_state">%1$s از %2$s</string>
+    <string name="recitation_bar_translation">ترجمه</string>
+    <string name="recitation_bar_tafsir">تفسیر</string>
+    <!-- Settings > Quran > Recitation -->
+    <string name="settings_group_quran">قرآن</string>
+    <string name="settings_recitation">تلاوت</string>
+    <string name="recitation_settings_mobile_data">دانلود با دادهٔ تلفن همراه</string>
+    <string name="recitation_settings_auto_download">دانلود بدون پرسیدن</string>
+    <string name="recitation_read_aloud_heading">پس از هر آیه</string>
+    <string name="recitation_read_aloud_translation">خواندن ترجمه با صدا</string>
+    <string name="recitation_read_aloud_tafsir">خواندن تفسیر با صدا</string>
+    <string name="recitation_read_aloud_detail">صدایی روی همین تلفن %1$s را به %2$s می‌خواند، پس بدون اینترنت هم کار می‌کند.</string>
+    <string name="recitation_read_aloud_missing">تلفن شما به صدای رایگان %1$s نیاز دارد، یک دانلود کوچک و یک‌باره.</string>
+    <string name="recitation_read_aloud_get_voice">دریافت صدا</string>
+    <string name="recitation_settings_downloads">دانلودها · %1$s</string>
+    <string name="recitation_settings_surahs_one">%1$s سوره · %2$s</string>
+    <string name="recitation_settings_surahs">%1$s سوره · %2$s</string>
+    <string name="recitation_settings_whole_quran">دانلود کل قرآن · %1$s</string>
+    <string name="recitation_settings_batch">در حال دانلود · %1$s از %2$s</string>
+    <string name="recitation_settings_credit">قاریان اجازهٔ توزیع رایگان و غیرتجاری تلاوت‌ها را از طریق Islamic Network داده‌اند. جزئیات در «منابع و مجوزها».</string>
+    <string name="recitation_downloads_delete">حذف</string>
+    <string name="recitation_downloads_delete_all">حذف همهٔ تلاوت‌های این قاری</string>
+    <string name="recitation_downloads_confirm">%1$s حذف شود؟</string>
+    <string name="recitation_downloads_empty">هیچ تلاوتی از این قاری روی تلفن نیست.</string>
+    <string name="recitation_downloads_a11y_delete">حذف %1$s، %2$s</string>
+    <string name="recitation_gigabytes">%1$s گیگابایت</string>
+    <string name="credit_recitations">تلاوت‌ها</string>
+    <string name="credit_recitations_detail">تلاوت‌های آیه‌به‌آیه از Islamic Network (alquran.cloud)، که قاریان مجوز بازتوزیع رایگان و غیرتجاری آن‌ها را با همان نرخ‌های بیتی که منتشر می‌کنند به آن داده‌اند. بدون تغییر و با همان نرخ‌های بیتی بازنشر شده‌اند.</string>
+    <string name="prayer_times_time_format">قالب ساعت</string>
+    <string name="time_format_24">۲۴ ساعته</string>
+    <string name="time_format_12">۱۲ ساعته</string>
+    <string name="prayer_open_adhkar">اذکار</string>
+    <string name="adhkar_morning">اذکار صبح</string>
+    <string name="adhkar_evening">اذکار شام</string>
+    <string name="adhkar_segment_morning">صبح</string>
+    <string name="adhkar_segment_evening">شام</string>
+    <string name="adhkar_progress">%1$s از %2$s</string>
+    <string name="adhkar_once">یک بار</string>
+    <plurals name="adhkar_times">
+        <item quantity="one">%1$s بار</item>
+        <item quantity="other">%1$s بار</item>
+    </plurals>
+    <string name="adhkar_times_today">امروز %1$s بار</string>
+    <string name="adhkar_of">از %1$s</string>
+    <string name="adhkar_until_sunrise">تا طلوع آفتاب · %1$s</string>
+    <string name="adhkar_after_sunrise">پس از طلوع آفتاب · تا %1$s</string>
+    <string name="adhkar_until_maghrib">تا مغرب · %1$s</string>
+    <string name="adhkar_after_maghrib">پس از مغرب · تا %1$s</string>
+    <string name="adhkar_window_morning">از اذان صبح تا طلوع آفتاب</string>
+    <string name="adhkar_window_evening">از عصر تا مغرب</string>
+    <string name="adhkar_a11y_count">شمردن</string>
+    <string name="adhkar_a11y_previous">قبلی</string>
+    <string name="adhkar_a11y_next">بعدی</string>
+    <string name="source_quran">قرآن</string>
+    <string name="source_bukhari">بخاری</string>
+    <string name="source_muslim">مسلم</string>
+    <string name="source_abu_dawud">ابوداوود</string>
+    <string name="source_tirmidhi">ترمذی</string>
+    <string name="source_ibn_majah">ابن ماجه</string>
+    <string name="source_nasai">نسائی</string>
+    <!-- an-Nasa’i’s as-Sunan al-Kubra and ʿAmal al-Yawm wa-l-Layla, each numbered on its own: the book is part of the name, so the reference line’s number is digits only (“نسائی، السنن الکبری ۱۰۷۳۱”). -->
+    <string name="source_nasai_kubra">نسائی، السنن الکبری</string>
+    <string name="source_nasai_amal">نسائی، عمل الیوم واللیلة</string>
+    <string name="source_hakim">حاکم</string>
+    <string name="source_ahmad">احمد</string>
+    <string name="adhkar_done_morning">اذکار صبح · انجام شد</string>
+    <string name="adhkar_done_evening">اذکار شام · انجام شد</string>
+    <string name="adhkar_next_evening">اذکار شام پس از اذان عصر باز می‌شود</string>
+    <string name="adhkar_next_morning">اذکار صبح پس از اذان صبح باز می‌شود</string>
+    <string name="adhkar_back">بازگشت به اوقات نماز</string>
+    <string name="adhkar_reading">خواندن</string>
+    <string name="adhkar_translation">ترجمه</string>
+    <string name="notifications_adhkar">اذکار صبح و شام</string>
+    <string name="notifications_adhkar_subtitle">نیم ساعت پس از اذان صبح و عصر</string>
+    <string name="credit_adhkar">اذکار</string>
+    <string name="credit_adhkar_detail">اذکار صبح و شام از کتاب حصن المسلم، نوشتهٔ سعید بن علی بن وهف القحطانی؛ متن عربی و ترتیب آن، ترجمهٔ انگلیسی و آوانگاری از مجموعه‌دادهٔ OpenDua (Human Development Fund)، با مجوز CC BY 4.0، با ویرایش‌های کوچکی که در مخزن ثبت شده است.</string>
+    <string name="adhkar_opens_at">از عصر · %1$s</string>
+    <string name="notifications_duha">چاشت</string>
+    <string name="notifications_duha_when">زمان</string>
+    <string name="notifications_section_when">زمان</string>
+    <string name="notifications_duha_best">در بهترین وقتش</string>
+    <string name="notifications_duha_best_detail">میانهٔ طلوع آفتاب و ظهر</string>
+    <string name="notifications_duha_start">به محض رسیدن وقتش</string>
+    <string name="notifications_duha_start_detail">%1$s دقیقه یا بیشتر پس از طلوع آفتاب</string>
+    <string name="notifications_iqama">یادآوری اقامه</string>
+    <string name="notifications_iqama_subtitle">چند دقیقه پس از اذان، نه وقت اقامهٔ خود مسجدتان</string>
+    <string name="notifications_iqama_note">دقیقه‌های هر نماز را در ردیف همان نماز، زیر «نمازها»، تنظیم کنید.</string>
+    <plurals name="notifications_iqama_after">
+        <item quantity="one">اقامه %1$s دقیقه پس از اذان</item>
+        <item quantity="other">اقامه %1$s دقیقه پس از اذان</item>
+    </plurals>
+    <string name="notifications_iqama_off">خاموش</string>
+    <string name="notifications_section_sound">صدا</string>
+    <string name="notifications_section_iqama">یادآوری اقامه</string>
+    <string name="notifications_iqama_not_friday">روزهای جمعه یادآوری اقامه نیست: اول خطبه خوانده می‌شود.</string>
+    <string name="notifications_voluntary_label">مستحبات</string>
+</resources>

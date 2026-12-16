@@ -61,6 +61,7 @@
     <string name="prayer_no_location_title">এখনো কোনো অবস্থান নেই</string>
     <string name="prayer_choose_city">শহর বেছে নিন</string>
     <string name="prayer_location_settings">সেটিংসে অবস্থান চালু করুন</string>
+    <string name="prayer_location_settings_ios">সেটিংসে অবস্থান চালু করুন</string>
     <string name="prayer_jumuah">জুমা</string>
 
     <!-- Prayer engine: the Prayer screen (Task 10) -->
@@ -153,7 +154,7 @@
     <string name="settings_not_set">নির্ধারিত নয়</string>
     <string name="settings_notifications_off">বন্ধ</string>
     <string name="settings_notifications_on_count">%1$sটি চালু</string>
-    <string name="settings_version_value">1.8.0</string>
+    <string name="settings_version_value">1.9.0</string>
 
     <!-- About screen. The product name is written তাকওয়া here, as on the icon. -->
     <string name="about_tagline">বিনামূল্যে, সবার জন্য, চিরকালের জন্য।</string>
@@ -251,6 +252,7 @@
     <string name="location_choose_city_instead">বরং একটি শহর বেছে নিন</string>
     <string name="location_privacy_note">স্থানাঙ্ক আপনার ডিভাইসেই জমা থাকে এবং শুধু সময় হিসাব করতে ব্যবহৃত হয়। আপনার অবস্থান শুধু আপনার নিজের ডিভাইসগুলোই দেখতে পারে।</string>
     <string name="location_denied_note">অবস্থানের অনুমতি এখন বন্ধ আছে। ডিভাইসের সেটিংস থেকে অনুমতি দিতে পারেন, অথবা বরং একটি শহর বেছে নিতে পারেন।</string>
+    <string name="location_denied_note_ios">অবস্থানের অনুমতি এখন বন্ধ আছে। ডিভাইসের সেটিংস থেকে অনুমতি দিতে পারেন, অথবা বরং একটি শহর বেছে নিতে পারেন।</string>
 
     <!-- City search -->
     <string name="city_search_title">শহর বেছে নিন</string>
@@ -624,7 +626,9 @@
     <string name="notifications_exact_alarms_off">তাকওয়ার জন্য সুনির্দিষ্ট অ্যালার্ম বন্ধ আছে, তাই নোটিফিকেশন এক ঘণ্টা পর্যন্ত দেরিতে আসতে পারে। নোটিফিকেশন যাতে কাঁটায় কাঁটায় বাজতে পারে, সেজন্য “অ্যালার্ম ও রিমাইন্ডার” অনুমতি দিন।</string>
     <string name="notifications_allow_exact_alarms">সুনির্দিষ্ট অ্যালার্মের অনুমতি দিন</string>
     <string name="notifications_blocked">সিস্টেম সেটিংসে তাকওয়ার নোটিফিকেশন বন্ধ আছে, তাই আবার অনুমতি না দেওয়া পর্যন্ত নামাজের কোনো নোটিফিকেশন দেখানো যাবে না।</string>
+    <string name="notifications_blocked_ios">সিস্টেম সেটিংসে তাকওয়ার নোটিফিকেশন বন্ধ আছে, তাই আবার অনুমতি না দেওয়া পর্যন্ত নামাজের কোনো নোটিফিকেশন দেখানো যাবে না।</string>
     <string name="notifications_open_settings">নোটিফিকেশন সেটিংস খুলুন</string>
+    <string name="notifications_open_settings_ios">নোটিফিকেশন সেটিংস খুলুন</string>
     <string name="hijri_tabular">গাণিতিক</string>
     <!-- Bottom tab bar -->
     <string name="tab_prayer">নামাজ</string>
@@ -721,9 +725,9 @@
     <string name="recitation_play">শুনুন</string>
     <string name="recitation_reciter">কারি</string>
     <string name="recitation_style_murattal">মুরাত্তাল</string>
-    <string name="recitation_kbps">%1$s কেবিপিএস</string>
-    <string name="recitation_megabytes">%1$s এমবি</string>
-    <string name="recitation_on_phone">এই ফোনে %2$s সূরার মধ্যে %1$sটি আছে</string>
+    <string name="recitation_kbps">%1$s কেবিপিএস</string>
+    <string name="recitation_megabytes">%1$s এমবি</string>
+    <string name="recitation_on_phone">এই ফোনে %2$s সূরার মধ্যে %1$sটি আছে</string>
     <string name="recitation_download">ডাউনলোড · %1$s</string>
     <string name="recitation_downloading">%1$s / %2$s</string>
     <string name="recitation_over_wifi">ওয়াই-ফাইতে।</string>
@@ -772,8 +776,8 @@
     <string name="recitation_read_aloud_missing">আপনার ফোনে বিনামূল্যের %1$s কণ্ঠ দরকার, একবারের ছোট একটি ডাউনলোড।</string>
     <string name="recitation_read_aloud_get_voice">কণ্ঠ ডাউনলোড করুন</string>
     <string name="recitation_settings_downloads">ডাউনলোড · %1$s</string>
-    <string name="recitation_settings_surahs_one">%1$sটি সূরা · %2$s</string>
-    <string name="recitation_settings_surahs">%1$sটি সূরা · %2$s</string>
+    <string name="recitation_settings_surahs_one">%1$sটি সূরা · %2$s</string>
+    <string name="recitation_settings_surahs">%1$sটি সূরা · %2$s</string>
     <string name="recitation_settings_whole_quran">পুরো কুরআন ডাউনলোড করুন · %1$s</string>
     <string name="recitation_settings_batch">ডাউনলোড হচ্ছে · %1$s / %2$s</string>
     <string name="recitation_settings_credit">তিলাওয়াতগুলো কারিদের পক্ষ থেকে ইসলামিক নেটওয়ার্কের মাধ্যমে বিনামূল্যে ও অবাণিজ্যিক বিতরণের জন্য লাইসেন্সপ্রাপ্ত। পূর্ণ স্বীকৃতি “কৃতজ্ঞতা ও লাইসেন্স”-এ।</string>
@@ -782,7 +786,7 @@
     <string name="recitation_downloads_confirm">%1$s মুছবেন?</string>
     <string name="recitation_downloads_empty">এই কারির কিছুই ফোনে নেই।</string>
     <string name="recitation_downloads_a11y_delete">%1$s মুছুন, %2$s</string>
-    <string name="recitation_gigabytes">%1$s জিবি</string>
+    <string name="recitation_gigabytes">%1$s জিবি</string>
     <string name="credit_recitations">তিলাওয়াত</string>
     <string name="credit_recitations_detail">ইসলামিক নেটওয়ার্ক (alquran.cloud) থেকে আয়াতভিত্তিক তিলাওয়াত; কারিরা নিজেদের প্রকাশিত বিটরেটে বিনামূল্যে ও অবাণিজ্যিক পুনর্বিতরণের অনুমতি দিয়েছেন। একই বিটরেটে, অপরিবর্তিতভাবে মিরর করা।</string>
     <string name="prayer_times_time_format">সময়ের ফরম্যাট</string>

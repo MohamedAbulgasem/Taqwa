@@ -1,0 +1,32 @@
+/* The ayah widget as it appears in the widget gallery (design spec §7). */
+"ayah_widget_name" = "आज की आयत";
+"ayah_widget_description" = "आज की आयत, उसके अनुवाद के साथ।";
+
+/* Shown on the card until the app has run once and written the pool mirror (design spec §2). */
+"ayah_widget_placeholder" = "आज की आयत लोड करने के लिए एक बार तक़वा खोलें";
+
+/* Spoken only: the ayah widget's reference for VoiceOver. %1$@ the surah, %2$@ the ayah number. */
+"ayah_widget_a11y_reference" = "%1$@, आयत %2$@";
+
+/* The two prayer widgets as they appear in the widget gallery. The Home Screen widget is listed under
+   the name its card in Settings › Widgets gives it (widgets_prayer_name), so that the steps there
+   name what the gallery shows; tools/i18n-check.py holds the two together. */
+"home_widget_name" = "नमाज़ के समय";
+"home_widget_description" = "अगली नमाज़, उलटी गिनती और आज की नमाज़ों के समय।";
+"lock_widget_name" = "तक़वा लॉक स्क्रीन";
+"lock_widget_description" = "एक नज़र में अगली नमाज़।";
+
+/* Shown on the prayer cards until the app has run once and written the snapshot mirror. */
+"prayer_widget_placeholder_title" = "तक़वा";
+"prayer_widget_placeholder_body" = "नमाज़ के समय लोड करने के लिए तक़वा खोलें।";
+
+/* The prayer after the next one on the rectangular complication; %@ is its display name. */
+"lock_widget_then" = "फिर %@";
+
+/* Spoken only: the prayer widgets' sentence for VoiceOver, the Prayer screen ring's own words
+   (prayer_a11y_countdown), copied byte for byte. %1$@ the prayer, %2$@ how long until it in the
+   phone's own words, %3$@ its time. */
+"prayer_widget_a11y_countdown" = "%1$@ में %2$@ बाक़ी, %3$@ पर";
+
+/* Spoken only: the same under a minute before it. %1$@ the prayer, %2$@ its time. */
+"prayer_widget_a11y_countdown_soon" = "%1$@ में एक मिनट से कम बाक़ी, %2$@ पर";

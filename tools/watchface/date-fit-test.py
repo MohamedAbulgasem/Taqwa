@@ -8,13 +8,21 @@ the face as committed and on faces made wrong on purpose:
 - shows() reads a face expression as the runtime does, and refuses what it cannot read;
 - written_steps() and expected_steps() read the face's Groups and the table, and face_steps_check()
   holds them to each other, form by form: a face that drops the month's test, spells August
-  otherwise or draws a step at another size fails.
+  otherwise or draws a step at another size fails;
+- the fit tools draw a Bengali or Devanagari run in the watch's own font for it (hijri-fit.py
+  SYSTEM_SCRIPTS), at the weight of the run it falls back from and unspaced, and a language whose
+  face words go in English (FaceScript.IN_ENGLISH) is measured as English's; and, where the pinned
+  fonts are in the cache, Devanagari's prayer names and months shape into as many glyphs as their
+  characters or fewer, as Ruling 37 asks of a run on the Moon's curves, where Bengali's o-kar does
+  not.
 
-No font is drawn here, so no fonts= is needed.
+No font is drawn here, so no fonts= is needed; the glyph counts read the pinned cache
+(TAQWA_SYSTEM_FONTS, tools/watchface/get-system-fonts.sh) and hb-shape, and are skipped without them.
 """
 import importlib.util
 import json
 import os
+import shutil
 import tempfile
 import unittest
 
@@ -22,6 +30,14 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 _spec = importlib.util.spec_from_file_location("date_fit", os.path.join(HERE, "date-fit.py"))
 D = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(D)
+H = D.H
+_spec = importlib.util.spec_from_file_location("moon_fit", os.path.join(HERE, "moon-fit.py"))
+MF = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(MF)
+_spec = importlib.util.spec_from_file_location("window_fit", os.path.join(HERE, "window-fit.py"))
+WF = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(WF)
+CACHE = os.environ.get("TAQWA_SYSTEM_FONTS", os.path.expanduser("~/.cache/taqwa-watchface-tools/fonts"))
 K = D.K
 AUGUST = "أغسطس"
 TEXT = "[COMPLICATION.TEXT]"
@@ -170,6 +186,80 @@ class TheFace(unittest.TestCase):
         # the face's textLength() and subText() may count it as two, and len() as one
         failures = D.face_steps_check(D.written_steps(), steps(), ["الخميس \U0001D7D9 أغسطس"])
         self.assertTrue(any("Basic Multilingual Plane" in f for f in failures), failures)
+
+
+class TheWatchsOwnFonts(unittest.TestCase):
+    """How the fit tools draw a run Manrope lacks: in the watch's Noto Sans Bengali UI or Noto Sans
+    Devanagari UI, at its run's weight, unspaced. The words are the phone's own (HijriMonthNames.kt
+    and the prayer strings), read as the tools read them."""
+
+    HINDI_DATE = "6 " + H.months()["HINDI"][4]
+    BENGALI_DATE = "6 " + H.months()["BENGALI"][4]
+
+    def test_each_script_is_known_by_its_letters_and_a_western_day_beside_them_changes_nothing(self):
+        self.assertEqual(H.system_script(self.HINDI_DATE), "deva")
+        self.assertEqual(H.system_script(self.BENGALI_DATE), "beng")
+        for text in ("6 Jumada al-Ula", "12:59", H.months()["ARABIC"][4], H.months()["PERSIAN"][4]):
+            with self.subTest(text=text):
+                self.assertIsNone(H.system_script(text))
+        self.assertEqual(os.path.basename(H.system_font("/fonts", "deva")), "NotoSansDevanagariUI-VF.ttf")
+
+    def test_the_centres_lines_draw_hindi_in_the_devanagari_font_at_their_runs_weight_unspaced(self):
+        date, count = D.Line("greg", False, "/fonts"), D.Line("count", False, "/fonts")
+        self.assertEqual(date.face(self.HINDI_DATE), ("/fonts/NotoSansDevanagariUI-VF.ttf", 800, 0.0))
+        self.assertEqual(count.face(self.HINDI_DATE), ("/fonts/NotoSansDevanagariUI-VF.ttf", 600, 0.0))
+        self.assertEqual(date.face(self.BENGALI_DATE), ("/fonts/NotoSansBengaliUI-VF.ttf", 800, 0.0))
+        self.assertEqual(date.face("SUN 18 OCT")[2], 1.3 / 13)
+
+    def test_the_moons_curves_and_window_draw_hindi_as_they_draw_bengali(self):
+        fonts = MF.font_files("/fonts")
+        self.assertEqual(MF.hijri_face(self.HINDI_DATE, False, fonts)[0], ("/fonts/NotoSansDevanagariUI-VF.ttf", 600))
+        self.assertEqual(MF.count_face(self.HINDI_DATE, False, fonts)[0], ("/fonts/NotoSansDevanagariUI-VF.ttf", 600))
+        self.assertEqual(MF.system_face(MF.names("HINDI")[0], "extrabold"), "devanagari_extrabold")
+        self.assertEqual(WF.weekday_font(self.HINDI_DATE, False, "/fonts"), ("/fonts/NotoSansDevanagariUI-VF.ttf", 800))
+        self.assertEqual(WF.weekday_font(self.BENGALI_DATE, False, "/fonts"), ("/fonts/NotoSansBengaliUI-VF.ttf", 800))
+
+    def test_with_no_form_drawn_on_the_emulator_hindi_takes_each_curves_widest_reading(self):
+        self.assertEqual(MF.script(self.HINDI_DATE, False), "deva")
+        for curve in ("hijri", "hijri_d", "count", "prayer"):
+            with self.subTest(curve=curve):
+                self.assertEqual(MF.radius(curve, "deva"), min(r for (c, _), r in MF.R_LAYOUT.items() if c == curve))
+
+    def test_the_months_are_measured_as_the_face_is_sent_them_hindis_ja_ja_in_its_half_form(self):
+        # shared's WatchWords.faceHijri: a zero-width joiner after the virama of ja-virama-ja
+        ja, virama, zwj = chr(0x091C), chr(0x094D), chr(0x200D)
+        self.assertEqual(H.face_half_forms(), {"HINDI": [ja + virama + ja]})
+        months = H.months()
+        self.assertIn(ja + virama + zwj + ja, months["HINDI"][11])
+        self.assertNotIn(ja + virama + ja, months["HINDI"][11])
+        for lang, names in months.items():
+            for i, name in enumerate(names):
+                if (lang, i) != ("HINDI", 11):
+                    with self.subTest(lang=lang, month=i + 1):
+                        self.assertNotIn(zwj, name)
+
+    def test_a_language_whose_face_words_go_in_english_is_not_measured_in_its_own(self):
+        english = H.face_english()
+        self.assertEqual(sorted(set(MF.LANGS) - set(MF.sent_langs())), sorted(english))
+        for lang in MF.LANGS:
+            with self.subTest(lang=lang):
+                self.assertIn(lang, H.LANG_DIGITS)
+
+    @unittest.skipUnless(shutil.which("hb-shape") and os.path.exists(os.path.join(CACHE, "NotoSansDevanagariUI-VF.ttf"))
+                         and os.path.exists(os.path.join(CACHE, "NotoSansBengaliUI-VF.ttf")),
+                         "needs hb-shape and the pinned fonts (tools/watchface/get-system-fonts.sh)")
+    def test_devanagari_runs_hold_no_glyph_past_their_characters_where_bengalis_o_kar_does(self):
+        fonts = MF.font_files(CACHE)
+        words = MF.names("HINDI") + H.months()["HINDI"] + [self.HINDI_DATE]
+        for weight in ("semibold", "extrabold"):
+            counts = MF.shaped_glyphs(fonts["devanagari_" + weight], words)
+            for word, n in zip(words, counts):
+                with self.subTest(word=word, weight=weight):
+                    self.assertLessEqual(n, len(word))
+        fajr = MF.names("HINDI")[0]   # a nukta letter and a conjunct: five characters, two glyphs
+        self.assertEqual(MF.shaped_glyphs(fonts["devanagari_extrabold"], [fajr]), [2])
+        dhuhr = MF.names("BENGALI")[1]
+        self.assertGreater(MF.shaped_glyphs(fonts["bengali_extrabold"], [dhuhr])[0], len(dhuhr))
 
 
 if __name__ == "__main__":

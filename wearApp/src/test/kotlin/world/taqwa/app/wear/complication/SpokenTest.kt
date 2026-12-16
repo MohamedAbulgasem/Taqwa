@@ -148,12 +148,12 @@ class SpokenTest {
     @Test
     fun thePrayerAndItsTimeAreJoinedByThePhonesCommaInEveryLanguage() {
         // Ruling 74 item 1: what the complications say of the prayer and its time joins as the Tile
-        // and Today do, the name, the phone's comma and the time: the Arabic comma for the two
-        // languages written right to left, Arabic and Urdu, and ", " for the five others, on both
-        // clocks. The literal lines are `ClockFormTest`'s and `ComplicationFieldsTest`'s.
+        // and Today do, the name, the phone's comma and the time: the Arabic comma for the languages
+        // written right to left, Arabic, Urdu and Persian, and ", " for the others, on both clocks.
+        // The literal lines are `ClockFormTest`'s and `ComplicationFieldsTest`'s.
         for (phone in PhoneFeeds.ALL) {
             val feed = PhoneFeeds.localised(english, phone)
-            val rightToLeft = phone.tag.substringBefore('-') in setOf("ar", "ur")
+            val rightToLeft = phone.tag.substringBefore('-') in setOf("ar", "ur", "fa")
             assertEquals(rightToLeft, feed.ui.rtl, "$phone")
             val comma = if (rightToLeft) "، " else ", "
             for (moment in listOf(at(0, 3, 0), at(0, 10, 0), at(0, 14, 58), at(0, 19, 30), at(5, 10, 0))) {

@@ -369,7 +369,11 @@ class WatchTasbeehTest {
         assertEquals(Line(10f, 1.3f), TasbeehType.round)
         assertEquals(Line(46f, 1f), TasbeehType.count)
         assertEquals(Line(11f, 1.3f), TasbeehType.of)
-        assertEquals(Line(10f, 1f), TasbeehType.hint)
+        // The hint may shrink to 9 units, so Persian's fits the screen's chord whole; one that fits at
+        // 10 is drawn at 10, the drawing's size, at every font size.
+        assertEquals(Line(10f, 1f, floor = 9f), TasbeehType.hint)
+        assertEquals(9f..10f, TasbeehType.hint.range(1f))
+        assertEquals(9f..10f, TasbeehType.hint.range(1.3f))
         assertEquals(Line(12.5f, 1.3f), TasbeehType.title)
         assertEquals(Line(11f, 1.3f), TasbeehType.rowName)
         assertEquals(Line(10f, 1.3f), TasbeehType.rowTarget)

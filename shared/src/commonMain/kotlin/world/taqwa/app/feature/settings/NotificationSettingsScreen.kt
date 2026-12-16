@@ -53,6 +53,7 @@ import world.taqwa.app.resources.notifications_adhkar
 import world.taqwa.app.resources.notifications_adhkar_subtitle
 import world.taqwa.app.resources.notifications_allow_exact_alarms
 import world.taqwa.app.resources.notifications_blocked
+import world.taqwa.app.resources.notifications_blocked_ios
 import world.taqwa.app.resources.notifications_duha
 import world.taqwa.app.resources.notifications_duha_best
 import world.taqwa.app.resources.notifications_duha_best_detail
@@ -68,6 +69,7 @@ import world.taqwa.app.resources.notifications_iqama_off
 import world.taqwa.app.resources.notifications_iqama_subtitle
 import world.taqwa.app.resources.notifications_open_settings
 import world.taqwa.app.resources.notifications_master_toggle
+import world.taqwa.app.resources.notifications_open_settings_ios
 import world.taqwa.app.resources.notifications_prayers_label
 import world.taqwa.app.resources.notifications_remind_before
 import world.taqwa.app.resources.notifications_remind_never
@@ -80,6 +82,7 @@ import world.taqwa.app.resources.notifications_tahajjud_subtitle
 import world.taqwa.app.resources.notifications_voluntary_label
 import world.taqwa.app.resources.settings_notifications
 import world.taqwa.app.design.components.TaqwaBottomSheet
+import world.taqwa.app.widget.isIosPlatform
 
 // A plural, not a formatted string: Arabic reads "5 دقائق" but "15 دقيقة", and only the
 // quantity rules can tell those apart. The digits are localized before they go in, so the
@@ -225,8 +228,12 @@ fun NotificationSettingsScreen(
 
             if (settings.enabled && !notificationsGranted) {
                 Spacer(Modifier.height(10.dp))
-                SettingsNote(stringResource(Res.string.notifications_blocked))
-                SettingsLink(stringResource(Res.string.notifications_open_settings), onOpenNotificationSettings)
+                // Each phone's own word for its settings (Malay's iPhone says seting, Android tetapan).
+                SettingsNote(stringResource(if (isIosPlatform) Res.string.notifications_blocked_ios else Res.string.notifications_blocked))
+                SettingsLink(
+                    stringResource(if (isIosPlatform) Res.string.notifications_open_settings_ios else Res.string.notifications_open_settings),
+                    onOpenNotificationSettings,
+                )
             }
             // Off, nothing below it rings (NotificationPlanner.plan returns nothing), so nothing
             // below it is shown as if it would (Duha and Iqama spec §4.6). Put away, not reset:

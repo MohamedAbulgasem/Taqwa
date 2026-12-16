@@ -49,8 +49,9 @@ class WatchDateLineTest {
     }
 
     @Test
-    fun outsideTheSevenTheLineIsTheInterfaceLanguages() {
-        for (tag in listOf("he-IL", "hi-IN", "az-AZ")) {
+    fun outsideTheTenTheLineIsTheInterfaceLanguages() {
+        // Tamil in place of Hindi, which the app speaks now: an Indian phone in Western digits.
+        for (tag in listOf("he-IL", "ta-IN", "az-AZ")) {
             assertEquals(english, line(tag, UiLanguage.ENGLISH), tag)
         }
     }

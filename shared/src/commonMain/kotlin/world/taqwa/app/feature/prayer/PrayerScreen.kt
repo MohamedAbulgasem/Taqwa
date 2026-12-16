@@ -19,6 +19,9 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.Constraints
 import world.taqwa.app.design.components.drawChevron
+import world.taqwa.app.i18n.clockLine
+import world.taqwa.app.i18n.lineSeparator
+import world.taqwa.app.i18n.separated
 import world.taqwa.app.i18n.uiLanguage
 import world.taqwa.app.i18n.uppercaseIn
 import kotlin.math.roundToInt
@@ -113,9 +116,13 @@ import world.taqwa.app.i18n.isolated
 import world.taqwa.app.i18n.isolatedClock
 import world.taqwa.app.i18n.localizedPrayerName
 import world.taqwa.app.i18n.spokenDuration
+import world.taqwa.app.i18n.joinedToNext
+import world.taqwa.app.i18n.keepsWordsWhole
+import world.taqwa.app.i18n.unbroken
 import world.taqwa.app.resources.Res
 import world.taqwa.app.resources.notifications_allow_exact_alarms
 import world.taqwa.app.resources.onboarding_location_body
+import world.taqwa.app.resources.prayer_location_settings_ios
 import world.taqwa.app.resources.qibla_title
 import world.taqwa.app.resources.prayer_location_settings
 import world.taqwa.app.resources.prayer_choose_city
@@ -137,6 +144,7 @@ import world.taqwa.app.resources.prayer_open_tasbeeh
 import world.taqwa.app.resources.prayer_other_asr
 import world.taqwa.app.resources.prayer_qibla_detail
 import kotlin.time.Instant
+import world.taqwa.app.widget.isIosPlatform
 
 /** The page gutter, shared with every settings screen. */
 private val Gutter = 24.dp
@@ -465,25 +473,34 @@ private fun CityAndDates(
                 )
             }
             // Hijri first, then the Gregorian a step quieter: one line, the two calendars read
-            // as a pair. The separator is punctuation, not a translated string, so it is the
-            // same in both languages; the bidi algorithm orders the halves under Arabic.
+            // as a pair. The separator is punctuation, not a translated string: the dot, or the bar
+            // where the digits are Eastern Arabic ([lineSeparator]); the bidi algorithm orders the
+            // halves under Arabic.
             //
             // The Gregorian half is isolated (FSI…PDI). Without it, an English date that opens with a
             // digit — "8 September 2026" — has that leading number swallowed by the surrounding
             // right-to-left run and comes out as "September 2026 8"; inside the isolate the date takes
-            // its own direction from its own first strong character and lays out whole.
+            // its own direction from its own first strong character and lays out whole. Its spaces
+            // are no-break ones ([unbroken]), so where the line wraps it wraps before the date, never
+            // inside it: at twice the size under Malay and Hindi the day stood alone at the line's
+            // end ("· 5" over "Disember 2026"), and at the iPhone's largest size under Persian the year.
+            // Only at a larger text size: at the default size the header wraps where it always did in
+            // every language, a narrow phone included (review of build 7). Not under Arabic, Urdu and
+            // Bengali, whose header stays as 1.7.0 drew it (spec rule 2).
             //
             // The ⓘ ends the line (spec §2.1), held to the date by a no-break space so it never
             // wraps alone and adds no line of its own; under Arabic the end is the left. Its
             // alternate text is the block's one screen-reader label (spec §2.4).
             val label = whoseLabel(state.whose, place)
+            val gregorian = if (density.fontScale > 1f && keepsWordsWhole()) unbroken(state.gregorian) else state.gregorian
             val infoTint = if (whoseOpen) colors.accent else colors.textTertiary
+            val separator = lineSeparator()
             Text(
                 buildAnnotatedString {
                     append(state.hijri)
                     withStyle(SpanStyle(color = colors.textTertiary)) {
-                        append(" · ")
-                        append("\u2068" + state.gregorian + "\u2069")
+                        append(separator)
+                        append("\u2068" + gregorian + "\u2069")
                     }
                     append("\u00A0")
                     appendInlineContent(INFO_GLYPH, label)
@@ -696,7 +713,7 @@ private fun Countdown(
             format,
             CountdownFormatter.ARABIC_INDIC_DIGITS_VERIFIED_TABULAR,
         ),
-        clockTime = clock,
+        clockTime = clockLine(clock),
         diameter = diameter,
         description = description,
         room = room,
@@ -789,7 +806,7 @@ private fun TimelineCard(
                 subLines = subLines(state, zone, format),
                 next = state.today.next,
             ) { row: TimelineRow ->
-                formatClock(row.instant, zone, format)
+                clockLine(formatClock(row.instant, zone, format))
             }
             Spacer(Modifier.height(4.dp))
         }
@@ -871,7 +888,7 @@ private fun subLines(state: PrayerUiState.Ready, zone: TimeZone, format: Platfor
         val member = isolated(authorityShortName(d.memberNameKey))
         val prayer = localizedPrayerName(d.prayer)
         val line = if (d.begun) {
-            stringResource(Res.string.prayer_differ_after, member, prayer, isolated(formatClock(d.shownStart, zone, format)))
+            separated(stringResource(Res.string.prayer_differ_after, member, prayer, isolated(formatClock(d.shownStart, zone, format))))
         } else {
             stringResource(Res.string.prayer_differ_before, member, prayer, isolated(formatClock(d.memberStart, zone, format)))
         }
@@ -946,12 +963,16 @@ private fun QiblaCard(bearingDegrees: Double, distanceKm: Double, format: Platfo
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
                 Text(stringResource(Res.string.qibla_title), style = TaqwaText.rowLabel, color = colors.textPrimary)
+                // The distance is held to its unit by a no-break space ([joinedToNext]): at twice the
+                // size under Hindi «मक्का तक 6,558» wrapped over «किमी». Done here, not in the string,
+                // which the watch feed carries as it is. Only at a larger text size, so at the default
+                // size the line wraps where it always did (review of build 7); not under Arabic, Urdu
+                // and Bengali, whose system face draws that space narrower, so the card stays as 1.7.0
+                // drew it there.
+                val km = localizedGroupedKm(distanceKm, format)
+                val detail = separated(stringResource(Res.string.prayer_qibla_detail, format.localizedDigits(bearingDegrees.toInt()), km))
                 Text(
-                    stringResource(
-                        Res.string.prayer_qibla_detail,
-                        format.localizedDigits(bearingDegrees.toInt()),
-                        localizedGroupedKm(distanceKm, format),
-                    ),
+                    if (LocalDensity.current.fontScale > 1f && keepsWordsWhole()) joinedToNext(detail, km) else detail,
                     style = TaqwaText.caption.copy(fontSize = 13.sp),
                     color = colors.textSecondary,
                 )
@@ -1007,7 +1028,12 @@ private fun NeedsLocationBody(onChooseCity: () -> Unit, onOpenLocationSettings: 
         // To the system's settings, never to the system prompt: iOS asks only once, so after a
         // refusal the prompt cannot come back, and a screen that explains and then raises the
         // prompt beside a second button is what App Review rejects (guideline 5.1.1(iv)).
-        TaqwaTextLink(stringResource(Res.string.prayer_location_settings), onOpenLocationSettings)
+        // Each phone's own word for where it sends the reader (Malay's iPhone says Seting, Android
+        // Tetapan; Hindi's Android names the location setting जगह की जानकारी, the iPhone स्थान).
+        TaqwaTextLink(
+            stringResource(if (isIosPlatform) Res.string.prayer_location_settings_ios else Res.string.prayer_location_settings),
+            onOpenLocationSettings,
+        )
     }
     if (LocalDensity.current.fontScale <= 1f) {
         Column(

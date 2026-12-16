@@ -24,6 +24,8 @@ slc = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(slc)
 
 TAGS = ["en-GB", "ar", "fr-FR", "tr-TR", "id", "ur", "bn-BD"]
+# From the release that brings Persian, Malay and Hindi (the phone's code 48).
+TEN_TAGS = TAGS + ["fa", "ms", "hi-IN"]
 
 LISTING = """# Store listing
 
@@ -58,18 +60,20 @@ App Store Connect's Notes field carries the longer answers: `docs/store/app-revi
 """
 
 
-def notes(text_per_tag):
-    return "".join(f"<{tag}>\n{text_per_tag(tag)}\n</{tag}>\n" for tag in TAGS)
+def notes(text_per_tag, tags=TAGS):
+    return "".join(f"<{tag}>\n{text_per_tag(tag)}\n</{tag}>\n" for tag in tags)
 
 
 LOCALIZATIONS = ["English (UK)", "Arabic", "French", "Turkish", "Indonesian", "Urdu", "Bengali"]
+# From the release that brings Malay and Hindi; the App Store has no Persian.
+NINE_LOCALIZATIONS = LOCALIZATIONS + ["Malay", "Hindi"]
 
 
-def appstore_notes(text_per_name):
+def appstore_notes(text_per_name, names=LOCALIZATIONS):
     """An App Store "What's New" set as main writes them since 1.4.0 (40): a line saying what it is,
     then one `=== <localization> ===` block each."""
     return "App Store \"What's New\" for 1.4.0 (40).\n\n" + "\n".join(
-        f"=== {name} ===\n{text_per_name(name)}\n" for name in LOCALIZATIONS)
+        f"=== {name} ===\n{text_per_name(name)}\n" for name in names)
 
 
 class Tree(unittest.TestCase):
@@ -480,6 +484,106 @@ class AppStoreWhatsNew(Tree):
         self.assertEqual(code, 0, out)
 
 
+class NewLanguages(Tree):
+    """Persian, Malay and Hindi come into the release notes with the release that brings them (the
+    phone's code 48): from it, Play's <fa>, <ms> and <hi-IN> blocks and the App Store's Malay and Hindi
+    sets; before it, every file stays as it was sent, and a block for them has no place there."""
+
+    def test_a_release_from_code_48_needs_the_three_languages_blocks(self):
+        self.write("docs/store/release-notes/1.9.0-48.txt", notes(lambda tag: "• Persian, Malay and Hindi"))
+        self.assertFailsNaming("1.9.0-48.txt: no <fa> block", "1.9.0-48.txt: no <ms> block", "1.9.0-48.txt: no <hi-IN> block")
+
+    def test_a_release_from_code_48_with_the_ten_blocks_is_clean(self):
+        self.write("docs/store/release-notes/1.9.0-48.txt", notes(lambda tag: "• Persian, Malay and Hindi", TEN_TAGS))
+        code, out = self.run_check()
+        self.assertEqual(code, 0, out)
+
+    def test_an_older_release_has_no_place_for_their_blocks(self):
+        self.write("docs/store/release-notes/1.4.0-40.txt", notes(lambda tag: "• Taqwa on your watch", TEN_TAGS))
+        self.assertFailsNaming("1.4.0-40.txt: blocks Play's template has no place for: fa, hi-IN, ms")
+
+    def test_the_wear_os_notes_follow_the_phones_code(self):
+        self.write("docs/store/release-notes/1.9.0-48.txt", notes(lambda tag: "• Persian, Malay and Hindi", TEN_TAGS))
+        self.write("docs/store/release-notes/1.9.0-100048-wear.txt", notes(lambda tag: "The Taqwa face."))
+        self.assertFailsNaming("1.9.0-100048-wear.txt: no <fa> block")
+        self.write("docs/store/release-notes/1.9.0-100048-wear.txt", notes(lambda tag: "The Taqwa face.", TEN_TAGS))
+        code, out = self.run_check()
+        self.assertEqual(code, 0, out)
+
+    def test_an_app_store_set_from_code_48_needs_malay_and_hindi_and_no_persian(self):
+        self.write("docs/store/release-notes/1.9.0-48-appstore.txt", appstore_notes(lambda name: "• Taqwa"))
+        self.assertFailsNaming("1.9.0-48-appstore.txt: no === Malay ===", "1.9.0-48-appstore.txt: no === Hindi ===")
+        self.write("docs/store/release-notes/1.9.0-48-appstore.txt", appstore_notes(lambda name: "• Taqwa", NINE_LOCALIZATIONS))
+        code, out = self.run_check()
+        self.assertEqual(code, 0, out)
+        self.assertNotIn("Persian", out)
+
+    def test_an_older_app_store_set_needs_only_the_seven(self):
+        self.write("docs/store/release-notes/1.4.0-40-appstore.txt", appstore_notes(lambda name: "• Taqwa"))
+        code, out = self.run_check()
+        self.assertEqual(code, 0, out)
+
+    def test_the_play_tags_of_a_release_are_printed_for_its_stand_in_notes(self):
+        # scripts/test-release.sh writes its stand-in Wear OS notes with them.
+        for name, tags in (("1.8.0-100047-wear.txt", TAGS), ("1.9.0-100048-wear.txt", TEN_TAGS), ("1.9.0-48.txt", TEN_TAGS)):
+            out = io.StringIO()
+            with redirect_stdout(out):
+                code = slc.main(["--play-tags", name], root=self.root)
+            self.assertEqual((code, out.getvalue().split()), (0, tags), name)
+        for args in ([], ["1.9.0-48-appstore.txt"], ["notes.txt"], ["1.9.0-48.txt", "more"]):
+            out = io.StringIO()
+            with redirect_stdout(out), redirect_stderr(out):
+                code = slc.main(["--play-tags", *args], root=self.root)
+            self.assertEqual(code, 2, f"{args}: {out.getvalue()}")
+
+
+class MalaysiaRule(Tree):
+    """No Malay store text offers or names the Quran's transliteration, in either word Malaysians use
+    (the three-languages design's route B): not the listing's fields or captions, not a <ms> block of
+    Play's notes, not the App Store's Malay set. Its notes in parentheses and the English review
+    notes are not pasted as Malay text, and "rumit" (complicated) is no "rumi"."""
+
+    MS = LISTING.replace("Prayer times where you are.", "Waktu solat di tempat anda.") + "\n## Screenshot captions\n1. Waktu solat di tempat anda\n"
+
+    def setUp(self):
+        super().setUp()
+        self.write("docs/store/listing/ms.md", self.MS)
+
+    def test_the_malay_listing_without_the_words_is_clean(self):
+        code, out = self.run_check()
+        self.assertEqual(code, 0, out)
+
+    def test_transliterasi_in_a_field_fails(self):
+        self.replace("docs/store/listing/ms.md", "Waktu solat di tempat anda.", "Waktu solat di tempat anda, dengan transliterasi.")
+        self.assertFailsNaming("ms: line 9: says 'translit'", "the Malaysia rule")
+
+    def test_rumi_in_a_caption_fails_and_rumit_passes(self):
+        self.replace("docs/store/listing/ms.md", "1. Waktu solat di tempat anda", "1. Al-Quran dalam tulisan Rumi")
+        self.assertFailsNaming("says 'Rumi'")
+        self.replace("docs/store/listing/ms.md", "1. Al-Quran dalam tulisan Rumi", "1. Tidak rumit")
+        code, out = self.run_check()
+        self.assertEqual(code, 0, out)
+
+    def test_a_note_and_the_english_review_notes_are_not_malay_text(self):
+        self.replace("docs/store/listing/ms.md", "No account or sign-in.", "No account or sign-in. No Quran transliteration in Malay.")
+        self.replace("docs/store/listing/ms.md", "### Title (30)\n", "### Title (30)\n(No transliteration line here.)\n")
+        code, out = self.run_check()
+        self.assertEqual(code, 0, out)
+
+    def test_another_languages_listing_may_name_it(self):
+        self.write("docs/store/listing/id.md", LISTING.replace("Prayer times where you are.", "Dengan transliterasi."))
+        code, out = self.run_check()
+        self.assertEqual(code, 0, out)
+
+    def test_a_malay_play_block_and_the_app_stores_malay_set_naming_it_fail(self):
+        self.write("docs/store/release-notes/1.9.0-48.txt",
+                   notes(lambda tag: "• Transliterasi al-Quran" if tag == "ms" else "• Persian, Malay and Hindi", TEN_TAGS))
+        self.write("docs/store/release-notes/1.9.0-48-appstore.txt",
+                   appstore_notes(lambda name: "• Al-Quran dalam rumi" if name == "Malay" else "• Taqwa", NINE_LOCALIZATIONS))
+        self.assertFailsNaming("release-notes: 1.9.0-48.txt: ms: says 'Translit'",
+                               "release-notes: 1.9.0-48-appstore.txt: Malay: says 'rumi'")
+
+
 class AppleWords(Tree):
     """What the App Store shows names Apple's features as Apple's own guide does in that language
     (plan 5 Task 11, review round 1): Turkish "saat kadranı", not the Wear word "saat yüzü";
@@ -634,8 +738,25 @@ class TheRealListings(unittest.TestCase):
         code, out = self.run_check()
         self.assertEqual(code, 0, out)
 
+    def test_every_language_of_the_app_has_its_listing_and_persian_has_no_app_store_fields(self):
+        langs = sorted(os.path.basename(p)[:-3] for p in os.listdir(os.path.join(self.root, "docs/store/listing")))
+        self.assertEqual(langs, sorted(["en", "ar", "fr", "tr", "id", "ur", "bn", "fa", "ms", "hi"]))
+        path, text, start, end = self.section("fa", "App Store")
+        self.assertNotIn("### ", text[start:end])
+
+    def test_the_malay_listing_naming_the_transliteration_fails(self):
+        path, text, start, end = self.section("ms", "Google Play")
+        field = "### Full description (4000)\n"
+        at = text.index(field, start, end) + len(field)
+        with open(path, "w", encoding="utf-8") as f:
+            f.write(text[:at] + "Al-Quran dengan transliterasi. " + text[at:])
+        code, out = self.run_check()
+        self.assertEqual(code, 1, out)
+        self.assertIn("says 'translit' (the Malaysia rule", out)
+
     def test_each_languages_app_store_description_naming_galaxy_watch_fails(self):
-        for lang in ("en", "ar", "fr", "tr", "id", "ur", "bn"):
+        # Every listing with an App Store section: not Persian's, which the App Store does not offer.
+        for lang in ("en", "ar", "fr", "tr", "id", "ur", "bn", "ms", "hi"):
             with self.subTest(lang=lang):
                 self.tearDown()
                 self.setUp()
@@ -645,7 +766,7 @@ class TheRealListings(unittest.TestCase):
                 self.assertIn(f"{lang}: App Store: Description: names Galaxy", out)
 
     def test_each_languages_play_description_naming_apple_watch_fails(self):
-        for lang in ("en", "ar", "fr", "tr", "id", "ur", "bn"):
+        for lang in ("en", "ar", "fr", "tr", "id", "ur", "bn", "fa", "ms", "hi"):
             with self.subTest(lang=lang):
                 self.tearDown()
                 self.setUp()
@@ -662,7 +783,10 @@ class TheRealListings(unittest.TestCase):
                 ("ur", "App Store", "وGalaxy Watch", "Description: names Galaxy"),
                 ("ur", "Google Play", "وApple Watch", "Full description: names Apple Watch"),
                 ("bn", "App Store", "Wear OSএ", "Description: names Wear OS"),
-                ("bn", "Google Play", "Apple Watchএ", "Full description: names Apple Watch")):
+                ("bn", "Google Play", "Apple Watchএ", "Full description: names Apple Watch"),
+                ("fa", "Google Play", "وApple Watch", "Full description: names Apple Watch"),
+                ("hi", "App Store", "Wear OSमें", "Description: names Wear OS"),
+                ("hi", "Google Play", "Apple Watchपर", "Full description: names Apple Watch")):
             with self.subTest(lang=lang, store=store):
                 self.tearDown()
                 self.setUp()

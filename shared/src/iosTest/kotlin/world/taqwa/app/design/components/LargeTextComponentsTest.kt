@@ -655,14 +655,14 @@ class LargeTextComponentsTest {
 
     /**
      * At the default text size every monogram is the one before round 2, pixel for pixel: each initial
-     * the reciters have on each disc the app draws (32, 40 and 44 dp, and the picker's 56), in all seven
+     * the reciters have on each disc the app draws (32, 40 and 44 dp, and the picker's 56), in all ten
      * interfaces, at density 3, under the theme's own 24 sp line. So neither the letter's size rule nor
      * the line-height gate can move the 100 % letter unseen.
      */
     @Test
     fun aMonogramIsTheOneBeforeRoundTwoAtTheDefaultTextSize() {
         val failures = mutableListOf<String>()
-        for (tag in listOf("en", "ar", "ur", "bn", "fr", "tr", "id")) inLanguage(tag) {
+        for (tag in listOf("en", "ar", "ur", "bn", "fr", "tr", "id", "fa", "ms", "hi")) inLanguage(tag) {
             for (reciter in reciters) for (disc in listOf(32, 40, 44, 56)) {
                 val drawn = mutableListOf<IntArray>()
                 for (before in listOf(true, false)) runComposeUiTest {

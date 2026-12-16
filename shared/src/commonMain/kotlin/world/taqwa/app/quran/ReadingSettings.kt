@@ -37,6 +37,9 @@ data class ReadingSettings(
             "bn" to "bn.bengali",
             "tr" to "tr.diyanet",
             "fr" to "fr.hamidullah",
+            "fa" to "fa.khorramdel",
+            "ms" to "ms.basmeih",
+            "hi" to "hi.farooq",
         )
 
         fun defaultsFor(languageTag: String): ReadingSettings {

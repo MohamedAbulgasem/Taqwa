@@ -66,6 +66,7 @@ import world.taqwa.app.feature.settings.BackChevron
 import world.taqwa.app.i18n.LocalPlatformFormat
 import world.taqwa.app.i18n.isLatinScriptUi
 import world.taqwa.app.i18n.isRtlLocale
+import world.taqwa.app.i18n.separated
 import world.taqwa.app.resources.Res
 import world.taqwa.app.resources.quran_juz_page
 import world.taqwa.app.resources.quran_reader_aa
@@ -388,7 +389,7 @@ private fun widestCaption(style: TextStyle): String? {
         val pages = (1..MUSHAF_PAGES).map { format.localizedDigits(it) }
         juzs[measurer.widestFirst(juzs, style).first()] to pages[measurer.widestFirst(pages, style).first()]
     }
-    return stringResource(Res.string.quran_juz_page, juz, page)
+    return separated(stringResource(Res.string.quran_juz_page, juz, page))
 }
 
 /** The Quran's thirty juz, the caption's first number. */

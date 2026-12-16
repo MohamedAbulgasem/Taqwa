@@ -4,6 +4,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -13,6 +14,7 @@ import world.taqwa.app.quran.Ayah
 import world.taqwa.app.quran.AyahShareText
 import world.taqwa.app.quran.QuranSource
 import world.taqwa.app.quran.QuranText
+import world.taqwa.app.quran.QuranTransliteration
 import world.taqwa.app.quran.ReadingMode
 import world.taqwa.app.quran.ReadingPosition
 import world.taqwa.app.quran.ReadingSettings
@@ -32,7 +34,11 @@ sealed interface ReaderUiState {
         val basmala: String?,
         val ayahs: List<Ayah>,
         val translation: Map<Int, String>,
+        /** The Quran's transliteration by ayah, loaded only while it is switched on and
+         * [transliterationOffered]; null otherwise, so no card draws it. */
         val transliteration: Map<Int, String>?,
+        /** The stored choice as it is, its transliteration included even where the line is not
+         * offered: hidden, not switched off, so leaving Malaysia or the Malay interface brings it back. */
         val settings: ReadingSettings,
         /** The next surah's card (spec §2.3), null after An-Nas (114). */
         val nextSurah: Surah?,
@@ -55,6 +61,9 @@ sealed interface ReaderUiState {
         /** The name of the translation actually being shown, null with translation off — the
          * share text names its translation (spec 2b §2.3) and must never invent that name. */
         val translationName: String?,
+        /** Whether the Quran's transliteration may be offered here ([QuranTransliteration], the
+         * Malaysia rule): the reading sheet has its switch only when it is. */
+        val transliterationOffered: Boolean,
         /** What is read after [previewAyah] (1:3), for its drawing. */
         val previewFollowedBy: String? = null,
     ) : ReaderUiState
@@ -79,13 +88,24 @@ private const val POSITION_DEBOUNCE_MS = 500L
  * anything else. Only the parts that actually depend on the changed setting are re-fetched: the
  * surah, its ayahs, the basmala and the next surah are loaded once and cached; the translation
  * text is re-fetched only when [ReadingSettings.translationId] itself changes, and the
- * transliteration text only when [ReadingSettings.transliteration] flips on.
+ * transliteration text only when [ReadingSettings.transliteration] flips on where the line is
+ * offered.
+ *
+ * The transliteration is offered by [QuranTransliteration] (the Malaysia rule), followed for as long
+ * as the screen lives: never under the Malay interface ([uiLanguage]), never at a stored place in
+ * Malaysia, and with no place stored never in a Malaysian zone ([deviceZoneId]). Where it is not, the
+ * line is neither loaded nor drawn and the sheet has no switch for it; the stored choice stays.
+ *
+ * [languageTag] is the device's tag, for the reading defaults alone; [uiLanguage] is the
+ * interface's own language, `uiLanguage().code`, which the device tag can disagree with.
  */
 class ReaderViewModel(
     private val source: QuranSource,
     private val settings: SettingsRepository,
     private val bookmarks: BookmarkStore,
     private val languageTag: String,
+    private val uiLanguage: String,
+    private val deviceZoneId: () -> String,
     private val surah: Int,
 ) {
     private val _state = MutableStateFlow<ReaderUiState>(ReaderUiState.Loading)
@@ -120,8 +140,14 @@ class ReaderViewModel(
         this.scope = scope
         scope.launch {
             // The same DataStore also receives every debounced reading position, so without the
-            // filter each scroll stop re-ran applySettings and refetched the translations.
-            settings.readingSettings(languageTag).distinctUntilChanged().collect { applySettings(it) }
+            // filters each scroll stop re-ran applySettings and refetched the translations: the
+            // offer is filtered at its source, and the settings here.
+            combine(
+                settings.readingSettings(languageTag).distinctUntilChanged(),
+                settings.quranTransliterationOffered(uiLanguage, deviceZoneId),
+            ) { reading, offered -> reading to offered }
+                .distinctUntilChanged()
+                .collect { (reading, offered) -> applySettings(reading, offered) }
         }
         // A second collection rather than a combine: the bookmarks change far more often than the
         // settings, and folding them together would re-run applySettings — and its translation
@@ -134,7 +160,7 @@ class ReaderViewModel(
         }
     }
 
-    private suspend fun applySettings(newSettings: ReadingSettings) {
+    private suspend fun applySettings(newSettings: ReadingSettings, transliterationOffered: Boolean) {
         if (surahInfo == null) {
             surahInfo = source.surah(surah)
             ayahList = source.ayahs(surah)
@@ -162,9 +188,10 @@ class ReaderViewModel(
             loadedTranslationId = translationId
         }
 
-        if (newSettings.transliteration) {
+        // Where the line is not offered it is not loaded either; the stored choice stays as it is.
+        if (newSettings.transliteration && transliterationOffered) {
             if (!transliterationLoaded) {
-                loadedTransliteration = source.translationTexts("en.transliteration", surah)
+                loadedTransliteration = source.translationTexts(QuranTransliteration.ID, surah)
                 transliterationLoaded = true
             }
         } else {
@@ -202,6 +229,7 @@ class ReaderViewModel(
             } else {
                 translations.firstOrNull { it.id == translationId }?.name
             },
+            transliterationOffered = transliterationOffered,
         )
     }
 

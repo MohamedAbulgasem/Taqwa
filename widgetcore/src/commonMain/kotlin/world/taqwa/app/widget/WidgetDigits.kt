@@ -24,12 +24,14 @@ package world.taqwa.app.widget
  * countdown is minute-granular and redrawn at most once a minute — the jitter that fallback guards
  * against cannot occur here, so the exception does not apply (I9).
  *
- * `fa` (Persian) and `ur` (Urdu) are left on Western digits. Neither `PlatformFormat` nor
- * `CountdownFormatter` gives either language a non-Western digit set anywhere in this app today
- * (only `LayoutDirection` knows about them, and only for RTL layout) — Persian and Urdu's own
- * CLDR-default Extended Arabic-Indic digits (`۰۱۲۳۴۵۶۷۸۹`) are a different glyph set from Arabic's
- * Arabic-Indic digits, so guessing one here without an existing app convention to match would add
- * a behaviour no other code agrees with. Left Western until the app itself handles them.
+ * The rule above, a guess from the tag, knows Arabic alone, and it is only the fallback for a
+ * widget with no mirror to read. Every widget with a mirror takes the app's own answer instead: the
+ * mirror's own-digits flag ([AyahPoolMirror.arabicIndicDigits], [WidgetSnapshot.arabicIndicDigits],
+ * named for the Arabic it first carried) says whether the app draws its language's own digits
+ * rather than Western ones, and [nativeZero] names those digits for each language: Arabic-Indic for
+ * Arabic, Bengali's for Bengali, the Extended Arabic-Indic set (`۰۱۲۳۴۵۶۷۸۹`) for Urdu and Persian,
+ * Devanagari for Hindi. So an Urdu, Persian or Hindi widget counts down in the digits its app
+ * draws: its own where the app draws them, Western where the app does.
  */
 object WidgetDigits {
     private const val ARABIC_INDIC_DIGITS = "٠١٢٣٤٥٦٧٨٩"
@@ -80,14 +82,15 @@ object WidgetDigits {
     /**
      * The zero of the digit set [languageTag]'s script writes numbers in when the app is not
      * drawing Western digits: Arabic-Indic for Arabic, Bengali digits for Bengali, the extended
-     * Arabic-Indic set for Urdu and Persian; `'0'` for every language whose only digits are
-     * Western.
+     * Arabic-Indic set for Urdu and Persian, Devanagari for Hindi (a phone set to them, which CLDR
+     * does not make Hindi's default); `'0'` for every language whose only digits are Western.
      */
     fun nativeZero(languageTag: String): Char =
         when (languageTag.substringBefore('-').substringBefore('_').lowercase()) {
             "ar" -> '\u0660'
             "bn" -> '\u09E6'
             "ur", "fa" -> '\u06F0'
+            "hi" -> '\u0966'
             else -> '0'
         }
 

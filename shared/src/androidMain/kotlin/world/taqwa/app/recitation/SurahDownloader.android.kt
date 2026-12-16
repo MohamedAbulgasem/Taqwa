@@ -191,7 +191,7 @@ actual class SurahDownloader actual constructor(
                         RecitationWork.KEY_SHA to asset.sha256,
                         RecitationWork.KEY_ALLOW_METERED to allowMetered,
                         RecitationWork.KEY_SURAH_NAME to (names[surah] ?: surah.toString()),
-                        RecitationWork.KEY_RECITER_NAME to (if (wording.arabicScript) reciter.nameAr else reciter.nameEn),
+                        RecitationWork.KEY_RECITER_NAME to reciter.displayName(UiLanguage.of(wording.languageTag)),
                         RecitationWork.KEY_RECITER_TOTAL to reciter.surahs.size,
                         RecitationWork.KEY_LANGUAGE to wording.languageTag,
                         RecitationWork.KEY_NUMBER_STYLE to wording.style.name,

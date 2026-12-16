@@ -1,7 +1,7 @@
 package world.taqwa.app.i18n
 
 /**
- * The seven languages the interface is written in, and the two facts that follow from the
+ * The ten languages the interface is written in, and the two facts that follow from the
  * language alone: which way the layout runs, and whether the script is Latin — which decides the
  * typeface (Manrope has Latin glyphs only) and whether letter-spacing is applied at all.
  *
@@ -18,14 +18,18 @@ enum class UiLanguage(val code: String, val rtl: Boolean, val latinScript: Boole
     INDONESIAN("id", rtl = false, latinScript = true),
     URDU("ur", rtl = true, latinScript = false),
     BENGALI("bn", rtl = false, latinScript = false),
+    PERSIAN("fa", rtl = true, latinScript = false),
+    MALAY("ms", rtl = false, latinScript = true),
+    HINDI("hi", rtl = false, latinScript = false),
     ;
 
     /**
      * Written in the Arabic script. A prayer's name in such an interface *is* the Arabic-script
-     * name, so it stands alone where a Latin or Bengali interface pairs its own name with the
-     * Arabic one; the same rule picks Arabic-script names for reciters and surahs.
+     * name, so it stands alone where a Latin, Bengali or Hindi interface pairs its own name with
+     * the Arabic one; the same rule picks Arabic-script names for reciters and surahs. Arabic, Urdu
+     * and Persian.
      */
-    val arabicScript: Boolean get() = this == ARABIC || this == URDU
+    val arabicScript: Boolean get() = this == ARABIC || this == URDU || this == PERSIAN
 
     companion object {
         /**

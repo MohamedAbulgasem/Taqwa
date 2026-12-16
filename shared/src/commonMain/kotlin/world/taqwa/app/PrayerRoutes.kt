@@ -266,9 +266,11 @@ internal fun AdhkarRoute(container: AppContainer, navigator: Navigator, set: Adh
     }
     val state by viewModel.state.collectAsState()
     SideEffect { if (state.loaded) shown.set = state.set }
-    // The "Aa" sheet (spec §3.6). It edits the reader's own settings and writes them back whole, so
-    // it is given them whole, as stored — never a copy built from defaults, which would overwrite
-    // the reader's translation and mode with its first change. Null until read; the sheet waits.
+    // The "Aa" sheet (spec §3.6). Its size is the reader's own and is written back with the reader's
+    // settings whole, so it is given them whole, as stored — never a copy built from defaults, which
+    // would overwrite the reader's translation and mode with its first change. Its two switches are
+    // the adhkar's own (the transliteration since the Malaysia rule split it from the reader's).
+    // Null until read; the sheet waits.
     var readingOpen by remember { mutableStateOf(false) }
     val reading by remember(format) {
         container.settingsRepository.readingSettings(format.languageTag()).distinctUntilChanged()
@@ -306,9 +308,11 @@ internal fun AdhkarRoute(container: AppContainer, navigator: Navigator, set: Adh
     if (readingOpen && current != null) {
         AdhkarReadingSheet(
             settings = current,
+            transliteration = state.transliteration,
             showTranslation = state.showTranslation,
             preview = state.readingPreview,
             onChange = { changed -> scope.launch { container.settingsRepository.setReadingSettings(changed) } },
+            onTransliteration = viewModel::setTransliteration,
             onTranslation = viewModel::setTranslation,
             onDismiss = { readingOpen = false },
         )

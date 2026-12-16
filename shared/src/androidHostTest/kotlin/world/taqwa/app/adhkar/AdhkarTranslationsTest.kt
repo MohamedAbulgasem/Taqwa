@@ -22,12 +22,16 @@ import kotlin.test.assertTrue
 class AdhkarTranslationsTest {
 
     private companion object {
-        /** OpenDua's published English, and every language whose reviewer has passed it (tools/adhkar/review/). */
-        val REVIEWED = listOf("en", "bn", "fr", "id", "tr", "ur")
+        /**
+         * OpenDua's published English; every language whose reviewer has passed it (tools/adhkar/review/);
+         * and Persian, Malay and Hindi, switched on 5 December 2026 after every du'a passed two independent
+         * checks against the Arabic and published translations (tools/adhkar/TRANSLATIONS-FOR-REVIEW.md).
+         */
+        val REVIEWED = listOf("en", "bn", "fr", "id", "tr", "ur", "fa", "ms", "hi")
 
         /**
-         * Drafted 11 October 2026 and awaiting one reviewer each (tools/adhkar/TRANSLATIONS-FOR-REVIEW.md).
-         * A reviewer who flips a file to `"reviewed": true` moves its language from here to [REVIEWED].
+         * Languages whose file travels in the build but must not reach the reader: none today. A new
+         * language starts here with `"reviewed": false`, and moves to [REVIEWED] when its flag flips.
          */
         val DRAFTS = emptyList<String>()
     }

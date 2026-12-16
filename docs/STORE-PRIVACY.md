@@ -119,22 +119,22 @@ phone did not send.
 - **Hardware features:** `android.hardware.location`, `.location.network`, `.location.gps` and
   `.sensor.compass` are declared `required="false"`, so the app stays visible on devices without
   them (a city from the built-in list gives the same prayer times).
-- **Languages:** English, Arabic, French, Turkish, Indonesian, Urdu and Bengali, declared through
-  `android:localeConfig` so Android 13+ offers per-app language. The bundle keeps every language
-  on every phone (`bundle.language.enableSplit = false`); iOS carries the same seven as `.lproj`
-  folders.
+- **Languages:** English, Arabic, French, Turkish, Indonesian, Urdu, Bengali, Persian, Malay and
+  Hindi, declared through `android:localeConfig` so Android 13+ offers per-app language. The bundle
+  keeps every language on every phone (`bundle.language.enableSplit = false`); iOS carries the same
+  ten as `.lproj` folders.
 - **Crash report (0.18.0):** an uncaught exception writes a text report on the phone; the next
   launch offers, once, to email it to support@taqwa.world through the user's own mail app. Nothing
   is collected or sent automatically, so the data-safety and App Privacy answers are unchanged
-  ("Data Not Collected"); the policy's paragraph on it exists in all seven languages.
+  ("Data Not Collected"); the policy's paragraph on it exists in all ten languages.
 - **Report a problem (1.5.1 (42)):** on Android the About screen's support email also carries two
   short lines: whether notifications and exact alarms are allowed, the battery setting (optimised,
   not optimised or restricted) and the ringer; then roughly when the last prayer alert came (marked
   when Android had no channel for it) and when the app was installed or last updated. Not the
   alert's sound level: that is the person's own Taqwa setting, and About, the site and the policy
   say settings stay on the person's own devices. The person sends it from their own mail app, so
-  the answers stay "Data Not Collected"; the policy's crash paragraph says so in all seven
-  languages, first dated 7 November 2026.
+  the answers stay "Data Not Collected"; the policy's crash paragraph says so in all ten
+  languages, first dated 7 November 2026 in the seven.
 - **Report a problem (1.8.0 (47)):** the About screen's support email carries one more line,
   `widgets: …`, on Android and on iPhone (`crash/WidgetDiagnostics.kt`), at most 85 characters (the
   notification lines' longest). On Android: each placed Taqwa widget by a short name (`prayer`,
@@ -163,7 +163,7 @@ phone did not send.
   place and never backed up (`allowBackup="false"`), and it leaves the phone only inside this email.
   `WidgetCenter` is not a required-reason API, so neither iOS privacy manifest changes. The person
   sees the email and sends it from their own mail app, so the answers stay "Data Not Collected" on
-  both stores; the policy's crash paragraph says so in all seven languages, dated 30 November 2026.
+  both stores; the policy's crash paragraph says so in all ten languages, dated 30 November 2026.
   The crash sheet's email still carries no diagnostics.
 - **Read-aloud (1.0.0 (33)):** during recitation, the phone's own text-to-speech voice can read
   the translation or tafsir after each ayah. Taqwa uses only voices that make their speech on the
@@ -178,8 +178,10 @@ phone did not send.
 - **Backup:** `allowBackup="false"` plus `data_extraction_rules.xml` excluding every domain from
   cloud backup and device transfer.
 - **Privacy policy URL:** `https://taqwa.world/privacy/` (English; the same policy is at
-  `https://taqwa.world/<lang>/privacy/` for ar, fr, tr, id, ur and bn, and the About screen opens
-  the one for the interface language through `AboutLinks.privacyPolicy`).
+  `https://taqwa.world/<lang>/privacy/` for ar, fr, tr, id, ur and bn, and for fa, ms and hi from
+  the release that brings the three languages, which waits for Mohamed's approval of their lines
+  in `tools/privacy-check.py`; the About screen opens the one for the interface language through
+  `AboutLinks.privacyPolicy`).
 - **Upload:** `scripts/release.sh` builds the signed `.aab`; the R8 mapping rides inside it.
 - **The watch link (1.6.0):** `play-services-wearable` (the Wear OS Data Layer) adds no permission
   to the phone: its merged release manifest still holds exactly the twelve above (read again on
@@ -287,6 +289,6 @@ than servicing the request in real time needs; data processed only on the device
 - **Notifications:** local only, no push entitlement. Every notification sound is a bundled
   `.caf` under Apple's 30-second limit (the longest is 29.96 s).
 - **Location:** `NSLocationWhenInUseUsageDescription` says the location is used to calculate the
-  times on the device and that only the person's own devices can see it (Ruling 39), in all seven
+  times on the device and that only the person's own devices can see it (Ruling 39), in all ten
   languages (`InfoPlist.strings`, with `Info.plist`'s English as the fallback);
   `NSLocationDefaultAccuracyReduced` is on, so the permission sheet offers "Precise: Off".

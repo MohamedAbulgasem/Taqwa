@@ -86,9 +86,10 @@ class PlayerBarLargeTextTest {
         "incoming" to bar.copy(incoming = IncomingDownload(4, reciter, 0.38f)),
     )
 
-    private val languages = listOf("en", "ar", "fr", "tr", "id", "ur", "bn")
+    private val languages = listOf("en", "ar", "fr", "tr", "id", "ur", "bn", "fa", "ms", "hi")
 
-    private fun surahName(language: String) = if (language == "ar" || language == "ur") "البقرة" else "Al-Baqarah"
+    /** The surah as the bar names it: in Arabic under an Arabic-script interface, as the app passes it. */
+    private fun surahName(language: String) = if (language in listOf("ar", "ur", "fa")) "البقرة" else "Al-Baqarah"
 
     private class Reported {
         var height: Dp? = null
@@ -228,6 +229,12 @@ class PlayerBarLargeTextTest {
             Fits("ur", 1.2f, 72f),
             Fits("bn", 1.3f, 76f),
             Fits("bn", 1.5f, 84f, incoming = false),
+            // Persian, Malay and Hindi, measured on 4 December 2026: each bar is the one its script's
+            // language draws above, Arabic's, English's and Bengali's, box for box.
+            Fits("fa", 1.2f, 72f),
+            Fits("ms", 1.4f, 79f),
+            Fits("hi", 1.3f, 76f),
+            Fits("hi", 1.5f, 84f, incoming = false),
         )
         for (case in cases) inLanguage(case.language) {
             for ((kind, state) in states) {
@@ -259,10 +266,13 @@ class PlayerBarLargeTextTest {
      * The bar's height where its text has grown it, as characterized on the change (task notes,
      * Taqwa-work/a11y-round-2/task8/characterize-after.txt), without the strip and with it; reading
      * aloud the bar is as tall as without. Each is its rows at the height their tallest text needs.
+     * Persian's, Malay's and Hindi's, measured on 4 December 2026, are Arabic's, English's and
+     * Bengali's at every size.
      */
     private fun grownHeight(language: String, fontScale: Float, incoming: Boolean): Float {
-        val latin = language in listOf("en", "fr", "tr", "id")
-        val arabicScript = language in listOf("ar", "ur")
+        val latin = language in listOf("en", "fr", "tr", "id", "ms")
+        val arabicScript = language in listOf("ar", "ur", "fa")
+        val indic = language in listOf("bn", "hi")
         val (plain, strip) = when {
             latin && fontScale == 1.5f -> 85f to 111f
             latin && fontScale == 1.8f -> 100f to 131f
@@ -272,10 +282,10 @@ class PlayerBarLargeTextTest {
             arabicScript && fontScale == 1.5f -> 94f to 120f
             arabicScript && fontScale == 1.8f -> 111f to 139f
             arabicScript && fontScale == 2f -> 122f to 153f
-            language == "bn" && fontScale == 1.4f -> 83f to 110f
-            language == "bn" && fontScale == 1.5f -> 83f to 112f
-            language == "bn" && fontScale == 1.8f -> 95f to 129f
-            language == "bn" && fontScale == 2f -> 105f to 143f
+            indic && fontScale == 1.4f -> 83f to 110f
+            indic && fontScale == 1.5f -> 83f to 112f
+            indic && fontScale == 1.8f -> 95f to 129f
+            indic && fontScale == 2f -> 105f to 143f
             else -> error("no characterized height for $language at $fontScale")
         }
         return if (incoming) strip else plain
@@ -286,17 +296,17 @@ class PlayerBarLargeTextTest {
      * the bar is taller than its design height and exactly as tall as characterized ([grownHeight]), the
      * seek line's and the place's tap areas still take the whole height of their rows, the buttons keep
      * their size, and the bar reports the height it is drawn at. The sizes are the characterization's:
-     * the clocks are cut from 150 % under a Latin-script interface, the ayah caption from 130 % under
-     * Arabic and Urdu (and at 140 %), Bengali's incoming strip from 140 %, and every language's bar at
-     * 180 % and 200 %.
+     * the clocks are cut from 150 % under a Latin-script interface (Malay's too), the ayah caption from
+     * 130 % under Arabic, Urdu and Persian (and at 140 %), Bengali's and Hindi's incoming strip from
+     * 140 %, and every language's bar at 180 % and 200 %.
      */
     @Test
     fun whereItsTextIsCutTheBarGrowsUntilItHoldsIt() {
         val cases = languages.flatMap { language ->
             listOf(Cut(language, 1.8f), Cut(language, 2f))
-        } + listOf("en", "fr", "tr", "id").map { Cut(it, 1.5f) } +
-            listOf("ar", "ur").flatMap { listOf(Cut(it, 1.3f), Cut(it, 1.4f), Cut(it, 1.5f)) } +
-            listOf(Cut("bn", 1.4f, listOf("incoming")), Cut("bn", 1.5f, listOf("incoming")))
+        } + listOf("en", "fr", "tr", "id", "ms").map { Cut(it, 1.5f) } +
+            listOf("ar", "ur", "fa").flatMap { listOf(Cut(it, 1.3f), Cut(it, 1.4f), Cut(it, 1.5f)) } +
+            listOf("bn", "hi").flatMap { listOf(Cut(it, 1.4f, listOf("incoming")), Cut(it, 1.5f, listOf("incoming"))) }
         for (case in cases) inLanguage(case.language) {
             for ((kind, state) in states) {
                 if (kind !in case.kinds) continue

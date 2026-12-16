@@ -19,8 +19,10 @@ import kotlin.time.Instant
  * for the watchOS port's decoder (plan 4) and for the face's Urdu shots (Task 3 Step 6). They hold
  * the shapes a decoder has to meet: an English month, a Friday's Jumuʿah, Tromsø's May (its
  * Maghrib and Isha past midnight, then from the 18th the polar rule's times), Arabic on a
- * twelve-hour clock, and Urdu in extended Arabic-Indic digits, each with the screen reader's words
- * and the words of the watch's screens in its language.
+ * twelve-hour clock, Urdu in extended Arabic-Indic digits, each with the screen reader's words
+ * and the words of the watch's screens in its language, and Hindi on a twelve-hour clock, in
+ * Devanagari throughout, its city's name as the bundle's Hindi names file writes it, in the Western
+ * digits a Hindi phone writes.
  * The engine gives Fajr's and Asr's ends on every one of those days, so no golden carries a null
  * end; the rules' vectors (`capetown-no-ends`) do. The Friday's phone has Show sunrise off, as a
  * phone has it until the user turns it on; the other four have it on, so that the Galaxy watch's
@@ -66,6 +68,7 @@ class WatchFeedGoldenTest {
         Golden("phone-capetown-friday-en", "capetown", capeTown, "Cape Town", "en", ClockFormat.TWENTY_FOUR_HOUR, Instant.parse("2026-10-23T06:00:00Z"), showSunrise = false),
         Golden("phone-capetown-ur24", "capetown", capeTown, "کیپ ٹاؤن", "ur-PK-u-nu-arabext", ClockFormat.TWENTY_FOUR_HOUR, Instant.parse("2026-10-18T06:00:00Z")),
         Golden("phone-tromso-may-en", "tromso-may", tromso, "Tromsø", "en", ClockFormat.TWENTY_FOUR_HOUR, Instant.parse("2026-05-15T10:00:00Z")),
+        Golden("phone-capetown-hi12", "capetown", capeTown, "केपटाउन", "hi-IN", ClockFormat.TWELVE_HOUR, Instant.parse("2026-10-18T06:00:00Z")),
         Golden("phone-tripoli-ar-ly12", "tripoli", tripoli, "طرابلس", "ar-LY", ClockFormat.TWELVE_HOUR, Instant.parse("2026-10-18T06:00:00Z")),
     )
 

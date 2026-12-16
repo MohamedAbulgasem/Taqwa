@@ -205,8 +205,25 @@ object Fixtures {
     /**
      * Arabic as a Saudi phone has it: the same words, written in Arabic-Indic digits, but for its
      * ring's H:MM:SS, which the phone keeps in Western digits on ar-SA (`CountdownDigits.westernFallback`).
+     * Beside those digits the phone writes the Qibla's three lines with the bar for the dot (the
+     * phone's `LineSeparator`), as [ARABIC_INDIC_SCREENS] does.
      */
-    fun arabicSaudi(): WatchUi = arabicLibya().copy(language = "ar-SA", digitZero = '٠', ringDigitZero = '0')
+    fun arabicSaudi(): WatchUi =
+        arabicLibya().copy(language = "ar-SA", digitZero = '٠', ringDigitZero = '0', screens = ARABIC_INDIC_SCREENS)
+
+    /**
+     * [ARABIC_SCREENS] as a phone that draws Arabic-Indic digits sends them: the dot between the
+     * Qibla's bearing and distance, which reads as the digit zero there, is a bar held to the part
+     * before it by a no-break space.
+     */
+    val ARABIC_INDIC_SCREENS: WatchScreenWords get() = ARABIC_SCREENS.let { words ->
+        fun barred(text: String) = text.replace(" ${Char(0x00B7)} ", "${Char(0x00A0)}| ")
+        words.copy(
+            distance = barred(words.distance),
+            qiblaDetail = barred(words.qiblaDetail),
+            qiblaDetailOnDial = barred(words.qiblaDetailOnDial),
+        )
+    }
 
     /**
      * A phone in Bengali, for its digits alone: they are written ০ to ৯, so 12 reads ১২. The

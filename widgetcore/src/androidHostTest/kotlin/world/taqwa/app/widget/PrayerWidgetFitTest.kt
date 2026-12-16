@@ -14,7 +14,10 @@ import kotlin.test.assertTrue
  * 100 % and gives way to the next simpler card exactly where the scaled least text no longer fits
  * its room (and the room fits it at 100 %), and nowhere else; at 100 % (and below) every choice
  * and every size is today's, held here against [Today], a copy of the formulas that were inline in
- * `TaqwaGlanceWidget.kt` before round 2. Above 100 % the sweeps run at straight-line scales and on
+ * `TaqwaGlanceWidget.kt` before round 2. These are [PrayerWidgetFit.choose]'s cards; the widget then
+ * applies [PrayerWidgetFit.keptWhole], held in PrayerWidgetFitLinesTest, which changes a card at 100 %
+ * and below only where a line taller than the line model or a heading on two lines would cut the time
+ * under its number as measured. Above 100 % the sweeps run at straight-line scales and on
  * Android's own curves ([AndroidFontScale], the tables of the Android SDK's sources).
  */
 class PrayerWidgetFitTest {
@@ -35,6 +38,7 @@ class PrayerWidgetFitTest {
 
     @Test
     fun atTheDefaultTextSizeEveryCardIsTodays() {
+        // choose()'s card, as the widget's keptWhole step receives it (PrayerWidgetFitLinesTest holds that step).
         val scales = listOf(
             WidgetTextScale.Default,
             WidgetTextScale.linear(1f),
@@ -50,6 +54,7 @@ class PrayerWidgetFitTest {
     @Test
     fun belowTheDefaultTextSizeEveryCardIsTodaysToo() {
         // Small text is drawn smaller than its room, which cuts nothing: round 2 changes nothing there.
+        // keptWhole then checks the countdown block as drawn at this size (PrayerWidgetFitLinesTest).
         for (fontScale in listOf(0.85f, 0.9f)) {
             val scale = WidgetTextScale.linear(fontScale)
             for ((w, h) in cells()) for (text in texts) {

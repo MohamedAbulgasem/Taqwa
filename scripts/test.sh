@@ -31,6 +31,10 @@ if ! privacy_test=$(python3 tools/test_privacy_check.py 2>&1); then echo "$priva
 echo "test_privacy_check.py: PASS"
 if ! privacy=$(python3 tools/privacy-check.py 2>&1); then echo "$privacy"; exit 1; fi
 echo "${privacy##*$'\n'}"
+# The city names' build (tools/build-city-db.py): its Persian and Hindi rules, hand fixes and drops, and the second
+# match, tested on the script imported, never run, so nothing is downloaded or written.
+if ! cities_test=$(python3 tools/test_build_city_db.py 2>&1); then echo "$cities_test"; exit 1; fi
+echo "test_build_city_db.py: PASS"
 # The store copy (plan 5 Task 10): the check's own tests, then every listing against the stores'
 # limits and each store's own watch, the App Store Connect notes en.md points to, and the release
 # notes, with the newest code's phone file no older than androidApp's code and its Wear OS file read
@@ -64,9 +68,10 @@ if [ "$#" -eq 0 ]; then
   # under the com.android.kotlin.multiplatform.library plugin. `:wearApp`, the Wear OS app, has
   # JVM unit tests only, and its debug variant's are the ones named: SampleFeedTest tests the
   # sample feed that only the debug build carries (src/debug), so no other variant compiles it, and
-  # the debug variant is the one that runs every test.
+  # the debug variant is the one that runs every test. `:androidApp`'s unit tests draw the phone
+  # widget's Glance cards into RemoteViews under Robolectric (BlockLineLauncherTest).
   set -- :shared:allTests :widgetcore:allTests :watchcore:allTests \
     :shared:testAndroidHostTest :widgetcore:testAndroidHostTest :watchcore:testAndroidHostTest \
-    :wearApp:testDebugUnitTest
+    :wearApp:testDebugUnitTest :androidApp:testDebugUnitTest
 fi
 exec ./gradlew "$@"

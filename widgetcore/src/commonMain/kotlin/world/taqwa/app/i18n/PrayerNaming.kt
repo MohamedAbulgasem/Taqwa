@@ -21,6 +21,9 @@ private val NAMES: Map<UiLanguage, Map<Prayer, String>> = mapOf(
     UiLanguage.INDONESIAN to names("Subuh", "Terbit", "Dzuhur", "Ashar", "Maghrib", "Isya"),
     UiLanguage.URDU to names("فجر", "طلوعِ آفتاب", "ظہر", "عصر", "مغرب", "عشاء"),
     UiLanguage.BENGALI to names("ফজর", "সূর্যোদয়", "যোহর", "আসর", "মাগরিব", "এশা"),
+    UiLanguage.PERSIAN to names("صبح", "طلوع آفتاب", "ظهر", "عصر", "مغرب", "عشا"),
+    UiLanguage.MALAY to names("Subuh", "Syuruk", "Zohor", "Asar", "Maghrib", "Isyak"),
+    UiLanguage.HINDI to names("फ़ज्र", "सूर्योदय", "ज़ुहर", "अस्र", "मग़रिब", "इशा"),
 )
 
 /**
@@ -35,6 +38,9 @@ private val COUNTDOWN: Map<UiLanguage, String> = mapOf(
     UiLanguage.INDONESIAN to "Menuju {prayer}",
     UiLanguage.URDU to "{prayer} میں باقی",
     UiLanguage.BENGALI to "{prayer} পর্যন্ত বাকি",
+    UiLanguage.PERSIAN to "مانده تا {prayer}",
+    UiLanguage.MALAY to "{prayer} dalam",
+    UiLanguage.HINDI to "{prayer} में बाक़ी",
 )
 
 /**

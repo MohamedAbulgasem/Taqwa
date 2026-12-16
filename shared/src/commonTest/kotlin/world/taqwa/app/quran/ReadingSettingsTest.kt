@@ -41,5 +41,11 @@ class ReadingSettingsTest {
         // Java still spells Indonesian "in" in Locale.getLanguage().
         assertEquals("id.indonesian", ReadingSettings.defaultsFor("in-ID").translationId)
         assertEquals(ReadingMode.TRANSLATION, ReadingSettings.defaultsFor("ur-PK").mode)
+        assertEquals("fa.khorramdel", ReadingSettings.defaultsFor("fa-IR").translationId)
+        assertEquals("fa.khorramdel", ReadingSettings.defaultsFor("fa-AF").translationId)
+        assertEquals("ms.basmeih", ReadingSettings.defaultsFor("ms-MY").translationId)
+        assertEquals("hi.farooq", ReadingSettings.defaultsFor("hi-IN").translationId)
+        // Only Arabic opens on the Mushaf page: Persian, in the Arabic script, opens in Translation mode.
+        assertEquals(ReadingMode.TRANSLATION, ReadingSettings.defaultsFor("fa-IR").mode)
     }
 }

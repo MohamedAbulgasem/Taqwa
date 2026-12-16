@@ -82,8 +82,8 @@ android {
         // Written by scripts/bump-version.sh: the phone's code with spec 2.1's offset
         // (watch = phone + 100000), so that Play never sees the two clash, and the phone's name.
         // scripts/check-versions.sh fails when they disagree.
-        versionCode = 100047
-        versionName = "1.8.0"
+        versionCode = 100048
+        versionName = "1.9.0"
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_21
@@ -319,9 +319,10 @@ val sampleFeed = rootProject.file("watchcore/vectors/sample-feed-capetown.json")
 val otherSamples = rootProject.fileTree("watchcore/vectors") { include("sample-feed-capetown-*.json") }
 // The Tile's far-north nights (TilePlanTest, TileLayoutTest) read one of the phone's golden feeds,
 // Tromsø in May, beside the samples (TestFeeds.phone), its lines the phone's Urdu, and its Cape Town
-// days in every language (TileLayoutTest, PhoneFeedsTest) the phone's English.
+// days in every language (TileLayoutTest, PhoneFeedsTest) the phone's English, and a Hindi phone's
+// on 12 hours, in Hindi throughout (TodayModelTest).
 val phoneFeeds = rootProject.fileTree("watchcore/vectors/phone") {
-    include("phone-tromso-may-en.json", "phone-capetown-ur24.json", "phone-capetown-en.json")
+    include("phone-tromso-may-en.json", "phone-capetown-ur24.json", "phone-capetown-en.json", "phone-capetown-hi12.json")
 }
 // The longest city the phone can send (LongestCity, read by Today's and the Tile's tests): its
 // bundle's cities and their translations.
@@ -339,7 +340,7 @@ val wearPermissions = file("permissions.txt")
 // listener filters are held.
 val wearCapabilities = file("src/main/res/values/wear.xml")
 val faceXml = rootProject.file("watchface/src/main/res/raw/watchface.xml")
-// FaceStringsTest holds the face's own words (its name and the face editor's names) in seven
+// FaceStringsTest holds the face's own words (its name and the face editor's names) in ten
 // languages, to the names watchface.xml and the face's manifest show, and to the phone's and the
 // watch app's words.
 val faceRes = rootProject.file("watchface/src/main/res")

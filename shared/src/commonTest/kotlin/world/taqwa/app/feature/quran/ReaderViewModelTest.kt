@@ -6,9 +6,11 @@ import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import okio.Path.Companion.toPath
+import world.taqwa.app.domain.GeoLocation
 import world.taqwa.app.quran.Ayah
 import world.taqwa.app.quran.Juz
 import world.taqwa.app.quran.QuranText
+import world.taqwa.app.quran.QuranTransliteration
 import world.taqwa.app.quran.ReadingPosition
 import world.taqwa.app.quran.ReadingSettings
 import world.taqwa.app.quran.Revelation
@@ -110,9 +112,26 @@ class ReaderViewModelTest {
     private suspend fun ReaderViewModel.awaitBookmarked(predicate: (Set<Int>) -> Boolean): Set<Int> =
         (state.first { it is ReaderUiState.Ready && predicate(it.bookmarked) } as ReaderUiState.Ready).bookmarked
 
+    /**
+     * The reader on an English phone under [uiLanguage] (English unless a test says otherwise), with
+     * the phone's zone London's: with no location stored, as in most tests here, the transliteration
+     * is offered unless the test moves the place, the interface or the zone to Malaysia.
+     */
+    private fun reader(
+        source: FakeQuranSource,
+        settings: SettingsRepository,
+        bookmarks: BookmarkStore,
+        surah: Int,
+        uiLanguage: String = "en",
+        deviceZone: String = "Europe/London",
+    ) = ReaderViewModel(source, settings, bookmarks, "en", uiLanguage, { deviceZone }, surah = surah)
+
+    private val kualaLumpur = GeoLocation(3.139, 101.687, "Asia/Kuala_Lumpur", "Kuala Lumpur", "MY")
+    private val london = GeoLocation(51.507, -0.128, "Europe/London", "London", "GB")
+
     @Test
     fun basmalaIsAbsentForAlFaatihaWhichIsAyahOneItself() = runTest {
-        val vm = ReaderViewModel(source(), settingsRepo("basmala-1"), bookmarks("basmala-1"), "en", surah = 1)
+        val vm = reader(source(), settingsRepo("basmala-1"), bookmarks("basmala-1"), surah = 1)
         vm.start(backgroundScope)
         assertNull(vm.awaitReady().basmala)
     }
@@ -120,7 +139,7 @@ class ReaderViewModelTest {
     @Test
     fun basmalaIsShownForOrdinarySurahsReadFromAyahOneOfSurahOne() = runTest {
         val src = source()
-        val vm = ReaderViewModel(src, settingsRepo("basmala-2"), bookmarks("basmala-2"), "en", surah = 2)
+        val vm = reader(src, settingsRepo("basmala-2"), bookmarks("basmala-2"), surah = 2)
         vm.start(backgroundScope)
         // Never a literal: it must be exactly the database's own 1:1 text.
         assertEquals(src.ayahs(1).first().text, vm.awaitReady().basmala)
@@ -128,7 +147,7 @@ class ReaderViewModelTest {
 
     @Test
     fun basmalaIsAbsentForAtTawbahWhichHasNoneAtAll() = runTest {
-        val vm = ReaderViewModel(source(), settingsRepo("basmala-9"), bookmarks("basmala-9"), "en", surah = 9)
+        val vm = reader(source(), settingsRepo("basmala-9"), bookmarks("basmala-9"), surah = 9)
         vm.start(backgroundScope)
         assertNull(vm.awaitReady().basmala)
     }
@@ -137,7 +156,7 @@ class ReaderViewModelTest {
     fun translationLoadsForTheStoredId() = runTest {
         val repo = settingsRepo("translation-ok")
         repo.setReadingSettings(ReadingSettings(translationId = "en.sahih"))
-        val vm = ReaderViewModel(source(), repo, bookmarks("translation-ok"), "en", surah = 2)
+        val vm = reader(source(), repo, bookmarks("translation-ok"), surah = 2)
         vm.start(backgroundScope)
         val ready = vm.awaitReady()
         assertEquals("en 2:1", ready.translation[1])
@@ -150,7 +169,7 @@ class ReaderViewModelTest {
     fun anUnknownTranslationIdFallsBackToSaheehInternational() = runTest {
         val repo = settingsRepo("translation-fallback")
         repo.setReadingSettings(ReadingSettings(translationId = "xx.unbundled"))
-        val vm = ReaderViewModel(source(), repo, bookmarks("translation-fallback"), "en", surah = 2)
+        val vm = reader(source(), repo, bookmarks("translation-fallback"), surah = 2)
         vm.start(backgroundScope)
         // The bundled en.sahih text, not an empty map from a translation id nothing provides.
         assertEquals("en 2:1", vm.awaitReady().translation[1])
@@ -161,7 +180,7 @@ class ReaderViewModelTest {
         val repo = settingsRepo("translation-off")
         repo.setReadingSettings(ReadingSettings(translationId = ReadingSettings.NO_TRANSLATION))
         val src = source()
-        val vm = ReaderViewModel(src, repo, bookmarks("translation-off"), "en", surah = 2)
+        val vm = reader(src, repo, bookmarks("translation-off"), surah = 2)
         vm.start(backgroundScope)
         val ready = vm.awaitReady()
         // Not the Saheeh fallback: "none" is the one unbundled id that means exactly what it says.
@@ -174,7 +193,7 @@ class ReaderViewModelTest {
     fun transliterationIsNullWhenTheSettingIsOff() = runTest {
         val repo = settingsRepo("translit-off")
         repo.setReadingSettings(ReadingSettings(transliteration = false))
-        val vm = ReaderViewModel(source(), repo, bookmarks("translit-off"), "en", surah = 2)
+        val vm = reader(source(), repo, bookmarks("translit-off"), surah = 2)
         vm.start(backgroundScope)
         assertNull(vm.awaitReady().transliteration)
     }
@@ -183,21 +202,100 @@ class ReaderViewModelTest {
     fun transliterationLoadsWhenTheSettingIsOn() = runTest {
         val repo = settingsRepo("translit-on")
         repo.setReadingSettings(ReadingSettings(transliteration = true))
-        val vm = ReaderViewModel(source(), repo, bookmarks("translit-on"), "en", surah = 2)
+        val vm = reader(source(), repo, bookmarks("translit-on"), surah = 2)
+        vm.start(backgroundScope)
+        val ready = vm.awaitReady()
+        assertEquals("tl 2:1", ready.transliteration?.get(1))
+        assertTrue(ready.transliterationOffered)
+    }
+
+    // -- the Malaysia rule (QuranTransliteration): hidden, never switched off ------------------
+
+    @Test
+    fun transliterationIsNeitherLoadedNorOfferedUnderAMalayInterface() = runTest {
+        val repo = settingsRepo("translit-malay")
+        repo.setReadingSettings(ReadingSettings(transliteration = true))
+        repo.setLocation(london)
+        val src = source()
+        val vm = reader(src, repo, bookmarks("translit-malay"), surah = 2, uiLanguage = "ms")
+        vm.start(backgroundScope)
+        val ready = vm.awaitReady()
+        assertNull(ready.transliteration)
+        assertFalse(ready.transliterationOffered)
+        // The stored choice is kept, for the day the interface is another language.
+        assertTrue(ready.settings.transliteration)
+        assertTrue(src.translationLoads.none { (id, _) -> id == QuranTransliteration.ID })
+    }
+
+    @Test
+    fun transliterationIsNeitherLoadedNorOfferedAtAPlaceInMalaysia() = runTest {
+        val repo = settingsRepo("translit-kl")
+        repo.setReadingSettings(ReadingSettings(transliteration = true))
+        repo.setLocation(kualaLumpur)
+        val src = source()
+        val vm = reader(src, repo, bookmarks("translit-kl"), surah = 2)
+        vm.start(backgroundScope)
+        val ready = vm.awaitReady()
+        assertNull(ready.transliteration)
+        assertFalse(ready.transliterationOffered)
+        assertTrue(ready.settings.transliteration)
+        assertTrue(src.translationLoads.none { (id, _) -> id == QuranTransliteration.ID })
+    }
+
+    @Test
+    fun withNoLocationAMalaysianZoneHidesTheTransliteration() = runTest {
+        val repo = settingsRepo("translit-zone")
+        repo.setReadingSettings(ReadingSettings(transliteration = true))
+        val src = source()
+        val vm = reader(src, repo, bookmarks("translit-zone"), surah = 2, deviceZone = "Asia/Kuching")
+        vm.start(backgroundScope)
+        val ready = vm.awaitReady()
+        assertNull(ready.transliteration)
+        assertFalse(ready.transliterationOffered)
+        assertTrue(src.translationLoads.none { (id, _) -> id == QuranTransliteration.ID })
+    }
+
+    @Test
+    fun leavingMalaysiaBringsTheStoredTransliterationBack() = runTest {
+        val repo = settingsRepo("translit-leave")
+        repo.setReadingSettings(ReadingSettings(transliteration = true))
+        repo.setLocation(kualaLumpur)
+        val vm = reader(source(), repo, bookmarks("translit-leave"), surah = 2)
+        vm.start(backgroundScope)
+        assertNull(vm.awaitReady().transliteration)
+
+        repo.setLocation(london)
+        val back = vm.state.first { (it as? ReaderUiState.Ready)?.transliteration != null } as ReaderUiState.Ready
+        assertEquals("tl 2:1", back.transliteration?.get(1))
+        assertTrue(back.transliterationOffered)
+    }
+
+    @Test
+    fun arrivingInMalaysiaHidesItWithoutRewritingTheSetting() = runTest {
+        val repo = settingsRepo("translit-arrive")
+        repo.setReadingSettings(ReadingSettings(transliteration = true))
+        repo.setLocation(london)
+        val vm = reader(source(), repo, bookmarks("translit-arrive"), surah = 2)
         vm.start(backgroundScope)
         assertEquals("tl 2:1", vm.awaitReady().transliteration?.get(1))
+
+        repo.setLocation(kualaLumpur)
+        val hidden = vm.state.first { (it as? ReaderUiState.Ready)?.transliterationOffered == false } as ReaderUiState.Ready
+        assertNull(hidden.transliteration)
+        assertTrue(hidden.settings.transliteration)
+        assertTrue(repo.readingSettings("en").first().transliteration)
     }
 
     @Test
     fun nextSurahIsTheFollowingSurahWhenOneExists() = runTest {
-        val vm = ReaderViewModel(source(), settingsRepo("next-exists"), bookmarks("next-exists"), "en", surah = 2)
+        val vm = reader(source(), settingsRepo("next-exists"), bookmarks("next-exists"), surah = 2)
         vm.start(backgroundScope)
         assertEquals(3, vm.awaitReady().nextSurah?.number)
     }
 
     @Test
     fun nextSurahIsNullAfterAnNas() = runTest {
-        val vm = ReaderViewModel(source(), settingsRepo("next-114"), bookmarks("next-114"), "en", surah = 114)
+        val vm = reader(source(), settingsRepo("next-114"), bookmarks("next-114"), surah = 114)
         vm.start(backgroundScope)
         assertNull(vm.awaitReady().nextSurah)
     }
@@ -205,7 +303,7 @@ class ReaderViewModelTest {
     @Test
     fun theFirstVisibleAyahIsNotWrittenBeforeTheDebounceElapses() = runTest {
         val repo = settingsRepo("debounce-early")
-        val vm = ReaderViewModel(source(), repo, bookmarks("debounce-early"), "en", surah = 2)
+        val vm = reader(source(), repo, bookmarks("debounce-early"), surah = 2)
         vm.start(backgroundScope)
         vm.awaitReady()
 
@@ -220,7 +318,7 @@ class ReaderViewModelTest {
     fun theFirstVisibleAyahIsWrittenOnceAfterTheDebounceElapses() = runTest {
         val repo = settingsRepo("debounce-late")
         val src = source()
-        val vm = ReaderViewModel(src, repo, bookmarks("debounce-late"), "en", surah = 2)
+        val vm = reader(src, repo, bookmarks("debounce-late"), surah = 2)
         vm.start(backgroundScope)
         vm.awaitReady()
 
@@ -235,7 +333,7 @@ class ReaderViewModelTest {
     @Test
     fun rapidScrollingCollapsesIntoASingleWriteForTheLatestAyah() = runTest {
         val repo = settingsRepo("debounce-collapse")
-        val vm = ReaderViewModel(source(), repo, bookmarks("debounce-collapse"), "en", surah = 2)
+        val vm = reader(source(), repo, bookmarks("debounce-collapse"), surah = 2)
         vm.start(backgroundScope)
         vm.awaitReady()
 
@@ -252,7 +350,7 @@ class ReaderViewModelTest {
     fun theCaptionFollowsTheFirstVisibleAyahAfterTheDebounce() = runTest {
         val repo = settingsRepo("caption")
         val src = source()
-        val vm = ReaderViewModel(src, repo, bookmarks("caption"), "en", surah = 2)
+        val vm = reader(src, repo, bookmarks("caption"), surah = 2)
         vm.start(backgroundScope)
         vm.awaitReady()
 
@@ -274,7 +372,7 @@ class ReaderViewModelTest {
     @Test
     fun previewAyahIsAlFatihaAyahTwoWithTheRoundel() = runTest {
         val src = source()
-        val vm = ReaderViewModel(src, settingsRepo("preview-ayah"), bookmarks("preview-ayah"), "en", surah = 2)
+        val vm = reader(src, settingsRepo("preview-ayah"), bookmarks("preview-ayah"), surah = 2)
         vm.start(backgroundScope)
         val expected = QuranText.withMarker(src.ayahs(1)[1].text, 2)
         assertEquals(expected, vm.awaitReady().previewAyah)
@@ -283,7 +381,7 @@ class ReaderViewModelTest {
     @Test
     fun previewAyahIsTheSameRegardlessOfWhichSurahIsOpen() = runTest {
         val src = source()
-        val vm = ReaderViewModel(src, settingsRepo("preview-ayah-surah1"), bookmarks("preview-ayah-surah1"), "en", surah = 1)
+        val vm = reader(src, settingsRepo("preview-ayah-surah1"), bookmarks("preview-ayah-surah1"), surah = 1)
         vm.start(backgroundScope)
         val expected = QuranText.withMarker(src.ayahs(1)[1].text, 2)
         assertEquals(expected, vm.awaitReady().previewAyah)
@@ -292,7 +390,7 @@ class ReaderViewModelTest {
     @Test
     fun translationsListExcludesTransliterationAndPutsTafsirFirstThenByLanguage() = runTest {
         val src = source(translationsList = listOf(french, transliterationInfo, sahih, tafsir))
-        val vm = ReaderViewModel(src, settingsRepo("translations-order"), bookmarks("translations-order"), "en", surah = 2)
+        val vm = reader(src, settingsRepo("translations-order"), bookmarks("translations-order"), surah = 2)
         vm.start(backgroundScope)
         val ids = vm.awaitReady().translations.map { it.id }
         assertEquals(listOf("ar.muyassar", "en.sahih", "fr.hamidullah"), ids)
@@ -307,7 +405,7 @@ class ReaderViewModelTest {
         // re-fetched the translation on every scroll-stop, not just on an actual settings change.
         val repo = settingsRepo("translation-loads-position")
         val src = source()
-        val vm = ReaderViewModel(src, repo, bookmarks("translation-loads-position"), "en", surah = 2)
+        val vm = reader(src, repo, bookmarks("translation-loads-position"), surah = 2)
         vm.start(backgroundScope)
         vm.awaitReady()
 
@@ -322,7 +420,7 @@ class ReaderViewModelTest {
     @Test
     fun updateSettingsPersistsThroughTheRepositoryAndReEmits() = runTest {
         val repo = settingsRepo("update-settings")
-        val vm = ReaderViewModel(source(), repo, bookmarks("update-settings"), "en", surah = 2)
+        val vm = reader(source(), repo, bookmarks("update-settings"), surah = 2)
         vm.start(backgroundScope)
         val ready = vm.awaitReady()
 
@@ -338,7 +436,7 @@ class ReaderViewModelTest {
         store.toggle(2, 3)
         // Another surah's bookmark, which this reader must not show (spec 2b §2.2).
         store.toggle(1, 1)
-        val vm = ReaderViewModel(source(), settingsRepo("reader-bm"), store, "en", surah = 2)
+        val vm = reader(source(), settingsRepo("reader-bm"), store, surah = 2)
         vm.start(backgroundScope)
         assertEquals(setOf(3), vm.awaitBookmarked { it.isNotEmpty() })
 
@@ -356,7 +454,7 @@ class ReaderViewModelTest {
         // nothing — it states the starting point the assertions below read against, since the
         // test's own last act is to turn the translation off.
         repo.setReadingSettings(ReadingSettings(translationId = "en.sahih"))
-        val vm = ReaderViewModel(source(), repo, bookmarks("share-with"), "en", surah = 2)
+        val vm = reader(source(), repo, bookmarks("share-with"), surah = 2)
         vm.start(backgroundScope)
         vm.awaitReady()
 

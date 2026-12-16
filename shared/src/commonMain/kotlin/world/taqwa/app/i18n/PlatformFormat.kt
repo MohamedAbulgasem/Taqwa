@@ -48,8 +48,10 @@ interface PlatformFormat {
 
     /**
      * The language's name as it reads inside a sentence: French and other languages that write it
-     * in lower case keep it so, unlike [languageName], which is titlecased for a list row.
-     * Defaulted to [languageName] itself, which already is sentence case everywhere but Android.
+     * in lower case keep it so, unlike [languageName], which is titlecased for a list row, and the
+     * iPhone's Malay drops the "Bahasa" of Foundation's "Bahasa Melayu", since the Malay sentences
+     * say "bahasa" before the name themselves. Defaulted to [languageName] itself, which already
+     * reads so everywhere else.
      */
     fun languageNameInSentence(code: String): String = languageName(code)
 
@@ -89,9 +91,9 @@ interface PlatformFormat {
 /**
  * Whether [languageTag]'s own language is the interface [language]: the tag's primary subtag
  * (before the first `-` or `_`), lowercased, with Java's old spelling `in` read as `id`. Never
- * `UiLanguage.of(tag) == language`: that answers English for every language outside the seven, so
- * he-IL, hi-IN, fa-IR, mr-IN or zh-CN on the English interface would pass it, and their phones'
- * words, in scripts the watch face's fonts lack, would reach the feed.
+ * `UiLanguage.of(tag) == language`: that answers English for every language outside the ten, so
+ * he-IL, mr-IN or zh-CN on the English interface would pass it, and their phones' words, in
+ * scripts the watch face's fonts lack, would reach the feed.
  */
 internal fun isTagsOwnLanguage(languageTag: String, language: UiLanguage): Boolean {
     val primary = languageTag.substringBefore('-').substringBefore('_').lowercase()
@@ -149,6 +151,9 @@ private val LANGUAGE_NAMES = mapOf(
     "bn" to "Bengali",
     "tr" to "Turkish",
     "fr" to "French",
+    "fa" to "Persian",
+    "ms" to "Malay",
+    "hi" to "Hindi",
 )
 
 private val GREGORIAN_MONTHS = listOf(

@@ -29,6 +29,8 @@ import world.taqwa.app.design.components.drawnLetterSize
 import world.taqwa.app.design.mushafFamily
 import world.taqwa.app.i18n.LocalPlatformFormat
 import world.taqwa.app.i18n.isRtlLocale
+import world.taqwa.app.i18n.lineSeparator
+import world.taqwa.app.i18n.uiLanguage
 import world.taqwa.app.recitation.DownloadCopy
 import world.taqwa.app.recitation.NumberStyle
 import world.taqwa.app.recitation.DownloadFailure
@@ -101,9 +103,9 @@ fun ReciterMonogram(reciter: Reciter, size: Dp, modifier: Modifier = Modifier) {
     }
 }
 
-/** The reciter's name in the language the UI is in (spec §5.5). */
+/** The reciter's name in the language the UI is in (spec §5.5), in Persian letters under Persian. */
 @Composable
-fun reciterName(reciter: Reciter): String = if (isRtlLocale()) reciter.nameAr else reciter.nameEn
+fun reciterName(reciter: Reciter): String = reciter.displayName(uiLanguage())
 
 /** "Murattal · 64 kbps" — the download sheet's row, where the bitrate is what the reader is
  * about to spend megabytes on and so belongs on screen. */
@@ -112,7 +114,7 @@ fun reciterStyleAndBitrate(reciter: Reciter): String {
     val format = LocalPlatformFormat.current
     val style = stringResource(Res.string.recitation_style_murattal)
     val kbps = stringResource(Res.string.recitation_kbps, format.localizedDigits(reciter.kbps))
-    return "$style · $kbps"
+    return "$style${lineSeparator()}$kbps"
 }
 
 /**
@@ -133,7 +135,7 @@ fun reciterPickerCaption(reciter: Reciter, downloadedCount: Int): String {
         format.localizedDigits(downloadedCount),
         format.localizedDigits(SURAHS),
     )
-    return "$style · $on"
+    return "$style${lineSeparator()}$on"
 }
 
 /** The Quran's surahs, for the picker's "N of 114" alone. */

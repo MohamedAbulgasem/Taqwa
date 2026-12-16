@@ -21,6 +21,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+import urllib.parse
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import timetables  # noqa: E402
@@ -161,7 +162,7 @@ class RulerTest(unittest.TestCase):
 PRAYERS = ["Fajr", "Sunrise", "Dhuhr", "Asr", "Maghrib", "Isha"]
 OCTOBER, NOVEMBER = (2026, 10), (2026, 11)
 SLUG = "made-up-city"
-SITE_LANGS = ("en", "ar", "fr", "tr", "id", "ur", "bn")
+SITE_LANGS = ("en", "ar", "fr", "tr", "id", "ur", "bn", "fa", "ms", "hi")
 
 
 def language(lang: str) -> dict:
@@ -237,7 +238,7 @@ def made_up_document(months: list, today: str) -> dict:
         "qibla": {"bearing": 119.2, "km": 4000.0}, "today": today, "months": month_facts,
         "nextUnchecked": None if len(months) > 1 else {"timetable": "made.up", "day": "2026-11-01"},
         "days": facts, "pages": {"en": page},
-        # The generator names every city in all seven languages, page languages or not (made up: the same everywhere).
+        # The generator names every city in all ten languages, page languages or not (made up: the same everywhere).
         "labels": {lang: {"city": "Made-up City", "country": "United Kingdom"} for lang in SITE_LANGS},
     }
     return {"generated": f"{today}T06:07:00Z", "prayersArabic": ["الفجر", "الشروق", "الظهر", "العصر", "المغرب", "العشاء"],
@@ -262,7 +263,7 @@ class RepublishedCopyTest(unittest.TestCase):
     page says it was checked (finding F26 of the audit of 12 Nov 2026); one read at its source
     never names a copy."""
 
-    LANGS = ("en", "ar", "bn", "fr", "id", "tr", "ur")
+    LANGS = ("en", "ar", "bn", "fr", "id", "tr", "ur", "fa", "ms", "hi")
     COPY = "Made-up Mirror"
 
     def document(self, republisher) -> dict:
@@ -293,6 +294,12 @@ class RepublishedCopyTest(unittest.TestCase):
             out[lang] = (data.city_body(data.cities[0], lang), written["meta"]["description"], data.checks_body(lang))
         return out
 
+    @staticmethod
+    def between(lang, text):
+        """[text] between two of the separators the made-up city's page in [lang] draws (Western digits)."""
+        mark = timetables.line_sep(lang, WESTERN)
+        return mark.strip(" ") + " " + text + mark.rstrip(" ")
+
     def test_every_language_names_the_copy_wherever_it_says_checked(self):
         for lang, (body, description, checks) in self.pages(self.COPY).items():
             t = language(lang)["timetable"]
@@ -300,7 +307,7 @@ class RepublishedCopyTest(unittest.TestCase):
             self.assertIn(timetables.fill(t["replays_copy"], authority="Made-up Authority", republisher=self.COPY), body, lang)
             self.assertIn(timetables.fill(t["reproduced_copy"], republisher=self.COPY), body, lang)
             self.assertNotIn(timetables.fill(t["replays"], authority="Made-up Authority"), body, lang)
-            self.assertNotIn(f'· {timetables.esc(t["reproduced"])} ·', body, lang)
+            self.assertNotIn(self.between(lang, timetables.esc(t["reproduced"])), body, lang)
             self.assertIn(timetables.fill(t["checks_copy_note"], republisher=self.COPY), checks, lang)
             self.assertIn(timetables.fill(t["checks_gate_copy"], authority="Made-up Authority", republisher=self.COPY), checks, lang)
 
@@ -310,7 +317,7 @@ class RepublishedCopyTest(unittest.TestCase):
             for text in (body, description, checks):
                 self.assertNotIn(self.COPY, text, lang)
             self.assertIn(timetables.fill(t["replays"], authority="Made-up Authority"), body, lang)
-            self.assertIn(f'· {timetables.esc(t["reproduced"])} ·', body, lang)
+            self.assertIn(self.between(lang, timetables.esc(t["reproduced"])), body, lang)
 
     def test_every_copy_sentence_names_the_republisher_in_every_language(self):
         for lang in self.LANGS:
@@ -348,6 +355,66 @@ class PartlyRepublishedCopyTest(RepublishedCopyTest):
                 self.assertIn("{republisher}", t[key], f"{lang} {key}")
 
 
+class LineSeparatorTest(unittest.TestCase):
+    """The site's copy of the app's LineSeparator (line_sep): the same table as the app's own test
+    (widgetcore LineSeparatorTest), and a city page that puts it where the app does, on the Qibla
+    line and in the data the page script rewrites its lines with, by its digits: Arabic in
+    Arabic-Indic digits takes the bar, Arabic in Western digits (a Moroccan page) the dot."""
+
+    EXTENDED = "".join(chr(0x6F0 + n) for n in range(10))
+    BENGALI = "".join(chr(0x9E6 + n) for n in range(10))
+
+    def test_the_table_is_the_apps(self):
+        bar, dot = timetables.BAR, timetables.DOT
+        self.assertEqual(" " + chr(0xB7) + " ", dot)
+        self.assertEqual(chr(0xA0) + "| ", bar)
+        cases = [
+            ("fa", self.EXTENDED, bar), ("fa", WESTERN, bar),
+            ("ar", WESTERN, dot), ("ar", ARABIC_INDIC, bar),
+            ("ur", WESTERN, dot), ("ur", self.EXTENDED, bar), ("ur", ARABIC_INDIC, bar),
+            ("en", WESTERN, dot), ("en", ARABIC_INDIC, dot), ("bn", self.BENGALI, dot),
+            ("ms", WESTERN, dot), ("hi", WESTERN, dot), ("fr", WESTERN, dot), ("tr", WESTERN, dot), ("id", WESTERN, dot),
+        ]
+        for lang, digit_set, want in cases:
+            self.assertEqual(want, timetables.line_sep(lang, digit_set), (lang, digit_set[:1]))
+
+    def arabic_page(self, digit_set: str) -> tuple:
+        """The made-up city's Arabic body and live data, its page drawn in [digit_set]."""
+        document = made_up_document([NOVEMBER], "2026-11-13")
+        city = document["cities"][0]
+        city["languages"] = ["en", "ar"]
+        page = copy.deepcopy(city["pages"]["en"])
+        page["digits"] = digit_set
+        page["countdownDigits"] = digit_set
+        # The clocks in the page's digits, as the generator writes them.
+        to_digits = str.maketrans(WESTERN, digit_set)
+        for day in page["days"]:
+            day["times"] = [t.translate(to_digits) for t in day["times"]]
+            day["asrOther"] = day["asrOther"].translate(to_digits)
+            day["endOfEating"] = day["endOfEating"].translate(to_digits)
+        city["pages"]["ar"] = page
+        data = timetables.Timetables({"en": language("en"), "ar": language("ar")}, document)
+        body = data.city_body(data.cities[0], "ar")
+        return body, live(body)
+
+    def marks(self, body: str, mark: str):
+        """The city line, the Qibla line and the source line each hold [mark] between their parts."""
+        self.assertIn('</span>' + mark + '<span data-tt="full">', body)
+        self.assertRegex(body, "<b>Qibla [^<]*</b>" + re.escape(mark))
+        self.assertIn("<b>Made-up Authority timetable</b>" + mark, body)
+
+    def test_an_arabic_page_in_arabic_indic_digits_takes_the_bar(self):
+        body, data = self.arabic_page(ARABIC_INDIC)
+        self.assertEqual(timetables.BAR, data["sep"])
+        self.marks(body, timetables.BAR)
+
+    def test_an_arabic_page_in_western_digits_keeps_the_dot(self):
+        body, data = self.arabic_page(WESTERN)
+        self.assertEqual(timetables.DOT, data["sep"])
+        self.marks(body, timetables.DOT)
+        self.assertNotIn(timetables.BAR, body)
+
+
 class OneMonthPageTest(unittest.TestCase):
     """Ruling R116: a page shows this month alone until every day of the next is checked."""
 
@@ -375,7 +442,7 @@ class OneMonthPageTest(unittest.TestCase):
         self.assertNotIn(timetables.fill(t["note_no_rule_month"]), body)
 
     def test_every_language_says_the_one_month_sentence(self):
-        for lang in ("en", "ar", "fr", "tr", "id", "ur", "bn"):
+        for lang in SITE_LANGS:
             t = language(lang)["timetable"]
             self.assertTrue(t["note_no_rule_month"], lang)
             self.assertNotEqual(t["note_no_rule"], t["note_no_rule_month"], lang)
@@ -667,7 +734,7 @@ def index_document() -> dict:
 
 
 def index_data() -> timetables.Timetables:
-    return timetables.Timetables({lang: language(lang) for lang in ("en", "ar", "fr", "bn")}, index_document())
+    return timetables.Timetables({lang: language(lang) for lang in ("en", "ar", "fr", "bn", "fa")}, index_document())
 
 
 def others_of(body: str):
@@ -841,6 +908,94 @@ class EveryCityIndexTest(unittest.TestCase):
         del doc["cities"][2]["labels"]["fr"]
         with self.assertRaises(timetables.DataError):
             timetables.Timetables({"en": language("en"), "fr": language("fr")}, doc)
+
+
+# ---------------------------------------------------------------- the index search's fold
+
+# The letters a Persian, an Urdu and an Arabic keyboard write differently, the joiner and the marks nobody types, and
+# Devanagari's nukta, named because each pair looks alike on the page.
+ARABIC_YEH, ALEF_MAKSURA, FARSI_YEH = "\u064a", "\u0649", "\u06cc"
+ARABIC_KAF, KEHEH = "\u0643", "\u06a9"
+ZWNJ, TATWEEL = "\u200c", "\u0640"
+NUKTA, QA, KHHA = "\u093c", "\u0958", "\u0959"  # the sign, and the precomposed qa and khha (U+0958, U+0959)
+# The letters the fold reads as a heh: ة, Persian's ۀ, and ە, the letter NFKD writes ۀ as, with the hamza above;
+# a fatha, for a haraka on one; and the Quran's small marks it leaves out, the two ranges whole (U+0610 to U+061A
+# and U+06D6 to U+06ED).
+TEH_MARBUTA, HEH, HEH_YEH_ABOVE, AE = "\u0629", "\u0647", "\u06c0", "\u06d5"
+HAMZA_ABOVE, FATHA = "\u0654", "\u064e"
+QURANIC_MARKS = [chr(code) for code in (*range(0x0610, 0x061B), *range(0x06D6, 0x06EE))]
+
+
+def codes(text: str) -> str:
+    """The code points of `text`, for a failure about letters that look alike or marks that show nothing."""
+    return " ".join(f"U+{ord(c):04X}" for c in text)
+
+
+def keyboard_index_data() -> timetables.Timetables:
+    """index_document()'s cities with Persian and Hindi names in their labels, which the Persian and Hindi indexes list
+    them by among the other cities: in Persian with its own ی and ک (Made-up Town is شهرک ساختگی), Made-up Oasis
+    with an ezafe written as the zero-width non-joiner and ی; in Hindi with the nukta as NFC writes it, the letter
+    and the sign (Made-up Town is काल्पनिक क़स्बा)."""
+    doc = index_document()
+    names = {"made-up-city": {"fa": f"شهر ساختگ{FARSI_YEH}"},
+             "made-up-town": {"fa": f"شهر{KEHEH} ساختگ{FARSI_YEH}", "hi": f"काल्पनिक क{NUKTA}स्बा"},
+             "made-up-port": {"fa": f"بندر ساختگ{FARSI_YEH}"},
+             "made-up-oasis": {"fa": f"واحه{ZWNJ}{FARSI_YEH} ساختگ{FARSI_YEH}", "hi": f"काल्पनिक नख{NUKTA}लिस्तान"}}
+    for made in doc["cities"]:
+        for lang, name in names[made["slug"]].items():
+            made["labels"][lang]["city"] = name
+    return timetables.Timetables({lang: language(lang) for lang in ("en", "ar", "fr", "fa", "hi")}, doc)
+
+
+class SearchFoldTest(unittest.TestCase):
+    """The index search folds as the app's searches do, the same on both sides (timetables.fold for the keys, the page
+    script's fold for what is typed): Persian's ی and ک and an Arabic keyboard's ي, ى and ك are one letter each,
+    ة and Persian's ۀ are ه, the harakat, the tatweel, the Quran's small marks and the zero-width non-joiner are
+    left out, and a Devanagari nukta letter is its bare letter however it is typed. Every other language folds as it
+    did, Arabic but for its ة."""
+
+    def test_a_persian_and_an_arabic_keyboards_yeh_and_kaf_fold_alike(self):
+        for typed in (ARABIC_YEH, ALEF_MAKSURA):
+            self.assertEqual(timetables.fold(f"عربستان سعود{FARSI_YEH}"), timetables.fold(f"عربستان سعود{typed}"), typed)
+        self.assertEqual(timetables.fold(f"م{KEHEH}ه"), timetables.fold(f"م{ARABIC_KAF}ه"))
+        # Urdu writes the same yeh and keheh, which an Arabic keyboard types its own way too.
+        self.assertEqual(timetables.fold(f"م{KEHEH}ہ م{KEHEH}رمہ"), timetables.fold(f"م{ARABIC_KAF}ہ م{ARABIC_KAF}رمہ"))
+
+    def test_the_joiner_the_tatweel_and_the_harakat_are_left_out(self):
+        self.assertEqual(timetables.fold(f"واحه{FARSI_YEH}"), timetables.fold(f"واحه{ZWNJ}{FARSI_YEH}"))
+        self.assertEqual(timetables.fold(f"م{KEHEH}ه"), timetables.fold(f"م{TATWEEL}{KEHEH}ه"))
+        self.assertEqual(timetables.fold("محمد"), timetables.fold("مُحَمَّد"))
+
+    def test_teh_marbuta_and_heh_with_yeh_above_are_read_as_heh(self):
+        # A closing taa marbuta as a heh, as a Persian keyboard writes it and many an Arabic writer does:
+        # مكة, مكه and a Persian keyboard's مکه are one name, and so are the two spellings of المملكة المتحدة.
+        for typed in (f"م{ARABIC_KAF}{TEH_MARBUTA}", f"م{ARABIC_KAF}{HEH}", f"م{KEHEH}{HEH}"):
+            self.assertEqual(f"م{ARABIC_KAF}{HEH}", timetables.fold(typed), codes(typed))
+        self.assertEqual(timetables.fold(f"الممل{ARABIC_KAF}{HEH} المتحد{HEH}"),
+                         timetables.fold(f"الممل{ARABIC_KAF}{TEH_MARBUTA} المتحد{TEH_MARBUTA}"))
+        # Persian writes the ezafe after a silent heh as ۀ, as ه with the hamza above, or not at all: one word. NFKD
+        # writes ۀ, and its two presentation forms, as ە and the hamza above, and puts a haraka on it between the two.
+        for typed in (HEH_YEH_ABOVE, f"{HEH}{HAMZA_ABOVE}", f"{AE}{HAMZA_ABOVE}", "\ufba4", "\ufba5",
+                      f"{HEH_YEH_ABOVE}{FATHA}", HEH):
+            self.assertEqual(f"جامع{HEH}", timetables.fold(f"جامع{typed}"), codes(typed))
+
+    def test_every_quranic_mark_of_both_ranges_is_left_out(self):
+        # One mark at a time, before a letter and at the end of the word: taking either range out of the fold, or any
+        # mark of it, fails here, and the page script's fold is held to this one (IndexFilterScriptTest).
+        for mark in QURANIC_MARKS:
+            self.assertEqual(f"م{ARABIC_KAF}{HEH}", timetables.fold(f"م{mark}{ARABIC_KAF}{HEH}{mark}"), codes(mark))
+
+    def test_a_devanagari_nukta_letter_folds_to_its_bare_letter_however_it_is_typed(self):
+        for typed in ("कस्बा", f"क{NUKTA}स्बा", f"{QA}स्बा"):
+            self.assertEqual("कस्बा", timetables.fold(typed), typed)
+        self.assertEqual("नखलिस्तान", timetables.fold(f"न{KHHA}लिस्तान"))
+
+    def test_every_other_language_folds_as_it_did(self):
+        for name, folded in (("Zürich", "zurich"), ("İstanbul", "istanbul"), ("Xi’an", "xi'an"), ("Thāne", "thane"),
+                             ("Ville inventée", "ville inventee"), ("عُمان", "عمان"), ("أبوظبي", "ابوظبي")):
+            self.assertEqual(folded, timetables.fold(name), name)
+        # Bengali's nukta letters still match whether typed precomposed or as the letter and the nukta.
+        self.assertEqual(timetables.fold("\u09df\u09be"), timetables.fold("\u09af\u09bc\u09be"))
 
 
 def find_chrome():
@@ -1030,16 +1185,17 @@ class IndexFilterScriptTest(unittest.TestCase):
             raise unittest.SkipTest(f"{CHROME} runs no page here")
         cls.data = index_data()
 
-    def filtered(self, lang: str, query: str) -> tuple:
-        """The index with `query` in its search box when the page script runs (it filters a box that is not
-        empty at once): the cities shown, the parts shown (a region's id, or the other cities'), and whether the
-        no-match line is."""
+    def filtered(self, lang: str, query: str, data: timetables.Timetables = None) -> tuple:
+        """The index of index_data(), or of `data`, with `query` in its search box when the page script runs (it
+        filters a box that is not empty at once): the cities shown, the parts shown (a region's id, or the other
+        cities'), and whether the no-match line is."""
+        data = data or self.data
         with open(os.path.join(SITE, "assets", "timetable.js"), encoding="utf-8") as f:
             script = f.read()
-        body = self.data.index_body(lang).replace('<input id="city-filter"', f'<input id="city-filter" value="{timetables.attr(query)}"')
+        body = data.index_body(lang).replace('<input id="city-filter"', f'<input id="city-filter" value="{timetables.attr(query)}"')
         body = re.sub(r'<script src="\{root\}assets/timetable\.js\?v=\{script_version\}" defer></script>',
                       lambda _: "<script>" + script + "</script>", body)
-        dir_ = self.data.langs[lang]["dir"]
+        dir_ = data.langs[lang]["dir"]
         dom = dump_dom(f'<!doctype html><html lang="{lang}" dir="{dir_}"><head><meta charset="utf-8"></head><body>{body}</body></html>')
         if 'id="city-filter"' not in dom:
             raise AssertionError(f"Chrome returned no page: {dom[:200]!r}")
@@ -1071,6 +1227,57 @@ class IndexFilterScriptTest(unittest.TestCase):
         self.assertEqual((["made-up-town"], ["others"], False), self.filtered("fr", "bourginvente"))
         self.assertEqual((["made-up-port"], ["others"], False), self.filtered("ar", "الميناءالمخترع"))
         self.assertEqual((["made-up-port"], ["others"], False), self.filtered("fr", "nether lands"))
+
+    def test_a_persian_name_is_found_as_an_arabic_keyboard_types_it_or_without_its_joiner(self):
+        data = keyboard_index_data()
+        for typed in (f"شهر ساختگ{ARABIC_YEH}", f"شهر ساختگ{ALEF_MAKSURA}"):
+            self.assertEqual((["made-up-city"], ["others"], False), self.filtered("fa", typed, data), typed)
+        self.assertEqual((["made-up-town"], ["others"], False), self.filtered("fa", f"شهر{ARABIC_KAF}", data))
+        # A written ezafe found as typed with the joiner, without it, and with a space in its place.
+        for typed in (f"واحه{ZWNJ}{FARSI_YEH}", f"واحه{FARSI_YEH}", f"واحه {FARSI_YEH}"):
+            self.assertEqual((["made-up-oasis"], ["others"], False), self.filtered("fa", typed, data), typed)
+
+    def test_an_arabic_name_is_found_as_a_persian_keyboard_types_it(self):
+        self.assertEqual((["made-up-port"], ["others"], False), self.filtered("ar", f"الم{FARSI_YEH}ناء"))
+        self.assertEqual((["made-up-city", "made-up-town"], ["others"], False), self.filtered("ar", f"الممل{KEHEH}ة"))
+
+    def test_a_hindi_name_is_found_without_its_nukta_or_with_its_letter_precomposed(self):
+        data = keyboard_index_data()
+        for typed in (f"क{NUKTA}स्बा", "कस्बा", f"{QA}स्बा"):
+            self.assertEqual((["made-up-town"], ["others"], False), self.filtered("hi", typed, data), typed)
+        self.assertEqual((["made-up-oasis"], ["others"], False), self.filtered("hi", "नखलिस्तान", data))
+
+    def test_a_closing_taa_marbuta_or_a_persian_ezafe_is_found_typed_with_a_heh(self):
+        # An Arabic name's closing taa marbuta typed as a heh, as a Persian keyboard writes it.
+        self.assertEqual((["made-up-oasis"], ["r-middle-east"], False), self.filtered("ar", f"الواح{HEH}"))
+        self.assertEqual((["made-up-city"], ["others"], False), self.filtered("ar", f"المد{FARSI_YEH}ن{HEH}"))
+        # The ezafe after a silent heh typed as ۀ, or as ه with the hamza above, finds a name that writes ه and the
+        # joiner.
+        data = keyboard_index_data()
+        for typed in (f"واح{HEH_YEH_ABOVE}", f"واح{HEH}{HAMZA_ABOVE}"):
+            self.assertEqual((["made-up-oasis"], ["others"], False), self.filtered("fa", typed, data), codes(typed))
+
+    def test_the_page_script_folds_what_is_typed_as_the_keys_are_folded(self):
+        # The page script's fold, run in Chrome over a name in each of the index's scripts, the letters each keyboard
+        # writes its own way, the marks nobody types, Arabic's presentation forms, which NFKD writes as letters, ة and ۀ
+        # in each form the fold meets them in, and every Quranic mark of the two ranges it leaves out.
+        cases = ["Zürich", "İSTANBUL", "Xi’an", "Thāne", "Straße", "ΟΔΟΣ", "Ｔｏｋｙｏ", "New  York", "Saint-Denis",
+                 "مكة المكرمة", "عُمان", "عمّان", "أبوظبي", "إسطنبول", "آمل", f"ال{TATWEEL}مدينة",
+                 f"عربستان سعود{FARSI_YEH}", f"عربستان سعود{ALEF_MAKSURA}", f"شهر{KEHEH}", "امارات متحدهٔ عربی",
+                 f"واحه{ZWNJ}{FARSI_YEH} ساختگ{FARSI_YEH}", "\ufbfc\ufb8f\ufef0\ufedb", "\u0610\u06d6\u06ed",
+                 f"م{KEHEH}ہ م{KEHEH}رمہ", "ٹورانٹو", "\u09df\u09be", "\u09af\u09bc\u09be",
+                 f"काल्पनिक क{NUKTA}स्बा", f"{QA}स्बा", f"न{KHHA}लिस्तान", "\u095b\u093f\u0932\u093e", "\u0929",
+                 f"م{ARABIC_KAF}{TEH_MARBUTA}", f"م{KEHEH}{HEH}", f"جامع{HEH_YEH_ABOVE}", f"جامع{AE}{HAMZA_ABOVE}",
+                 "\ufba5", f"جامع{HEH_YEH_ABOVE}{FATHA}", f"م{''.join(QURANIC_MARKS)}{ARABIC_KAF}{HEH}"]
+        with open(os.path.join(SITE, "assets", "timetable.js"), encoding="utf-8") as f:
+            fold = re.search(r"^  function fold\(text\) \{$.*?^  \}$", f.read(), re.S | re.M)
+        self.assertIsNotNone(fold, "timetable.js has no fold(text) of its own")
+        dom = dump_dom(f'<!doctype html><html><head><meta charset="utf-8"></head><body><p id="out"></p><script>{fold.group(0)}\n'
+                       f'document.getElementById("out").textContent = encodeURIComponent(JSON.stringify({json.dumps(cases)}.map(fold)));'
+                       '</script></body></html>')
+        out = re.search(r'<p id="out">([^<]+)</p>', dom)
+        self.assertIsNotNone(out, f"Chrome returned no folds: {dom[:200]!r}")
+        self.assertEqual([timetables.fold(case) for case in cases], json.loads(urllib.parse.unquote(out.group(1))))
 
 
 if __name__ == "__main__":

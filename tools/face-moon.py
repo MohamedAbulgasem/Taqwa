@@ -566,21 +566,33 @@ def text_box(x, baseline, size, align, fnt, ind, aod=None, width=120, noto=False
 # - a Latin weekday by its first five letters, each class at Manrope ExtraBold's widest advance in it
 #   (within 0.01 em of each letter), and the window's tracking a letter; a letter not in a class (an
 #   accent the weekdays do not have, a lower case) at the rest, wider than any capital but M and W;
-#   Bengali, which the watch draws in its own Noto Sans Bengali, with the marks its weekdays have at
-#   their width in a word, and its letters at the rest;
-# - an Arabic-script weekday by its name: the seven the phone writes in Arabic and in Urdu (CLDR's,
-#   which the app's calendar formats), at Noto Sans Arabic Bold's own advance; another text by its
-#   length, at more a letter than any of theirs;
-# - the day by its figures' advances, Manrope ExtraBold's or Noto Sans Arabic Bold's (tabular, for
-#   the phone's Arabic-Indic figures), less its first figure's left side bearing, which in Noto runs
-#   from nothing (٨) to a sixth of an em (١).
+# - a weekday the watch draws in its own fonts, which Manrope lacks (hijri-fit.py SYSTEM_SCRIPTS:
+#   Bengali in Noto Sans Bengali UI and Hindi in Noto Sans Devanagari UI, at its run's weight, 800,
+#   and unspaced, as Minikin spaces the letters of neither script), by its name: the seven the phone
+#   writes in each (CLDR's), at the reach of its ink, which in both scripts runs to the advance and a
+#   little past it with the headstroke, so that none of the gap is taken. A vowel sign, a virama or a
+#   nukta is part of its letter's width there, never one of its own. Another text in these scripts
+#   takes the Latin rule, where every character is the rest and the tracking, wider than any of the
+#   fourteen's;
+# - an Arabic-script weekday by its name: the seven the phone writes in Arabic, in Urdu and in Persian
+#   (CLDR's, which the app's calendar formats), at Noto Sans Arabic Bold's own advance; another text
+#   by its length, at more a letter than any of theirs;
+# - the day by its figures' advances, Manrope ExtraBold's, Noto Sans Arabic Bold's (tabular, for the
+#   phone's Arabic-Indic figures) or the watch's Noto Sans Bengali UI's at 800 (tabular, for Bengali's),
+#   less its first figure's left side bearing, which in Noto runs from nothing (٨) to a sixth of an em
+#   (١).
 #
 # The day's own figures are taken, so a weekday is no smaller than its day needs (الخميس 8 is larger
 # than الخميس 28): the window shows one date a day. The weekday's own last side bearing (a twentieth
-# of an em in Arabic, up to a tenth in Latin) adds to the gap. At SUN 18, faces.js's drawing, the
-# weekday is 0.985 of its size, 0.7 px narrower. tools/watchface/window-fit.py checks the estimates
-# against the fonts, for each weekday the phone writes in the seven languages beside each day of the
-# month.
+# of an em in Arabic and Persian, up to a tenth in Latin) adds to the gap. At SUN 18, faces.js's
+# drawing, the weekday is 0.985 of its size, 0.7 px narrower. Until 1.9.0 a Bengali weekday took the
+# Latin rule, its signs at their width in a word in its first five characters and every character past
+# them at the rest, with the tracking, and Bengali's figures the rest; a Hindi weekday the rest and the
+# tracking for every character, sign or not; and a Persian one the length rule: each script's longest
+# weekday came out at the floor, WD_MIN, or near it, beside its widest day.
+# tools/watchface/window-fit.py checks the estimates against the fonts, for each weekday the phone
+# writes in the ten languages beside each day of the month, and window-fit-test.py reads the face's
+# own expressions against them.
 WINDOW = {False: (126, 44), True: (120, 52)}   # faces.js: the window's x and width, units, by direction
 WD_SIZE = {False: 9 * K, True: 10 * K}         # the weekday's size, px: Manrope, or Noto Sans Arabic a size up
 DAY_SIZE = 11.5 * K
@@ -589,23 +601,43 @@ WD_GAP, WD_MIN = 3.0, 0.5
 WD_TRACK = 0.6 / 9                             # the Latin weekday's letterSpacing, em (faces.js ls 0.6 at 9)
 WD_LATIN = [("I", 0.296), (".", 0.32), ("J", 0.513), ("F", 0.53), ("L", 0.541), ("E", 0.59), ("T", 0.61),
             ("YB", 0.637), ("PV", 0.653), ("KRSX", 0.672), ("ZA", 0.683), ("D", 0.71), ("UNH", 0.734),
-            ("GCÇ", 0.746), ("OQ", 0.758), ("M", 0.86), ("W", 0.989), ("\u09c1\u09c3\u09cd", 0), ("\u09bf", 0.31), ("\u09cb", 0.71)]
+            ("GCÇ", 0.746), ("OQ", 0.758), ("M", 0.86), ("W", 0.989)]
 WD_LATIN_REST, WD_LATIN_CHARS = 0.76, 5
+# The weekdays the watch draws in its own fonts, by name: each one's ink reach, em, from its pen's start
+# to the right end of its ink at weight 800 (the larger of its advance and its ink, rounded up to a
+# thousandth), Bengali's in Noto Sans Bengali UI and Hindi's in Noto Sans Devanagari UI, the pinned
+# files (tools/watchface/get-system-fonts.sh).
+WD_SYSTEM = [("রবি", 1.572), ("সোম", 2.068), ("মঙ্গল", 2.18), ("বুধ", 1.272), ("বৃহস্পতি", 3.55),
+             ("শুক্র", 1.873), ("শনি", 1.662),
+             ("रवि", 1.353), ("सोम", 1.699), ("मंगल", 2.009), ("बुध", 1.322), ("गुरु", 1.254), ("शुक्र", 1.605),
+             ("शनि", 1.677)]
 WD_ARABIC = [("الأحد", 2.105), ("الاثنين", 2.862), ("الإثنين", 2.862), ("الثلاثاء", 2.807), ("الأربعاء", 2.941),
              ("الخميس", 3.696), ("الجمعة", 2.956), ("السبت", 3.115),
              ("اتوار", 1.838), ("پیر", 1.218), ("منگل", 2.265), ("بدھ", 1.659), ("جمعرات", 3.527),
-             ("جمعہ", 2.391), ("ہفتہ", 1.841)]
+             ("جمعہ", 2.391), ("ہفتہ", 1.841),
+             ("یکشنبه", 3.21), ("دوشنبه", 3.289), ("سه\u200cشنبه", 3.78), ("چهارشنبه", 4.171), ("پنجشنبه", 3.74),
+             ("جمعه", 2.361), ("شنبه", 2.274)]
 WD_ARABIC_REST = 0.66                          # a letter of another text, em
 DAY_MANROPE = [("1", 0.454), ("7", 0.544), ("5", 0.589), ("3", 0.591), ("2", 0.604), ("4", 0.615), ("69", 0.622),
                ("8", 0.623)]
 DAY_MANROPE_REST, DAY_NOTO = 0.674, 0.572
+# Bengali's figures, which the watch draws in its Noto Sans Bengali UI at 800, as it draws the weekday:
+# tabular, each 0.621 em.
+BENGALI_FIGURES, DAY_BENGALI = "০১২৩৪৫৬৭৮৯", 0.621
 # The first figure's left side bearing, em, each class at its least (a figure not here, none). In
 # Noto they are the glyphs the face's subset draws: since its v2 files, Urdu's ۴ ۶ ۷ in Urdu's own
 # forms (tools/watchface/subset-noto.py), so ۶ draws ٦'s glyph and sits in its class, and the Urdu ۷
 # (0.058 em) in the class just under it (Ruling 51).
 DAY_LEAD_MANROPE = [("37", 0.04), ("249", 0.05), ("5", 0.051), ("18", 0.06), ("06", 0.07)]
+# Bengali's at its least drawn at 100 px or at the day's size, whose raster moves a figure's bearing by
+# a thousandth of an em: a Bengali weekday reaches its advance, so no side bearing of its own adds to
+# the gap, and an estimate a hundredth of a pixel past the ink would take the gap under WD_GAP.
+DAY_LEAD_BENGALI = [("৬৯", 0.02), ("৩৮", 0.028), ("৫", 0.042), ("২৪", 0.052), ("০৭", 0.057), ("১", 0.111)]
 DAY_LEAD_NOTO = [("٧٨۸", 0.002), ("٣۳", 0.012), ("۵", 0.031), ("٦۴۶", 0.041), ("٢۲", 0.049), ("٩۹۷", 0.054),
                  ("٥", 0.061), ("٤", 0.07), ("١۱", 0.172), ("٠۰", 0.173)]
+# The figures a day not in Noto is drawn in, Manrope's and Bengali's, and their first one's bearing.
+DAY_FIGURES = DAY_MANROPE + [(BENGALI_FIGURES, DAY_BENGALI)]
+DAY_LEAD = DAY_LEAD_MANROPE + DAY_LEAD_BENGALI
 
 
 def classes_em(text, classes, rest, chars, tail=True):
@@ -624,21 +656,27 @@ def classes_em(text, classes, rest, chars, tail=True):
     return " + ".join(terms)
 
 
-def weekday_em(text, rtl_):
-    if not rtl_:
-        return "%s + textLength(%s) * %s" % (classes_em(text, WD_LATIN, WD_LATIN_REST, WD_LATIN_CHARS), text, f(WD_TRACK))
-    expr = "textLength(%s) * %s" % (text, f(WD_ARABIC_REST))
-    for name, em in reversed(WD_ARABIC):
+def by_name(text, names, otherwise):
+    """An expression for text's em: its name's in names ((name, em)), otherwise the expression otherwise."""
+    expr = otherwise
+    for name, em in reversed(names):
         expr = '(%s == "%s") ? %s : (%s)' % (text, name, f(em), expr)
     return expr
 
 
+def weekday_em(text, rtl_):
+    if not rtl_:
+        latin = "%s + textLength(%s) * %s" % (classes_em(text, WD_LATIN, WD_LATIN_REST, WD_LATIN_CHARS), text, f(WD_TRACK))
+        return by_name(text, WD_SYSTEM, latin)
+    return by_name(text, WD_ARABIC, "textLength(%s) * %s" % (text, f(WD_ARABIC_REST)))
+
+
 def day_em(text, arab):
     """The day's advance less its first figure's left side bearing, em."""
-    lead = "(%s)" % classes_em(text, DAY_LEAD_NOTO if arab else DAY_LEAD_MANROPE, 0, 1, tail=False)
+    lead = "(%s)" % classes_em(text, DAY_LEAD_NOTO if arab else DAY_LEAD, 0, 1, tail=False)
     if arab:
         return "textLength(%s) * %s - %s" % (text, f(DAY_NOTO), lead)
-    return "%s - %s" % (classes_em(text, DAY_MANROPE, DAY_MANROPE_REST, 2), lead)
+    return "%s - %s" % (classes_em(text, DAY_FIGURES, DAY_MANROPE_REST, 2), lead)
 
 
 def window_edges(rtl_):

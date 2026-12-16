@@ -1,6 +1,9 @@
 """Checks that the Arch style's Hijri line fits the arch's crown for every date the phone can send:
-each day (1 to 30) of each month in each of the seven languages, in each digit set the phone
-draws, as day and month (Ruling 24's form). It takes the line's steps from tools/face-centre.py,
+each day (1 to 30) of each month in each language whose own months the face is sent, in each digit
+set the phone draws, as day and month (Ruling 24's form). A language whose face words the phone
+writes in English (shared FaceScript.IN_ENGLISH, empty today) sends English's months, which are
+measured as English's; a language in HijriMonthNames.kt that is neither drawn here nor in that list
+fails the run, so no language is passed over unsaid. It takes the line's steps from tools/face-centre.py,
 which writes them into the face (ARCH_HIJRI_STEPS: the size by the text's length, each step's box),
 draws each date as the face would, in the step its length picks, at each of the line's places (its
 own, and the one LAYOUT_COMPS gives it when the wearer's slots are filled, if that is another), and
@@ -10,15 +13,20 @@ tools/face-arch.py):
 
     python3 -I tools/watchface/hijri-fit.py                  # every form; fails if one does not fit
     python3 -I tools/watchface/hijri-fit.py min=7 year=1448  # another margin; the forms with a year
-    python3 -I tools/watchface/hijri-fit.py fonts=<dir>      # the watch's Bengali font from <dir>
+    python3 -I tools/watchface/hijri-fit.py fonts=<dir>      # the watch's Bengali and Devanagari fonts from <dir>
 
 A form fits when it is drawn whole in its box (its width under the box's, so the box's ellipsis,
 a guard, never cuts it) and its ink keeps min= px (7 by default) from the lit stroke, which lies
-over the outline where it is lit. Latin is drawn in the face's Manrope SemiBold. Arabic and Urdu
-are the right-to-left line, in the face's Noto Sans Arabic at 12.5/12 of the size (faces.js's
-Arabic Hijri size). Bengali is drawn in the watch's Noto Sans Bengali UI at weight 600 (the device
-draws it lighter, so narrower), which comes from emulator-5558's /system/fonts when no fonts= is
-given; without it the run fails, because Bengali's are the binding forms.
+over the outline where it is lit. Latin (Malay's too) is drawn in the face's Manrope SemiBold.
+Arabic, Urdu and Persian are the right-to-left line, in the face's Noto Sans Arabic at 12.5/12 of
+the size (faces.js's Arabic Hijri size). Bengali is drawn in the watch's Noto Sans Bengali UI at weight 600 (the device
+draws it lighter, so narrower), and Hindi in its Noto Sans Devanagari UI at 600 the same way (the
+watch's fonts.xml gives the two scripts the same fallback chain, the UI font a Manrope run falls
+back to); both come from fonts= (the pinned cache, tools/watchface/get-system-fonts.sh), or from
+emulator-5558's /system/fonts when no fonts= is given (its Bengali file is the one the Bengali
+measures were calibrated on; its Devanagari file is the pinned one, but no Hindi form was calibrated
+on it: tools/watchface/get-system-fonts.sh); without them the run fails, because Bengali's are the
+binding forms.
 
 The baseline of each step's box is the Manrope rule from the face's header: the box's centre plus
 0.38 of the size. Widths come from Pillow with Raqm (HarfBuzz), as Android shapes them; the
@@ -37,6 +45,8 @@ from PIL import Image, ImageDraw, ImageFont, features
 REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 FONT_DIR = os.path.join(REPO, "watchface", "src", "main", "res", "font")
 MONTHS_KT = os.path.join(REPO, "shared", "src", "commonMain", "kotlin", "world", "taqwa", "app", "hijri", "HijriMonthNames.kt")
+FACE_SCRIPT_KT = os.path.join(REPO, "shared", "src", "commonMain", "kotlin", "world", "taqwa", "app", "watchfeed", "FaceScript.kt")
+WATCH_WORDS_KT = os.path.join(REPO, "shared", "src", "commonMain", "kotlin", "world", "taqwa", "app", "watchfeed", "WatchWords.kt")
 SERIAL = "emulator-5558"
 
 K = 2.25
@@ -81,19 +91,83 @@ def steps():
 
 
 def months():
+    """Each language's Hijri months as the face is sent them: the phone's own (HijriMonthNames.kt),
+    with the conjuncts of shared's WatchWords.FACE_HALF_FORMS in their half form, as
+    WatchWords.faceHijri writes the feed's hijriDayMonth."""
     src = open(MONTHS_KT, encoding="utf-8").read()
-    return {lang: re.findall(r'"([^"]+)"', body) for lang, body in re.findall(r"UiLanguage\.(\w+) to listOf\((.*?)\)", src, re.S)}
+    halves = face_half_forms()
+    out = {}
+    for lang, body in re.findall(r"UiLanguage\.(\w+) to listOf\((.*?)\)", src, re.S):
+        names = re.findall(r'"([^"]+)"', body)
+        for conjunct in halves.get(lang, []):
+            names = [n.replace(conjunct, conjunct[:2] + chr(0x200D) + conjunct[2:]) for n in names]
+        out[lang] = names
+    return out
+
+
+def face_half_forms():
+    """The conjuncts shared's WatchWords.FACE_HALF_FORMS sends the face in their half form, by
+    language: each a consonant, the virama and a consonant, from its code points."""
+    with open(WATCH_WORDS_KT, encoding="utf-8") as fh:
+        src = fh.read()
+    m = re.search(r"val FACE_HALF_FORMS: Map<UiLanguage, List<String>> = mapOf\((.*?)\n    \)", src, re.S)
+    if not m:
+        raise SystemExit("cannot read WatchWords.FACE_HALF_FORMS in " + os.path.relpath(WATCH_WORDS_KT, REPO))
+    out = {}
+    for lang, body in re.findall(r"UiLanguage\.(\w+) to listOf\((.*)\),", m.group(1)):
+        out[lang] = ["".join(chr(int(cp, 16)) for cp in re.findall(r"0x([0-9A-Fa-f]+)", points))
+                     for points in re.findall(r"codePoints\(([^)]*)\)", body)]
+    return out
+
+
+def face_english():
+    """The interface languages whose face words the phone writes in English, as shared's
+    FaceScript.IN_ENGLISH lists them (none today): their Hijri months reach the face as
+    English's."""
+    src = open(FACE_SCRIPT_KT, encoding="utf-8").read()
+    m = re.search(r"val IN_ENGLISH: Set<UiLanguage> = (?:setOf\(([^)]*)\)|emptySet\(\))", src)
+    if not m:
+        raise SystemExit("cannot read FaceScript.IN_ENGLISH in " + os.path.relpath(FACE_SCRIPT_KT, REPO))
+    return re.findall(r"UiLanguage\.(\w+)", m.group(1) or "")
 
 
 DIGITS = {"latn": "0123456789", "arab": "٠١٢٣٤٥٦٧٨٩", "arabext": "۰۱۲۳۴۵۶۷۸۹", "beng": "০১২৩৪৫৬৭৮৯"}
-# The digit sets each language's phone may draw (the app follows the region's CLDR digits).
+# The digit sets each language's phone may draw on the watch (the app follows the region's CLDR
+# digits; the feed writes Persian, Malay and Hindi in Western digits alone, WatchDigits.FACE_PAIRS).
 LANG_DIGITS = {"ENGLISH": ["latn"], "FRENCH": ["latn"], "TURKISH": ["latn"], "INDONESIAN": ["latn"],
-               "ARABIC": ["latn", "arab"], "URDU": ["latn", "arabext"], "BENGALI": ["beng", "latn"]}
+               "ARABIC": ["latn", "arab"], "URDU": ["latn", "arabext"], "BENGALI": ["beng", "latn"],
+               "PERSIAN": ["latn"], "MALAY": ["latn"], "HINDI": ["latn"]}
+
+# The scripts the watch draws in its own fonts, which the face does not bundle: a run of one, which
+# Manrope lacks, falls back to the watch's UI font for it (Wear OS 6's fonts.xml lists both scripts'
+# "compact" UI families the same way). Each is (first code point, last, its file in fonts=), and the
+# fit tools measure such a run in that file at the weight of the run it falls back from, unspaced:
+# Minikin spaces the letters of neither script, as it spaces no script whose letters join.
+SYSTEM_SCRIPTS = {
+    "beng": (0x0980, 0x09FF, "NotoSansBengaliUI-VF.ttf"),
+    "deva": (0x0900, 0x097F, "NotoSansDevanagariUI-VF.ttf"),
+}
+
+
+def system_script(text):
+    """The key in SYSTEM_SCRIPTS of the script text is drawn in by the watch's own font, or None."""
+    return next((key for key, (lo, hi, _) in SYSTEM_SCRIPTS.items() if any(lo <= ord(ch) <= hi for ch in text)), None)
+
+
+def system_font(sysdir, script):
+    """The path in sysdir of the watch's own font for a SYSTEM_SCRIPTS key."""
+    return os.path.join(sysdir, SYSTEM_SCRIPTS[script][2])
+
+
+def missing_system_fonts(sysdir):
+    """The files of SYSTEM_SCRIPTS that sysdir lacks."""
+    return [name for _, _, name in SYSTEM_SCRIPTS.values() if not os.path.exists(os.path.join(sysdir, name))]
 
 
 def system_fonts(arg, out):
-    """The directory holding the watch's Bengali font: fonts=, or a copy from the emulator into out."""
-    names = ("NotoSansBengaliUI-VF.ttf",)
+    """The directory holding the watch's own fonts (SYSTEM_SCRIPTS): fonts=, or copies from the
+    emulator into out."""
+    names = tuple(name for _, _, name in SYSTEM_SCRIPTS.values())
     if arg:
         return arg
     for name in names:
@@ -149,16 +223,26 @@ def main(argv):
 def run(opts, least, year, sysdir):
     manrope = os.path.join(FONT_DIR, "manrope_semibold.ttf")
     noto_ar = os.path.join(FONT_DIR, "noto_sans_arabic_subset_v2_semibold.ttf")
-    bengali = os.path.join(sysdir, "NotoSansBengaliUI-VF.ttf")
-    if not os.path.exists(bengali):
-        print("no Bengali font (fonts=<dir> holding NotoSansBengaliUI-VF.ttf, or start emulator-5558):"
-              " Bengali's are the binding forms, so the run cannot pass without it")
+    missing = missing_system_fonts(sysdir)
+    if missing:
+        print("no %s (fonts=<dir> holding the watch's own fonts, tools/watchface/get-system-fonts.sh, or start"
+              " emulator-5558): Bengali's are the binding forms, so the run cannot pass without them" % ", ".join(missing))
         return 1
     # per language: [(font, size factor, rtl, weight)]
-    drawn = {lang: [(manrope, 1.0, False, None)] for lang in ("ENGLISH", "FRENCH", "TURKISH", "INDONESIAN")}
-    for lang in ("ARABIC", "URDU"):
+    drawn = {lang: [(manrope, 1.0, False, None)] for lang in ("ENGLISH", "FRENCH", "TURKISH", "INDONESIAN", "MALAY")}
+    for lang in ("ARABIC", "URDU", "PERSIAN"):
         drawn[lang] = [(noto_ar, face_centre.ARABIC_HIJRI, True, None)]
-    drawn["BENGALI"] = [(bengali, 1.0, False, 600)]
+    drawn["BENGALI"] = [(system_font(sysdir, "beng"), 1.0, False, 600)]
+    drawn["HINDI"] = [(system_font(sysdir, "deva"), 1.0, False, 600)]
+    english = face_english()
+    unknown = [lang for lang in months() if lang not in drawn and lang not in english]
+    if unknown:
+        print("no rule for %s: say how the face draws its months (drawn, LANG_DIGITS), or list it in"
+              " shared's FaceScript.IN_ENGLISH" % ", ".join(unknown))
+        return 1
+    for lang in english:
+        print("%s: the phone writes its face words in English (FaceScript.IN_ENGLISH), so its months are"
+              " ENGLISH's, measured as those" % lang)
 
     table = steps()
     print("Arch's Hijri steps (tools/face-centre.py ARCH_HIJRI_STEPS):")
@@ -174,7 +258,7 @@ def run(opts, least, year, sysdir):
     failures = []
     count = 0
     for lang, names in months().items():
-        if lang not in drawn:
+        if lang in english:
             continue
         for ds in LANG_DIGITS[lang]:
             dg = lambda v: "".join(DIGITS[ds][int(c)] for c in str(v))

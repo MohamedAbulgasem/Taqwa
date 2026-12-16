@@ -4,6 +4,7 @@ only; scripts/test.sh runs them before the check itself, and so can anyone:
 
     python3 tools/test_privacy_check.py
 """
+import collections
 import datetime
 import importlib.util
 import os
@@ -19,7 +20,29 @@ spec = importlib.util.spec_from_file_location("privacy_check", os.path.join(TOOL
 pc = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(pc)
 
-LANGS = {"en", "ar", "fr", "tr", "id", "ur", "bn"}
+# The ten interface languages, and the seven whose lines Mohamed approved at M3 (31 October 2026).
+# Persian's, Malay's and Hindi's lines came on 4 December 2026, awaiting his approval.
+LANGS = {"en", "ar", "fr", "tr", "id", "ur", "bn", "fa", "ms", "hi"}
+M3_LANGS = {"en", "ar", "fr", "tr", "id", "ur", "bn"}
+# A line a language's file cannot have: the App Store has no Persian localization, so fa.md has no App
+# Store description, and no App Store internet bullet (4l).
+NO_TWIN = {("3-4l-listing-internet-app-store", "fa")}
+
+
+def in_language(path, lang):
+    """The file a translated line's English file stands for in lang: its policy, its Compose strings,
+    its iPhone .lproj, its site page or its store listing; None for the iPhone's base Info.plist,
+    whose English the en.lproj twin holds too. Any other file raises, so a new kind is decided."""
+    if path == "PRIVACY.md":
+        return f"PRIVACY.{lang}.md"
+    if path == "iosApp/iosApp/Info.plist":
+        return None
+    for english, other in (("/composeResources/values/", f"/composeResources/values-{lang}/"),
+                           ("/en.lproj/", f"/{lang}.lproj/"), ("site/pages/en/", f"site/pages/{lang}/"),
+                           ("docs/store/listing/en.md", f"docs/store/listing/{lang}.md")):
+        if english in path:
+            return path.replace(english, other)
+    raise ValueError(f"no rule for a translated line in {path}")
 
 
 class ScratchTree(unittest.TestCase):
@@ -130,9 +153,25 @@ class Dates(ScratchTree):
             "id": ("_Terakhir diperbarui 30 Oktober 2026. Berlaku._", datetime.date(2026, 10, 30)),
             "tr": ("_Son güncelleme 30 Ekim 2026. Geçerlidir._", datetime.date(2026, 10, 30)),
             "ur": ("_آخری تازہ کاری: 30 اکتوبر 2026۔ لاگو۔_", datetime.date(2026, 10, 30)),
+            "fa": ("_آخرین به‌روزرسانی: ۳۰ اکتبر ۲۰۲۶. این سیاست اعمال می‌شود._", datetime.date(2026, 10, 30)),
+            "ms": ("_Kemas kini terakhir 30 Oktober 2026. Terpakai._", datetime.date(2026, 10, 30)),
+            "hi": ("_आख़िरी अपडेट: 30 अक्तूबर 2026। लागू।_", datetime.date(2026, 10, 30)),
         }
+        self.assertEqual(set(cases), LANGS)
         for lang, (line, expected) in cases.items():
             self.assertEqual(pc.policy_date(line, lang), expected, lang)
+
+    def test_every_policy_the_gate_dates_has_its_languages_month_names(self):
+        # A policy in POLICIES whose language MONTHS lacks raised KeyError in check_dates.
+        for path in pc.POLICIES:
+            lang = "en" if path == "PRIVACY.md" else path.split(".")[1]
+            self.assertIn(lang, pc.MONTHS, path)
+            self.assertEqual(len(pc.MONTHS[lang].split()), 12, lang)
+
+    def test_the_three_policies_dates_read(self):
+        # Persian writes its date in its own digits, Hindi ends it with a danda.
+        for lang in ("fa", "ms", "hi"):
+            self.assertEqual(pc.check_dates(ROOT, [f"PRIVACY.{lang}.md"]), [], lang)
 
     def test_a_policy_dated_before_the_watch_branch_fails(self):
         self.write("PRIVACY.md", "# Policy\n\n_Last updated 29 September 2026. Applies to Taqwa._\n")
@@ -350,14 +389,37 @@ class NoGit(unittest.TestCase):
 class Table(unittest.TestCase):
     """The rows themselves: the gate is only as good as its list."""
 
-    def test_every_translated_line_is_there_in_all_seven_languages(self):
+    def test_every_translated_line_is_there_in_the_seven_and_in_each_file_the_three_have(self):
+        # The seven always (M3); Persian, Malay and Hindi in every file of theirs that is in the
+        # tree, so a line of their app strings or prompt cannot come without its row, and their
+        # policies, pages and listings are held as soon as they land.
         by_line = {}
         for r in pc.ROWS:
             by_line.setdefault(r.id, set()).add(r.lang)
         english_only = {rid for rid in by_line if rid.startswith(("3-4m-", "3-4n-", "1-readme"))}
+        held = collections.Counter((r.id, r.lang, r.file) for r in pc.ROWS)
         for rid, langs in by_line.items():
-            if rid not in english_only:
-                self.assertEqual(langs, LANGS, rid)
+            if rid in english_only:
+                continue
+            self.assertLessEqual(M3_LANGS, langs, rid)
+            self.assertLessEqual(langs, LANGS, rid)
+            for (line, lang, path), count in list(held.items()):
+                if line != rid or lang != "en":
+                    continue
+                for other in sorted(LANGS - M3_LANGS):
+                    twin = in_language(path, other)
+                    if twin and os.path.exists(os.path.join(ROOT, twin)):
+                        expected = 0 if (rid, other) in NO_TWIN else count
+                        self.assertEqual(held[(rid, other, twin)], expected, f"{rid}: rows for {twin}")
+
+    def test_the_persian_listing_has_no_app_store_section(self):
+        # The line NO_TWIN leaves out is one fa.md cannot have; if it ever gains an App Store section,
+        # its bullet needs its row like the others.
+        with open(os.path.join(ROOT, "docs", "store", "listing", "fa.md"), encoding="utf-8") as f:
+            fields = re.findall(r"^## (.+?)\n(.*?)(?=^## |\Z)", f.read(), re.S | re.M)
+        app_store = [body for name, body in fields if name.strip() == "App Store"]
+        self.assertEqual(len(app_store), 1)
+        self.assertNotIn("### ", app_store[0])
 
     def test_indonesian_goes_in_values_id_and_its_values_in_twin(self):
         for r in pc.ROWS:
@@ -414,20 +476,22 @@ class M3(unittest.TestCase):
               " contains your location.")
     DROPPED = "and that backup is encrypted by Apple and never visible to us"
 
-    def test_every_row_is_approved_since_m3(self):
-        awaiting = [f"{r.id} [{r.lang}] {r.file}" for r in pc.ROWS if r.status != "approved"]
+    def test_every_row_of_the_seven_is_approved_since_m3(self):
+        # Persian's, Malay's and Hindi's rows await his own approval of their words (4 December
+        # 2026), which the strict gate waits for; M3 approved the seven's.
+        awaiting = [f"{r.id} [{r.lang}] {r.file}" for r in pc.ROWS if r.lang in M3_LANGS and r.status != "approved"]
         self.assertEqual(awaiting, [])
 
     def test_the_policys_opening_ends_with_the_sentence_he_approved(self):
-        rows = {r.lang: r for r in pc.ROWS if r.id == "3-4i-policy-opening"}
-        self.assertEqual(set(rows), LANGS)
+        rows = {r.lang: r for r in pc.ROWS if r.id == "3-4i-policy-opening" and r.lang in M3_LANGS}
+        self.assertEqual(set(rows), M3_LANGS)
         self.assertTrue(rows["en"].new.endswith(" " + self.OPENING), rows["en"].new)
         for r in pc.ROWS:
             self.assertNotIn(self.DRAFTED_OPENING, r.new, r.id)
 
     def test_the_backups_sentence_is_his_and_the_clause_he_dropped_must_be_gone_in_every_policy(self):
-        rows = {r.lang: r for r in pc.ROWS if r.id == "3-4d-policy-backups-caches"}
-        self.assertEqual(set(rows), LANGS)
+        rows = {r.lang: r for r in pc.ROWS if r.id == "3-4d-policy-backups-caches" and r.lang in M3_LANGS}
+        self.assertEqual(set(rows), M3_LANGS)
         for lang, r in rows.items():
             self.assertEqual(r.file, "PRIVACY.md" if lang == "en" else f"PRIVACY.{lang}.md", lang)
             self.assertTrue(r.old and r.old.strip(), lang)  # the dropped clause, in that language
@@ -469,8 +533,8 @@ class Ruling69(ScratchTree):
         return bullet.lstrip("• ").split(":")[0].strip()
 
     def test_the_home_pages_recitation_sentence_takes_the_approved_words_in_seven_languages(self):
-        rows = {r.lang: r for r in pc.ROWS if r.id == "3-4g-home-lede-recitation"}
-        self.assertEqual(set(rows), LANGS)
+        rows = {r.lang: r for r in pc.ROWS if r.id == "3-4g-home-lede-recitation" and r.lang in M3_LANGS}
+        self.assertEqual(set(rows), M3_LANGS)
         for lang, r in rows.items():
             self.assertEqual((r.file, r.status), (f"site/pages/{lang}/home.html", "approved"), lang)
             self.assertTrue(r.old and r.old.strip(), lang)  # "the one thing", in that language
@@ -479,9 +543,9 @@ class Ruling69(ScratchTree):
         self.assertEqual(self.approved_clause("en"), "The internet is used for recitation")
 
     def test_the_drafted_opening_is_a_row_in_every_policy_with_his_sentence_as_its_new_text(self):
-        drafted = {r.lang: r for r in pc.ROWS if r.id == "3-4i-policy-opening-drafted"}
+        drafted = {r.lang: r for r in pc.ROWS if r.id == "3-4i-policy-opening-drafted" and r.lang in M3_LANGS}
         opening = {r.lang: r for r in pc.ROWS if r.id == "3-4i-policy-opening"}
-        self.assertEqual(set(drafted), LANGS)
+        self.assertEqual(set(drafted), M3_LANGS)
         for lang, r in drafted.items():
             self.assertEqual((r.file, r.status), (self.POLICY[lang], "approved"), lang)
             self.assertTrue(r.old and r.old.strip(), lang)  # the drafted sentence, in that language

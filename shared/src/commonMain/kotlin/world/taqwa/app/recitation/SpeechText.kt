@@ -60,9 +60,9 @@ object SpeechText {
         val perSecond = when (language) {
             "en" -> 16
             "fr" -> 15
-            "tr", "id" -> 14
-            "ar", "ur" -> 13
-            "bn" -> 12
+            "tr", "id", "ms" -> 14
+            "ar", "ur", "fa" -> 13
+            "bn", "hi" -> 12
             else -> 14
         }
         return (text.length * 1_000L / perSecond).coerceAtLeast(MIN_SPEECH_MS)

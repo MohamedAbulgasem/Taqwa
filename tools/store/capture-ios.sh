@@ -4,8 +4,11 @@
 # Support/quran/audio/ar.alafasy first, set the location (simctl location set 32.8872,13.1913 is
 # Tripoli, Libya) and grant notifications once by hand.
 #
-#   tools/store/capture-ios.sh <udid> en ar fr tr id ur bn
+#   tools/store/capture-ios.sh <udid> en ar fr tr id ur bn ms hi
 #   ONLY="2-notifications" tools/store/capture-ios.sh <udid> en ar …   re-shoots just those
+#
+# fa shoots too, for a look at the Persian screens: the App Store has no Persian localization, so no
+# store set is made from it.
 #
 # Output: build/store-shots/ios/<lang>/<n>-<name>.png. The simulator has no compass, so 6-qibla is
 # dropped by assemble.sh.
@@ -21,8 +24,8 @@ run() {
 }
 shot() { sleep ${2:-1}; xcrun simctl io $U screenshot "$D/$1.png" >/dev/null 2>&1; echo "  shot $1"; }
 want() { [ -z "$ONLY" ] || [[ " $ONLY " == *" $1 "* ]]; }
-tr_for() { case $1 in en) echo en.sahih;; ar) echo ar.muyassar;; fr) echo fr.hamidullah;; tr) echo tr.diyanet;; id) echo id.indonesian;; ur) echo ur.junagarhi;; bn) echo bn.bengali;; esac; }
-locale_for() { case $1 in en) echo en_GB;; ar) echo ar_LY;; fr) echo fr_FR;; tr) echo tr_TR;; id) echo id_ID;; ur) echo ur_PK;; bn) echo bn_BD;; esac; }
+tr_for() { case $1 in en) echo en.sahih;; ar) echo ar.muyassar;; fr) echo fr.hamidullah;; tr) echo tr.diyanet;; id) echo id.indonesian;; ur) echo ur.junagarhi;; bn) echo bn.bengali;; fa) echo fa.khorramdel;; ms) echo ms.basmeih;; hi) echo hi.farooq;; esac; }
+locale_for() { case $1 in en) echo en_GB;; ar) echo ar_LY;; fr) echo fr_FR;; tr) echo tr_TR;; id) echo id_ID;; ur) echo ur_PK;; bn) echo bn_BD;; fa) echo fa_IR;; ms) echo ms_MY;; hi) echo hi_IN;; esac; }
 for L in "$@"; do
   D=$OUT/$L; mkdir -p "$D"; echo "$L"
   BASE="taqwa://recite/theme?name=light taqwa://recite/mode?name=translation taqwa://recite/translation?id=$(tr_for $L)"

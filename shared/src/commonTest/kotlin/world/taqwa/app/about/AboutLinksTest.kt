@@ -38,6 +38,9 @@ class AboutLinksTest {
         assertEquals("https://taqwa.world/fr/", AboutLinks.website("fr"))
         assertEquals("https://taqwa.world/ur/", AboutLinks.website("ur"))
         assertEquals("https://taqwa.world/", AboutLinks.website("en"))
+        assertEquals("https://taqwa.world/fa/", AboutLinks.website("fa"))
+        assertEquals("https://taqwa.world/ms/", AboutLinks.website("ms"))
+        assertEquals("https://taqwa.world/hi/", AboutLinks.website("hi"))
     }
 
 
@@ -46,6 +49,9 @@ class AboutLinksTest {
         assertEquals("https://taqwa.world/privacy/", AboutLinks.privacyPolicy("en"))
         assertEquals("https://taqwa.world/ur/privacy/", AboutLinks.privacyPolicy("ur"))
         assertEquals("https://taqwa.world/tr/privacy/", AboutLinks.privacyPolicy("tr"))
+        assertEquals("https://taqwa.world/fa/privacy/", AboutLinks.privacyPolicy("fa"))
+        assertEquals("https://taqwa.world/ms/privacy/", AboutLinks.privacyPolicy("ms"))
+        assertEquals("https://taqwa.world/hi/privacy/", AboutLinks.privacyPolicy("hi"))
     }
 
     @Test

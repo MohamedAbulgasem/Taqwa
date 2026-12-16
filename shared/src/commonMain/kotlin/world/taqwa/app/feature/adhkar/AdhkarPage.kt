@@ -47,6 +47,7 @@ import world.taqwa.app.design.quran
 import world.taqwa.app.i18n.LocalPlatformFormat
 import world.taqwa.app.i18n.UiLanguage
 import world.taqwa.app.i18n.isLatinScriptUi
+import world.taqwa.app.i18n.lineSeparator
 import world.taqwa.app.i18n.uiLanguage
 import world.taqwa.app.i18n.uppercaseIn
 import world.taqwa.app.quran.QuranText
@@ -310,7 +311,7 @@ internal fun referenceLine(sources: List<Source>): String {
         }
         "${sourceName(source.collection)} $number"
     }
-    return parts.joinToString(" · ")
+    return parts.joinToString(lineSeparator())
 }
 
 @Composable

@@ -261,6 +261,10 @@ internal fun orderForSheet(list: List<TranslationInfo>): List<TranslationInfo> {
  * only if the mode actually changed, so the caller's own mode-switch path — which persists the
  * mode itself and navigates — runs exactly once, and picking the mode already showing is a no-op
  * dismiss.
+ *
+ * The transliteration's row is drawn only where [transliterationOffered] says the line may be
+ * offered ([world.taqwa.app.quran.QuranTransliteration], the Malaysia rule): under the Malay
+ * interface and at a place in Malaysia the sheet has no switch for it.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -271,6 +275,7 @@ fun ReadingSheet(
     /** What is read after the preview ayah, for its drawing (HafsSpelling R4). */
     previewFollowedBy: String?,
     mushafMode: Boolean,
+    transliterationOffered: Boolean,
     onChange: (ReadingSettings) -> Unit,
     onDismiss: () -> Unit,
     readAloud: ReadAloudState? = null,
@@ -336,13 +341,15 @@ fun ReadingSheet(
             CardDivider()
         }
 
-        TaqwaRow(
-            label = stringResource(Res.string.quran_sheet_transliteration),
-            toggle = RowToggle(
-                checked = settings.transliteration,
-                onCheckedChange = { onChange(settings.copy(transliteration = it)) },
-            ),
-        )
+        if (transliterationOffered) {
+            TaqwaRow(
+                label = stringResource(Res.string.quran_sheet_transliteration),
+                toggle = RowToggle(
+                    checked = settings.transliteration,
+                    onCheckedChange = { onChange(settings.copy(transliteration = it)) },
+                ),
+            )
+        }
 
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             val off = settings.translationId == ReadingSettings.NO_TRANSLATION

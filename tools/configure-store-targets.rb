@@ -11,7 +11,8 @@
 #   1. adds each target's PrivacyInfo.xcprivacy to its Resources phase (App Store Connect rejects
 #      an upload that uses "required reason" APIs without one);
 #   2. adds the app's InfoPlist.strings and the widget's Localizable.strings for every language
-#      the app speaks (en, ar, fr, tr, id, ur, bn) and registers those languages with the project;
+#      the app speaks (en, ar, fr, tr, id, ur, bn, fa, ms, hi) and registers those languages with
+#      the project;
 #   3. makes the app iPhone-only for launch. The layouts are phone layouts; an iPad still installs
 #      it as an iPhone app. Set TARGETED_DEVICE_FAMILY back to "1,2" once iPad is designed for.
 #
@@ -23,7 +24,7 @@ ROOT         = File.expand_path('..', __dir__)
 PROJECT_PATH = File.join(ROOT, 'iosApp', 'iosApp.xcodeproj')
 APP_TARGET   = 'iosApp'
 EXT_TARGET   = 'TaqwaWidget'
-LANGUAGES    = %w[en ar fr tr id ur bn].freeze
+LANGUAGES    = %w[en ar fr tr id ur bn fa ms hi].freeze
 
 project = Xcodeproj::Project.open(PROJECT_PATH)
 app = project.targets.find { |t| t.name == APP_TARGET } or abort "No '#{APP_TARGET}' target"

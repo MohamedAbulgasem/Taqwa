@@ -17,21 +17,21 @@ Taqwa réunit l’essentiel de la journée en un seul endroit paisible : des hor
 HORAIRES DE PRIÈRE
 • Les horaires là où vous êtes, par la localisation du téléphone ou une ville parmi plus de 34 000.
 • Les horaires du calendrier que suivent les mosquées proches de chez vous. Là où Taqwa le détient, elle le reproduit et le vérifie jour après jour d’après les tableaux publiés : pour chaque jour vérifié, aucune prière ne commence avant l’heure publiée. Là où un calendrier n’est pas encore entièrement vérifié, Taqwa ajoute une marge de sécurité ; là où les mosquées suivent des calendriers différents, elle affiche des horaires par précaution, chaque prière une fois que tous l’ont commencée ; et là où aucun calendrier n’est connu, elle calcule avec prudence.
-• Le (i) de l’écran Prière indique de qui viennent ces horaires et comment ils sont vérifiés. « Aligner sur ma mosquée » cherche le calendrier de votre mosquée d’après deux horaires de son tableau ; les méthodes de calcul habituelles (Ligue islamique mondiale, égyptienne, Karachi, ISNA…), un ajustement par prière et des règles pour les hautes latitudes sont aussi proposés.
+• Le (i) de l’écran Prière indique de qui viennent ces horaires et comment ils sont vérifiés. « Aligner sur ma mosquée » cherche le calendrier de votre mosquée d’après deux horaires de son tableau ; les méthodes de calcul habituelles (Ligue islamique mondiale, égyptienne, Karachi, ISNA…), un ajustement par prière et des règles pour les hautes latitudes sont proposés.
 • Une notification par prière (tonalité claire, takbir ou adhan, voix au choix dont La Mecque et Médine, ou votre enregistrement) et des rappels facultatifs avant, à l’iqama (délai au choix) et à la Douha.
 • Une pastille Joumou’a sur le Dhuhr du vendredi, des widgets d’écran d’accueil avec les horaires du jour et le compte à rebours, la date hégirienne à côté de la grégorienne, et le format 24 ou 12 heures.
 
 LE CORAN
 • Le texte othmanien complet, dans la graphie du Mushaf de Médine, et, au choix, la mise en page du Mushaf imprimé.
-• Des traductions en anglais, français, turc, indonésien, ourdou et bengali, et un tafsir en arabe, sous chaque verset.
+• Des traductions en anglais, français, turc, indonésien, ourdou, bengali, persan, malais et hindi, et un tafsir arabe, sous chaque verset.
 • La recherche dans le texte arabe et les traductions.
-• Signets, copie et partage, et une carte qui vous ramène là où vous vous êtes arrêté.
+• Signets, copie, partage et une carte qui vous ramène là où vous vous êtes arrêté.
 • Dix récitateurs, chaque sourate téléchargée une fois et lue hors ligne, avec les commandes de l’écran verrouillé ; les sourates s’enchaînent.
 • Pendant la récitation, la voix du téléphone peut lire la traduction ou le tafsir après chaque verset, s’il a une voix pour cette langue.
 • Un widget du verset du jour.
 
 QIBLA
-• Une boussole pointant vers La Mecque, avec l’azimut et la distance, et un mot honnête quand celle du téléphone n’est pas fiable.
+• Une boussole pointant vers La Mecque, avec l’azimut, la distance et un mot honnête quand celle du téléphone n’est pas fiable.
 
 ADHKAR
 • Les adhkar du matin et du soir en arabe, traduits dans votre langue et comptés à l’écran.
@@ -51,6 +51,8 @@ CONÇUE POUR ÊTRE DIGNE DE CONFIANCE
 Horaires du moteur propre à Taqwa ; qibla par la bibliothèque Adhan ; Coran du Projet Tanzil ; adhkar d’OpenDua ; récitations de l’Islamic Network, concédées par les récitateurs pour une diffusion gratuite. Taqwa n’est pas affiliée aux autorités religieuses dont elle suit les calendriers.
 
 (Plan 5 Task 10's cut, which makes room for the wrist paragraph within Play's 4,000 characters, for Mohamed's approval: it replaces P5.9's: the line of interface languages is left out too, which the App Store lists itself, beside P5.9's own cuts (the opening's last sentence, the Mushaf and recitation bullets in fewer words, and the website and support lines left out); and, as French needs more room: the high-latitude rules join the methods bullet, the 24- or 12-hour clock the Jumu'ah bullet, the (i) bullet says in fewer words that it shows whose times these are and how they are checked, the bookmarks, recitation and adhkar bullets and the sources line are shorter, the trust section's first bullet keeps only what the opening does not already say (no account, no adverts), and the wrist paragraph is written in French's shorter listing style.)
+
+(The ten translations, with the release that brings Persian, Malay and Hindi (4 December 2026), for Mohamed's approval: the translations bullet names all ten, with "un tafsir arabe" for "un tafsir en arabe", and, to stay within Play's 4,000 characters, the bookmarks and Qibla bullets list their items with one "et" fewer and the methods bullet's "sont aussi proposés" drops "aussi". The App Store description below takes the same changes.)
 
 ### Release notes (500)
 Nouveautés de la 1.7.0 :
@@ -89,21 +91,21 @@ Taqwa réunit l’essentiel de la journée en un seul endroit paisible : des hor
 HORAIRES DE PRIÈRE
 • Les horaires là où vous êtes, par la localisation du téléphone ou une ville parmi plus de 34 000.
 • Les horaires du calendrier que suivent les mosquées proches de chez vous. Là où Taqwa le détient, elle le reproduit et le vérifie jour après jour d’après les tableaux publiés : pour chaque jour vérifié, aucune prière ne commence avant l’heure publiée. Là où un calendrier n’est pas encore entièrement vérifié, Taqwa ajoute une marge de sécurité ; là où les mosquées suivent des calendriers différents, elle affiche des horaires par précaution, chaque prière une fois que tous l’ont commencée ; et là où aucun calendrier n’est connu, elle calcule avec prudence.
-• Le (i) de l’écran Prière indique de qui viennent ces horaires et comment ils sont vérifiés. « Aligner sur ma mosquée » cherche le calendrier de votre mosquée d’après deux horaires de son tableau ; les méthodes de calcul habituelles (Ligue islamique mondiale, égyptienne, Karachi, ISNA…), un ajustement par prière et des règles pour les hautes latitudes sont aussi proposés.
+• Le (i) de l’écran Prière indique de qui viennent ces horaires et comment ils sont vérifiés. « Aligner sur ma mosquée » cherche le calendrier de votre mosquée d’après deux horaires de son tableau ; les méthodes de calcul habituelles (Ligue islamique mondiale, égyptienne, Karachi, ISNA…), un ajustement par prière et des règles pour les hautes latitudes sont proposés.
 • Une notification par prière (tonalité claire, takbir ou adhan, voix au choix dont La Mecque et Médine, ou votre enregistrement) et des rappels facultatifs avant, à l’iqama (délai au choix) et à la Douha.
 • Une pastille Joumou’a sur le Dhuhr du vendredi, des widgets d’écran d’accueil avec les horaires du jour et le compte à rebours, la date hégirienne à côté de la grégorienne, et le format 24 ou 12 heures.
 
 LE CORAN
 • Le texte othmanien complet, dans la graphie du Mushaf de Médine, et, au choix, la mise en page du Mushaf imprimé.
-• Des traductions en anglais, français, turc, indonésien, ourdou et bengali, et un tafsir en arabe, sous chaque verset.
+• Des traductions en anglais, français, turc, indonésien, ourdou, bengali, persan, malais et hindi, et un tafsir arabe, sous chaque verset.
 • La recherche dans le texte arabe et les traductions.
-• Signets, copie et partage, et une carte qui vous ramène là où vous vous êtes arrêté.
+• Signets, copie, partage et une carte qui vous ramène là où vous vous êtes arrêté.
 • Dix récitateurs, chaque sourate téléchargée une fois et lue hors ligne, avec les commandes de l’écran verrouillé ; les sourates s’enchaînent.
 • Pendant la récitation, la voix du téléphone peut lire la traduction ou le tafsir après chaque verset, s’il a une voix pour cette langue.
 • Un widget du verset du jour.
 
 QIBLA
-• Une boussole pointant vers La Mecque, avec l’azimut et la distance, et un mot honnête quand celle du téléphone n’est pas fiable.
+• Une boussole pointant vers La Mecque, avec l’azimut, la distance et un mot honnête quand celle du téléphone n’est pas fiable.
 
 ADHKAR
 • Les adhkar du matin et du soir en arabe, traduits dans votre langue et comptés à l’écran.
@@ -138,8 +140,8 @@ Nouveautés de la 1.7.0 :
 5. Dix récitateurs, hors ligne
 6. Trouvez la qibla
 7. Comptez vos dhikr
-8. Sombre, et en sept langues
+8. Sombre, et en dix langues
 9. Adhkar du matin et du soir
 
 ## Review notes (App Store and Play, English only)
-No account or sign-in. Location is optional: Settings › Location lets a reviewer choose any city instead. Everything works offline except recitation downloads, which fetch audio from a public GitHub release on request. To see the lock-screen player, play a surah and lock the phone. Widgets are added from the home screen's widget gallery. Nothing is collected, and nothing is sent anywhere but to the user's own watch, if they add Taqwa to it; the privacy policy is at https://taqwa.world/privacy/.
+No account or sign-in. Location is optional: Settings › Location lets a reviewer choose any city instead. Everything works offline except recitation downloads, which fetch audio from a public GitHub release on request. To see the lock-screen player, play a surah and lock the phone. Widgets are added from the home screen's widget gallery. Nothing is collected, and nothing is sent anywhere but to the user's own watch, if they add Taqwa to it; the privacy policy is at https://taqwa.world/privacy/. The Quran's transliteration is not offered in Malay or in Malaysia.

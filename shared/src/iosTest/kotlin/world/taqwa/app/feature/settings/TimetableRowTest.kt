@@ -76,4 +76,9 @@ private val TIMETABLES: List<Pair<String, List<Pair<String, StringResource>>>> =
     "fr" to listOf("other.egyptian" to Res.string.method_egyptian),
     "tr" to listOf("other.turkey" to Res.string.method_turkey),
     "id" to listOf("other.egyptian" to Res.string.method_egyptian),
+    // Persian and Hindi show it whole too, as new interfaces with no earlier look to keep: at 130 %
+    // under Hindi the row cut its timetable's name with an ellipsis (check of build 7).
+    "ms" to listOf("other.egyptian" to Res.string.method_egyptian),
+    "fa" to listOf("other.egyptian" to Res.string.method_egyptian, "ca.ift" to Res.string.authority_ift),
+    "hi" to listOf("other.egyptian" to Res.string.method_egyptian, "ca.ift" to Res.string.authority_ift),
 )

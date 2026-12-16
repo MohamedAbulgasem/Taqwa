@@ -16,7 +16,7 @@ import kotlinx.serialization.json.jsonPrimitive
  * the app's own Manrope read by Java2D (each glyph's outline at its kerned position), and the
  * system fonts Manrope lacks from the HarfBuzz model `tools/watchface/qibla-ink.py` writes
  * (`fallback-ink.json`): Noto Naskh Arabic Bold in its compact (UI) or its elegant variant, and Noto
- * Sans Bengali at the weight asked. Every line is laid out by the page's own [GlyphInk], so its
+ * Sans Bengali and Noto Sans Devanagari in either variant at the weight asked. Every line is laid out by the page's own [GlyphInk], so its
  * runs stand where the bidirectional algorithm puts them, and each run is shaped here font by font.
  *
  * The fonts a character is drawn in follow Android's font fallback (minikin's itemizer), each run of
@@ -39,13 +39,13 @@ import kotlinx.serialization.json.jsonPrimitive
 internal class HostInk(val variant: Variant = Variant.UI) {
 
     /**
-     * Which of the system's Arabic and Bengali fonts draws: the compact one, or the elegant one,
+     * Which of the system's Arabic, Bengali and Devanagari fonts draws: the compact one, or the elegant one,
      * which emulator-5558 draws its Arabic in (R66's device turn: its glyph bounds, and the pixels
      * of its north ش, are the elegant font's). A watch may draw either, so the tests hold both.
      */
-    enum class Variant(val naskh: String, val bengali: String) {
-        UI("naskh-ui", "bengali-ui"),
-        ELEGANT("naskh-elegant", "bengali-elegant"),
+    enum class Variant(val naskh: String, val bengali: String, val devanagari: String) {
+        UI("naskh-ui", "bengali-ui", "devanagari-ui"),
+        ELEGANT("naskh-elegant", "bengali-elegant", "devanagari-elegant"),
     }
 
     /** [text]'s ink in ems at [weight] (600 or 800), as the page lays it out: [rtl] is the page's direction. */
@@ -97,6 +97,7 @@ internal class HostInk(val variant: Variant = Variant.UI) {
             c == NARROW_NO_BREAK_SPACE -> NarrowSpace
             isArabicScript(c) -> model(variant.naskh)
             isBengali(c) -> model("${variant.bengali}-${if (weight >= 800) 800 else 600}")
+            isDevanagari(c) -> model("${variant.devanagari}-${if (weight >= 800) 800 else 600}")
             else -> error("no font draws '$c' (U+${"%04X".format(c.code)}) on the watch, by this model")
         }
     }
@@ -238,5 +239,7 @@ internal class HostInk(val variant: Variant = Variant.UI) {
         fun isArabicScript(c: Char): Boolean = c in '؀'..'ۿ' || c in 'ﭐ'..'﻿'
 
         fun isBengali(c: Char): Boolean = c in 'ঀ'..'৿'
+
+        fun isDevanagari(c: Char): Boolean = c in 'ऀ'..'ॿ'
     }
 }

@@ -11,10 +11,13 @@ import world.taqwa.app.domain.Prayer
 import world.taqwa.app.domain.PrayerSettings
 import world.taqwa.app.domain.PrayerTime
 import world.taqwa.app.feature.qibla.localizedGroupedKm
+import world.taqwa.app.hijri.HijriFormatter
+import world.taqwa.app.hijri.TabularHijriCalendar
 import world.taqwa.app.i18n.ClockFormat
 import world.taqwa.app.i18n.DigitGrouping
 import world.taqwa.app.i18n.EnglishPlatformFormat
 import world.taqwa.app.i18n.PlatformFormat
+import world.taqwa.app.i18n.PrayerNaming
 import world.taqwa.app.i18n.TwelveHourClock
 import world.taqwa.app.i18n.UiLanguage
 import world.taqwa.app.i18n.twelveHourParts
@@ -246,6 +249,10 @@ class WatchFeedBuilderTest {
         val western = listOf(
             Triple(DigitSetFormat(DigitSets.ARABIC_INDIC, "ar-SA"), UiLanguage.ENGLISH, "6,600"),
             Triple(DigitSetFormat(DigitSets.EXTENDED_ARABIC_INDIC, "fa-IR"), UiLanguage.ENGLISH, "6,600"),
+            // Persian's own digits are not drawn on the watches (the face's subset has Urdu's forms):
+            // the feed is Western, its mark Persian's comma for Western digits.
+            Triple(DigitSetFormat(DigitSets.EXTENDED_ARABIC_INDIC, "fa-IR"), UiLanguage.PERSIAN, "6,600"),
+            Triple(DigitSetFormat(DigitSets.EXTENDED_ARABIC_INDIC, "fa-AF"), UiLanguage.PERSIAN, "6,600"),
             Triple(DigitSetFormat(DigitSets.EXTENDED_ARABIC_INDIC, "ur-PK-u-nu-arabext"), UiLanguage.ENGLISH, "6,600"),
             Triple(DigitSetFormat(DigitSets.ARABIC_INDIC, "ar-SA"), UiLanguage.FRENCH, "6${narrowSpace}600"),
             Triple(DigitSetFormat(DigitSets.ARABIC_INDIC, "ar-EG"), UiLanguage.TURKISH, "6.600"),
@@ -264,6 +271,9 @@ class WatchFeedBuilderTest {
             DigitSetFormat(DigitSets.BENGALI, "bn-BD") to UiLanguage.BENGALI,
             DigitSetFormat(DigitSets.WESTERN, "fr-FR") to UiLanguage.ARABIC,
             DigitSetFormat(DigitSets.WESTERN, "tr-TR") to UiLanguage.ENGLISH,
+            DigitSetFormat(DigitSets.WESTERN, "fa-IR-u-nu-latn") to UiLanguage.PERSIAN,
+            DigitSetFormat(DigitSets.WESTERN, "ms-MY") to UiLanguage.MALAY,
+            DigitSetFormat(DigitSets.WESTERN, "hi-IN") to UiLanguage.HINDI,
         )
         for ((format, language) in kept) {
             val feed = assertNotNull(WatchFeedBuilder.build(inputs(language = language, format = format)))
@@ -274,6 +284,98 @@ class WatchFeedBuilderTest {
             localizedGroupedKm(6_600.0, DigitSetFormat(DigitSets.ARABIC_INDIC, "ar-EG")),
         )
         assertEquals("6${narrowSpace}600", localizedGroupedKm(6_600.0, DigitSetFormat(DigitSets.WESTERN, "fr-FR")))
+    }
+
+    /**
+     * A Hindi phone sends both watches its own words, as the rest of the ten do (the owner's call
+     * for 1.9.0, once the face's fit tools measured Devanagari in the watch's Noto Sans Devanagari
+     * UI): the names, Jumu'ah's too, the countdown, both dates, the "next prayer in" heading and the
+     * face screen's phrases, with the tag "hi", left to right and not in Latin letters, so the
+     * watches show no transliteration.
+     */
+    @Test
+    fun aHindiPhoneSendsItsOwnWords() {
+        val hindi = assertNotNull(WatchFeedBuilder.build(inputs(language = UiLanguage.HINDI)))
+        val thursday = hindi.days.single { it.date == "2026-10-22" }
+        assertEquals(PrayerNaming.name(Prayer.MAGHRIB, "hi"), thursday.names.maghrib)
+        assertEquals("जुमा", hindi.days.single { it.date == "2026-10-23" }.names.dhuhr)
+        assertEquals("%1\$s घंटे %2\$s मिनट में", hindi.ui.countdown.hoursMinutes)
+        assertEquals("एक मिनट से कम में", hindi.ui.countdown.underAMinute)
+        assertEquals("%1\$s में बाक़ी", hindi.ui.nextIn)
+        assertEquals("तक़वा वॉच फ़ेस जोड़ें", hindi.ui.face.add)
+        val month = TabularHijriCalendar.fromGregorian(LocalDate(2026, 10, 22)).month
+        assertTrue(thursday.hijriDayMonth.endsWith(HijriFormatter.monthName(month, UiLanguage.HINDI)), thursday.hijriDayMonth)
+        assertEquals("hi", hindi.ui.language)
+        assertFalse(hindi.ui.rtl)
+        assertFalse(hindi.ui.latinScript)
+        val devanagari = { text: String -> text.any { it in '\u0900'..'\u097F' } }
+        for (day in hindi.days) {
+            assertTrue(devanagari(day.names.maghrib) && devanagari(day.hijri), day.date)
+        }
+    }
+
+    /** Persian and Malay phones send the face their own words, which its fit tools measure. */
+    @Test
+    fun persianAndMalayPhonesSendTheFaceTheirOwnWords() {
+        for (language in listOf(UiLanguage.PERSIAN, UiLanguage.MALAY)) {
+            val feed = assertNotNull(WatchFeedBuilder.build(inputs(language = language)))
+            val thursday = feed.days.single { it.date == "2026-10-22" }
+            assertEquals(PrayerNaming.name(Prayer.MAGHRIB, language.code), thursday.names.maghrib, language.code)
+            assertEquals(WatchWords.jumuah(language), feed.days.single { it.date == "2026-10-23" }.names.dhuhr, language.code)
+            assertEquals(WatchWords.countdown(language), feed.ui.countdown, language.code)
+            val month = TabularHijriCalendar.fromGregorian(LocalDate(2026, 10, 22)).month
+            assertTrue(thursday.hijriDayMonth.endsWith(HijriFormatter.monthName(month, language)), "${language.code}: ${thursday.hijriDayMonth}")
+        }
+    }
+
+    /**
+     * The face's day markers are the platform's, but Persian's, whose own (CLDR's abbreviated and
+     * wide, as JDK 21 gives them) overflow the face's 12-hour line: a Persian phone sends CLDR's
+     * narrow ones. The times the screens write keep the phone's own markers.
+     */
+    @Test
+    fun aPersianPhoneSendsTheFaceTheNarrowDayMarkers() {
+        val twelve = ClockFormat.TWELVE_HOUR
+        val persianPhone = TwelveHourFormat(DigitSets.WESTERN, "fa-IR", "قبل‌ازظهر", "بعدازظهر")
+        val persian = assertNotNull(WatchFeedBuilder.build(inputs(language = UiLanguage.PERSIAN, format = persianPhone, clockFormat = twelve)))
+        assertEquals("ق" to "ب", persian.ui.am to persian.ui.pm)
+        val maghrib = assertNotNull(persian.days.first().clockTime).maghrib
+        assertTrue(maghrib.endsWith("بعدازظهر"), maghrib)
+        for (language in UiLanguage.entries - UiLanguage.PERSIAN) {
+            val feed = assertNotNull(WatchFeedBuilder.build(inputs(language = language, format = persianPhone, clockFormat = twelve)))
+            assertEquals("قبل‌ازظهر" to "بعدازظهر", feed.ui.am to feed.ui.pm, language.code)
+        }
+    }
+
+    /**
+     * The face draws Hindi's Dhu al-Hijjah with its ja-virama-ja in the half form (a zero-width
+     * joiner after the virama), which the Moon's Hijri curve turns cleanly, where the ligature it
+     * shapes into has the aa sign after it turned into it (WatchWords.faceHijri). Every other month
+     * and every other language sends the phone's own form, and every day's `hijri`, which the
+     * screens, the Tile and the Apple Watch draw, keeps it.
+     */
+    @Test
+    fun aHindiPhoneSendsTheFaceDhuAlHijjahsConjunctInItsHalfForm() {
+        val conjunct = charArrayOf(Char(0x091C), Char(0x094D), Char(0x091C)).concatToString()
+        val halfForm = charArrayOf(Char(0x091C), Char(0x094D), Char(0x200D), Char(0x091C)).concatToString()
+        assertTrue(conjunct in HijriFormatter.monthName(12, UiLanguage.HINDI))
+        val inDhuAlHijjah = LocalDate(2027, 5, 10).atStartOfDayIn(CAPE_TOWN_ZONE) + 600.minutes
+        for (language in UiLanguage.entries) {
+            val feed = assertNotNull(WatchFeedBuilder.build(inputs(language = language, now = inDhuAlHijjah)))
+            var halved = 0
+            for (day in feed.days) {
+                val hijri = TabularHijriCalendar.fromGregorian(LocalDate.parse(day.date))
+                val phone = HijriFormatter.formatDayMonth(hijri, EnglishPlatformFormat, language)
+                if (language == UiLanguage.HINDI && hijri.month == 12) {
+                    halved += 1
+                    assertEquals(phone.replace(conjunct, halfForm), day.hijriDayMonth, day.date)
+                } else {
+                    assertEquals(phone, day.hijriDayMonth, "${language.code} ${day.date}")
+                }
+                assertFalse(Char(0x200D) in day.hijri, "${language.code} ${day.date}")
+            }
+            assertEquals(language == UiLanguage.HINDI, halved > 0, language.code)
+        }
     }
 
     @Test
@@ -392,6 +494,11 @@ class WatchFeedBuilderTest {
             UiLanguage.ARABIC to false,
             UiLanguage.URDU to false,
             UiLanguage.BENGALI to false,
+            UiLanguage.PERSIAN to false,
+            // Malay is a Latin interface, so the watch shows its dhikr transliterations: the
+            // Malaysia rule hides the Quran's alone, which never reaches the watch.
+            UiLanguage.MALAY to true,
+            UiLanguage.HINDI to false,
         )
         assertEquals(UiLanguage.entries.toSet(), latin.keys)
         for ((language, expected) in latin) {

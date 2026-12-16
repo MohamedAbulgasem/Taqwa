@@ -1,5 +1,7 @@
 package world.taqwa.app.city
 
+import world.taqwa.app.quran.TranslationSearchFold
+
 /**
  * The folding applied to both a search query and every candidate city name (design spec §4), so
  * that a name typed without its marks still finds the city: "zurich" finds Zürich, "istanbul"
@@ -7,15 +9,30 @@ package world.taqwa.app.city
  *
  * Pure Kotlin with no platform APIs — it has to fold identically on Android and iOS, and a
  * platform collator would not. It deliberately does not reuse `QuranText.normaliseForSearch`:
- * that one answers to the Mushaf's own annotation marks, this one to place names in seven
+ * that one answers to the Mushaf's own annotation marks, this one to place names in the app's
  * languages, and the two rulesets have no reason to move together.
  */
 object CityText {
 
     /**
+     * [fold] for a search under the interface language [language], the bare code the city list is loaded in
+     * ("fa", "hi", "" for English). Persian and Hindi names go first through the Quran translation search's own
+     * fold ([TranslationSearchFold]), so the city search reads what a Persian or Hindi reader types as that search
+     * does: under Persian an Arabic keyboard's ي and ك are the Persian ی and ک, and the
+     * harakat and the zero-width non-joiner inside a name (which many keyboards never type) are dropped, so a
+     * name is found with or without them; under Hindi the nukta is dropped, as [fold] already does. Every other
+     * language is [fold] alone, so its search is what it was: a Bengali name keeps its non-joiner.
+     */
+    fun fold(s: String, language: String): String = when (language) {
+        "fa", "hi" -> fold(TranslationSearchFold.fold(language, s))
+        else -> fold(s)
+    }
+
+    /**
      * Lowercases (locale-invariantly, which is what turns Turkish `İ` into `i` plus a combining
      * dot), drops the combining marks that lowercasing leaves behind, maps the marked Latin
-     * letters, the Arabic letter variants and Bengali's nukta letters to their bare forms, drops apostrophes, turns
+     * letters, the Arabic letter variants (Persian's and Urdu's yeh and keheh among them) and
+     * Bengali's and Devanagari's nukta letters to their bare forms, drops apostrophes, turns
      * hyphens into spaces and collapses whitespace.
      */
     fun fold(s: String): String {
@@ -30,6 +47,10 @@ object CityText {
             // nukta, the form Unicode's NFC keeps. Dropped here, and the three precomposed letters folded to
             // their bare letters below, so a name written either way finds the other.
             if (raw == '\u09BC') continue
+            // Devanagari's nukta, the same way: Hindi writes ज़ and फ़ both as the bare letter plus
+            // U+093C (NFC's form) and precomposed (U+0958 to U+095F), and a searcher often leaves
+            // the dot out. Dropped here, and the precomposed letters folded to their bare ones below.
+            if (raw == '\u093C') continue
             // Nobody types the apostrophe in Xi'an, and the bundle spells it with four different
             // characters. Dropped rather than spaced, so "xian" finds «Xi’an».
             if (APOSTROPHES.indexOf(raw) >= 0) continue
@@ -70,10 +91,15 @@ object CityText {
                 'œ' -> out.append("oe")
                 'ٱ', 'أ', 'إ', 'آ' -> out.append('ا')
                 'ى' -> out.append('ي')
+                // A Persian or Urdu keyboard's own yeh and keheh, where an Arabic name has ي and ك:
+                // «مکه» finds «مكة», and an Urdu name's ی and ک fold alike on both sides.
+                '\u06CC' -> out.append('ي')
+                '\u06A9' -> out.append('ك')
                 'ة' -> out.append('ه')
                 '\u09DC' -> out.append('\u09A1')
                 '\u09DD' -> out.append('\u09A2')
                 '\u09DF' -> out.append('\u09AF')
+                in '\u0958'..'\u095F' -> out.append(DEVANAGARI_NUKTA_BARE[ch - '\u0958'])
                 else -> out.append(ch)
             }
         }
@@ -142,6 +168,12 @@ object CityText {
         "pp" +
         "vv" +
         "xx"
+
+    /**
+     * The bare letters of Devanagari's eight precomposed nukta letters, U+0958 to U+095F in order:
+     * क़ ख़ ग़ ज़ ड़ ढ़ फ़ य़ to क ख ग ज ड ढ फ य.
+     */
+    private const val DEVANAGARI_NUKTA_BARE = "\u0915\u0916\u0917\u091C\u0921\u0922\u092B\u092F"
 
     /** ASCII, right single quote, left single quote, ʻokina, modifier apostrophe. */
     private const val APOSTROPHES = "'\u2019\u2018\u02BB\u02BC"

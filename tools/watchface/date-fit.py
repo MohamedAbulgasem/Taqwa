@@ -29,15 +29,17 @@ filled). The countdown's room to Arch's lit feet is printed too.
     python3 -I tools/watchface/date-fit.py                   # every form; fails if one does not fit
     python3 -I tools/watchface/date-fit.py min=7             # another margin to the lit stroke (px)
     python3 -I tools/watchface/date-fit.py forms=<file>      # another phone-forms.json (a device's)
-    python3 -I tools/watchface/date-fit.py fonts=<dir>       # the watch's Bengali font from <dir>
+    python3 -I tools/watchface/date-fit.py fonts=<dir>       # the watch's Bengali and Devanagari fonts from <dir>
     python3 -I tools/watchface/date-fit-test.py              # the tests of its reading of Arch's steps
 
 Fonts: Latin in the face's Manrope, ExtraBold tracked 1.3/13 em for the date and SemiBold for the
-countdown; Arabic and Urdu in its Noto Sans Arabic, Bold and SemiBold, unspaced; Bengali, which
-Manrope lacks, in the watch's own Noto Sans Bengali UI at the weight of the run it falls back from
-(800, 600), unspaced: Android spaces the letters of neither script (Minikin leaves the scripts whose
-letters join unspaced, as window-fit.py says). The Bengali font comes from emulator-5558's
-/system/fonts when no fonts= is given; without it the run fails, as hijri-fit.py's does. A form
+countdown; Arabic and Urdu in its Noto Sans Arabic, Bold and SemiBold, unspaced; Bengali and
+Hindi, which Manrope lacks, in the watch's own Noto Sans Bengali UI and Noto Sans Devanagari UI at
+the weight of the run they fall back from (800, 600), unspaced: Android spaces the letters of none
+of these scripts (Minikin leaves the scripts whose letters join unspaced, as window-fit.py says).
+Those fonts come from fonts= (the pinned cache, hijri-fit.py SYSTEM_SCRIPTS), or from
+emulator-5558's /system/fonts when no fonts= is given; without them the run fails, as
+hijri-fit.py's does. A form
 with a character its font lacks fails too (it would fall back to another font on the watch, and
 its width here would mean nothing); that check needs hb-shape (Homebrew's harfbuzz), as
 moon-fit.py's glyph count does.
@@ -74,10 +76,6 @@ FC = H.face_centre
 K = FC.K
 
 
-def is_bengali(text):
-    return any("ঀ" <= ch <= "৿" for ch in text)
-
-
 def clusters(text):
     """The letters a letterSpacing is added to: characters that are not marks on another."""
     return sum(1 for ch in text if unicodedata.category(ch) not in ("Mn", "Mc", "Me"))
@@ -87,7 +85,7 @@ class Line:
     """One of the centre's lines in one direction, as face-centre.py writes it: its font, size and
     spacing, its box's x and width, and its baselines by style and the wearer's slots."""
 
-    def __init__(self, name, rtl, bengali_dir, size=None):
+    def __init__(self, name, rtl, system_dir, size=None):
         """size: one of ARCH_GREGORIAN_STEPS' sizes for Arch's right-to-left date; by default the
         line's own (CENTRE_LINE_FONT), Ring's and Sun's."""
         self.name, self.rtl = name, rtl
@@ -96,8 +94,8 @@ class Line:
         self.spacing = spacing or 0.0
         self.path, self.weight = os.path.join(FONT_DIR, family + ".ttf"), None
         self.family = family
-        # Bengali falls back from the Latin run, at its weight
-        self.bengali = (os.path.join(bengali_dir, "NotoSansBengaliUI-VF.ttf"), 800 if "extrabold" in family else 600)
+        # Bengali and Devanagari fall back from the Latin run, at its weight
+        self.system_dir, self.fallback_weight = system_dir, 800 if "extrabold" in family else 600
         r, tops, self.h = FC.centre_line(name, rtl, size)
         below = FC.baseline_below_middle([r])[0]
         self.baselines = {key: top + self.h / 2 + below for key, top in tops.items()}
@@ -105,8 +103,9 @@ class Line:
 
     def face(self, text):
         """(path, weight, spacing em) the watch draws text in on this line."""
-        if not self.rtl and is_bengali(text):
-            return self.bengali[0], self.bengali[1], 0.0
+        scr = None if self.rtl else H.system_script(text)
+        if scr:
+            return H.system_font(self.system_dir, scr), self.fallback_weight, 0.0
         return self.path, self.weight, self.spacing
 
 
@@ -122,10 +121,10 @@ class Step(collections.namedtuple("Step", "name least month line")):
                             ([("ending in %s" % self.month)] if self.month is not None else []))
 
 
-def arch_steps(bengali_dir):
+def arch_steps(system_dir):
     """Arch's right-to-left Gregorian line as face-centre.py writes it (ARCH_GREGORIAN_STEPS), in
     order: [Step]. A text takes the first step whose tests it meets."""
-    return [Step(name, least, month, Line("greg", True, bengali_dir, size))
+    return [Step(name, least, month, Line("greg", True, system_dir, size))
             for name, least, month, size in FC.ARCH_GREGORIAN_STEPS]
 
 
@@ -470,9 +469,10 @@ def main(argv):
         sys.exit("Pillow has no Raqm here, so Arabic and Bengali cannot be shaped")
     with tempfile.TemporaryDirectory(prefix="taqwa-date-fit.") as scratch:
         sysdir = H.system_fonts(opts.get("fonts"), scratch)
-        if not os.path.exists(os.path.join(sysdir, "NotoSansBengaliUI-VF.ttf")):
-            print("no Bengali font (fonts=<dir> holding NotoSansBengaliUI-VF.ttf, or start emulator-5558):"
-                  " Bengali's are among the widest forms, so the run cannot pass without it")
+        missing = H.missing_system_fonts(sysdir)
+        if missing:
+            print("no %s (fonts=<dir> holding the watch's own fonts, tools/watchface/get-system-fonts.sh, or start"
+                  " emulator-5558): Bengali's are among the widest forms, so the run cannot pass without them" % ", ".join(missing))
             return 1
         return run(opts, sysdir, float(opts.get("min", 7)))
 

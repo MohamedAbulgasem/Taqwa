@@ -1,7 +1,5 @@
 package world.taqwa.app.quran
 
-import world.taqwa.app.i18n.UiLanguage
-import world.taqwa.app.i18n.lowercaseIn
 import app.cash.sqldelight.db.SqlDriver
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.withContext
@@ -137,13 +135,16 @@ class QuranRepository(
     // query per surah touched, not one per hit.
     override suspend fun searchTranslation(translationId: String, query: String, limit: Int): List<SearchHit> = withContext(io) {
         // Case folds in the translation's own language: the Diyanet text capitalises İman and
-        // Işık, which Kotlin's locale-free lowercase() would never match against "iman".
-        val language = UiLanguage.of(translationId.substringBefore('.'))
-        val needle = query.trim().lowercaseIn(language)
+        // Işık, which Kotlin's locale-free lowercase() would never match against "iman". Hindi and
+        // Persian letters a keyboard spells another way fold too, and the Hindi nukta and the Persian
+        // harakat a reader leaves out are dropped. One rule for the query, the rows and the words a
+        // result row lights (TranslationSearchFold.searchForm).
+        val code = translationId.substringBefore('.')
+        val needle = TranslationSearchFold.searchForm(code, query.trim())
         if (needle.isEmpty()) return@withContext emptyList()
         val hits = q.translationTextsAll(translationId).executeAsList()
             .asSequence()
-            .filter { it.text.lowercaseIn(language).contains(needle) }
+            .filter { TranslationSearchFold.searchForm(code, it.text).contains(needle) }
             .take(limit)
             .toList()
         val arabicBySurah = hits.map { it.surah.toInt() }.distinct().associateWith { surah ->

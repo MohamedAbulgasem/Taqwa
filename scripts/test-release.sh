@@ -90,8 +90,9 @@
 #   - theFaceBuildReadsNoKeystoreProperties: scripts/release-face.sh, run there with the test key
 #     beside the same decoy, builds the face with -Ptaqwa.unsignedRelease=true, so nothing reads it;
 #   - theFitOnlyGateBuildsNothing: scripts/face-gate.sh over stub tools: --fit-only (the phone-only
-#     path's) runs the five generators' --check and the six fit tools with the pinned fonts and never
-#     tools/watchface/validate.sh, the whole gate runs validate.sh too, and --fit is exit 2.
+#     path's) runs the five generators' --check and the seven fit tools and tests with the pinned
+#     fonts and never tools/watchface/validate.sh, the whole gate runs validate.sh too, and --fit is
+#     exit 2.
 # scripts/release.sh's dry run on this repository, beside a decoy keystore.properties
 # (storeFile=/nonexistent/decoy.jks, removed by a trap), with the face signed by the test key
 # (~/.android/taqwa-face-debug.keystore) through scripts/release-face.sh, and TAQWA_RELEASE_WATCH=1,
@@ -475,8 +476,8 @@ done
 # 2026.
 cp .gitignore "$REL_TREE/"
 # On the watch's path step 1 asks for the release's Wear OS notes (tools/store-listing-check.py
-# --wear-notes), so the scratch tree carries the check and a stand-in for its version's: Play's seven
-# blocks, written here, so the test does not hang on this repository's notes.
+# --wear-notes), so the scratch tree carries the check and a stand-in for its version's: Play's blocks
+# for that release, written here, so the test does not hang on this repository's notes.
 mkdir -p "$REL_TREE/tools"
 cp tools/store-listing-check.py "$REL_TREE/tools/"
 # wear_notes_of <tree>: the path, inside it, of the Wear OS notes its phone's version asks for.
@@ -486,11 +487,14 @@ wear_notes_of() {
   c=$(sed -n 's/^ *versionCode = \([0-9]*\) *$/\1/p' "$1/$PHONE_GRADLE")
   echo "docs/store/release-notes/$v-$((100000 + c))-wear.txt"
 }
-# stand_in_notes <file>: Play's seven blocks, a line each.
+# stand_in_notes <file>: Play's blocks for the file's release, a line each, as the check names them
+# (--play-tags): the seven languages', and Persian's, Malay's and Hindi's from the release that brings them.
 stand_in_notes() {
   mkdir -p "$(dirname "$1")"
-  local tag
-  for tag in en-GB ar fr-FR tr-TR id ur bn-BD; do printf '<%s>\ntest-release.sh: a stand-in note\n</%s>\n' "$tag" "$tag"; done > "$1"
+  local tags tag
+  tags=$(python3 "$ROOT/tools/store-listing-check.py" --play-tags "$(basename "$1")") \
+    || { echo "tools/store-listing-check.py names no Play tags for $(basename "$1")" >&2; exit 2; }
+  for tag in $tags; do printf '<%s>\ntest-release.sh: a stand-in note\n</%s>\n' "$tag" "$tag"; done > "$1"
 }
 stand_in_notes "$REL_TREE/$(wear_notes_of "$REL_TREE")"
 # git_at <tree> <git arguments>: git in a scratch tree, with an identity of its own and nothing from
@@ -1269,15 +1273,16 @@ fi
 
 # theFitOnlyGateBuildsNothing: scripts/face-gate.sh itself, in a scratch tree whose generators, fit
 # tools, font check and validate.sh are stubs that note their runs. --fit-only runs the five
-# generators' --check and the six fit tools, with the pinned fonts, and never validate.sh (whose face
-# builds are Gradle's); the whole gate runs all twelve. An argument it does not know is exit 2.
+# generators' --check and the seven fit tools and tests, with the pinned fonts, and never validate.sh
+# (whose face builds are Gradle's); the whole gate runs all thirteen. An argument it does not know is
+# exit 2.
 FG_TREE="$WORK/face-gate-tree"
 mkdir -p "$FG_TREE/scripts" "$FG_TREE/tools/watchface"
 cp scripts/face-gate.sh "$FG_TREE/scripts/"
 for tool in face-arch face-centre face-moon face-sun face-art; do
   printf 'import sys\nopen(%s, "a").write("%s " + " ".join(sys.argv[1:]) + "\\n")\n' "'$WORK/face-gate-tools.log'" "$tool" > "$FG_TREE/tools/$tool.py"
 done
-for tool in hijri-fit window-fit slot-fit moon-fit date-fit date-fit-test; do
+for tool in hijri-fit window-fit window-fit-test slot-fit moon-fit date-fit date-fit-test; do
   printf 'import sys\nopen(%s, "a").write("%s " + " ".join(sys.argv[1:]) + "\\n")\n' "'$WORK/face-gate-tools.log'" "$tool" > "$FG_TREE/tools/watchface/$tool.py"
 done
 printf '#!/bin/bash\n[ "$1" = --check ]\n' > "$FG_TREE/tools/watchface/get-system-fonts.sh"
@@ -1292,11 +1297,11 @@ face_gate() {
   (cd "$FG_TREE" && TAQWA_SYSTEM_FONTS=/the/pinned/fonts bash scripts/face-gate.sh "$@") > "$OUT" 2>&1 || status=$?
 }
 ran_tools() { cut -d' ' -f1 "$WORK/face-gate-tools.log" 2> /dev/null | xargs; }
-FIT_TOOLS="face-arch face-centre face-moon face-sun face-art hijri-fit window-fit slot-fit moon-fit date-fit date-fit-test"
+FIT_TOOLS="face-arch face-centre face-moon face-sun face-art hijri-fit window-fit window-fit-test slot-fit moon-fit date-fit date-fit-test"
 face_gate --fit-only
 if [ "$status" -eq 0 ] && [ "$(ran_tools)" = "$FIT_TOOLS" ] && has "$OUT" "PASS (--fit-only" \
   && grep -qx 'hijri-fit fonts=/the/pinned/fonts' "$WORK/face-gate-tools.log" && grep -qx 'face-arch --check' "$WORK/face-gate-tools.log"; then
-  pass "theFitOnlyGateBuildsNothing: face-gate.sh --fit-only runs the five generators' --check and the six fit tools, with the pinned fonts, and never validate.sh"
+  pass "theFitOnlyGateBuildsNothing: face-gate.sh --fit-only runs the five generators' --check and the seven fit tools and tests, with the pinned fonts, and never validate.sh"
 else
   fail "theFitOnlyGateBuildsNothing: face-gate.sh --fit-only exits $status and ran '$(ran_tools)':"; tail -10 "$OUT" | indent
 fi

@@ -123,6 +123,9 @@ class SpeechTextTest {
     fun `the estimate is characters over the language's rate and at least a second`() {
         assertEquals(10_000L, SpeechText.estimateMs("a".repeat(160), "en"))
         assertEquals(10_000L, SpeechText.estimateMs("a".repeat(130), "ar"))
+        assertEquals(10_000L, SpeechText.estimateMs("a".repeat(130), "fa"))
+        assertEquals(10_000L, SpeechText.estimateMs("a".repeat(140), "ms"))
+        assertEquals(10_000L, SpeechText.estimateMs("a".repeat(120), "hi"))
         assertEquals(1_000L, SpeechText.estimateMs("short", "en"))
     }
 }

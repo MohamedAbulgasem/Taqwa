@@ -168,13 +168,14 @@ class TasbeehSemanticsTest {
 
     /**
      * The dhikr's spoken form follows the interface (spec §1): the transliteration drawn under it in
-     * a Latin-script interface, the Arabic in an Arabic-script one, the chip's own words in Bengali,
-     * and a phrase of the reader's own as typed in all of them.
+     * a Latin-script interface (Malay's among them), the Arabic in an Arabic-script one (Persian's
+     * among them), the chip's own words in Bengali and Hindi, and a phrase of the reader's own as
+     * typed in all of them.
      */
     @Test
     fun theDhikrIsSaidInTheInterfacesOwnForm() {
         val subhanAllah = TasbeehPresets.byId("subhanallah", emptyList())!!.parts.single().dhikr
-        for (tag in listOf("en", "fr", "tr", "id", "ar", "ur", "bn")) inLanguage(tag) {
+        for (tag in listOf("en", "fr", "tr", "id", "ms", "ar", "ur", "fa", "bn", "hi")) inLanguage(tag) {
             runComposeUiTest {
                 lateinit var spoken: String
                 lateinit var own: String
@@ -186,8 +187,8 @@ class TasbeehSemanticsTest {
                 }
                 waitForIdle()
                 val expected = when (tag) {
-                    "ar", "ur" -> subhanAllah.arabic
-                    "bn" -> chipWords
+                    "ar", "ur", "fa" -> subhanAllah.arabic
+                    "bn", "hi" -> chipWords
                     else -> subhanAllah.transliteration
                 }
                 assertEquals(expected, spoken, tag)

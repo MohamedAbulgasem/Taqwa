@@ -1,0 +1,70 @@
+<en-GB>
+What's new in 1.9.0:
+• Taqwa is now in Persian, Malay and Hindi, on your phone, in its widgets and on your watch
+• Persian, Malay and Hindi translations of the Quran and of the morning and evening adhkar
+• Many cities now show their names in Persian and Hindi
+• The widget no longer cuts off its countdown or the time under it in some languages and sizes
+</en-GB>
+<ar>
+الجديد في الإصدار 1.9.0:
+• أصبح تقوى متاحًا بالفارسية والملايوية والهندية، على هاتفك وفي أدواته وعلى ساعتك
+• ترجمات بالفارسية والملايوية والهندية للقرآن ولأذكار الصباح والمساء
+• تظهر الآن مدن كثيرة بأسمائها بالفارسية والهندية
+• في بعض اللغات والأحجام، لم يعد العدّ التنازلي في الأداة أو الوقت تحته يظهر مقطوعًا
+</ar>
+<fr-FR>
+Nouveautés de la 1.9.0 :
+• Taqwa est désormais disponible en persan, en malais et en hindi : sur votre téléphone, dans ses widgets et sur votre montre
+• Le Coran et les adhkar du matin et du soir traduits en persan, en malais et en hindi
+• De nombreuses villes s’affichent maintenant avec leur nom en persan et en hindi
+• Le widget ne coupe plus son compte à rebours ni l’heure en dessous, dans certaines langues et à certaines tailles
+</fr-FR>
+<tr-TR>
+1.9.0 sürümündeki yenilikler:
+• Taqwa artık Farsça, Malayca ve Hintçe de kullanılabiliyor: telefonunuzda, widget’larında ve saatinizde
+• Farsça, Malayca ve Hintçe Kur’an mealleri ile sabah ve akşam zikirlerinin bu dillerdeki çevirileri
+• Birçok şehir Farsça ve Hintçe adıyla gösteriliyor
+• Widget’taki geri sayım ve altındaki saat, bazı dil ve boyutlarda artık kesilmiyor
+</tr-TR>
+<id>
+Yang baru di versi 1.9.0:
+• Taqwa kini hadir dalam bahasa Persia, Melayu, dan Hindi, di ponsel, widget, dan jam tangan Anda
+• Terjemahan Al-Qur’an serta zikir pagi dan petang dalam bahasa Persia, Melayu, dan Hindi
+• Banyak kota tampil dengan namanya dalam bahasa Persia dan Hindi
+• Widget tidak lagi memotong hitung mundur atau waktu di bawahnya pada beberapa bahasa dan ukuran
+</id>
+<ur>
+1.9.0 میں نیا کیا ہے:
+• تقویٰ اب فارسی، مالے اور ہندی میں بھی دستیاب ہے: آپ کے فون پر، اس کے ویجٹس میں اور آپ کی گھڑی پر
+• قرآن اور صبح و شام کے اذکار کے فارسی، مالے اور ہندی تراجم
+• بہت سے شہروں کے نام اب فارسی اور ہندی میں نظر آتے ہیں
+• کچھ زبانوں اور سائزوں میں ویجٹ کی الٹی گنتی یا اس کے نیچے کا وقت اب کٹا ہوا نظر نہیں آتا
+</ur>
+<bn-BD>
+1.9.0 সংস্করণে যা নতুন:
+• তাকওয়া এখন ফারসি, মালয় ও হিন্দিতেও পাওয়া যায়: আপনার ফোনে, এর উইজেটে আর আপনার ঘড়িতে
+• কুরআন আর সকাল ও সন্ধ্যার আযকারের ফারসি, মালয় ও হিন্দি অনুবাদ
+• অনেক শহরের নাম এখন ফারসি ও হিন্দিতে দেখা যায়
+• কিছু ভাষা ও আকারে উইজেটের কাউন্টডাউন বা তার নিচের সময় আর কেটে যায় না
+</bn-BD>
+<fa>
+تازه‌های نسخهٔ 1.9.0:
+• تقوا اکنون به زبان‌های فارسی، مالایی و هندی هم در دسترس است: روی تلفن، در ابزارک‌ها و روی ساعت شما
+• ترجمه‌های فارسی، مالایی و هندی قرآن و اذکار صبح و شام
+• نام بسیاری از شهرها اکنون به فارسی و هندی نمایش داده می‌شود
+• ابزارک دیگر در برخی زبان‌ها و اندازه‌ها، شمارش معکوس یا ساعت زیر آن را ناقص نشان نمی‌دهد
+</fa>
+<ms>
+Apa yang baharu dalam versi 1.9.0:
+• Taqwa kini tersedia dalam bahasa Parsi, Melayu dan Hindi, pada telefon, widget dan jam tangan anda
+• Terjemahan al-Quran serta zikir pagi dan petang dalam bahasa Parsi, Melayu dan Hindi
+• Banyak nama bandar dipaparkan dalam bahasa Parsi dan Hindi
+• Widget tidak lagi memotong kiraan detik atau waktu di bawahnya dalam sesetengah bahasa dan saiz
+</ms>
+<hi-IN>
+1.9.0 में नया क्या है:
+• तक़वा अब फ़ारसी, मलय और हिन्दी में भी है: आपके फ़ोन पर, उसके विजेट में और आपकी घड़ी पर
+• क़ुरआन और सुबह-शाम के अज़कार के फ़ारसी, मलय और हिन्दी अनुवाद
+• कई शहरों के नाम अब फ़ारसी और हिन्दी में दिखते हैं
+• कुछ भाषाओं और साइज़ में विजेट की उलटी गिनती या उसके नीचे का समय अब कटकर नहीं दिखता
+</hi-IN>

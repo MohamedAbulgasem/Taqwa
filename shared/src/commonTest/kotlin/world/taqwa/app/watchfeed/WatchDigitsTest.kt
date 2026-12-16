@@ -28,9 +28,14 @@ class WatchDigitsTest {
     fun aSetTheFaceWasNotBuiltForTheLanguageIsWrittenWestern() {
         val cases = listOf(
             DigitSets.DEVANAGARI to UiLanguage.ENGLISH, // mr-IN
-            DigitSets.EXTENDED_ARABIC_INDIC to UiLanguage.ENGLISH, // fa-IR
+            DigitSets.EXTENDED_ARABIC_INDIC to UiLanguage.ENGLISH, // fa-IR on the English interface
             DigitSets.ARABIC_INDIC to UiLanguage.ENGLISH,
             DigitSets.EXTENDED_ARABIC_INDIC to UiLanguage.ARABIC,
+            // Persian's own digits: the face's Arabic subset draws ۴ ۶ ۷ in Urdu's forms, so the
+            // watches take Persian in Western digits (the three-languages design).
+            DigitSets.EXTENDED_ARABIC_INDIC to UiLanguage.PERSIAN,
+            DigitSets.ARABIC_INDIC to UiLanguage.PERSIAN,
+            DigitSets.DEVANAGARI to UiLanguage.HINDI, // hi-IN-u-nu-deva
         )
         for ((set, language) in cases) {
             val format = DigitSetFormat(set)

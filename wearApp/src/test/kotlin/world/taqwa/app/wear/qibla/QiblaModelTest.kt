@@ -226,7 +226,8 @@ class QiblaModelTest {
         val arabic = qiblaScreen(DialState.BestEffort(CompassLowReason.CALIBRATION), tilted = false, feed = arSa)
         assertEquals("البوصلة غير متاحة", arabic.caption)
         assertEquals(onDial(arSa, "٢٣", "٦٬٦٠٠"), arabic.detail)
-        assertEquals("${arabic.caption}، ٢٣° · ٦٬٦٠٠ كم إلى مكة", arabic.captionDescription, "the phone's long phrase is heard")
+        // The Saudi sample writes the bar beside its Arabic-Indic digits (the phone's LineSeparator).
+        assertEquals("${arabic.caption}، ٢٣°" + BAR + "٦٬٦٠٠ كم إلى مكة", arabic.captionDescription, "the phone's long phrase is heard")
     }
 
     @Test
@@ -239,7 +240,7 @@ class QiblaModelTest {
         assertEquals(340.0, screen.heading, "the same heading: a compass never mirrors")
         assertEquals(23.0, screen.bearing)
         assertEquals(onDial(arSa, "٦٬٦٠٠"), screen.detail)
-        assertEquals("مكة · على بُعد ٦٬٦٠٠ كم", screen.detailSpoken)
+        assertEquals("مكة" + BAR + "على بُعد ٦٬٦٠٠ كم", screen.detailSpoken)
         assertEquals("استدر يمينًا حوالي ٤٥ درجة", screen.spoken)
     }
 
@@ -500,3 +501,6 @@ class QiblaModelTest {
         assertEquals(emptyList(), screen.cardinals)
     }
 }
+
+/** The bar the phone writes between a line's parts beside Arabic-Indic digits: a no-break space, the line, a space. */
+private val BAR: String = "${Char(0x00A0)}| "

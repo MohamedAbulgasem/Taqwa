@@ -46,7 +46,7 @@ class PrayerNamingTest {
         assertEquals("%1\$s in", PrayerNaming.nextInPattern("en"))
         assertEquals("متبقٍّ على %1\$s", PrayerNaming.nextInPattern("ar"))
         // The label the widgets render, with the name put in the pattern's place.
-        for (tag in listOf("en", "ar", "fr", "tr", "id", "ur", "bn")) {
+        for (tag in listOf("en", "ar", "fr", "tr", "id", "ur", "bn", "fa", "ms", "hi")) {
             assertEquals(
                 PrayerNaming.countdownLabel(Prayer.ASR, tag),
                 PrayerNaming.nextInPattern(tag).replace("%1\$s", PrayerNaming.name(Prayer.ASR, tag)),

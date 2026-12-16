@@ -262,8 +262,9 @@ def elide(lang: str, sentence: str) -> str:
 
 
 def list_comma(lang: str) -> str:
-    """The comma between the members of a list, as the app joins them (MethodWords.listComma)."""
-    return "، " if lang in ("ar", "ur") else ", "
+    """The comma between the members of a list, as the app joins them (MethodWords.listComma): the
+    Arabic comma in the languages written in the Arabic script (UiLanguage.arabicScript)."""
+    return "، " if lang in ("ar", "ur", "fa") else ", "
 
 
 def ruler_svg(shares: dict, rtl: bool, words: dict, digit_set: str) -> str:
@@ -352,15 +353,45 @@ def heading(title: str) -> str:
     return title[:1].upper() + title[1:]
 
 
+# The mark between two parts of a line, as the app's LineSeparator chooses it: beside Eastern Arabic
+# digits the middle dot reads as a zero (Persian's U+06F0 and Arabic's U+0660 are small dots), so a
+# bar, held to the part before it by a no-break space, under Persian always and under Arabic and Urdu
+# where the page's digits are Arabic-Indic or Extended Arabic-Indic (the owner's ruling of 5 December
+# 2026); the dot everywhere else, as before.
+DOT = " " + chr(0xB7) + " "
+BAR = chr(0xA0) + "| "
+
+
+def line_sep(lang: str, digit_set: str) -> str:
+    """The separator a line of [lang] drawn in [digit_set] takes."""
+    if lang == "fa" or (lang in ("ar", "ur") and digit_set[:1] in (chr(0x660), chr(0x6F0))):
+        return BAR
+    return DOT
+
+
+def separated(text: str, sep: str) -> str:
+    """[text] with each dot written as [sep]."""
+    return text if sep == DOT else text.replace(DOT, sep)
+
+
 def digits(number: int, digit_set: str) -> str:
     return "".join(digit_set[int(c)] for c in str(number))
 
 
 def fold(text: str) -> str:
-    """What the index filter compares: lowercase, without accents and Arabic diacritics. The page
-    script folds what the reader types the same way."""
+    """What the index filter compares, and what the checks page orders its timetables by
+    (checks_body): lowercase, without accents and Arabic diacritics, and with Persian and Hindi
+    read as the app's searches read them. Persian's and Urdu's ی and ک and an Arabic keyboard's ى
+    are ي and ك, and ة is ه, as in CityText.fold; ۀ is ه too, as in the surah filter
+    (QuranText.normaliseSurahName), by way of NFKD, which writes it ە and the hamza above: the
+    hamza goes with the marks and ە, which none of the ten languages writes alone, is read as ه.
+    The tatweel, the Quran's small marks (U+0610 to U+061A and U+06D6 to U+06ED), the zero-width
+    non-joiner and Devanagari's nukta are left out (NFKD writes a precomposed nukta letter as the
+    letter and the nukta). The page script folds what the reader types the same way."""
     text = unicodedata.normalize("NFKD", text.lower())
-    return re.sub("[\u0300-\u036f\u064b-\u065f\u0670]", "", text).replace("\u2019", "'")
+    text = re.sub("[\u0300-\u036f\u0610-\u061a\u0640\u064b-\u065f\u0670\u06d6-\u06ed\u093c\u200c]", "", text)
+    return (text.replace("\u0629", "\u0647").replace("\u06d5", "\u0647").replace("\u0649", "\u064a")
+            .replace("\u06cc", "\u064a").replace("\u06a9", "\u0643").replace("\u2019", "'"))
 
 
 def km_between(a: dict, b: dict) -> float:
@@ -517,9 +548,9 @@ class Timetables:
         if not at_kaaba(city):
             description += plain(t["description_qibla"], **values)
         meta = {
-            "title": plain(t["title"], **values, month=month, brand=cfg["brand"]),
-            "og_title": plain(t["og_title"], **values),
-            "description": description,
+            "title": separated(plain(t["title"], **values, month=month, brand=cfg["brand"]), line_sep(lang, page["digits"])),
+            "og_title": separated(plain(t["og_title"], **values), line_sep(lang, page["digits"])),
+            "description": separated(description, line_sep(lang, page["digits"])),
         }
         write_page(self.langs, lang, template, out_dir=twins[lang], meta=meta, body=self.city_body(city, lang),
                    twins=twins, picker=self.picker_to_city(city), current="prayer_times",
@@ -531,7 +562,7 @@ class Timetables:
         names = page["prayers"]
         return dict(
             city=page["city"], country=page["country"], method=page["method"], madhab=page["madhab"],
-            qibla=page["qiblaDetail"], bearing=page["bearing"], distance=page["distance"], offset=page["offset"],
+            qibla=separated(page["qiblaDetail"], line_sep(lang, page["digits"])), bearing=page["bearing"], distance=page["distance"], offset=page["offset"],
             fajr=names[FAJR], sunrise=names[SUNRISE], dhuhr=names[DHUHR], asr=names[ASR],
             maghrib=names[MAGHRIB], isha=names[ISHA],
         )
@@ -564,6 +595,7 @@ class Timetables:
         dates = [d["date"] for d in city["days"]]
         today = dates.index(city["today"])
         sep = "‹" if rtl else "›"
+        mark = line_sep(lang, page["digits"])
 
         crumbs = (f'<nav class="crumbs" aria-label="{attr(t["crumbs"])}"><a href="../">{esc(t["nav"])}</a>'
                   f'<span aria-hidden="true">{sep}</span><a href="../#{city["country"].lower()}">{esc(page["country"])}</a>'
@@ -575,7 +607,7 @@ class Timetables:
     <div class="city-copy">
       {crumbs}
       <h1>{fill(t["h1"], **values)}</h1>
-      <p class="city-meta"><span>{esc(page["country"])}</span> · <span data-tt="full">{esc(page["today"]["full"])}</span> · <span data-tt="hijri">{esc(page["today"]["hijri"])}</span></p>
+      <p class="city-meta"><span>{esc(page["country"])}</span>{mark}<span data-tt="full">{esc(page["today"]["full"])}</span>{mark}<span data-tt="hijri">{esc(page["today"]["hijri"])}</span></p>
     </div>
     {self.today_card(city, lang, today)}
     {self.qibla_line(city, lang)}
@@ -644,10 +676,11 @@ class Timetables:
         t = self.langs[lang]["timetable"]
         page = city["pages"][lang]
         values = self.sentence_values(city, lang)
+        mark = line_sep(lang, page["digits"])
         if at_kaaba(city):
-            return f'<p class="qibla-line"><span><b>{esc(page["qibla"])}</b> · {esc(t["qibla_here"])}</span></p>'
+            return f'<p class="qibla-line"><span><b>{esc(page["qibla"])}</b>{mark}{esc(t["qibla_here"])}</span></p>'
         return (f'<p class="qibla-line">{dial(city["qibla"]["bearing"])}<span><b>{esc(page["qibla"])} {fill(t["qibla_bearing"], **values)}</b>'
-                f' · {fill(t["qibla_distance"], **values)}</span></p>')
+                f'{mark}{fill(t["qibla_distance"], **values)}</span></p>')
 
     def whence(self, city: dict, lang: str, today: int) -> str:
         """"Where these times come from" (spec §3.3, R97): a folded explainer whose summary — the
@@ -716,15 +749,16 @@ class Timetables:
         t = self.langs[lang]["timetable"]
         page = city["pages"][lang]
         words = page["strings"]
+        mark = line_sep(lang, page["digits"])
         if city["entryClass"] == "C":
             comma = list_comma(lang)
-            return (f'<b>{esc(words["whoseTitle"])}</b> · {esc(comma.join(page["members"]))}{esc(comma)}{esc(t["combined"])}'
-                    f' · {esc(t["not_affiliated_any"])}')
+            return (f'<b>{esc(words["whoseTitle"])}</b>{mark}{esc(comma.join(page["members"]))}{esc(comma)}{esc(t["combined"])}'
+                    f'{mark}{esc(t["not_affiliated_any"])}')
         republisher = city.get("republisher")
         partly = city.get("partlyRepublisher")
         reproduced = (fill(t["reproduced_copy"], republisher=republisher) if republisher
                       else fill(t["reproduced_part"], republisher=partly) if partly else esc(t["reproduced"]))
-        return f'<b>{esc(words["whoseTitle"])}</b> · {reproduced} · {esc(words["notAffiliated"])}'
+        return f'<b>{esc(words["whoseTitle"])}</b>{mark}{reproduced}{mark}{esc(words["notAffiliated"])}'
 
     def print_foot(self, city: dict, lang: str) -> str:
         """The foot of every printed sheet, hidden on screen: the Taqwa mark and name, the page's
@@ -801,7 +835,9 @@ class Timetables:
             ks = groups[epoch]
             parts.append(plain(t["begins_first" if n == 0 else "begins_at"], names=comma.join(names[k] for k in ks),
                                fajr=fajr, time=day["members"][ks[0]][FAJR]))
-        return fill(t["fajr_ruler_text"], eat=day["endOfEating"], list=" · ".join(parts), fajr=fajr, shown=day["times"][FAJR])
+        mark = line_sep(lang, city["pages"][lang]["digits"])
+        return separated(fill(t["fajr_ruler_text"], eat=day["endOfEating"], list=mark.join(parts), fajr=fajr,
+                              shown=day["times"][FAJR]), mark)
 
     def app_section(self, city: dict, lang: str) -> str:
         """The app, once (spec §3.5, R98): the pitch, four checked points, the stores block the home
@@ -914,7 +950,7 @@ class Timetables:
             notes.append(f'<p class="note">{fill(t["ramadan_isha"], **values)}</p>')
         print_button = (f'<button type="button" class="pill quiet small print" data-month="{anchor}" hidden>'
                         f'{PRINTER} {esc(t["print_month"])}</button>')
-        caption = fill(t["h1"], **values) + " · " + esc(month["title"])
+        caption = fill(t["h1"], **values) + line_sep(lang, page["digits"]) + esc(month["title"])
         return f'''
   <section class="month" id="{anchor}" aria-labelledby="{anchor}-h">
     <div class="month-head"><div><h2 id="{anchor}-h">{esc(heading(month["title"]))}</h2><p>{esc(month["hijri"])}</p></div>{print_button}</div>
@@ -998,6 +1034,8 @@ class Timetables:
             # language's list comma (a cautious page's lists of members use the same comma).
             "earlier": t["earlier"],
             "comma": list_comma(lang),
+            # The mark between a line's parts (line_sep), for the lines the script rewrites.
+            "sep": line_sep(lang, page["digits"]),
             "days": days,
         }
         if cautious:

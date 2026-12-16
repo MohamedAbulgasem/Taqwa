@@ -34,7 +34,8 @@ accounts on day one: the App Store can be live within about a week, Google Play 
   1.0.0 subtitle for that language. Cancelling the release of 1.0.0 (32) on 29 September made
   them editable again, so they go in with 1.0.0 (34) rather than waiting for the next version.
 - **Category:** Lifestyle on both (Apple secondary: Reference). Primary language English (United
-  Kingdom); listings in all seven languages.
+  Kingdom); listings in all ten languages, Persian on Play alone, since the App Store has no Persian
+  localization (§6 step 4).
 - **Age:** Play target audience 13+ (an under-13 band triggers the Families review); content
   rating questionnaire as "Reference, News, or Educational" with every restricted-content answer
   "No" → rated for everyone. Apple's age rating questionnaire all "None" → 4+.
@@ -58,23 +59,32 @@ accounts on day one: the App Store can be live within about a week, Google Play 
   one store at a time: the steps for each are below and in §6.10.
 - **Screenshots:** Play gets framed 1080 × 1920 images (the phone slot wants 16:9 or 9:16 and
   flags a raw 1080 × 2340 capture as too tall); the App Store gets framed 1320 × 2868 images made
-  from simulator captures (the 6.9-inch slot, which Apple scales down for smaller phones). Seven
-  languages each. Play has eight screens: 1 Prayer, 2 Notifications, 3 Reader, 4 Mushaf,
+  from simulator captures (the 6.9-inch slot, which Apple scales down for smaller phones). Since the
+  1.9.0 shots, the phone sets are in ten languages on Play and nine on the App Store, which has no
+  Persian, and so are the watch sets: Play's Persian, Malay and Hindi Wear OS sets were taken on a Wear OS 6
+  emulator at 438 × 438 with the 1.9.0 code (the seven older ones on Mohamed's Galaxy Watch), and the App
+  Store's Malay and Hindi Apple Watch sets on the simulators in `capture-watch.sh`'s order, showing their own
+  capture day's prayer times (two departures from the script: the clock came from a fixed-offset time zone,
+  and shot 4 from that day's feed moved to the face's minute rather than at the real time). The scripts in
+  `tools/store/` know all ten:
+  `frame.py` sets Persian right to left in Arabic's faces and Hindi in Kohinoor Devanagari,
+  `assemble.sh` frames no Persian App Store set, `capture-wear.sh` takes Persian, Malay and Hindi, and
+  `capture-watch.sh` Malay and Hindi. Play has eight screens: 1 Prayer, 2 Notifications, 3 Reader, 4 Mushaf,
   5 Recitation, 6 Qibla, 8 Prayer in Dark, 9 Morning and evening adhkar (the adhkar took Tasbeeh's place in
   1.1.0); the App Store has eight too, with 7 Tasbeeh and without Qibla, because the simulator has no compass. 1 and 8 show the Prayer screen, so a change to its
   times or its ⓘ means re-shooting both, as the engine did (launch audit A8).
 - **The framed sets are checked in** at `docs/store/screenshots/{play,appstore}/<lang>/` (since
   18 September). A feature that changes a screen re-shoots that screen in the same piece of work
-  — `ONLY="2-notifications" tools/store/capture-android.sh <serial> en ar fr tr id ur bn`, the
-  same for `capture-ios.sh`, then `tools/store/assemble.sh` — and commits the result.
+  — `ONLY="2-notifications" tools/store/capture-android.sh <serial> en ar fr tr id ur bn fa ms hi`,
+  the same for `capture-ios.sh`, then `tools/store/assemble.sh` — and commits the result.
   `git status docs/store/screenshots` (or the commit's file list) is what to upload to each
-  store by hand. Play's release notes per build live in `docs/store/release-notes/`.
-  **Re-shoot only from the main checkout** (`~/Desktop/Workspace/apps/Taqwa`), never from a
-  worktree: `assemble.sh` starts with `rm -rf docs/store/screenshots/play docs/store/screenshots/appstore`
-  and frames back only what `build/store-shots/{android,ios}/<lang>/` holds. `build/` is
-  git-ignored, so the raw captures, all eight per language, exist only in the main checkout's
-  `build/store-shots`; run from a worktree, `assemble.sh` deletes both sets and writes back only
-  the screens just shot.
+  store by hand. At 1.9.0 Mohamed uploads every set, all eight files per language, not only the
+  changed ones. Play's release notes per build live in `docs/store/release-notes/`.
+  `assemble.sh` frames only what `build/store-shots/{android,ios}/<lang>/` holds, each capture
+  over its own picture, and deletes nothing (since the 1.9.0 shots; it used to start with
+  `rm -rf` of both sets): a language or a shot with no capture keeps its framed picture, so any
+  checkout will do. `build/` is git-ignored, so the raw captures exist only in the checkout that
+  took them.
 - **The 1.8.0 re-shoot (Manrope across the app), done:** Latin-script screens changed in 1.8.0 (every
   style draws in Manrope, and lines are about a sixth taller). The **64 store shots** (8 Play and 8 App Store in each
   of en, fr, id and tr), the 18 Latin-script taqwa.world pictures, their README twins and the share cards were
@@ -83,6 +93,18 @@ accounts on day one: the App Store can be live within about a week, Google Play 
   at those settings; About and Settings, which show the version, were taken again at the 1.8.0 cut. Mohamed uploads
   the en, fr, id and tr sets to each store. Arabic, Urdu and Bengali store shots, the watch pictures and the site's
   pictures in those languages stay as they are: those screens are unchanged from 1.7.0.
+- **The 1.9.0 re-take, done:** every phone store set was taken again on the 1.9.0 code with the 1.8.0 recipe (the
+  same day, place and status bars; ar, ur, bn, fa, ms and hi at the English set's moments), and so were the
+  taqwa.world and README app pictures, with the share cards drawn again from the new heroes. Play was shot on the
+  `Shots_Pixel_8` emulator, and the App Store, in all nine of its languages, on the 6.9-inch iPhone 17 Pro Max
+  simulator. Persian, Malay and Hindi are new, and caption 8 says ten languages. Play 9 in Persian, Arabic and
+  Urdu is taken after one slow drag up that scrolls the page about 100 px: the taller right-to-left header
+  otherwise lets the page's bottom edge cut the last line of Ayat al-Kursi. A re-taken picture that differed only
+  by capture noise (the status bar, the Qibla dial's anti-aliasing, a list resting a pixel or two off) kept its
+  old file byte for byte. About and Settings (site and README), which show the version, were taken again at the
+  1.9.0 cut. The widgets picture (site and README) and the watch pictures were not part of the re-take: the site's
+  Persian, Malay and Hindi watch pictures come from their own runs, and the seven older languages' are unchanged
+  (the watch already drew in Manrope in 1.6.0), except Urdu's Qibla picture, taken again for «6,600 km».
 - **Recruiting testers (since 20 September):** the closed track takes its testers from the Google
   Group `taqwa-testers@googlegroups.com` (anyone can join; the console allows email lists *or*
   groups, not both). The site's home pages and the README carry a "Join the Android beta"
@@ -96,12 +118,13 @@ accounts on day one: the App Store can be live within about a week, Google Play 
   run `tools/site-beta.py add && python3 site/build.py` (`add` strips and re-inserts, so it can
   run again). **Done 8 October 2026,** with Taqwa live on Google Play: the section is off all
   seven home pages and the README's block is gone. `tools/site-beta.py add` puts the section back
-  for a future test.
+  for a future test, on the seven home pages it holds copy for: Persian's, Malay's and Hindi's need
+  theirs added first.
 - **The site's store badges** come from `site/stores.json`, one address per store, `null` until
   live: set `google_play` to `https://play.google.com/store/apps/details?id=world.taqwa.app`
   when production opens, `app_store` to `https://apps.apple.com/app/id6814975544` when Apple
   releases it (check the id in App Store Connect first), and push. Each store's official badge
-  then replaces its "coming" wording on all seven home pages, and the App Store one also turns on
+  then replaces its "coming" wording on every home page, and the App Store one also turns on
   Safari's Smart App Banner on every page. Once the Play listing is public, request its report at
   reports.exodus-privacy.eu.org and set `exodus` to its address: the privacy section links it.
   The city pages' two app places — the desktop pitch and the section `#app` at the foot of every
@@ -109,8 +132,10 @@ accounts on day one: the App Store can be live within about a week, Google Play 
   switch with the same edit; the Today card's foot keeps its "Get Taqwa" pill, which points to
   `#app`. After the build open one city page and check the badge shows in the pitch and in `#app`.
   **Done 8 October 2026:** `google_play` is set, so every home page and city page carries both
-  badges and no "coming" line. **Done 9 October 2026:** Exodus's report of the Play build 1.0.0
-  (35) (report 787937: 0 trackers, 13 permissions) is published, and `exodus` points to the
+  badges and no "coming" line. Since 1.9.0 Persian's, Malay's and Hindi's pages carry Google's own
+  badge in their language too (downloaded 5 December 2026 with Mohamed's OK; `GOOGLE_PLAY_BADGES`
+  in `site/stores.py`). **Done 9 October 2026:** Exodus's report of the Play
+  build 1.0.0 (35) (report 787937: 0 trackers, 13 permissions) is published, and `exodus` points to the
   package's latest report (`/reports/world.taqwa.app/latest/`, no language prefix, so Exodus
   serves the reader's language where it has one and each new Play version's report replaces it).
   Request a new analysis at reports.exodus-privacy.eu.org/en/analysis/submit/ after each Play
@@ -266,9 +291,10 @@ the pinned one. Then the Lead runs `scripts/release.sh`.
 
 ## 4. Built here before the uploads (nothing needs an account)
 
-- Listing copy in seven languages: title and subtitle, short description (≤ 80), full description
+- Listing copy in ten languages (Persian with Play's fields alone, since the App Store has no Persian
+  localization): title and subtitle, short description (≤ 80), full description
   (≤ 4000), App Store promotional text (≤ 170) and keywords (≤ 100 bytes, which is how App Store
-  Connect Help states it: an Arabic or Urdu letter takes two, a Bengali one three;
+  Connect Help states it: an Arabic or Urdu letter takes two, a Bengali or Hindi one three;
   `tools/store-listing-check.py` counts them that way), release notes for 1.0.0, review notes.
   Mohamed reads English and Arabic; the native reviewers read the rest.
 - Screenshots per §1, plus the 512 icon (`androidApp/src/main/ic_launcher-playstore.png`)
@@ -355,8 +381,10 @@ In order, from the release worktree's root:
    knows whether the watch ships: the local `wear-build` tags decide, which CI's checkout does not
    have, and the next watch change alters the answer between releases. `scripts/release.sh` asks
    for them at its step 1 on the watch's path (`tools/store-listing-check.py --wear-notes <V> <C>`:
-   there, Play's seven blocks, no Apple name), so a watch shipped by `TAQWA_RELEASE_WATCH=1`, or by
-   a watch commit made after step 1, is refused without its notes before anything is built.
+   there, Play's blocks, ten from the release that brings Persian, Malay and Hindi
+   (`NEW_LANGUAGES_CODE`) and seven before it, no Apple name), so a watch shipped by
+   `TAQWA_RELEASE_WATCH=1`, or by a watch commit made after step 1, is refused without its notes
+   before anything is built.
 2. **The face gate.** When the watch ships: `scripts/face-gate.sh`, the face's generators, its fit
    tools on the watch's own fonts, and Google's two validators. When it stays:
    `scripts/face-gate.sh --fit-only`, the generators and the fit tools alone, with no face build and
@@ -547,7 +575,8 @@ time; the real `scripts/release.sh` is the Lead's alone.
 3. **Main store listing**: title, short and full description, the 512 icon, the feature graphic
    (`assets/store/feature-graphic-en.png`), 4–8 phone screenshots; then Manage translations →
    Add languages for ar, fr, tr, id, ur, bn with their own text and screenshots (and the Arabic
-   feature graphic).
+   feature graphic). The release that brings Persian, Malay and Hindi adds fa, ms and hi-IN, Play's
+   codes for them, from `fa.md`, `ms.md` and `hi.md`; their screenshots are still to be shot (§1).
 4. **Internal testing** first: Testing → Internal testing → Testers (an email list with Mohamed's
    own Gmail addresses) → Releases → Create → upload the `.aab`; on the first upload Play App
    Signing offers a Google-generated key, accept it → Save → Review → Start rollout. The opt-in
@@ -599,7 +628,10 @@ time; the real `scripts/release.sh` is the Lead's alone.
    those users see the English one; the app itself still opens in their language. Apple listed
    both as App Store languages on 31 March 2026, but developers reported that adding them failed
    ("The language specified is not listed for localization"); look again at every new version,
-   since `ur.md` and `bn.md` and their screenshots are ready.
+   since `ur.md` and `bn.md` and their screenshots are ready. The release that brings Persian, Malay
+   and Hindi adds Malay and Hindi (`ms.md`, `hi.md`). The App Store has no Persian localization, so
+   Persian users see the English listing while the app opens in Persian, and `fa.md` holds Play's
+   fields alone.
 5. **Pricing and Availability**: Free, all countries and regions. **App Privacy**: Get started →
    no data collected → Publish ("Data Not Collected"). **Trader status** when the banner asks:
    non-trader.
@@ -744,16 +776,18 @@ time; the real `scripts/release.sh` is the Lead's alone.
   `@demoted` line in its gate file) until its failing days are proven or its class lowered.
 - **Manifest**: `MY_PACKAGE_REPLACED` re-arms prayer alarms after every update; `USE_EXACT_ALARM`
   removed, `SCHEDULE_EXACT_ALARM` kept with an in-app route to "Alarms & reminders"; location and
-  compass hardware optional; `localeConfig` lists the seven languages; backup opted out twice
+  compass hardware optional; `localeConfig` lists the ten languages; backup opted out twice
   (`allowBackup`, `dataExtractionRules`); dark window background at launch.
 - **iOS**: `PrivacyInfo.xcprivacy` in the app and the widget extension; `InfoPlist.strings` in the
-  seven languages; iPhone-only (`TARGETED_DEVICE_FAMILY 1`, `tools/configure-store-targets.rb`);
+  ten languages; iPhone-only (`TARGETED_DEVICE_FAMILY 1`, `tools/configure-store-targets.rb`);
   `arm64`; export compliance answered in `Info.plist`.
 - **Content and licences**: `NOTICE` and `docs/ATTRIBUTION.md` say the GPL covers the code only;
   the Manrope OFL text is in `docs/licences/` (and beside the fonts the site serves itself, which
   `site/build.py` copies from the app); the Mixkit source clip is no longer in the
-  repository; the privacy policy is live at taqwa.world in seven languages and the About screen
-  opens it.
+  repository; the privacy policy is live at taqwa.world in seven languages (Persian's, Malay's and
+  Hindi's, `PRIVACY.fa.md`, `PRIVACY.ms.md` and `PRIVACY.hi.md`, go live with the release that
+  brings the three languages, which waits for Mohamed's approval of their lines in
+  `tools/privacy-check.py`) and the About screen opens it.
 - **Store assets in the repo**: 512 px icon `androidApp/src/main/ic_launcher-playstore.png`;
   feature graphics `assets/store/feature-graphic-{en,ar}.png` (1024 × 500, `tools/feature-graphic.py`).
 - **Store answers**: `docs/STORE-PRIVACY.md` has every Data safety, App content and App Privacy
@@ -779,8 +813,10 @@ time; the real `scripts/release.sh` is the Lead's alone.
   back-to-home animation.
 - The Mixkit WAV remains in git history from before the repository was public; purging history
   would rewrite every clone, so it was left.
-- Surah meanings and city regions are English in every language (data, not strings); Urdu and
-  Bengali still deserve a human native read.
+- Surah meanings and city regions are English in every language (data, not strings).
+- Urdu and Bengali still deserve a human native read, and Persian, Malay and Hindi need one too,
+  of all their texts: the app's strings, the store listings, the privacy policies, the site pages
+  and the du'a translations (which the app shows from 1.9.0: every one was checked twice, independently, against the Arabic and published translations, on 5 December 2026, but no native speaker has read them).
 
 ## 10. What the store-readiness sweep verified (13 September 2026), and where
 

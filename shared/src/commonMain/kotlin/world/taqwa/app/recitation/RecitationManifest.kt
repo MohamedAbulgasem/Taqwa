@@ -3,6 +3,8 @@ package world.taqwa.app.recitation
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import world.taqwa.app.i18n.UiLanguage
+import world.taqwa.app.i18n.persianLetters
 
 /**
  * The recitation catalogue (spec 3a §4): who may be listened to, where each surah's audio lives
@@ -134,6 +136,20 @@ data class Reciter(
 
     /** The single Arabic letter drawn on the disc. See [monogramInitial]. */
     val monogram: String get() = monogramInitial(nameAr)
+
+    /**
+     * The name as an interface in [language] writes it: the Arabic under Arabic, Urdu and Persian
+     * ([arabicScriptName]), the English under every other interface.
+     */
+    fun displayName(language: UiLanguage): String = if (language.arabicScript) arabicScriptName(language) else nameEn
+
+    /**
+     * The Arabic name as an Arabic-script interface in [language] writes it: under Persian in
+     * Persian letters ([persianLetters]: Mishary's name ends in the Persian yeh, as Persian writes
+     * every name), under Arabic and Urdu exactly as the manifest publishes it.
+     */
+    fun arabicScriptName(language: UiLanguage): String =
+        if (language == UiLanguage.PERSIAN) persianLetters(nameAr) else nameAr
 }
 
 /** One surah of one reciter, as it sits in the release: byte size and SHA-256 of the `.taqa`. */

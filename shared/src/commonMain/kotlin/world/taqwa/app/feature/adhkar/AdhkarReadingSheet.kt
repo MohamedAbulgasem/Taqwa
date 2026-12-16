@@ -42,22 +42,26 @@ import world.taqwa.app.resources.quran_sheet_transliteration
  * sheet itself. There is no translation picker, no reading mode and no voice row here: the Quran
  * pages take the reader's translation and the reciter chosen in Settings, and a du'a has no audio.
  *
- * The size and the transliteration are the reader's own keys ([settings], written whole through
- * [onChange]) — one knob for the whole app; the translation is the adhkar's own switch
+ * The size is the reader's own key ([settings], written whole through [onChange]) — one knob for
+ * the whole app. The two switches are the adhkar's own: the du'a lines' transliteration
+ * ([transliteration], [onTransliteration]), split from the reader's Quran transliteration by the
+ * Malaysia rule so that switching one never switches the other, and the translation
  * ([showTranslation], [onTranslation]). [preview] is the du'a fragment the size is shown on
  * ([AdhkarUiState.readingPreview]).
  */
 @Composable
 fun AdhkarReadingSheet(
     settings: ReadingSettings,
+    transliteration: Boolean,
     showTranslation: Boolean,
     preview: String,
     onChange: (ReadingSettings) -> Unit,
+    onTransliteration: (Boolean) -> Unit,
     onTranslation: (Boolean) -> Unit,
     onDismiss: () -> Unit,
 ) {
     TaqwaBottomSheet(onDismissRequest = onDismiss) {
-        AdhkarReadingContent(settings, showTranslation, preview, onChange, onTranslation)
+        AdhkarReadingContent(settings, transliteration, showTranslation, preview, onChange, onTransliteration, onTranslation)
     }
 }
 
@@ -72,14 +76,17 @@ fun AdhkarReadingSheet(
  *   header's "Aa" letters are skipped in favour of the button's name.
  * - Transliteration only under a Latin interface, where the pages show it; the translation switch
  *   under every interface but Arabic, where the pages never show a translation (spec §3.2). Under
- *   the Arabic interface the sheet is the size alone.
+ *   the Arabic interface the sheet is the size alone. Both switches write their own keys alone,
+ *   never the reader's settings.
  */
 @Composable
 internal fun AdhkarReadingContent(
     settings: ReadingSettings,
+    transliteration: Boolean,
     showTranslation: Boolean,
     preview: String,
     onChange: (ReadingSettings) -> Unit,
+    onTransliteration: (Boolean) -> Unit,
     onTranslation: (Boolean) -> Unit,
 ) {
     val colors = LocalTaqwaColors.current
@@ -126,7 +133,7 @@ internal fun AdhkarReadingContent(
                 if (transliterationRow) {
                     TaqwaRow(
                         label = stringResource(Res.string.quran_sheet_transliteration),
-                        toggle = RowToggle(settings.transliteration) { onChange(settings.copy(transliteration = it)) },
+                        toggle = RowToggle(transliteration, onTransliteration),
                     )
                 }
                 if (transliterationRow && translationRow) CardDivider()

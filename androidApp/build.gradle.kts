@@ -19,6 +19,12 @@ dependencies {
     // of its own. DataStore already ships inside :shared at this version; :shared takes it as
     // `implementation`, so only the debug source set's compiler needs to be shown it.
     debugImplementation(libs.datastore.preferences)
+
+    // kotlin.test over JUnit 4, the runner AGP's unit tests use, as :wearApp names it.
+    testImplementation(kotlin("test-junit"))
+    // The prayer widget's countdown block drawn by Glance into RemoteViews and applied by Robolectric's
+    // Android as a launcher applies it, at the API levels whose RemoteViews differ (BlockLineLauncherTest).
+    testImplementation(libs.robolectric)
 }
 
 // ── Store signing ─────────────────────────────────────────────────────────────────
@@ -54,12 +60,13 @@ android {
         }
     }
 
-    // The app is written in seven languages; the other seventy-odd locales in the APK were
+    // The app is written in ten languages; the other seventy-odd locales in the APK were
     // AndroidX's own strings. Android's resource system still spells Indonesian "in". The bundle
     // keeps every language on every phone because the app can be switched to any of them on any
-    // phone (locales_config.xml) and the widget labels must follow.
+    // phone (locales_config.xml) and the widget labels must follow. The filter keeps a library's
+    // strings in the ten too, Media3's "Now playing" channel among them.
     androidResources {
-        localeFilters += listOf("en", "ar", "fr", "tr", "in", "ur", "bn")
+        localeFilters += listOf("en", "ar", "fr", "tr", "in", "ur", "bn", "fa", "ms", "hi")
     }
     bundle {
         language {
@@ -72,12 +79,18 @@ android {
         applicationId = "world.taqwa.app"
         minSdk = libs.versions.android.minSdk.get().toInt()
         targetSdk = libs.versions.android.targetSdk.get().toInt()
-        versionCode = 47
-        versionName = "1.8.0"
+        versionCode = 48
+        versionName = "1.9.0"
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_21
         targetCompatibility = JavaVersion.VERSION_21
+    }
+    // Glance's layouts, which Robolectric inflates when a test applies the widget's RemoteViews. Robolectric's
+    // Android 16 sets up its shared memory through the JDK's own file descriptor access, which JDK 21 opens only on request.
+    testOptions.unitTests.isIncludeAndroidResources = true
+    testOptions.unitTests.all {
+        it.jvmArgs("--add-opens=java.base/java.io=ALL-UNNAMED", "--add-exports=java.base/jdk.internal.access=ALL-UNNAMED")
     }
 
     buildTypes {

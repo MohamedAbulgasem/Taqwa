@@ -276,7 +276,7 @@ WEAR_CODE=$((WEAR_OFFSET + C))
 # listing check scripts/test.sh runs reads them when they are there, and asks for the phone's alone.
 if $WATCH; then
     python3 -I tools/store-listing-check.py --wear-notes "$N" "$C" \
-        || refuse "the watch ships, and its Play notes are not ready (above): write docs/store/release-notes/$N-$WEAR_CODE-wear.txt, Play's seven blocks as in the phone's $N-$C.txt"
+        || refuse "the watch ships, and its Play notes are not ready (above): write docs/store/release-notes/$N-$WEAR_CODE-wear.txt, Play's blocks as in the phone's $N-$C.txt"
 fi
 # Spec §5 / ruling R86: refuse to build on a stale or red prayer-time stamp. The Ramadan build
 # (ruling R146) runs as TAQWA_RAMADAN=<Hijri year> scripts/release.sh, e.g. 1448: it then also

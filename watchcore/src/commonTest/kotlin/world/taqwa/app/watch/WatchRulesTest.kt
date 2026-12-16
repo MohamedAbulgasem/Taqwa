@@ -1049,7 +1049,10 @@ class WatchRulesTest {
         // The words: English for an English phone, the phone's Arabic for an Arabic one.
         assertEquals(WatchScreenWords.ENGLISH, Fixtures.english24().screens)
         assertEquals(Fixtures.ARABIC_SCREENS, Fixtures.arabicLibya().screens)
-        assertEquals(Fixtures.ARABIC_SCREENS, Fixtures.arabicSaudi().screens)
+        // A Saudi phone's are the same, with the bar for the dot beside its Arabic-Indic digits.
+        assertEquals(Fixtures.ARABIC_INDIC_SCREENS, Fixtures.arabicSaudi().screens)
+        assertEquals(Fixtures.ARABIC_SCREENS.copy(distance = "", qiblaDetail = "", qiblaDetailOnDial = ""),
+            Fixtures.arabicSaudi().screens.copy(distance = "", qiblaDetail = "", qiblaDetailOnDial = ""))
         // The ring's digits: a Saudi phone's ring counts down in Western digits
         // (CountdownDigits.westernFallback), its clock strings in Arabic-Indic ones.
         assertEquals('0', Fixtures.arabicSaudi().ringDigitZero)

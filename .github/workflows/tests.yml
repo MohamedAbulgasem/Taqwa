@@ -42,8 +42,8 @@ jobs:
         # compileSdk 37 is newer than the runner's image may carry. The package is named
         # android-37.0, not android-37 (docs/BUILD-LOG.md).
         run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.0" > /dev/null
-      - name: Shared, widget, watch and Wear OS app tests
-        run: ./gradlew --no-daemon :shared:testAndroidHostTest :widgetcore:testAndroidHostTest :watchcore:testAndroidHostTest :wearApp:testDebugUnitTest
+      - name: Shared, widget, watch, Wear OS and phone app tests
+        run: ./gradlew --no-daemon :shared:testAndroidHostTest :widgetcore:testAndroidHostTest :watchcore:testAndroidHostTest :wearApp:testDebugUnitTest :androidApp:testDebugUnitTest
       - name: Android and Wear OS apps build
         run: ./gradlew --no-daemon :androidApp:assembleDebug :wearApp:assembleDebug
       - name: The APK carries the shared module's sounds and bundled files

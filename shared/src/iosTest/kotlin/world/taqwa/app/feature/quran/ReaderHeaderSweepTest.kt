@@ -26,23 +26,24 @@ import kotlin.test.assertTrue
 /**
  * Every title the reader's header can show and the caption under it, in every interface, on a
  * 320, 360 and 411 dp phone, at Android's text sizes from the default to twice it under English,
- * French, Turkish and Indonesian and at the default size under Bengali, Arabic and Urdu, each drawn
- * as the header's rule for it says ([headerTextMisfit]):
- * - the surah's Latin name, under English, French, Turkish, Indonesian and Bengali, as the 1.8.0
- *   shrink draws it: at its own size where it fits there, else at the largest size down to three
- *   quarters of the default size's at which it does, else at that least size;
+ * French, Turkish, Indonesian and Malay and at the default size under Bengali, Hindi, Arabic, Urdu
+ * and Persian, each drawn as the header's rule for it says ([headerTextMisfit]):
+ * - the surah's Latin name, under English, French, Turkish, Indonesian, Malay, Bengali and Hindi, as
+ *   the 1.8.0 shrink draws it: at its own size where it fits there, else at the largest size down to
+ *   three quarters of the default size's at which it does, else at that least size;
  * - the caption under a Latin-script interface, the same;
- * - the Arabic name under Arabic and Urdu, and the caption under Arabic, Urdu and Bengali, at their
- *   own size, as 1.7.0 drew them, cut where they are too long (spec rule 2).
+ * - the Arabic name under Arabic, Urdu and Persian, and the caption under Arabic, Urdu, Persian,
+ *   Bengali and Hindi, at their own size, as 1.7.0 drew them, cut where they are too long (spec rule
+ *   2).
  * The Bengali interface's titles followed the last rule until the owner's answer to A53 (28 November
  * 2026). Run on the code before that answer, every text here held its rule but the Bengali-interface
  * titles that do not fit at their own size, which were drawn cut at it; any later change to how one
  * of these texts fits fails here.
  *
- * Above the default size Bengali, Arabic and Urdu take accessibility round 2's rule instead (spec
- * §7): two lines with whole words, never below the size the default size draws them at, and the
- * height of the tallest text the header can show held while the reader reads. LargeTextScreensTest
- * holds that with the names that test it hardest (andWholeAtTwiceTheSize,
+ * Above the default size Bengali, Hindi, Arabic, Urdu and Persian take accessibility round 2's rule
+ * instead (spec §7): two lines with whole words, never below the size the default size draws them
+ * at, and the height of the tallest text the header can show held while the reader reads.
+ * LargeTextScreensTest holds that with the names that test it hardest (andWholeAtTwiceTheSize,
  * theReaderHeaderKeepsItsHeightWhileReading), so this sweep leaves those sizes to it.
  *
  * Each interface, width and size is composed once and the header shown each surah in turn, its
@@ -58,8 +59,8 @@ class ReaderHeaderSweepTest {
         var texts = 0
         for (tag in SWEEP_TAGS) inLanguage(tag) {
             val latinInterface = tag in LATIN_TAGS
-            val arabicTitles = tag == "ar" || tag == "ur"
-            // Above the default size Bengali, Arabic and Urdu take round 2's two lines (the KDoc).
+            val arabicTitles = tag in ARABIC_TITLE_TAGS
+            // Above the default size Bengali, Hindi, Arabic, Urdu and Persian take round 2's two lines (the KDoc).
             val scales = if (latinInterface) SWEEP_SCALES else listOf(1f)
             for (width in SWEEP_WIDTHS) for (fontScale in scales) runComposeUiTest {
                 val digits = createPlatformFormat()
@@ -159,8 +160,12 @@ class ReaderHeaderSweepTest {
     }
 }
 
-private val SWEEP_TAGS = listOf("en", "fr", "tr", "id", "bn", "ar", "ur")
-private val LATIN_TAGS = setOf("en", "fr", "tr", "id")
+private val SWEEP_TAGS = listOf("en", "fr", "tr", "id", "ms", "bn", "hi", "ar", "ur", "fa")
+private val LATIN_TAGS = setOf("en", "fr", "tr", "id", "ms")
+
+/** The right-to-left interfaces, whose header names the surah in Arabic (`ReaderHeader`'s `isRtlLocale()`). */
+private val ARABIC_TITLE_TAGS = setOf("ar", "ur", "fa")
+
 private val SWEEP_WIDTHS = listOf(320, 360, 411)
 
 /** Android's text sizes from the default to twice it. */

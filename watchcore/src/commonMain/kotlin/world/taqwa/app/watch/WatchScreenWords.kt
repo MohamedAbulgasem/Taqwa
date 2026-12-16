@@ -7,7 +7,7 @@ import kotlinx.serialization.Serializable
  * titles, the notices a held feed may need, the Today rows' spoken states, the tasbeeh counter's
  * words and the Qibla dial's. Each is the phone's own string where the phone has one, read as its
  * pattern, `%1$s` and `%2$s` and all (plan 3 Task 10's table), and the watch fills the places with
- * [WatchRules.filled]. The rest are new phrases, written in seven languages for the watch.
+ * [WatchRules.filled]. The rest are new phrases, written in the phone's ten languages for the watch.
  *
  * The property names are the JSON keys, under the feed's `ui.screens`, and every field is empty by
  * default: a feed written before the words, which only a development feed ever is, reads with none,

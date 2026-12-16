@@ -2,6 +2,7 @@ package world.taqwa.app.notifications
 
 import world.taqwa.app.domain.Prayer
 import world.taqwa.app.domain.PrayerSound
+import world.taqwa.app.i18n.LineSeparator
 import world.taqwa.app.i18n.PlatformFormat
 import world.taqwa.app.i18n.PrayerNaming
 import kotlin.test.Test
@@ -14,6 +15,14 @@ private const val ARABIC_INDIC = "٠١٢٣٤٥٦٧٨٩"
 // First-strong isolate and pop-directional isolate: the pair that makes a run its own direction.
 private const val FSI = "\u2068"
 private const val PDI = "\u2069"
+
+/** The mark between a body's parts for [tag] with the digits [arabicIndic] says ([LineSeparator]). */
+private fun mark(tag: String, arabicIndic: Boolean = false): String =
+    LineSeparator.of(tag, if (arabicIndic) ARABIC_INDIC.take(1) else "0")
+
+/** [text] as [tag]'s body writes it: each dot as [mark]. */
+private fun marked(tag: String, text: String, arabicIndic: Boolean = false): String =
+    LineSeparator.apply(text, mark(tag, arabicIndic))
 
 private class StubFormat(private val tag: String, private val arabicIndic: Boolean) : PlatformFormat {
     override fun languageTag() = tag
@@ -61,6 +70,20 @@ class LocalizedNotificationCopyTest {
         assertFalse(title.contains("Fajr"))
     }
 
+    /**
+     * Persian is written in the Arabic script, so its prayer name stands alone, as Urdu's does,
+     * where Malay and Hindi pair their own with the Arabic, as Indonesian and Bengali do.
+     */
+    @Test
+    fun persianNamesThePrayerAloneAndMalayAndHindiPairItWithTheArabic() {
+        val persian = LocalizedNotificationCopy(StubFormat("fa-IR", arabicIndic = false))
+        assertEquals("صبح", persian.title(Prayer.FAJR, NotificationKind.PRAYER))
+        assertEquals("10 دقیقه تا نماز عشا" + LineSeparator.BAR + "20:15", persian.body(Prayer.ISHA, NotificationKind.REMINDER, "20:15", 10))
+        assertEquals("صبح" + LineSeparator.BAR + "اذان", persian.channelName(Prayer.FAJR, PrayerSound.ADHAN))
+        assertEquals("Subuh · الفجر", LocalizedNotificationCopy(StubFormat("ms-MY", arabicIndic = false)).title(Prayer.FAJR, NotificationKind.PRAYER))
+        assertEquals("फ़ज्र · الفجر", LocalizedNotificationCopy(StubFormat("hi-IN", arabicIndic = false)).title(Prayer.FAJR, NotificationKind.PRAYER))
+    }
+
     @Test
     fun anArabicDeviceGetsAnArabicBody() {
         val copy = LocalizedNotificationCopy(StubFormat("ar-EG", arabicIndic = true))
@@ -83,18 +106,18 @@ class LocalizedNotificationCopyTest {
     fun aReminderWithOneOrTwoMinutesLeftTakesTheLanguagesOwnNumber() {
         val c = "05:35" // a 24-hour time, set bare (the 12-hour work isolates anything else)
         val en = LocalizedNotificationCopy(StubFormat("en-GB", arabicIndic = false))
-        assertEquals("Fajr · الفجر in 1 minute · 05:35", en.body(Prayer.FAJR, NotificationKind.REMINDER, c, 1))
-        assertEquals("Fajr · الفجر in 2 minutes · 05:35", en.body(Prayer.FAJR, NotificationKind.REMINDER, c, 2))
+        assertEquals(FSI + "Fajr · الفجر" + PDI + " in 1 minute · 05:35", en.body(Prayer.FAJR, NotificationKind.REMINDER, c, 1))
+        assertEquals(FSI + "Fajr · الفجر" + PDI + " in 2 minutes · 05:35", en.body(Prayer.FAJR, NotificationKind.REMINDER, c, 2))
         val fr = LocalizedNotificationCopy(StubFormat("fr-FR", arabicIndic = false))
         assertTrue(fr.body(Prayer.ISHA, NotificationKind.REMINDER, c, 1).contains("dans 1 minute ·"))
         assertTrue(fr.body(Prayer.ISHA, NotificationKind.REMINDER, c, 2).contains("dans 2 minutes ·"))
         val ar = LocalizedNotificationCopy(StubFormat("ar-EG", arabicIndic = true))
-        assertEquals("العشاء بعد دقيقة · 05:35", ar.body(Prayer.ISHA, NotificationKind.REMINDER, c, 1))
-        assertEquals("العشاء بعد دقيقتين · 05:35", ar.body(Prayer.ISHA, NotificationKind.REMINDER, c, 2))
-        assertEquals("العشاء بعد ٣ دقائق · 05:35", ar.body(Prayer.ISHA, NotificationKind.REMINDER, c, 3))
-        assertEquals("العشاء بعد ١٢ دقيقة · 05:35", ar.body(Prayer.ISHA, NotificationKind.REMINDER, c, 12))
+        assertEquals("العشاء بعد دقيقة" + LineSeparator.BAR + "05:35", ar.body(Prayer.ISHA, NotificationKind.REMINDER, c, 1))
+        assertEquals("العشاء بعد دقيقتين" + LineSeparator.BAR + "05:35", ar.body(Prayer.ISHA, NotificationKind.REMINDER, c, 2))
+        assertEquals("العشاء بعد ٣ دقائق" + LineSeparator.BAR + "05:35", ar.body(Prayer.ISHA, NotificationKind.REMINDER, c, 3))
+        assertEquals("العشاء بعد ١٢ دقيقة" + LineSeparator.BAR + "05:35", ar.body(Prayer.ISHA, NotificationKind.REMINDER, c, 12))
         assertEquals("Isha in 1 minute · 05:35", EnglishNotificationCopy.body(Prayer.ISHA, NotificationKind.REMINDER, c, 1))
-        for (tag in listOf("tr-TR", "id-ID", "ur-PK", "bn-BD")) {
+        for (tag in listOf("tr-TR", "id-ID", "ur-PK", "bn-BD", "fa-IR", "ms-MY", "hi-IN")) {
             val copy = LocalizedNotificationCopy(StubFormat(tag, arabicIndic = false))
             val one = copy.body(Prayer.ISHA, NotificationKind.REMINDER, c, 1)
             assertEquals(copy.body(Prayer.ISHA, NotificationKind.REMINDER, c, 7).replace("7", "1"), one, tag)
@@ -106,7 +129,7 @@ class LocalizedNotificationCopyTest {
         val copy = LocalizedNotificationCopy(StubFormat("en-GB", arabicIndic = false))
         assertEquals("Fajr · الفجر", copy.title(Prayer.FAJR, NotificationKind.PRAYER))
         assertEquals(
-            "Fajr · الفجر in 15 minutes · 5:42",
+            FSI + "Fajr · الفجر" + PDI + " in 15 minutes · 5:42",
             copy.body(Prayer.FAJR, NotificationKind.REMINDER, "5:42", 15),
         )
     }
@@ -124,7 +147,7 @@ class LocalizedNotificationCopyTest {
 
     @Test
     fun everyKindAndLanguageIsolatesATwelveHourTime() {
-        for (tag in listOf("en-GB", "ar-LY", "fr-FR", "tr-TR", "id-ID", "ur-PK", "bn-BD")) {
+        for (tag in listOf("en-GB", "ar-LY", "fr-FR", "tr-TR", "id-ID", "ur-PK", "bn-BD", "fa-IR", "ms-MY", "hi-IN")) {
             val copy = LocalizedNotificationCopy(StubFormat(tag, arabicIndic = false))
             for (time in listOf("5:10\u00A0PM", "٥:١٠\u00A0م", "ÖS\u00A05:10")) {
                 for (kind in kindsQuotingATime) {
@@ -136,16 +159,16 @@ class LocalizedNotificationCopyTest {
         }
     }
 
-    // What shipped before the 12-hour option: a 24-hour time is digits and a colon, which the
-    // sentence already carries correctly, so it is set bare and the armed notifications read byte
-    // for byte as they always did.
+    // What shipped before the 12-hour option: a 24-hour time is digits and a colon, so it is set
+    // bare. The only isolate in such a body is the paired name's (see the next test).
     @Test
     fun aTwentyFourHourTimeIsSetBareExactlyAsBefore() {
-        for (tag in listOf("en-GB", "ar-LY", "fr-FR", "tr-TR", "id-ID", "ur-PK", "bn-BD")) {
+        for (tag in listOf("en-GB", "ar-LY", "fr-FR", "tr-TR", "id-ID", "ur-PK", "bn-BD", "fa-IR", "ms-MY", "hi-IN")) {
             val copy = LocalizedNotificationCopy(StubFormat(tag, arabicIndic = false))
             for (time in listOf("05:35", "٢٠:١٥", "০৫:৩৫")) {
                 for (kind in kindsQuotingATime) {
                     val body = copy.body(Prayer.FAJR, kind, time, 10)
+                        .replace(FSI + copy.title(Prayer.FAJR, NotificationKind.PRAYER) + PDI, "")
                     assertTrue(body.contains(time), "$tag $kind: $body")
                     assertFalse(body.contains(FSI) || body.contains(PDI), "$tag $kind: $body")
                 }
@@ -153,9 +176,39 @@ class LocalizedNotificationCopyTest {
         }
     }
 
+    // The Malay Maghrib body was drawn on the iPhone with its time between «Maghrib» and «المغرب»:
+    // a bare 24-hour time right after an Arabic word joins that word's right-to-left run.
+    // A body in a language not written in Arabic script splices its paired name isolated, so
+    // the time stays after the pair; Arabic, Urdu and Persian bodies splice the name as before.
+    @Test
+    fun aPairedNameIsIsolatedWhereABodySplicesIt() {
+        for (tag in listOf("en-GB", "fr-FR", "tr-TR", "id-ID", "bn-BD", "ms-MY", "hi-IN")) {
+            val copy = LocalizedNotificationCopy(StubFormat(tag, arabicIndic = false))
+            for (prayer in Prayer.entries) {
+                val pair = copy.title(prayer, NotificationKind.PRAYER)
+                for (kind in listOf(NotificationKind.PRAYER, NotificationKind.REMINDER)) {
+                    val body = copy.body(prayer, kind, "2:49", 10)
+                    assertTrue(body.contains(FSI + pair + PDI), "$tag $prayer $kind: $body")
+                    assertFalse(body.replace(FSI + pair + PDI, "").contains(FSI), "$tag $prayer $kind: $body")
+                }
+            }
+        }
+        assertEquals(
+            "Telah masuk waktu " + FSI + "Maghrib · المغرب" + PDI + " · 2:49",
+            LocalizedNotificationCopy(StubFormat("ms-MY", arabicIndic = false)).body(Prayer.MAGHRIB, NotificationKind.PRAYER, "2:49", 0),
+        )
+        for (tag in listOf("ar-LY", "ur-PK", "fa-IR")) {
+            val copy = LocalizedNotificationCopy(StubFormat(tag, arabicIndic = false))
+            for (kind in listOf(NotificationKind.PRAYER, NotificationKind.REMINDER)) {
+                val body = copy.body(Prayer.MAGHRIB, kind, "2:49", 10)
+                assertFalse(body.contains(FSI) || body.contains(PDI), "$tag $kind: $body")
+            }
+        }
+    }
+
     @Test
     fun everyLanguageRendersBothBodiesWithNoPlaceholderLeftBehind() {
-        for (tag in listOf("en-GB", "ar-LY", "fr-FR", "tr-TR", "id-ID", "ur-PK", "bn-BD")) {
+        for (tag in listOf("en-GB", "ar-LY", "fr-FR", "tr-TR", "id-ID", "ur-PK", "bn-BD", "fa-IR", "ms-MY", "hi-IN")) {
             val copy = LocalizedNotificationCopy(StubFormat(tag, arabicIndic = false))
             for (prayer in Prayer.entries) {
                 val prayerBody = copy.body(prayer, NotificationKind.PRAYER, "12:34", 0)
@@ -173,7 +226,7 @@ class LocalizedNotificationCopyTest {
 
     @Test
     fun everyLanguageNamesTahajjudAndQuotesFajrInItsBody() {
-        for (tag in listOf("en-GB", "ar-LY", "fr-FR", "tr-TR", "id-ID", "ur-PK", "bn-BD")) {
+        for (tag in listOf("en-GB", "ar-LY", "fr-FR", "tr-TR", "id-ID", "ur-PK", "bn-BD", "fa-IR", "ms-MY", "hi-IN")) {
             val copy = LocalizedNotificationCopy(StubFormat(tag, arabicIndic = false))
             val title = copy.title(Prayer.FAJR, NotificationKind.TAHAJJUD)
             val body = copy.body(Prayer.FAJR, NotificationKind.TAHAJJUD, "05:41", 0)
@@ -182,7 +235,7 @@ class LocalizedNotificationCopyTest {
             assertFalse(body.contains("{") || body.contains("}"), "$tag: $body")
             assertTrue(body.contains("05:41") && body.contains(fajr), "$tag: $body")
             // One separator: the paired «Fajr · الفجر» of a title would make it two.
-            assertEquals(1, body.count { it == '·' }, "$tag: $body")
+            assertEquals(2, body.split(mark(tag)).size, "$tag: $body")
         }
     }
 
@@ -206,6 +259,9 @@ class LocalizedNotificationCopyTest {
         "id-ID" to ("Zikir pagi" to "Zikir petang"),
         "ur-PK" to ("صبح کے اذکار" to "شام کے اذکار"),
         "bn-BD" to ("সকালের আযকার" to "সন্ধ্যার আযকার"),
+        "fa-IR" to ("اذکار صبح" to "اذکار شام"),
+        "ms-MY" to ("Zikir pagi" to "Zikir petang"),
+        "hi-IN" to ("सुबह के अज़कार" to "शाम के अज़कार"),
     )
 
     @Test
@@ -223,12 +279,12 @@ class LocalizedNotificationCopyTest {
             val copy = LocalizedNotificationCopy(StubFormat(tag, arabicIndic = false))
             val morning = copy.body(Prayer.FAJR, NotificationKind.ADHKAR_MORNING, "6:41\u00A0AM", 0)
             val evening = copy.body(Prayer.ASR, NotificationKind.ADHKAR_EVENING, "6:58\u00A0PM", 0)
-            assertTrue(morning.endsWith(" · " + FSI + "6:41\u00A0AM" + PDI), "$tag: $morning")
-            assertTrue(evening.endsWith(" · " + FSI + "6:58\u00A0PM" + PDI), "$tag: $evening")
+            assertTrue(morning.endsWith(mark(tag) + FSI + "6:41\u00A0AM" + PDI), "$tag: $morning")
+            assertTrue(evening.endsWith(mark(tag) + FSI + "6:58\u00A0PM" + PDI), "$tag: $evening")
             assertTrue(morning != evening.replace("6:58\u00A0PM", "6:41\u00A0AM"), "$tag: the two bodies read the same")
             for (body in listOf(morning, evening)) {
                 assertFalse(body.contains("{") || body.contains("}"), "$tag: $body")
-                assertEquals(1, body.count { it == '·' }, "$tag: $body")
+                assertEquals(2, body.split(mark(tag)).size, "$tag: $body")
             }
             // A 24-hour time stays bare, as every other body's does.
             assertEquals(morning.replace(FSI + "6:41\u00A0AM" + PDI, "06:41"), copy.body(Prayer.FAJR, NotificationKind.ADHKAR_MORNING, "06:41", 0))
@@ -254,7 +310,7 @@ class LocalizedNotificationCopyTest {
     /**
      * The channel the system lists is named as the switch that turns it on: each language's
      * `notifications_adhkar`, the Settings › Notifications row. A commonTest cannot read the
-     * resources, so the seven texts are written out here as the strings files have them.
+     * resources, so the ten texts are written out here as the strings files have them.
      */
     private val adhkarSwitch = mapOf(
         "en-GB" to "Morning and evening adhkar",
@@ -264,6 +320,9 @@ class LocalizedNotificationCopyTest {
         "id-ID" to "Zikir pagi dan petang",
         "ur-PK" to "صبح و شام کے اذکار",
         "bn-BD" to "সকাল ও সন্ধ্যার আযকার",
+        "fa-IR" to "اذکار صبح و شام",
+        "ms-MY" to "Zikir pagi dan petang",
+        "hi-IN" to "सुबह और शाम के अज़कार",
     )
 
     @Test
@@ -273,7 +332,7 @@ class LocalizedNotificationCopyTest {
             val copy = LocalizedNotificationCopy(StubFormat(tag, arabicIndic = false))
             for (kind in listOf(NotificationKind.ADHKAR_MORNING, NotificationKind.ADHKAR_EVENING)) {
                 val channel = copy.channelName(Prayer.FAJR, PrayerSound.SILENT, kind)
-                assertTrue(channel.startsWith("$name · "), "$tag: $channel")
+                assertTrue(channel.startsWith(name + mark(tag)), "$tag: $channel")
             }
         }
     }
@@ -291,6 +350,9 @@ class LocalizedNotificationCopyTest {
         "id-ID" to DuhaWords("Dhuha", "Waktu terbaik untuk salat Dhuha · hingga pukul {time}", "Telah masuk waktu Dhuha · hingga pukul {time}"),
         "ur-PK" to DuhaWords("چاشت", "نمازِ چاشت کا افضل وقت · {time} تک", "چاشت کا وقت شروع ہو گیا · {time} تک"),
         "bn-BD" to DuhaWords("চাশত", "চাশতের নামাজের উত্তম সময় · {time} পর্যন্ত", "চাশতের সময় শুরু হয়েছে · {time} পর্যন্ত"),
+        "fa-IR" to DuhaWords("چاشت", "بهترین وقت نماز چاشت · تا {time}", "وقت نماز چاشت فرارسید · تا {time}"),
+        "ms-MY" to DuhaWords("Duha", "Waktu terbaik untuk solat Duha · sehingga pukul {time}", "Telah masuk waktu Duha · sehingga pukul {time}"),
+        "hi-IN" to DuhaWords("चाश्त", "चाश्त की नमाज़ का सबसे अच्छा समय · {time} तक", "चाश्त का समय शुरू हो गया · {time} तक"),
     )
 
     /** The iqama's body with a gap of 10, and its channel's name. */
@@ -302,6 +364,9 @@ class LocalizedNotificationCopyTest {
         "id-ID" to ("Pengingat iqamah · 10 menit setelah azan" to "Pengingat iqamah"),
         "ur-PK" to ("اقامت کی یاد دہانی · اذان کے 10 منٹ بعد" to "اقامت کی یاد دہانی"),
         "bn-BD" to ("ইকামতের রিমাইন্ডার · আযানের 10 মিনিট পর" to "ইকামতের রিমাইন্ডার"),
+        "fa-IR" to ("یادآوری اقامه · 10 دقیقه پس از اذان" to "یادآوری اقامه"),
+        "ms-MY" to ("Peringatan iqamah · 10 minit selepas azan" to "Peringatan iqamah"),
+        "hi-IN" to ("इक़ामत का रिमाइंडर · अज़ान के 10 मिनट बाद" to "इक़ामत का रिमाइंडर"),
     )
 
     @Test
@@ -311,9 +376,9 @@ class LocalizedNotificationCopyTest {
             for (kind in listOf(NotificationKind.DUHA_BEST, NotificationKind.DUHA_START)) {
                 assertEquals(words.title, copy.title(Prayer.SUNRISE, kind), "$tag $kind")
                 val template = if (kind == NotificationKind.DUHA_BEST) words.best else words.start
-                assertEquals(template.replace("{time}", FSI + "12:41 PM" + PDI), copy.body(Prayer.SUNRISE, kind, "12:41 PM", 0), "$tag $kind")
+                assertEquals(marked(tag, template.replace("{time}", FSI + "12:41 PM" + PDI)), copy.body(Prayer.SUNRISE, kind, "12:41 PM", 0), "$tag $kind")
                 // A 24-hour time stays bare, as every other body's does.
-                assertEquals(template.replace("{time}", "12:41"), copy.body(Prayer.SUNRISE, kind, "12:41", 0), "$tag $kind")
+                assertEquals(marked(tag, template.replace("{time}", "12:41")), copy.body(Prayer.SUNRISE, kind, "12:41", 0), "$tag $kind")
             }
         }
     }
@@ -337,7 +402,7 @@ class LocalizedNotificationCopyTest {
         for ((tag, words) in iqamaCopy) {
             val copy = LocalizedNotificationCopy(StubFormat(tag, arabicIndic = false))
             for (prayer in listOf(Prayer.FAJR, Prayer.DHUHR, Prayer.ASR, Prayer.MAGHRIB, Prayer.ISHA)) {
-                assertEquals(words.first, copy.body(prayer, NotificationKind.IQAMA, "12:34", 10), "$tag $prayer")
+                assertEquals(marked(tag, words.first), copy.body(prayer, NotificationKind.IQAMA, "12:34", 10), "$tag $prayer")
                 assertEquals(copy.title(prayer, NotificationKind.PRAYER), copy.title(prayer, NotificationKind.IQAMA), "$tag $prayer")
             }
         }
@@ -364,7 +429,7 @@ class LocalizedNotificationCopyTest {
         }
         // And in the locale's own digits where it has them.
         val indic = LocalizedNotificationCopy(StubFormat("ar-EG", arabicIndic = true))
-        assertEquals("تذكير الإقامة · مضت ١٥ دقيقة على الأذان", indic.body(Prayer.FAJR, NotificationKind.IQAMA, "", 15))
+        assertEquals("تذكير الإقامة" + LineSeparator.BAR + "مضت ١٥ دقيقة على الأذان", indic.body(Prayer.FAJR, NotificationKind.IQAMA, "", 15))
     }
 
     @Test
@@ -373,9 +438,9 @@ class LocalizedNotificationCopyTest {
             val copy = LocalizedNotificationCopy(StubFormat(tag, arabicIndic = false))
             val duha = copy.channelName(Prayer.SUNRISE, PrayerSound.NOTIFICATION, NotificationKind.DUHA_BEST)
             assertEquals(duha, copy.channelName(Prayer.SUNRISE, PrayerSound.NOTIFICATION, NotificationKind.DUHA_START), tag)
-            assertTrue(duha.startsWith(duhaCopy.getValue(tag).title + " · "), "$tag: $duha")
+            assertTrue(duha.startsWith(duhaCopy.getValue(tag).title + mark(tag)), "$tag: $duha")
             val iqama = copy.channelName(Prayer.FAJR, PrayerSound.NOTIFICATION, NotificationKind.IQAMA)
-            assertTrue(iqama.startsWith(iqamaCopy.getValue(tag).second + " · "), "$tag: $iqama")
+            assertTrue(iqama.startsWith(iqamaCopy.getValue(tag).second + mark(tag)), "$tag: $iqama")
             for (prayer in listOf(Prayer.DHUHR, Prayer.ASR, Prayer.MAGHRIB, Prayer.ISHA)) {
                 assertEquals(iqama, copy.channelName(prayer, PrayerSound.NOTIFICATION, NotificationKind.IQAMA), "$tag $prayer")
             }

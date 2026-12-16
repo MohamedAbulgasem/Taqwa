@@ -1,0 +1,114 @@
+package world.taqwa.app.quran
+
+import world.taqwa.app.i18n.UiLanguage
+import world.taqwa.app.i18n.lowercaseIn
+
+/**
+ * What a typed query and a stored row are both turned into, beyond case, before
+ * [QuranRepository.searchTranslation] compares them: the keyboard's spelling of a letter that the
+ * translation spells another way, and the marks a reader leaves out.
+ *
+ * - Hindi: `hi.farooq` writes the nukta in 6,353 words (क़ुरआन, फ़रिश्ते, ज़कात) and more than a
+ *   hundred words both ways (आख़िरत and आखिरत), and a searcher often leaves the dot out, as
+ *   `CityText.fold` holds for city names. The nukta U+093C is dropped on both sides, and a
+ *   precomposed nukta letter (क़ U+0958 to य़ U+095F, which a pasted text or some keyboards give)
+ *   becomes its bare letter, so कुरआन finds every ayah क़ुरआन does. The text is stored in NFC
+ *   (`tools/build-quran-db.py`), which writes each nukta letter as the letter and U+093C.
+ * - Persian: `fa.khorramdel` writes the Persian ی and ک throughout. An Arabic keyboard's ي, ى and ك
+ *   become those letters, and the zero-width non-joiner inside a word (می‌گویند), which many
+ *   keyboards never type, is dropped on both sides. So are the harakat, the superscript alef and the
+ *   tatweel ([QuranText.HARAKAT]): 4,978 of Khorramdel's words carry a haraka or the superscript
+ *   alef, 3,842 shaddas among them (محمّد, سنّت), which a reader seldom types.
+ *
+ * Every rule takes one character at a time: a character is dropped, or read as another, and never
+ * read with its neighbours. So a row folded a character at a time is the row folded whole, which is
+ * how [matchedRanges] knows where in the written row each match lies. A rule that read a character
+ * with its neighbours would need that function rethought.
+ */
+internal object TranslationSearchFold {
+
+    private const val NUKTA = '\u093C'
+
+    // Each precomposed nukta letter and the bare letter it is searched as.
+    private val NUKTA_LETTERS = mapOf(
+        '\u0958' to '\u0915', // क़
+        '\u0959' to '\u0916', // ख़
+        '\u095A' to '\u0917', // ग़
+        '\u095B' to '\u091C', // ज़
+        '\u095C' to '\u0921', // ड़
+        '\u095D' to '\u0922', // ढ़
+        '\u095E' to '\u092B', // फ़
+        '\u095F' to '\u092F', // य़
+    )
+
+    /** [text] folded for a search in the translation whose language code is [languageCode]. */
+    fun fold(languageCode: String, text: String): String = when (languageCode) {
+        "hi" -> if (text.none { it == NUKTA || it in NUKTA_LETTERS }) text else buildString(text.length) {
+            for (c in text) if (c != NUKTA) append(NUKTA_LETTERS[c] ?: c)
+        }
+        "fa" -> QuranText.HARAKAT.replace(text, "")
+            .replace('\u064A', '\u06CC').replace('\u0649', '\u06CC').replace('\u0643', '\u06A9').replace("\u200C", "")
+        else -> text
+    }
+
+    /**
+     * What the search compares, of a query and of a row alike: [text] lowered as the translation's
+     * language lowers it ([lowercaseIn], so Diyanet's sentence-initial İman is found by iman), then
+     * [fold]ed. [QuranRepository.searchTranslation] finds its rows by it, and [matchedRanges] finds
+     * the same matches again in a result row.
+     */
+    fun searchForm(languageCode: String, text: String): String =
+        fold(languageCode, text.lowercaseIn(UiLanguage.of(languageCode)))
+
+    /**
+     * Where the search finds [query] in [text], as ranges of [text] as it is written, for the result
+     * row's highlight (`highlightMatches`). Both are compared in their [searchForm], so a Hindi
+     * कुरआन is found in क़ुरआन and a Persian محمد in محمّد, and each match is carried back to the
+     * characters it was folded from. A match runs on over what the fold dropped after its last
+     * letter (the nukta under it, its harakat, a tatweel, a non-joiner), so no mark is lit apart from
+     * its letter; what was dropped inside a match is inside its range anyway. Matches never overlap:
+     * the scan resumes after each one. None for a [query] that folds to nothing.
+     */
+    fun matchedRanges(languageCode: String, text: String, query: String): List<IntRange> {
+        val needle = searchForm(languageCode, query.trim())
+        if (needle.isEmpty()) return emptyList()
+        // The row's search form built a character at a time (a surrogate pair as one), each folded
+        // character remembering where the character of [text] it came from starts and ends. A
+        // character can fold to nothing (a nukta, a haraka) or, lowered, to two (a dotted capital İ
+        // outside Turkish lowers to i and a combining dot). A row repeats its letters, so each
+        // distinct one is folded once.
+        val folded = StringBuilder(text.length)
+        val starts = ArrayList<Int>(text.length)
+        val ends = ArrayList<Int>(text.length)
+        val pieces = HashMap<String, String>()
+        var i = 0
+        while (i < text.length) {
+            val pair = text[i].isHighSurrogate() && i + 1 < text.length && text[i + 1].isLowSurrogate()
+            val next = if (pair) i + 2 else i + 1
+            val character = text.substring(i, next)
+            val piece = pieces.getOrPut(character) { searchForm(languageCode, character) }
+            folded.append(piece)
+            repeat(piece.length) {
+                starts += i
+                ends += next
+            }
+            i = next
+        }
+        val form = folded.toString()
+        val ranges = mutableListOf<IntRange>()
+        var litTo = 0
+        var at = form.indexOf(needle)
+        while (at >= 0) {
+            val after = at + needle.length
+            val start = maxOf(starts[at], litTo)
+            // On to the next character the fold kept, or to the row's end when none follows.
+            val end = if (after < form.length) maxOf(ends[after - 1], starts[after]) else text.length
+            if (end > start) {
+                ranges += start until end
+                litTo = end
+            }
+            at = form.indexOf(needle, after)
+        }
+        return ranges
+    }
+}

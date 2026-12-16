@@ -69,6 +69,7 @@
     <string name="prayer_no_location_title">لا يوجد موقع بعد</string>
     <string name="prayer_choose_city">اختر مدينة</string>
     <string name="prayer_location_settings">تفعيل الموقع من الإعدادات</string>
+    <string name="prayer_location_settings_ios">تفعيل الموقع من الإعدادات</string>
     <string name="prayer_jumuah">الجمعة</string>
 
     <!-- Prayer engine: the Prayer screen (Task 10) -->
@@ -161,7 +162,7 @@
     <string name="settings_not_set">غير محدد</string>
     <string name="settings_notifications_off">معطّلة</string>
     <string name="settings_notifications_on_count">%1$s مُفعّلة</string>
-    <string name="settings_version_value">1.8.0</string>
+    <string name="settings_version_value">1.9.0</string>
 
     <!-- شاشة «عن تقوى». الاسم «Taqwa» يبقى بالحروف اللاتينية كما على الأيقونة. -->
     <string name="about_tagline">مجاني، للجميع، دائمًا.</string>
@@ -259,6 +260,7 @@
     <string name="location_choose_city_instead">اختر مدينة بدلًا من ذلك</string>
     <string name="location_privacy_note">تُحفظ الإحداثيات على جهازك وتُستخدم لحساب المواقيت فقط. لا ترى موقعك إلا أجهزتك أنت.</string>
     <string name="location_denied_note">الوصول إلى الموقع مرفوض حاليًا. يمكنك السماح به من إعدادات جهازك، أو اختيار مدينة بدلًا من ذلك.</string>
+    <string name="location_denied_note_ios">الوصول إلى الموقع مرفوض حاليًا. يمكنك السماح به من إعدادات جهازك، أو اختيار مدينة بدلًا من ذلك.</string>
 
     <!-- City search -->
     <string name="city_search_title">اختر مدينة</string>
@@ -326,15 +328,15 @@
     <string name="timetable_automatic">تلقائي</string>
     <string name="timetable_automatic_named">تلقائي · %1$s</string>
     <string name="prayer_times_paused_value">%1$s · موقوف</string>
-    <string name="timetable_out_of_scope">جدول %1$s غير معتمد هنا، فيُطبَّق «تلقائي» حتى تعود.</string>
-    <string name="timetable_paused_note">جدول %1$s موقوف: لا تُعرض أي صلاة قبل وقت «تلقائي» حتى تؤكّده في «جدول المواقيت».</string>
+    <string name="timetable_out_of_scope">مواقيت %1$s غير معتمدة هنا، فيُطبَّق «تلقائي» حتى تعود.</string>
+    <string name="timetable_paused_note">مواقيت %1$s موقوفة: لا تُعرض أي صلاة قبل وقت «تلقائي» حتى تؤكّدها في «جدول المواقيت».</string>
     <string name="saudi_fajr_later">تأخير الفجر ٥ دقائق</string>
     <string name="saudi_fajr_later_detail">ينصح بعض العلماء بالانتظار دقائق بعد فجر أم القرى. يتأخر الفجر المعروض وتنبيهه؛ أمّا الإمساك فعند فجر أم القرى، قبله بـ٥ دقائق.</string>
     <string name="prayer_times_asr_label">العصر</string>
     <string name="asr_automatic">تلقائي</string>
     <string name="asr_shadow_standard">ظلّ الشيء مثله</string>
     <string name="asr_shadow_hanafi">ظلّ الشيء مثلاه</string>
-    <string name="asr_note_automatic_authority">تلقائي: %1$s، كما في جدول %2$s.</string>
+    <string name="asr_note_automatic_authority">تلقائي: %1$s، كما في مواقيت %2$s.</string>
     <string name="asr_note_automatic_majority">تلقائي: %1$s، كما في أغلب المساجد هنا.</string>
     <string name="asr_note_automatic_unknown">تلقائي: %1$s، وهو الأخير من الوقتين، لأن مذهب الأغلبية في %2$s غير معروف.</string>
     <string name="asr_note_automatic_unknown_here">تلقائي: %1$s، وهو الأخير من الوقتين، لأن مذهب الأغلبية هنا غير معروف.</string>
@@ -389,8 +391,8 @@
     <string name="timetable_source_cautious">الوقت الأحوط</string>
     <string name="timetable_source_taqwa">وقت تقوى</string>
     <string name="timetable_source_latest">آخر الجداول المحلية وقتًا</string>
-    <string name="adjust_paused_for">%1$s · موقوف (ضُبط على جدول %2$s)</string>
-    <string name="adjust_timetable_paused_note">تنتظر التعديلات التي تقدّم الوقت حتى يُؤكَّد جدول %1$s في «جدول المواقيت».</string>
+    <string name="adjust_paused_for">%1$s · موقوف (ضُبط على مواقيت %2$s)</string>
+    <string name="adjust_timetable_paused_note">تنتظر التعديلات التي تقدّم الوقت حتى تُؤكَّد مواقيت %1$s في «جدول المواقيت».</string>
     <string name="adjust_confirm_title">إظهار %1$s قبل %2$s؟</string>
     <string name="adjust_confirm_body">الصلاة قبل وقتها تجب إعادتها. لا تفعل هذا إلا إذا كان جدول مسجدك أبكر.</string>
     <string name="adjust_confirm_body_maghrib">الصلاة قبل وقتها تجب إعادتها، ومن أفطر قبل الوقت وجب عليه القضاء. لا تفعل هذا إلا إذا كان جدول مسجدك أبكر.</string>
@@ -645,7 +647,9 @@
     <string name="notifications_exact_alarms_off">المنبهات الدقيقة معطّلة لتطبيق تقوى، لذا قد يتأخر الإشعار حتى ساعة. اسمح بـ«المنبهات والتذكيرات» ليتمكّن من الرنين في وقته بالضبط.</string>
     <string name="notifications_allow_exact_alarms">السماح بالمنبهات الدقيقة</string>
     <string name="notifications_blocked">الإشعارات معطّلة لتطبيق تقوى في إعدادات النظام، لذا لن يظهر أي تنبيه للصلاة حتى يُسمح بها من جديد.</string>
+    <string name="notifications_blocked_ios">الإشعارات معطّلة لتطبيق تقوى في إعدادات النظام، لذا لن يظهر أي تنبيه للصلاة حتى يُسمح بها من جديد.</string>
     <string name="notifications_open_settings">فتح إعدادات الإشعارات</string>
+    <string name="notifications_open_settings_ios">فتح إعدادات الإشعارات</string>
     <string name="hijri_tabular">حسابي</string>
     <!-- Bottom tab bar (iteration 1; iteration 8: two tabs; slice 2: the Quran tab arrives) -->
     <string name="tab_prayer">الصلاة</string>
@@ -744,9 +748,9 @@
     <string name="recitation_play">تشغيل</string>
     <string name="recitation_reciter">القارئ</string>
     <string name="recitation_style_murattal">مرتّل</string>
-    <string name="recitation_kbps">%1$s ك.ب/ث</string>
-    <string name="recitation_megabytes">%1$s م.ب</string>
-    <string name="recitation_on_phone">%1$s من %2$s سورة على هذا الهاتف</string>
+    <string name="recitation_kbps">%1$s ك.ب/ث</string>
+    <string name="recitation_megabytes">%1$s م.ب</string>
+    <string name="recitation_on_phone">%1$s من %2$s سورة على هذا الهاتف</string>
     <string name="recitation_download">تنزيل · %1$s</string>
     <string name="recitation_downloading">%1$s من %2$s</string>
     <string name="recitation_over_wifi">عبر الواي فاي.</string>
@@ -795,8 +799,8 @@
     <string name="recitation_read_aloud_missing">يحتاج هاتفك إلى صوت اللغة %1$s المجاني، وهو تنزيل صغير لمرة واحدة.</string>
     <string name="recitation_read_aloud_get_voice">تنزيل الصوت</string>
     <string name="recitation_settings_downloads">التنزيلات · %1$s</string>
-    <string name="recitation_settings_surahs_one">%1$s سورة · %2$s</string>
-    <string name="recitation_settings_surahs">%1$s سورة · %2$s</string>
+    <string name="recitation_settings_surahs_one">%1$s سورة · %2$s</string>
+    <string name="recitation_settings_surahs">%1$s سورة · %2$s</string>
     <string name="recitation_settings_whole_quran">تنزيل المصحف كاملًا · %1$s</string>
     <string name="recitation_settings_batch">جارٍ التنزيل · %1$s من %2$s</string>
     <string name="recitation_settings_credit">التلاوات مرخّصة من القرّاء للتوزيع المجاني غير التجاري عبر الشبكة الإسلامية. الإسناد الكامل في «الإسناد والتراخيص».</string>
@@ -805,7 +809,7 @@
     <string name="recitation_downloads_confirm">حذف %1$s؟</string>
     <string name="recitation_downloads_empty">لا توجد تلاوات لهذا القارئ على الهاتف.</string>
     <string name="recitation_downloads_a11y_delete">حذف %1$s، %2$s</string>
-    <string name="recitation_gigabytes">%1$s ج.ب</string>
+    <string name="recitation_gigabytes">%1$s ج.ب</string>
     <string name="credit_recitations">التلاوات</string>
     <string name="credit_recitations_detail">تلاوات آية بآية من الشبكة الإسلامية (alquran.cloud)، مرخّصة لها من القرّاء للتوزيع المجاني غير التجاري بمعدلات البت التي تنشرها. منسوخة دون تعديل وبالمعدلات نفسها.</string>
     <string name="prayer_times_time_format">تنسيق الوقت</string>

@@ -119,8 +119,10 @@ class AndroidPlatformFormatTest {
     }
 
     @Test
-    fun outsideTheSevenTheDateWordsAreTheInterfaceLanguages() {
-        for (tag in listOf("hi-IN", "he-IL", "fa-IR", "mr-IN", "zh-CN", "az-AZ")) {
+    fun outsideTheTenTheDateWordsAreTheInterfaceLanguages() {
+        // Nepali and Marathi in Devanagari, Pashto in the extended Arabic-Indic digits: phones the
+        // app shows in English, as it showed Hindi and Persian ones until it spoke them.
+        for (tag in listOf("ne-NP", "he-IL", "ps-AF", "mr-IN", "zh-CN", "az-AZ")) {
             val f = format(tag, ClockFormat.TWENTY_FOUR_HOUR)
             assertEquals("Sun" to "Oct", f.shortWeekday(sunday, UiLanguage.ENGLISH) to f.shortMonth(sunday, UiLanguage.ENGLISH), tag)
             assertEquals("Sunday" to "October", f.longWeekday(sunday, UiLanguage.ENGLISH) to f.longMonth(sunday, UiLanguage.ENGLISH), tag)
@@ -141,7 +143,7 @@ class AndroidPlatformFormatTest {
             )
         }
         // The runtime's own digits for two of them, so the line above checks something.
-        assertNotEquals("16", format("fa-IR", ClockFormat.TWENTY_FOUR_HOUR).localizedDigits(16))
+        assertNotEquals("16", format("ps-AF", ClockFormat.TWENTY_FOUR_HOUR).localizedDigits(16))
         assertNotEquals("16", format("mr-IN", ClockFormat.TWENTY_FOUR_HOUR).localizedDigits(16))
     }
 

@@ -17328,3 +17328,60 @@ no gate row, stamp, reach or envelope row, label or page changes. The public `of
   re-derived the equality from both reads' raw pages with a parser of its own.
 
 The branch reaches main as one commit (R60), after the archive's `712daa28`.
+
+## Persian, Malay and Hindi (3–8 December 2026) — no new ruling, branch `i18n/fa-ms-hi`
+
+Ten interface languages from seven. The owner chose the three on 2 December 2026 and answered their open questions on
+5, 7 and 8 December. The design (`docs/superpowers/specs/2026-12-03-taqwa-three-languages-design.md`) was kept in
+step with the work and marks each call as the owner's or the Lead's. No prayer time moves: no file of the engine, its
+official data, its gate or its stamps changes, and Persian is Sunni only, as the app is.
+
+- **Everywhere the seven were.** The shared interface, both phones' widgets and notifications, the Apple Watch app,
+  the Wear OS app and the Galaxy face's own words, the website, the privacy policy (the owner approved its 101 lines
+  in the three languages on 7 December), the store texts and the README. The App Store has no Persian localization, so
+  Persian's listing is on Google Play alone.
+- **The Quran.** Khorramdel's Persian, Basmeih's Malay and Farooq's Hindi, from Tanzil under the app's present terms;
+  every repaired row is listed in `docs/ATTRIBUTION.md`. The same database version takes the tags out of 746 rows of
+  the English transliteration, which had shown as letters since the reader's first version.
+- **The Malaysia rule.** The Quran's transliteration is not offered under the Malay interface or at a place in
+  Malaysia; the choice is kept and comes back elsewhere. The adhkar's transliteration has its own setting since.
+- **The adhkar.** No licensed text exists in the three, so their translations were drafted from the Arabic. Each of the
+  45 is drawn because two independent checks of it agreed; the owner, with no native reader to ask, made that the
+  condition.
+- **City names.** 12,385 of the 34,134 cities have a Persian name and 11,391 a Hindi one, from Wikidata's labels
+  (`tools/build-city-db.py`); the others read in English, a wrong name being worse than none.
+- **Android's prayer widget.** A countdown its own text view would have drawn with an ellipsis is drawn as large as it
+  is whole, measured in the widget's process, and a Latin card drawn after one in an Arabic-script language no longer
+  keeps that card's line heights. Cards that were whole are drawn as before.
+- **Pictures.** The phone sets of both stores were taken again from this build in all ten languages (nine on the App
+  Store), a file whose picture did not change keeping its bytes, and the three languages' watch sets were added. Every
+  app-screen picture on taqwa.world except the widgets' and the watch's was taken again, and the README's twenty app
+  screens are the site's captures at 480 x 1029; its widgets picture and icon were not taken again.
+
+## 1.9.0 (48) cut (8–16 December 2026) — no new ruling, branch `release-1.9.0`
+
+1.9.0 is the three languages and the two widget fixes above. Its tables and stamps are 1.8.0's, with Oman's re-read
+(above); the 2027 tables read since go into the Ramadan update.
+
+- **The tree.** `release-1.9.0` was cut from origin/main (`44d5ab123`) with `i18n/fa-ms-hi` merged. On it: the bump to
+  1.9.0 (48), the store notes (Play's in ten languages for the phone and for the Galaxy watch app, the App Store's in
+  nine), the smoke sheet, and About and Settings taken again, since they show the version. The store builds came from
+  `b64f6c37b`; the two commits after it change only `docs/store/listing/ms.md`, because App Store Connect refused
+  Play's Malay title as already used and took "Taqwa: Solat, Quran & Kiblat". It goes onto main as one commit.
+- **The watch ships** (`scripts/watch-ships.sh`: 13 paths changed since `wear-build-46`), so the Galaxy watch app is
+  1.9.0 (100048), with its face signed by the owner, and went to the Wear OS review beside the phone's build.
+- **The chain on the release tree** (`b64f6c37b`, 8 December, the archive at `712daa28`), as one run with the earlier
+  results cleared and no build cache:
+  - the tz database check, the whole gate against the archive and `checkStamps -Prelease=true`: green;
+  - `swift test`: 318 tests (WatchViewsTests 6, WatchCoreTests 293, PhoneHarnessTests 19), none failed;
+  - `scripts/test.sh`: 7,980 tests, none failed: `shared` (3,301 on the iOS simulator and 3,131 on the Android host),
+    `widgetcore` (186 and 260), `watchcore` (206 and 241), `wearApp` (649) and `androidApp` (6);
+  - `:androidApp:assembleDebug`, `:androidApp:lintRelease`, `scripts/ios-build.sh` and the face gate with both of
+    Google's validators: green;
+  - the Pages workflow's checks: `jvmTest` and `generate`, the site's tests and `build.py --check`, 239 pages in ten
+    languages, 209 of them prayer-time pages for 67 cities;
+  - `scripts/release.sh` on the path with the watch, and `scripts/ios-release.sh`'s archive, export check and upload:
+    pass (the export needed the owner's Apple account signed in to Xcode again).
+- **Live.** The owner sent the phone's and the watch's builds to Google Play's review and the iPhone's to App Review on
+  11 December. 1.9.0 (48) went live on the App Store on 12 December and is live on Google Play (the owner's word of
+  16 December).

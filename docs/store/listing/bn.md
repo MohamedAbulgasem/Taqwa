@@ -25,7 +25,7 @@ enforces them. Copy each block into the console as it is.
 
 কুরআন
 • মদিনা মুসহাফের লিপিতে পূর্ণ উসমানি পাঠ, আর ছাপা মুসহাফের মতো পড়তে চাইলে ঐতিহ্যবাহী পৃষ্ঠাবিন্যাস।
-• ইংরেজি, আরবি তাফসির, ফরাসি, তুর্কি, ইন্দোনেশীয়, উর্দু ও বাংলা অনুবাদ, প্রতিটি আয়াতের নিচে।
+• ইংরেজি, আরবি তাফসির, ফরাসি, তুর্কি, ইন্দোনেশীয়, উর্দু, বাংলা, ফারসি, মালয় ও হিন্দি অনুবাদ, প্রতিটি আয়াতের নিচে।
 • আরবি পাঠ ও অনুবাদ জুড়ে খোঁজা।
 • বুকমার্ক, কপি ও শেয়ার, আর যেখানে থেমেছিলেন সেখানে ফিরিয়ে নেওয়ার একটি কার্ড।
 • দশজন কারির তিলাওয়াত — প্রতিটি সূরা একবার ডাউনলোড করে ইন্টারনেট ছাড়াই শোনা যায়, লক স্ক্রিন থেকে নিয়ন্ত্রণসহ; একটি সূরা শেষ হলে পরেরটি শুরু হয়।
@@ -95,7 +95,7 @@ enforces them. Copy each block into the console as it is.
 
 কুরআন
 • মদিনা মুসহাফের লিপিতে পূর্ণ উসমানি পাঠ, আর ছাপা মুসহাফের মতো পড়তে চাইলে ঐতিহ্যবাহী পৃষ্ঠাবিন্যাস।
-• ইংরেজি, আরবি তাফসির, ফরাসি, তুর্কি, ইন্দোনেশীয়, উর্দু ও বাংলা অনুবাদ, প্রতিটি আয়াতের নিচে।
+• ইংরেজি, আরবি তাফসির, ফরাসি, তুর্কি, ইন্দোনেশীয়, উর্দু, বাংলা, ফারসি, মালয় ও হিন্দি অনুবাদ, প্রতিটি আয়াতের নিচে।
 • আরবি পাঠ ও অনুবাদ জুড়ে খোঁজা।
 • বুকমার্ক, কপি ও শেয়ার, আর যেখানে থেমেছিলেন সেখানে ফিরিয়ে নেওয়ার একটি কার্ড।
 • দশজন কারির তিলাওয়াত — প্রতিটি সূরা একবার ডাউনলোড করে ইন্টারনেট ছাড়াই শোনা যায়, লক স্ক্রিন থেকে নিয়ন্ত্রণসহ; একটি সূরা শেষ হলে পরেরটি শুরু হয়।
@@ -138,8 +138,8 @@ enforces them. Copy each block into the console as it is.
 5. দশজন কারি, ইন্টারনেট ছাড়াই
 6. কিবলা খুঁজে নিন
 7. জিকির গুনুন
-8. গাঢ় থিম, আর সাতটি ভাষা
+8. গাঢ় থিম, আর দশটি ভাষা
 9. সকাল ও সন্ধ্যার আযকার
 
 ## Review notes (App Store and Play, English only)
-No account or sign-in. Location is optional: Settings › Location lets a reviewer choose any city instead. Everything works offline except recitation downloads, which fetch audio from a public GitHub release on request. To see the lock-screen player, play a surah and lock the phone. Widgets are added from the home screen's widget gallery. Nothing is collected, and nothing is sent anywhere but to the user's own watch, if they add Taqwa to it; the privacy policy is at https://taqwa.world/privacy/.
+No account or sign-in. Location is optional: Settings › Location lets a reviewer choose any city instead. Everything works offline except recitation downloads, which fetch audio from a public GitHub release on request. To see the lock-screen player, play a surah and lock the phone. Widgets are added from the home screen's widget gallery. Nothing is collected, and nothing is sent anywhere but to the user's own watch, if they add Taqwa to it; the privacy policy is at https://taqwa.world/privacy/. The Quran's transliteration is not offered in Malay or in Malaysia.

@@ -1,6 +1,7 @@
 package world.taqwa.app.widget
 
 import android.graphics.Paint
+import android.graphics.Rect
 import android.os.Build
 import android.text.Layout
 import android.text.StaticLayout
@@ -36,7 +37,11 @@ object WidgetCountdownFaces {
      * And the heading's width on one line, in em of its size, and its two lines, for where it is wider
      * than its room and wraps (its Text draws two lines at most): laid out as two lines of the whole
      * heading, so each counts every face the heading falls back to, never shorter than twice the model.
-     * And the clock line's width, which its one line must hold whole.
+     * And the clock line's width, which its one line must hold whole, and how far below its line's top
+     * its ink reaches, which [PrayerWidgetFit.keptWhole] keeps inside the block at the default size, and
+     * the same for the number, the block's last line where its clock line is left out. And each line's own
+     * height, not held to the line model, with where the clock line's ink begins, by which keptWhole finds a
+     * Latin block whose time shows only in part.
      */
     fun lines(heading: String, countdown: String?, clock: String): CountdownLines = CountdownLines(
         headingEm = lineEm(heading, BOLD),
@@ -45,6 +50,12 @@ object WidgetCountdownFaces {
         headingWidthEm = if (heading.isEmpty()) 0f else Layout.getDesiredWidth(heading, paint(BOLD)) / REFERENCE_PX,
         headingTwoLinesEm = if (heading.isEmpty()) 2f * LINE_MODEL_EM else heightEm("$heading\n$heading", BOLD, lines = 2),
         clockWidthEm = if (clock.isEmpty()) 0f else Layout.getDesiredWidth(clock, paint(NORMAL)) / REFERENCE_PX,
+        clockInkEm = if (clock.isEmpty()) LINE_MODEL_EM else inkEm(clock, NORMAL),
+        numberInkEm = if (countdown.isNullOrEmpty()) LINE_MODEL_EM else inkEm(countdown, MEDIUM),
+        ownHeadingEm = if (heading.isEmpty()) 0f else ownEm(heading, BOLD),
+        ownNumberEm = if (countdown.isNullOrEmpty()) 0f else ownEm(countdown, MEDIUM),
+        ownClockEm = if (clock.isEmpty()) 0f else ownEm(clock, NORMAL),
+        clockInkTopEm = if (clock.isEmpty()) 0f else inkEm(clock, NORMAL, top = true),
     )
 
     /**
@@ -57,13 +68,44 @@ object WidgetCountdownFaces {
         return Layout.getDesiredWidth(countdown, paint(MEDIUM)) / REFERENCE_PX
     }
 
+    /**
+     * [countdown] as the widget's TextView takes it on a phone of [pxPerDp] pixels to the dp (build 8): its width at a
+     * text size in px, measured by the platform's own text layout in the face it is drawn in, the medium weight, at
+     * that size, so the pixels' rounding is the phone's own; [PrayerWidgetFit.choose] keeps a stacked card's number
+     * whole in its width by it.
+     */
+    fun width(countdown: String, pxPerDp: Float): CountdownWidth {
+        val paint = paint(MEDIUM)
+        return CountdownWidth(pxPerDp) { sizePx ->
+            paint.textSize = sizePx
+            Layout.getDesiredWidth(countdown, paint)
+        }
+    }
+
     private fun lineEm(text: String, weight: Int): Float = if (text.isEmpty()) LINE_MODEL_EM else heightEm(text, weight, lines = 1)
 
+    /**
+     * How far below the top of its one line, laid out as the widget's TextView lays it out, [text]'s ink
+     * reaches, in em: its baseline and the platform's own bounds of its shaped glyphs below it; or, with
+     * [top], where its ink begins.
+     */
+    private fun inkEm(text: String, weight: Int, top: Boolean = false): Float {
+        val paint = paint(weight)
+        val ink = Rect().also { paint.getTextBounds(text, 0, text.length, it) }
+        return (layout(text, paint, lines = 1).getLineBaseline(0) + if (top) ink.top else ink.bottom) / REFERENCE_PX
+    }
+
     /** [text] laid out in [lines] lines as the widget's TextView lays it out, in em, never shorter than [lines] of the line model. */
-    private fun heightEm(text: String, weight: Int, lines: Int): Float {
-        val builder = StaticLayout.Builder.obtain(text, 0, text.length, paint(weight), LAYOUT_WIDTH_PX).setIncludePad(true).setMaxLines(lines)
+    private fun heightEm(text: String, weight: Int, lines: Int): Float =
+        maxOf(lines * LINE_MODEL_EM, layout(text, paint(weight), lines).height / REFERENCE_PX)
+
+    /** [text]'s one line as the widget's TextView lays it out, in em, its own height, not held to the line model. */
+    private fun ownEm(text: String, weight: Int): Float = layout(text, paint(weight), lines = 1).height / REFERENCE_PX
+
+    private fun layout(text: String, paint: TextPaint, lines: Int): StaticLayout {
+        val builder = StaticLayout.Builder.obtain(text, 0, text.length, paint, LAYOUT_WIDTH_PX).setIncludePad(true).setMaxLines(lines)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) builder.setUseLineSpacingFromFallbacks(true)
-        return maxOf(lines * LINE_MODEL_EM, builder.build().height / REFERENCE_PX)
+        return builder.build()
     }
 
     private fun paint(weight: Int) = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {

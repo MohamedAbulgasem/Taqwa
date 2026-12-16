@@ -10,13 +10,15 @@ import kotlin.math.sqrt
  * The cases Ruling 66 item 6 sweeps, laid out once for every test that reads them ([SWEEP]).
  *
  * Every figure the phone sends from 100 km (two significant figures, `WatchFeedBuilder.roundedKm`),
- * in all seven languages and each digit set the phone writes them in, the mark between thousands
+ * in the seven languages, Malay and Hindi (not yet Persian: its captions' zero-width non-joiners
+ * are not in the ink model) and each digit set the phone writes them in, the mark between thousands
  * each one takes (`DigitGrouping`), on the turning dial (the distance alone, `distanceOnDial`) and
  * the dimmed one (with the bearings whose ink reaches nearest the ticks, [bearings], and
  * `qiblaDetailOnDial`), at every font size from 0.85 to 2.0 in hundredths, measured as the host
- * measures and 3 % wider, in the system fonts' compact and elegant variants where Arabic and
- * Bengali are drawn: 48,896 series of 116 font sizes, 5,671,936 rows, 708,992 of them on the
- * turning dial. Each is laid out as the page lays it out ([layout]) and judged by the test's own
+ * measures and 3 % wider, in the system fonts' compact and elegant variants where Arabic,
+ * Bengali and Devanagari are drawn: 48,896 series of 116 font sizes in the seven languages
+ * (5,671,936 rows, 708,992 of them on the turning dial), and about a fifth more with Malay and
+ * Hindi. Each is laid out as the page lays it out ([layout]) and judged by the test's own
  * geometry ([Judge]), against the letters as drawn at its font size.
  */
 internal object QiblaSweep {
@@ -90,7 +92,7 @@ internal object QiblaSweep {
     }
 
     fun variants(form: Form): List<HostInk.Variant> =
-        if (form.language in listOf("ar", "ur", "bn")) HostInk.Variant.entries else listOf(HostInk.Variant.UI)
+        if (form.language in listOf("ar", "ur", "bn", "hi")) HostInk.Variant.entries else listOf(HostInk.Variant.UI)
 
     /**
      * The bearings a dimmed dial's detail is swept with: the five whose measured ink reaches nearest
@@ -170,6 +172,8 @@ internal object QiblaSweep {
         Form("values-ur", "ur", EXTENDED, '٬', rtl = true),
         Form("values-bn", "bn", BENGALI, ',', rtl = false),
         Form("values-bn", "bn", WESTERN, ',', rtl = false),
+        Form("values-ms", "ms", WESTERN, ',', rtl = false),
+        Form("values-hi", "hi", WESTERN, ',', rtl = false),
     )
 
     /** [language] in the digits whose name begins with [digits] ("west", "arab", "ext", "beng"). */
@@ -217,7 +221,7 @@ internal object QiblaSweep {
             ?.replace(Regex("""\\u([0-9A-Fa-f]{4})""")) { it.groupValues[1].toInt(16).toChar().toString() }
             ?: error("no $field for $language")
 
-    val LANGUAGES = mapOf("en" to "ENGLISH", "fr" to "FRENCH", "tr" to "TURKISH", "id" to "INDONESIAN", "ar" to "ARABIC", "ur" to "URDU", "bn" to "BENGALI")
+    val LANGUAGES = mapOf("en" to "ENGLISH", "fr" to "FRENCH", "tr" to "TURKISH", "id" to "INDONESIAN", "ar" to "ARABIC", "ur" to "URDU", "bn" to "BENGALI", "ms" to "MALAY", "hi" to "HINDI")
 
     private val SHORT_FORMS: Map<String, Map<String, String>> by lazy {
         LANGUAGES.mapValues { (_, name) -> listOf("distanceOnDial", "qiblaDetailOnDial").associateWith { watchWord(name, it) } }

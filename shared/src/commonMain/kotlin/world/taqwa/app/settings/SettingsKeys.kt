@@ -152,6 +152,14 @@ internal object SettingsKeys {
     val ADHKAR_TRANSLATION = booleanPreferencesKey("adhkar_translation")
 
     /**
+     * Whether the du'a lines show their transliteration (under a Latin interface): the adhkar's own
+     * switch since the Malaysia rule (three-languages design, 3 December 2026) split it from
+     * [QURAN_TRANSLITERATION], which both lines followed until then. Absent until written, and read
+     * meanwhile as that shared switch (`adhkarTransliteration`), so every user keeps both choices.
+     */
+    val ADHKAR_TRANSLITERATION = booleanPreferencesKey("adhkar_transliteration")
+
+    /**
      * The date a set was last said in full, "<date>" (the set's own: that Fajr's, that Asr's), so
      * that a reschedule never arms the reminder for a set already said (spec §5). One date per
      * set; a later one overwrites it.

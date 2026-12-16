@@ -32,8 +32,8 @@
 # port of :watchcore; the targets compile its files directly and never depend on the package) and
 # in iosApp/WatchShared/, and bundle WatchShared/WatchAssets.xcassets and the three Manrope faces
 # the type rule uses, referenced from shared/src/commonMain/composeResources/font/ and never
-# copied. Each target's own folder adds its Swift files, its privacy manifest and its seven .lproj
-# tables. Files are found on disk, so a later task's new file joins its target when this script is
+# copied. Each target's own folder adds its Swift files, its privacy manifest and its ten .lproj
+# tables (the languages are registered with the project by configure-store-targets.rb). Files are found on disk, so a later task's new file joins its target when this script is
 # run again, and a deleted one leaves it.
 #
 # The watch links no Kotlin framework (the Lead's call 1), so no target here has a "Compile
@@ -56,7 +56,7 @@ WIDGETS      = 'TaqwaWatchWidgets'
 UI_TESTS     = 'TaqwaWatchUITests'
 SCHEME       = 'TaqwaWatch'
 DEPLOYMENT   = '10.0' # plan 4, question 1: every Apple Watch from Series 4 and the first SE
-LANGUAGES    = %w[en ar fr tr id ur bn].freeze
+LANGUAGES    = %w[en ar fr tr id ur bn fa ms hi].freeze
 CORE_DIR     = 'WatchCore/Sources/WatchCore'
 SHARED_DIR   = 'WatchShared'
 FONT_DIR     = '../shared/src/commonMain/composeResources/font'

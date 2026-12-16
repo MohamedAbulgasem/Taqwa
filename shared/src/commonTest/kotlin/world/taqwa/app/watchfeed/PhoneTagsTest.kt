@@ -14,7 +14,7 @@ import kotlin.test.assertTrue
 class PhoneTagsTest {
 
     @Test
-    fun everyTagIsItsOwnLanguageAndEveryFallbackIsOutsideTheSeven() {
+    fun everyTagIsItsOwnLanguageAndEveryFallbackIsOutsideTheTen() {
         for (tag in PhoneTags.TAGS) {
             assertTrue(isTagsOwnLanguage(tag, UiLanguage.of(tag)), tag)
         }
@@ -32,7 +32,8 @@ class PhoneTagsTest {
     fun theNumberingTagsAreTheTagThenItsOtherSets() {
         assertEquals(listOf("ar-LY", "ar-LY-u-nu-latn", "ar-LY-u-nu-arab"), PhoneTags.numberingTags("ar-LY"))
         assertEquals(listOf("ur-IN", "ur-IN-u-nu-latn", "ur-IN-u-nu-arabext"), PhoneTags.numberingTags("ur-IN"))
-        for (tag in listOf("bn-BD", "en-GB", "fa-IR")) {
+        // Persian's own digits are written Western in the feed, so its tag carries no other set.
+        for (tag in listOf("bn-BD", "en-GB", "fa-IR", "fa-AF", "ms-MY", "hi-IN")) {
             assertEquals(listOf(tag), PhoneTags.numberingTags(tag))
         }
     }
@@ -92,9 +93,14 @@ class PhoneTagsTest {
             listOf(PhoneDigitSet("bn-BD", bengali)),
             PhoneTags.digitSets("bn-BD", writing(DigitSets.BENGALI)),
         )
+        // A Persian phone's extended digits are not drawn on the watches: Western, as a fallback's.
         assertEquals(
             listOf(PhoneDigitSet("fa-IR", western)),
             PhoneTags.digitSets("fa-IR", writing(DigitSets.EXTENDED_ARABIC_INDIC)),
+        )
+        assertEquals(
+            listOf(PhoneDigitSet("hi-IN", western)),
+            PhoneTags.digitSets("hi-IN", writing(DigitSets.DEVANAGARI)),
         )
         assertEquals(
             listOf(PhoneDigitSet("mr-IN", western)),

@@ -46,7 +46,7 @@ class WidgetPreviewRowsTest {
 
     @Test
     fun everyNameEndsBeforeItsTimeAndThePictureDoesNotGrowWithTheText() {
-        for (tag in listOf("en", "fr", "tr", "id")) inLanguage(tag) {
+        for (tag in listOf("en", "fr", "tr", "id", "ms")) inLanguage(tag) {
             for (width in listOf(296.dp, 338.dp)) {
                 val atDefault = mutableMapOf<String, Dp>()
                 for (fontScale in listOf(1f, 1.3f, 1.5f, 2f)) runComposeUiTest {
@@ -100,7 +100,7 @@ class WidgetPreviewRowsTest {
      */
     @Test
     fun atTheDefaultSizeTheRowsShrinkOnlyWhereTheirOwnSizeDoesNotFit() {
-        for (tag in listOf("en", "fr", "tr", "id")) inLanguage(tag) {
+        for (tag in listOf("en", "fr", "tr", "id", "ms")) inLanguage(tag) {
             var slack = 0.dp
             runComposeUiTest {
                 val rows = picture(338.dp)

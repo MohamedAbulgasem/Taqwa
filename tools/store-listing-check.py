@@ -10,8 +10,8 @@ A field is a `### Heading (limit)` followed by its text up to the next heading; 
 parentheses are notes and are skipped. A field holding nothing but notes fails as empty (the App
 Store description was once only "(The same text as the Play full description above.)"). Keywords
 are also checked for spaces after commas, and are counted in UTF-8 bytes, not characters: App
-Store Connect Help gives their limit as "up to 100 bytes", and an Arabic or Urdu letter takes two,
-a Bengali one three.
+Store Connect Help gives their limit as "up to 100 bytes", and an Arabic, Urdu or Persian letter
+takes two, a Bengali or Hindi one three.
 
 Each store names only its own watch (plan 5 Task 10). App Store Review Guideline 2.3.10 forbids
 naming other mobile platforms in App Store metadata, and build 34 was rejected once already; on
@@ -19,7 +19,7 @@ Play, an Android phone cannot use an Apple Watch. So no field under `## App Stor
 Wear OS, Galaxy, Samsung, Google Play, the Play Store or Google (whose relay is Play's to name,
 R63a), and no field under `## Google Play` names the Apple Watch, watchOS, the Digital Crown or
 Apple, in any case ("android", "WEAR OS"). The names stay in Latin script in every language, so the
-rule reads all seven. A name ends only at a letter
+rule reads all ten. A name ends only at a letter
 that is not Latin: Arabic and Urdu write a conjunction or a preposition onto it (ar.md's "وiPhone",
 so "وGalaxy Watch", "بـGoogle"), and Bengali an ending ("Apple Watchএ"), and Python counts those
 letters as word characters. A longer Latin word ("Googleplex") is no name. The shared review notes
@@ -31,15 +31,25 @@ watch face, where Wear OS says "saat yüzü" and "tampilan jam", and Smart Stack
 Every store's text, and the newest code's release notes, take the words Mohamed chose at M8
 (CHOSEN_WORDS): Arabic says إضافات for complications, never مضاعفات.
 
+No Malay text names the Quran's transliteration (REFUSED, the Malaysia rule of the three-languages
+design): not ms.md's fields and captions, not a <ms> block of Play's notes, not the App Store's
+Malay "What's New".
+
+Persian, Malay and Hindi have Play listings (fa.md, ms.md, hi.md) and come into the release notes
+with the first release that carries them (NEW_LANGUAGES_CODE): Play's <fa>, <ms> and <hi-IN>
+blocks, and the App Store's Malay and Hindi sets; the App Store offers no Persian localization, so
+fa.md has no App Store section and no Persian set is asked for.
+
 With no languages named, it also checks:
 - the App Store Connect notes file en.md's review notes point to (the backticked
   docs/store/app-review/<file>.txt, not the newest by name), which goes into App Review's Notes
   field whole: at most 4,000 UTF-8 bytes, and the App Store's names only;
 - every docs/store/release-notes/<version>-<code>[-...].txt: Play's tag template, one block for
-  each of the seven languages, each at most 500 characters; but a <version>-<code>-appstore.txt
-  (main's separate App Store sets since 1.4.0 (40)) holds one `=== <localization> ===` block for
-  each of the seven App Store localizations, each at most 4,000 characters (the What's New field),
-  naming only the App Store's platforms;
+  each of the release's languages (seven before NEW_LANGUAGES_CODE, ten from it), each at most 500
+  characters; but a <version>-<code>-appstore.txt (main's separate App Store sets since 1.4.0 (40))
+  holds one `=== <localization> ===` block for each of the release's App Store localizations (seven,
+  then nine), each at most 4,000 characters (the What's New field), naming only the App Store's
+  platforms;
 - the newest phone code's file, <V>-<C>.txt, there and naming no Apple Watch, and the Wear OS
   track's <V>-<100000+C>-wear.txt held to the same when it is there (and under no other version);
   and that C is no older than androidApp/build.gradle.kts's versionCode, with the same version once
@@ -55,8 +65,12 @@ the release asks for it where that is decided: scripts/release.sh, on the watch'
     python3 tools/store-listing-check.py --wear-notes <V> <C>
 
 which fails unless docs/store/release-notes/<V>-<100000+C>-wear.txt is there and passes the checks
-above (Play's seven blocks, 500 characters each, no Apple name, Mohamed's words). This check makes
-no git call.
+above (Play's blocks for that release, 500 characters each, no Apple name, Mohamed's words), and
+
+    python3 tools/store-listing-check.py --play-tags <notes file name>
+
+prints the tags Play's template has for that file's release, which scripts/test-release.sh writes its
+stand-in notes with. This check makes no git call.
 """
 import glob
 import os
@@ -70,6 +84,13 @@ NOTES_LIMIT = 4000  # App Store Connect's Notes field, in UTF-8 bytes
 RELEASE_NOTES_LIMIT = 500  # Play's release notes, per language, in characters
 # Play's tag template, in the order every file since 1.0.0 (30) writes it.
 RELEASE_NOTES_TAGS = ["en-GB", "ar", "fr-FR", "tr-TR", "id", "ur", "bn-BD"]
+# Persian, Malay and Hindi join the template, after the seven, with the first release that carries
+# them: the phone's code 48, the release after 1.8.0 (47), on the branch that adds them. Every file
+# before it stays as it was sent; a release cut before the branch lands takes 48 and moves this on.
+# Play's codes are the bare languages for Persian and Malay ("Persian – fa", "Malay – ms"), which
+# every region's listing falls back to, and Hindi's only one, "Hindi – hi-IN".
+NEW_LANGUAGES_CODE = 48
+NEW_LANGUAGE_TAGS = ["fa", "ms", "hi-IN"]
 WEAR_CODE_OFFSET = 100000  # the Wear OS app's code is the phone's plus this (spec 2.1)
 PHONE_NOTES = re.compile(r"^(\d+\.\d+\.\d+)-(\d+)\.txt$")
 WEAR_NOTES = re.compile(r"^(\d+\.\d+\.\d+)-(\d+)-wear\.txt$")
@@ -77,6 +98,8 @@ WEAR_NOTES = re.compile(r"^(\d+\.\d+\.\d+)-(\d+)-wear\.txt$")
 # this order, each at most the What's New field's 4,000 characters.
 APPSTORE_NOTES = re.compile(r"^\d+\.\d+\.\d+-\d+-appstore\.txt$")
 APPSTORE_LOCALIZATIONS = ["English (UK)", "Arabic", "French", "Turkish", "Indonesian", "Urdu", "Bengali"]
+# The App Store's Malay and Hindi, from the same release; App Store Connect offers no Persian.
+NEW_APPSTORE_LOCALIZATIONS = ["Malay", "Hindi"]
 APPSTORE_WHATS_NEW_LIMIT = 4000
 NOTES_POINTER = re.compile(r"`(docs/store/app-review/[^`]+\.txt)`")
 
@@ -95,22 +118,37 @@ NOT_ON = {
 # on 6 November 2026 in fr-fr, tr-tr, id-id and ar-sa. Apple's Urdu and Bengali guides (ur-in,
 # bn-in) are in English, so those languages keep the English names. Arabic takes Apple's names
 # for the Smart Stack and Advanced Data Protection, as Mohamed chose at M8 (6 November 2026, point
-# A6).
+# A6). Apple's Malay and Hindi guides (ms-my and hi-in, read on 4 December 2026) name the Smart
+# Stack "Tindanan Pintar" and "स्मार्ट स्टैक", and the watch face "muka jam" and "घड़ी के फ़ेस",
+# where the Wear OS words of the Hindi listing's Play text say "वॉच फ़ेस". Apple has no Persian
+# guide, and the App Store no Persian text.
 APPLE_WORDS = {
     "ar": [("Smart Stack", "الحزمة المكدسة الذكية"), ("حماية البيانات المتقدمة", "الحماية المتقدمة للبيانات")],
     "fr": [("Pile intelligente", "défilement intelligent")],
     "tr": [("saat yüz", "saat kadranı"), ("Akıllı Yığın", "Akıllı Gruplama"),
            ("Gelişmiş Veri Koruma", "İleri Düzey Veri Koruma")],
     "id": [("tampilan jam", "wajah jam"), ("Tumpukan Pintar", "Smart Stack")],
+    "ms": [("Smart Stack", "Tindanan Pintar")],
+    "hi": [("वॉच फ़ेस", "घड़ी के फ़ेस"), ("Smart Stack", "स्मार्ट स्टैक")],
 }
-LANGUAGE_NAMES = {"ar": "Arabic", "fr": "French", "tr": "Turkish", "id": "Indonesian"}
+LANGUAGE_NAMES = {"ar": "Arabic", "fr": "French", "tr": "Turkish", "id": "Indonesian", "ms": "Malay", "hi": "Hindi"}
 
 # The words Mohamed chose for a language at M8 (6 November 2026), in every store's text, about
 # either watch: each pair is a word that goes and the one he chose. Arabic says إضافات for
 # complications (point A3), the face editor's own word and Apple's ("إدراج إضافات إلى واجهة
 # الساعة"), and never مضاعفات, which is also the medical word.
 CHOSEN_WORDS = {"ar": [("مضاعف", "إضافات")]}
-LOCALIZATION_LANGS = dict(zip(APPSTORE_LOCALIZATIONS, ["en", "ar", "fr", "tr", "id", "ur", "bn"]))
+
+# The Malaysia rule (route B, the three-languages design of 3 December 2026): the app offers no Latin
+# transliteration of the Quran under the Malay interface or in Malaysia, and no Malay store text offers
+# it or names it, in either word Malaysians use for Quran text in Latin letters. The du'a lines and
+# dhikr labels in Latin letters stay, so "Latin" itself is not refused; \brumi\b lets "rumit"
+# (complicated) through. site/build.py refuses the same words on the Malay pages.
+REFUSED = {"ms": re.compile(r"translit|\brumi\b", re.I)}
+
+# Each localization's language, for the words above; zip would drop a name added to one list alone.
+LOCALIZATION_LANGS = {"English (UK)": "en", "Arabic": "ar", "French": "fr", "Turkish": "tr", "Indonesian": "id",
+                      "Urdu": "ur", "Bengali": "bn", "Malay": "ms", "Hindi": "hi"}
 
 
 def folded(text, lang):
@@ -133,6 +171,39 @@ def not_chosen(text, lang):
     return [f"'{wrong}' is not the word Mohamed chose (M8: '{chosen}')"
             for wrong, chosen in CHOSEN_WORDS.get(lang, [])
             if folded(wrong, lang) in folded(text, lang)]
+
+
+def refused(text, lang):
+    """Messages for each word in text that lang's texts never use (REFUSED: the Malaysia rule)."""
+    pattern = REFUSED.get(lang)
+    return [f"says '{found.group(0)}' (the Malaysia rule: no Malay text offers the Quran in Latin letters)"
+            for found in pattern.finditer(text)] if pattern else []
+
+
+def notes_code(name):
+    """The phone's code a release-notes file is for, from its name (<V>-<C>.txt, <V>-<C>-appstore.txt,
+    or the Wear OS track's <V>-<100000+C>-wear.txt), or None for a name of no release."""
+    m = re.match(r"^\d+\.\d+\.\d+-(\d+)(?:-wear|-appstore)?\.txt$", name)
+    if not m:
+        return None
+    code = int(m.group(1))
+    return code - WEAR_CODE_OFFSET if code > WEAR_CODE_OFFSET else code
+
+
+def with_new_languages(name):
+    """Whether the release a notes file is for carries Persian, Malay and Hindi (NEW_LANGUAGES_CODE)."""
+    code = notes_code(name)
+    return code is not None and code >= NEW_LANGUAGES_CODE
+
+
+def play_tags(name):
+    """Play's tag template for the release a notes file is for: the seven, then the three new ones."""
+    return RELEASE_NOTES_TAGS + (NEW_LANGUAGE_TAGS if with_new_languages(name) else [])
+
+
+def appstore_localizations(name):
+    """The App Store localizations a "What's New" set is for: the seven, then Malay and Hindi."""
+    return APPSTORE_LOCALIZATIONS + (NEW_APPSTORE_LOCALIZATIONS if with_new_languages(name) else [])
 
 
 def names_in(text, store):
@@ -192,6 +263,17 @@ def check(path):
         for message in not_chosen(text, lang):
             print(f"{where}: {message}")
             problems += 1
+    if lang in REFUSED:
+        section = None
+        for number, line in enumerate(lines, 1):
+            s = STORE.match(line)
+            if s:
+                section = s.group(1)
+            if (line.startswith("(") and line.endswith(")")) or (section or "").startswith("Review notes"):
+                continue
+            for message in refused(line, lang):
+                print(f"{lang}: line {number}: {message}")
+                problems += 1
     return problems
 
 
@@ -242,7 +324,7 @@ def check_appstore_notes(name, text):
     is empty."""
     problems = 0
     blocks = dict(re.findall(r"^=== (.+?) ===\n(.*?)(?=^=== |\Z)", text, re.S | re.M))
-    for loc in APPSTORE_LOCALIZATIONS:
+    for loc in appstore_localizations(name):
         if loc not in blocks:
             print(f"release-notes: {name}: no === {loc} === block")
             problems += 1
@@ -256,7 +338,8 @@ def check_appstore_notes(name, text):
         if n > APPSTORE_WHATS_NEW_LIMIT:
             print(f"release-notes: {name}: {loc}  {n}/{APPSTORE_WHATS_NEW_LIMIT}  <-- OVER")
             problems += 1
-        for message in not_apples(body, LOCALIZATION_LANGS[loc]) + not_chosen(body, LOCALIZATION_LANGS[loc]):
+        lang = LOCALIZATION_LANGS[loc]
+        for message in not_apples(body, lang) + not_chosen(body, lang) + refused(body, lang):
             print(f"release-notes: {name}: {loc}: {message}")
             problems += 1
     found = names_in(text, "App Store")
@@ -267,11 +350,13 @@ def check_appstore_notes(name, text):
 
 
 def check_play_blocks(name, text):
-    """A Play notes file's tag template: one block for each of the seven languages, each at most 500
-    characters, and none Play's template has no place for."""
+    """A Play notes file's tag template: one block for each of its release's languages (play_tags), each
+    at most 500 characters, none Play's template has no place for, and no Malay block naming the
+    Quran's transliteration."""
     problems = 0
     blocks = dict(re.findall(r"<([A-Za-z-]+)>\n?(.*?)\n?</\1>", text, re.S))
-    for tag in RELEASE_NOTES_TAGS:
+    tags = play_tags(name)
+    for tag in tags:
         if tag not in blocks:
             print(f"release-notes: {name}: no <{tag}> block")
             problems += 1
@@ -280,7 +365,10 @@ def check_play_blocks(name, text):
         if n > RELEASE_NOTES_LIMIT:
             print(f"release-notes: {name}: {tag}  {n}/{RELEASE_NOTES_LIMIT}  <-- OVER")
             problems += 1
-    extra = sorted(set(blocks) - set(RELEASE_NOTES_TAGS))
+        for message in refused(blocks[tag], tag.split("-")[0]):
+            print(f"release-notes: {name}: {tag}: {message}")
+            problems += 1
+    extra = sorted(set(blocks) - set(tags))
     if extra:
         print(f"release-notes: {name}: blocks Play's template has no place for: {', '.join(extra)}")
         problems += 1
@@ -302,8 +390,8 @@ def check_play_words(name, text):
 
 
 def check_release_notes(root=ROOT):
-    """Every release-notes file's seven blocks at 500 characters, and the newest phone code's file
-    (and its Wear OS file, when there), against the phone's version lines."""
+    """Every release-notes file's blocks (its release's languages) at 500 characters, and the newest
+    phone code's file (and its Wear OS file, when there), against the phone's version lines."""
     problems = 0
     folder = os.path.join(root, "docs/store/release-notes")
     files = sorted(os.path.basename(p) for p in glob.glob(os.path.join(folder, "*.txt")))
@@ -364,7 +452,7 @@ def check_wear_notes(version, code, root=ROOT):
     path = os.path.join(root, "docs/store/release-notes", name)
     if not os.path.isfile(path):
         print(f"release-notes: {name} is missing: the watch ships, and its AAB goes to Play's Wear OS track "
-              f"with these notes (docs/store/release-notes/, Play's seven blocks, as the phone's file)")
+              f"with these notes (docs/store/release-notes/, Play's blocks for its release, as the phone's file)")
         print("wear-notes: 1 problems")
         return 1
     with open(path, encoding="utf-8") as f:
@@ -375,6 +463,13 @@ def check_wear_notes(version, code, root=ROOT):
 
 
 def main(argv, root=ROOT):
+    if argv[:1] == ["--play-tags"]:
+        if len(argv) != 2 or notes_code(argv[1]) is None or APPSTORE_NOTES.match(argv[1]):
+            print("usage: tools/store-listing-check.py --play-tags <a Play notes file name, 1.9.0-100048-wear.txt>",
+                  file=sys.stderr)
+            return 2
+        print(" ".join(play_tags(argv[1])))
+        return 0
     if argv[:1] == ["--wear-notes"]:
         if len(argv) != 3 or not re.fullmatch(r"\d+\.\d+\.\d+", argv[1]) or not re.fullmatch(r"[1-9]\d*", argv[2]):
             print("usage: tools/store-listing-check.py --wear-notes <version name, 1.7.1> <the phone's code, 47>",

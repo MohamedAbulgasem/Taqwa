@@ -13,6 +13,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import world.taqwa.app.design.components.TaqwaRow
+import world.taqwa.app.i18n.separated
 import world.taqwa.app.notifications.currentCustomAdhan
 import world.taqwa.app.notifications.customAdhanSupported
 import world.taqwa.app.notifications.rememberCustomAdhanPicker
@@ -132,11 +133,11 @@ fun AdhanVoiceSheet(
                 } else {
                     AudioOptionRow(
                         label = stringResource(Res.string.adhan_voice_custom),
-                        caption = stringResource(
+                        caption = separated(stringResource(
                             Res.string.adhan_voice_custom_detail,
                             chosen.name,
                             format.localizedClipLength(chosen.durationMs.milliseconds),
-                        ),
+                        )),
                         selected = current == AdhanVoice.CUSTOM,
                         onSelect = { onPick(AdhanVoice.CUSTOM) },
                         onPreview = { onPreview(AdhanVoice.CUSTOM) },

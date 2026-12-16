@@ -50,6 +50,7 @@ import world.taqwa.app.domain.ObligatoryPrayers
 import world.taqwa.app.domain.PrayerSound
 import world.taqwa.app.i18n.LocalPlatformFormat
 import world.taqwa.app.i18n.isLatinScriptUi
+import world.taqwa.app.i18n.separated
 import world.taqwa.app.resources.Res
 import world.taqwa.app.resources.settings_about
 import world.taqwa.app.resources.settings_appearance
@@ -314,7 +315,7 @@ fun SettingsRootScreen(
             // they cannot read still finds their own language's name on the first screen.
             TaqwaRow(
                 stringResource(Res.string.settings_appearance),
-                value = stringResource(Res.string.settings_appearance_value, themeName, stringResource(Res.string.language_name)),
+                value = separated(stringResource(Res.string.settings_appearance_value, themeName, stringResource(Res.string.language_name))),
                 onClick = onOpenAppearance,
             )
             CardDivider()

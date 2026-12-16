@@ -68,12 +68,19 @@ private data class Credit(
 internal fun sourceUrl(source: String): String = "https://$source"
 
 /**
+ * The bundled texts the credits name: every one, but the transliteration where the reader does not
+ * offer it ([world.taqwa.app.quran.QuranTransliteration], the Malaysia rule).
+ */
+internal fun creditedTexts(translations: List<TranslationInfo>, transliterationOffered: Boolean): List<TranslationInfo> =
+    if (transliterationOffered) translations else translations.filter { it.kind != TextKind.TRANSLITERATION }
+
+/**
  * The contents of `docs/ATTRIBUTION.md`. GeoNames' CC BY 4.0 makes this screen an obligation.
  * The source lines stay literal: a domain name is the same in every language, and translating
  * one would break the very reference it exists to give.
  */
 @Composable
-private fun credits(translations: List<TranslationInfo>, reciters: List<Reciter>): List<Credit> = listOf(
+private fun credits(translations: List<TranslationInfo>, reciters: List<Reciter>, transliterationOffered: Boolean): List<Credit> = listOf(
     Credit(
         what = stringResource(Res.string.credit_calculation),
         detail = stringResource(Res.string.credit_calculation_detail),
@@ -125,8 +132,8 @@ private fun credits(translations: List<TranslationInfo>, reciters: List<Reciter>
         // translations below are read from the database: a reciter withdrawn from the manifest
         // (spec §2's one obligation we can be held to) disappears from the app *and* from its
         // credits, with no app update and no line left behind naming someone we no longer carry.
-        extra = uiLanguage().arabicScript.let { arabic ->
-            reciters.joinToString(if (arabic) "، " else ", ") { if (arabic) it.nameAr else it.nameEn }
+        extra = uiLanguage().let { language ->
+            reciters.joinToString(if (language.arabicScript) "، " else ", ") { it.displayName(language) }
         }.takeIf { it.isNotBlank() },
     ),
     // The morning and evening adhkar (adhkar spec §4.2): Hisn al-Muslim through the OpenDua
@@ -136,7 +143,7 @@ private fun credits(translations: List<TranslationInfo>, reciters: List<Reciter>
         detail = stringResource(Res.string.credit_adhkar_detail),
         source = "opendua.org",
     ),
-) + translations.map { translation ->
+) + creditedTexts(translations, transliterationOffered).map { translation ->
     // Read from the database, never hardcoded, so this list can never drift from what is
     // actually bundled (spec §6).
     // A translation's name is its own title in its own language and stays as stored; the
@@ -150,16 +157,23 @@ private fun credits(translations: List<TranslationInfo>, reciters: List<Reciter>
     Credit(what = what, detail = translation.translator)
 }
 
+/**
+ * Settings › About Taqwa › Attribution & licences. [transliterationOffered] is the Malaysia rule's
+ * answer ([world.taqwa.app.quran.QuranTransliteration]): where the reader does not offer the
+ * transliteration its credit row is not drawn either, while Tanzil's own credits stay and
+ * `docs/ATTRIBUTION.md` keeps the line.
+ */
 @Composable
 fun AttributionScreen(
     translations: List<TranslationInfo>,
     reciters: List<Reciter>,
+    transliterationOffered: Boolean,
     onBack: () -> Unit,
 ) {
     val colors = LocalTaqwaColors.current
     val uriHandler = LocalUriHandler.current
     val forward = LocalLayoutDirection.current == LayoutDirection.Ltr
-    val credits = credits(translations, reciters)
+    val credits = credits(translations, reciters, transliterationOffered)
     // A device with no browser fails silently rather than crashing, as on the About screen.
     fun open(url: String) {
         runCatching { uriHandler.openUri(url) }

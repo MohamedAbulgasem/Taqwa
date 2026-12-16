@@ -92,9 +92,10 @@ class CitySearchBundleTest {
     fun aPrefixMatchIsNeverPushedBelowAWordOrSpacelessMatch() = runTest {
         for ((languageTag, query) in SPANNING) {
             repo.setLanguage(languageTag)
-            val q = CityText.fold(query)
+            val language = languageTag.substringBefore('-').lowercase()
+            val q = CityText.fold(query, language)
             val order = repo.search(query, limit = 300).map { city ->
-                val local = city.localizedName?.let { tier(CityText.fold(it), q) } ?: NO_MATCH
+                val local = city.localizedName?.let { tier(CityText.fold(it, language), q) } ?: NO_MATCH
                 minOf(tier(city.foldedName, q), local) to rowOf.getValue(city.id)
             }
             assertTrue(order.none { it.first == NO_MATCH }, "$languageTag $query: a result that does not match: $order")
@@ -118,6 +119,40 @@ class CitySearchBundleTest {
     }
 
     @Test
+    fun aPersianNameTypedOnAnArabicKeyboardFindsTheCity() = runTest {
+        // The Persian names write the Persian yeh and keheh; an Arabic keyboard types its own.
+        assertTrue(SHIRAZ in ids("fa-IR", "\u0634\u064A\u0631\u0627\u0632"))
+        assertTrue(KABUL in ids("fa-IR", "\u0643\u0627\u0628\u0644"))
+    }
+
+    @Test
+    fun aPersianNameWithANonJoinerIsFoundWithOrWithoutIt() = runTest {
+        // Khorramabad's and Cape Town's Persian names hold a zero-width non-joiner, which many keyboards never type: a
+        // reader types the two parts run together or with a space between them.
+        for (query in listOf("\u062E\u0631\u0645\u200C\u0622\u0628\u0627\u062F", "\u062E\u0631\u0645\u0622\u0628\u0627\u062F", "\u062E\u0631\u0645 \u0622\u0628\u0627\u062F")) {
+            assertTrue(KHORRAMABAD in ids("fa-IR", query), query)
+        }
+        assertTrue(CAPE_TOWN in ids("fa-IR", "\u06A9\u06CC\u067E\u062A\u0627\u0648\u0646"))
+    }
+
+    @Test
+    fun aHindiNameIsFoundWithOrWithoutItsNukta() = runTest {
+        assertTrue(BAGHDAD in ids("hi-IN", "\u092C\u0917\u0926\u093E\u0926"))
+        assertTrue(BENGHAZI in ids("hi-IN", "\u092C\u0947\u0928\u0917\u093E\u091C\u0940"))
+    }
+
+    @Test
+    fun theOtherLanguagesFoldTheirNamesAsBefore() {
+        // Only Persian and Hindi take the translation search's fold: every name of the six other files folds as it did.
+        for (language in listOf("ar", "id", "ur", "bn", "tr", "fr")) {
+            val changed = File(files(), "city-names-$language.csv").readLines().drop(1).filter { it.isNotBlank() }
+                .map { it.substringAfter(',') }
+                .filter { CityText.fold(it, language) != CityText.fold(it) }
+            assertEquals(emptyList(), changed, language)
+        }
+    }
+
+    @Test
     fun noCityAppearsTwiceAndTheLimitHolds() = runTest {
         for ((languageTag, query) in SPANNING) {
             val all = ids(languageTag, query, limit = 300)
@@ -136,11 +171,11 @@ class CitySearchBundleTest {
 
     /** The rule applied by brute force to the bundle's files: every match by its better tier, then its row. */
     private fun expected(languageTag: String, query: String, limit: Int): List<Int> {
-        val q = CityText.fold(query)
         val language = languageTag.substringBefore('-').lowercase()
+        val q = CityText.fold(query, language)
         val local: Map<Int, String> = if (language == "en") emptyMap() else
             File(files(), "city-names-$language.csv").readLines().drop(1).filter { it.isNotBlank() }
-                .associate { it.substringBefore(',').toInt() to CityText.fold(it.substringAfter(',')) }
+                .associate { it.substringBefore(',').toInt() to CityText.fold(it.substringAfter(','), language) }
         return File(files(), "cities.csv").readLines().drop(1).filter { it.isNotBlank() }
             .mapIndexedNotNull { row, line ->
                 val id = line.substringBefore(',').toInt()
@@ -176,6 +211,11 @@ class CitySearchBundleTest {
         const val SANJO = 1852984
         const val TOWNSVILLE = 2146142
         const val CAIRO = 360630
+        const val SHIRAZ = 115019
+        const val KABUL = 1138958
+        const val KHORRAMABAD = 127349
+        const val BAGHDAD = 98182
+        const val BENGHAZI = 88319
 
         /** Queries whose matches span the tiers, in the bundle's scripts; "san jo" has more than the default 30. */
         val SPANNING = listOf(
@@ -193,6 +233,10 @@ class CitySearchBundleTest {
             // A city whose local name starts with the query while its English one has it only as a later word.
             "fr-FR" to "novgorod",
             "tr-TR" to "kut",
+            // Persian and Hindi, folded as the translation search folds them: a first word and a later one.
+            "fa-IR" to "\u0634\u0647\u0631",
+            "hi-IN" to "\u0938\u0948\u0928",
+            "hi-IN" to "\u0928\u0917\u0930",
         )
     }
 }

@@ -70,8 +70,9 @@ internal object BundledSpoken {
  */
 internal fun cldrItem(language: UiLanguage, n: Int): String = when (language) {
     UiLanguage.ENGLISH, UiLanguage.TURKISH, UiLanguage.URDU -> if (n == 1) "one" else "other"
-    UiLanguage.FRENCH, UiLanguage.BENGALI -> if (n == 0 || n == 1) "one" else "other"
-    UiLanguage.INDONESIAN -> "other"
+    // Persian's and Hindi's one is i = 0 or n = 1, as Bengali's is.
+    UiLanguage.FRENCH, UiLanguage.BENGALI, UiLanguage.PERSIAN, UiLanguage.HINDI -> if (n == 0 || n == 1) "one" else "other"
+    UiLanguage.INDONESIAN, UiLanguage.MALAY -> "other"
     UiLanguage.ARABIC -> when {
         n == 0 -> "zero"
         n == 1 -> "one"

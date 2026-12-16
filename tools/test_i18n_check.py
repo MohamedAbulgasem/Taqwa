@@ -27,7 +27,11 @@ RESOURCES = (
     "watchface/src/main/res/values*/strings.xml",
     "iosApp/*/*.lproj/*.strings",
 )
-SIX = ("ar", "fr", "tr", "in", "ur", "bn")
+# The Taqwa face's translated folders: the seven languages it shipped in, and Persian, Malay and
+# Hindi since 1.9.0 (FACE_LANGS in the check).
+NINE = ("ar", "fr", "tr", "in", "ur", "bn", "fa", "ms", "hi")
+# Every .lproj set's folders: the ten languages.
+TEN = ("en", "ar", "fr", "tr", "id", "ur", "bn", "fa", "ms", "hi")
 FACE = "watchface/src/main/res"
 FACE_STRINGS = """<?xml version="1.0" encoding="utf-8"?>
 <resources>
@@ -90,7 +94,7 @@ class Tree(unittest.TestCase):
 
 class WatchApp(Tree):
     """The Galaxy watch app's own resources (wearApp/src/main/res) are an Android root: English's
-    keys and places in values-ar, -fr, -tr, -in, -ur and -bn, and aapt's apostrophes."""
+    keys and places in values-ar, -fr, -tr, -in, -ur, -bn, -fa, -ms and -hi, and aapt's apostrophes."""
 
     def test_a_key_missing_in_one_language_is_named(self):
         self.replace("wearApp/src/main/res/values-tr/strings.xml", '<string name="face_add">', '<string name="face_add_gone">')
@@ -124,18 +128,33 @@ class Face(Tree):
         super().setUp()
         shutil.rmtree(self.path(FACE), ignore_errors=True)
         self.write(f"{FACE}/values/strings.xml", FACE_STRINGS.format(name="Taqwa", style="Style", arch="Arch"))
-        for folder in SIX:
+        for folder in NINE:
             self.write(f"{FACE}/values-{folder}/strings.xml",
                        FACE_STRINGS.format(name=f"Taqwa {folder}", style=f"Style {folder}", arch=f"Arch {folder}"))
 
     def test_every_language_is_read(self):
         code, out = self.run_check()
-        for folder in SIX:
+        for folder in NINE:
             self.assertIn(f"{FACE}/values-{folder}/strings.xml: 3 strings, 0 plurals checked", out)
 
     def test_a_missing_language_is_named(self):
         shutil.rmtree(self.path(f"{FACE}/values-bn"))
         self.assertFailsNaming(f"{FACE}/values-bn/strings.xml: missing")
+
+    def test_persian_malay_and_hindi_are_asked_of_the_face(self):
+        # The face's own words joined the watch app's in the three for 1.9.0: each is read, and a
+        # missing one is named, as the seven's are.
+        code, out = self.run_check()
+        self.assertEqual(code, 0, out)
+        for folder in ("fa", "ms", "hi"):
+            self.assertIn(f"{FACE}/values-{folder}/strings.xml: 3 strings, 0 plurals checked", out)
+            self.assertIn(f"wearApp/src/main/res/values-{folder}/strings.xml: 28 strings, 0 plurals checked", out)
+        for folder in ("fa", "ms", "hi"):
+            with self.subTest(folder=folder):
+                shutil.rmtree(self.path(f"{FACE}/values-{folder}"))
+                self.assertFailsNaming(f"{FACE}/values-{folder}/strings.xml: missing")
+                self.write(f"{FACE}/values-{folder}/strings.xml",
+                           FACE_STRINGS.format(name=f"Taqwa {folder}", style=f"Style {folder}", arch=f"Arch {folder}"))
 
     def test_a_key_missing_in_one_language_is_named(self):
         self.replace(f"{FACE}/values-ar/strings.xml", '    <string name="style_arch">Arch ar</string>\n', "")
@@ -148,7 +167,7 @@ class Face(Tree):
 
 class AppleSets(Tree):
     """Every .lproj set under iosApp (the iPhone app, its widgets, the Apple Watch app and its
-    widgets, and any target added later) is held to its English: the seven folders, each with
+    widgets, and any target added later) is held to its English: the ten folders, each with
     English's tables, and in each table English's keys and placeholders."""
 
     def test_a_key_missing_from_the_iphone_widgets_table_is_named(self):
@@ -172,18 +191,18 @@ class AppleSets(Tree):
         shutil.rmtree(self.path("iosApp/iosApp/bn.lproj"))
         self.assertFailsNaming("iosApp/iosApp/bn.lproj: missing")
 
-    def test_an_eighth_folder_is_named(self):
+    def test_an_eleventh_folder_is_named(self):
         shutil.copytree(self.path("iosApp/TaqwaWidget/en.lproj"), self.path("iosApp/TaqwaWidget/de.lproj"))
-        self.assertFailsNaming("iosApp/TaqwaWidget/de.lproj: not one of the seven languages")
+        self.assertFailsNaming("iosApp/TaqwaWidget/de.lproj: not one of the ten languages")
 
     def test_a_new_target_is_checked_without_being_listed(self):
-        for lang in ("en", "ar", "fr", "tr", "id", "ur", "bn"):
+        for lang in TEN:
             self.write(f"iosApp/NewTarget/{lang}.lproj/Localizable.strings",
                        '"a" = "A";\n' + ('' if lang == "fr" else '"b" = "B %@";\n'))
         self.assertFailsNaming("iosApp/NewTarget/fr.lproj/Localizable.strings: missing key b")
 
     def test_a_known_set_with_no_folders_left_is_named(self):
-        for lang in ("en", "ar", "fr", "tr", "id", "ur", "bn"):
+        for lang in TEN:
             shutil.rmtree(self.path(f"iosApp/TaqwaWatch/{lang}.lproj"))
         self.assertFailsNaming("iosApp/TaqwaWatch: no .lproj folders")
 
@@ -221,6 +240,37 @@ class AppleSets(Tree):
         start = text.index('"home_widget_name" = "') + len('"home_widget_name" = "')
         self.write(rel, text[:start] + text[text.index('";', start):])
         self.assertFailsNaming(f"{rel}: home_widget_name: empty")
+
+
+class SettingsTwins(Tree):
+    """The four strings that send the reader to the phone's settings have an _ios twin the iPhone
+    shows. Outside Malay and Hindi the twin is the Android string itself; a review that rewords
+    one of the pair alone is named. In Malay and Hindi they may differ, as they do today."""
+
+    def test_a_twin_reworded_alone_is_named(self):
+        self.replace("shared/src/commonMain/composeResources/values-fr/strings.xml",
+                     '<string name="notifications_open_settings_ios">',
+                     '<string name="notifications_open_settings_ios">X ')
+        self.assertFailsNaming(
+            "shared/src/commonMain/composeResources/values-fr/strings.xml: notifications_open_settings_ios is 'X ")
+
+    def test_an_english_twin_reworded_alone_is_named(self):
+        self.replace("shared/src/commonMain/composeResources/values/strings.xml",
+                     '<string name="prayer_location_settings_ios">Turn on location in Settings</string>',
+                     '<string name="prayer_location_settings_ios">Turn on location in the Settings app</string>')
+        self.assertFailsNaming(
+            "shared/src/commonMain/composeResources/values/strings.xml: prayer_location_settings_ios is "
+            "'Turn on location in the Settings app', but outside Malay and Hindi the iPhone's twin is "
+            "prayer_location_settings itself, 'Turn on location in Settings'")
+
+    def test_malay_and_hindi_twins_may_differ(self):
+        code, out = self.run_check()
+        self.assertEqual(code, 0, out)
+        for lang in ("ms", "hi"):
+            text = self.read(f"shared/src/commonMain/composeResources/values-{lang}/strings.xml")
+            self.assertNotEqual(
+                text.split('<string name="prayer_location_settings">')[1].split("</string>")[0],
+                text.split('<string name="prayer_location_settings_ios">')[1].split("</string>")[0], lang)
 
 
 class WidgetSentence(Tree):

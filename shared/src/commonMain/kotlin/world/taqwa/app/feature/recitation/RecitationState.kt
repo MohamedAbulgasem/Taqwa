@@ -1,5 +1,6 @@
 package world.taqwa.app.feature.recitation
 
+import world.taqwa.app.i18n.LineSeparator
 import world.taqwa.app.quran.TextKind
 import world.taqwa.app.recitation.DownloadFailure
 import world.taqwa.app.recitation.DownloadKey
@@ -68,11 +69,14 @@ data class IncomingDownload(val surah: Int, val reciter: Reciter, val fraction: 
  * and while the voice reads, [reading] after a dot ("Translation"). One of the two is always there.
  */
 data class BarCaption(val place: String?, val reading: String?) {
-    val text: String get() = listOfNotNull(place, reading).joinToString(DOT)
+    val text: String get() = text(DOT)
+
+    /** The caption with [separator] between its two parts, as the bar draws and measures it. */
+    fun text(separator: String): String = listOfNotNull(place, reading).joinToString(separator)
 
     companion object {
-        /** Between the ayah and the word: as the bar draws it, and as it is measured. */
-        const val DOT = " · "
+        /** Between the ayah and the word where the interface keeps the dot ([LineSeparator]). */
+        val DOT: String = LineSeparator.DOT
     }
 }
 
@@ -89,10 +93,16 @@ data class BarCaption(val place: String?, val reading: String?) {
  *
  * Between readings the caption is [ayah] alone, which fits any phone.
  */
-fun barCaption(ayah: String, number: String, reading: String?, fits: (String) -> Boolean): BarCaption {
+fun barCaption(
+    ayah: String,
+    number: String,
+    reading: String?,
+    separator: String = BarCaption.DOT,
+    fits: (String) -> Boolean,
+): BarCaption {
     if (reading == null) return BarCaption(ayah, null)
     val forms = listOf(BarCaption(ayah, reading), BarCaption(number, reading), BarCaption(null, reading))
-    return forms.firstOrNull { fits(it.text) } ?: forms.last()
+    return forms.firstOrNull { fits(it.text(separator)) } ?: forms.last()
 }
 
 /**

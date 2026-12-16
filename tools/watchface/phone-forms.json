@@ -200,23 +200,39 @@
             "months": ["জানু", "ফেব", "মার্চ", "এপ্রি", "মে", "জুন", "জুল", "আগ", "সেপ্টেঃ", "অক্টোঃ", "নভেঃ", "ডিসেঃ"],
             "countdown": {"hoursMinutes": "%1$sঘঃ %2$sমিঃ পরে", "hours": "%1$sঘঃ পরে", "minutes": "%1$sমিঃ পরে", "underAMinute": "এক মিনিটের কম সময়ে"}
         },
-        "hi-IN": {
-            "language": "en",
+        "fa-IR": {
+            "language": "fa",
+            "rtl": true,
+            "digitSets": ["0123456789"],
+            "weekdays": ["یکشنبه", "دوشنبه", "سه‌شنبه", "چهارشنبه", "پنجشنبه", "جمعه", "شنبه"],
+            "months": ["ژانویه", "فوریه", "مارس", "آوریل", "مه", "ژوئن", "ژوئیه", "اوت", "سپتامبر", "اکتبر", "نوامبر", "دسامبر"],
+            "countdown": {"hoursMinutes": "%1$s ساعت %2$s دقیقه بعد", "hours": "%1$s ساعت بعد", "minutes": "%1$s دقیقه بعد", "underAMinute": "کمتر از یک دقیقه"}
+        },
+        "fa-AF": {
+            "language": "fa",
+            "rtl": true,
+            "digitSets": ["0123456789"],
+            "weekdays": ["یکشنبه", "دوشنبه", "سه‌شنبه", "چهارشنبه", "پنجشنبه", "جمعه", "شنبه"],
+            "months": ["جنو", "فبروری", "مارچ", "اپریل", "می", "جون", "جول", "اگست", "سپتمبر", "اکتوبر", "نومبر", "دسم"],
+            "countdown": {"hoursMinutes": "%1$s ساعت %2$s دقیقه بعد", "hours": "%1$s ساعت بعد", "minutes": "%1$s دقیقه بعد", "underAMinute": "کمتر از یک دقیقه"}
+        },
+        "ms-MY": {
+            "language": "ms",
             "rtl": false,
             "digitSets": ["0123456789"],
-            "weekdays": ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"],
-            "months": ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"],
-            "countdown": {"hoursMinutes": "in %1$s h %2$s min", "hours": "in %1$s h", "minutes": "in %1$s min", "underAMinute": "in under a minute"}
+            "weekdays": ["AHD", "ISN", "SEL", "RAB", "KHA", "JUM", "SAB"],
+            "months": ["JAN", "FEB", "MAC", "APR", "MEI", "JUN", "JUL", "OGO", "SEP", "OKT", "NOV", "DIS"],
+            "countdown": {"hoursMinutes": "%1$s j %2$s min lagi", "hours": "%1$s j lagi", "minutes": "%1$s min lagi", "underAMinute": "kurang seminit lagi"}
+        },
+        "hi-IN": {
+            "language": "hi",
+            "rtl": false,
+            "digitSets": ["0123456789"],
+            "weekdays": ["रवि", "सोम", "मंगल", "बुध", "गुरु", "शुक्र", "शनि"],
+            "months": ["जन॰", "फ़र॰", "मार्च", "अप्रैल", "मई", "जून", "जुल॰", "अग॰", "सित॰", "अक्तू॰", "नव॰", "दिस॰"],
+            "countdown": {"hoursMinutes": "%1$s घंटे %2$s मिनट में", "hours": "%1$s घंटे में", "minutes": "%1$s मिनट में", "underAMinute": "एक मिनट से कम में"}
         },
         "he-IL": {
-            "language": "en",
-            "rtl": false,
-            "digitSets": ["0123456789"],
-            "weekdays": ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"],
-            "months": ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"],
-            "countdown": {"hoursMinutes": "in %1$s h %2$s min", "hours": "in %1$s h", "minutes": "in %1$s min", "underAMinute": "in under a minute"}
-        },
-        "fa-IR": {
             "language": "en",
             "rtl": false,
             "digitSets": ["0123456789"],

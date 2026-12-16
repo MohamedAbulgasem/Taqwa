@@ -29,6 +29,7 @@ val appSources = listOf(
     "world/taqwa/app/i18n/UiLanguage.kt",
     "world/taqwa/app/i18n/CountdownDigits.kt",
     "world/taqwa/app/i18n/DigitGrouping.kt",
+    "world/taqwa/app/i18n/NumberMarks.kt",
 )
 
 /** The app's own tests for those files, run here on the JVM to prove this build computes what
@@ -38,6 +39,7 @@ val appTests = listOf(
     "world/taqwa/app/qibla/QiblaMathTest.kt",
     "world/taqwa/app/hijri/TabularHijriCalendarTest.kt",
     "world/taqwa/app/i18n/DigitGroupingTest.kt",
+    "world/taqwa/app/i18n/NumberMarksTest.kt",
 )
 
 val repoRoot: File = rootDir.resolve("../..").canonicalFile
@@ -60,6 +62,7 @@ kotlin {
         }
         commonTest {
             kotlin.srcDir(repoRoot.resolve("shared/src/commonTest/kotlin"))
+            kotlin.srcDir(repoRoot.resolve("widgetcore/src/commonTest/kotlin"))
             kotlin.include(appTests)
             dependencies {
                 implementation(kotlin("test"))

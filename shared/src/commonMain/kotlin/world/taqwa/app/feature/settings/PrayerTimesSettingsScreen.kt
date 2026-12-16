@@ -54,10 +54,13 @@ import world.taqwa.app.hijri.HijriFormatter
 import world.taqwa.app.hijri.TabularHijriCalendar
 import world.taqwa.app.i18n.ClockFormat
 import world.taqwa.app.i18n.LocalPlatformFormat
+import world.taqwa.app.i18n.clockLine
 import world.taqwa.app.i18n.createPlatformFormat
 import world.taqwa.app.i18n.highLatitudeDisplayName
 import world.taqwa.app.i18n.isLatinScriptUi
+import world.taqwa.app.i18n.keepsWordsWhole
 import world.taqwa.app.i18n.schoolDisplayName
+import world.taqwa.app.i18n.separated
 import world.taqwa.app.i18n.timetableDisplayName
 import world.taqwa.app.prayer.engine.method.AsrSchool
 import world.taqwa.app.resources.Res
@@ -149,13 +152,13 @@ fun PrayerTimesSettingsScreen(
         SettingsCard {
             // The timetable's name is what the times come from, so it is shown whole, as on the
             // Settings root's Prayer times row: at the iPhone's largest text sizes "Egyptian General
-            // Authority" ended in an ellipsis. Under a Latin-script interface only: Arabic, Urdu and
-            // Bengali draw what 1.7.0 did.
+            // Authority" ended in an ellipsis. Under a Latin-script interface, Persian and Hindi
+            // ([keepsWordsWhole]): Arabic, Urdu and Bengali draw what 1.7.0 did.
             TaqwaRow(
                 stringResource(Res.string.prayer_times_timetable),
                 value = timetableValue(settings, status),
                 onClick = onOpenTimetable,
-                wholeValue = isLatinScriptUi(),
+                wholeValue = keepsWordsWhole(),
             )
             if (status?.saudiFajr == true) {
                 CardDivider()
@@ -308,7 +311,7 @@ private fun TimeFormatSheet(current: ClockFormat, onPick: (ClockFormat) -> Unit)
         TaqwaCard(Modifier.selectableGroup()) {
             ClockFormat.entries.forEachIndexed { index, option ->
                 if (index > 0) CardDivider()
-                val sample = remember(option) { createPlatformFormat(option).clockTime(18, 32) }
+                val sample = remember(option) { clockLine(createPlatformFormat(option).clockTime(18, 32)) }
                 TaqwaRow(
                     clockFormatName(option),
                     subtitle = sample,
@@ -331,10 +334,10 @@ private fun TimeFormatSheet(current: ClockFormat, onPick: (ClockFormat) -> Unit)
 private fun timetableValue(settings: PrayerSettings, status: TimetableStatus?): String {
     if (status == null) return timetableDisplayName(settings.timetable)
     if (status.selectedId == AUTOMATIC_TIMETABLE) {
-        return stringResource(Res.string.timetable_automatic_named, timetableNameText(status.automatic))
+        return separated(stringResource(Res.string.timetable_automatic_named, timetableNameText(status.automatic)))
     }
     val name = chosenName(status)
-    return if (status.paused) stringResource(Res.string.prayer_times_paused_value, name) else name
+    return if (status.paused) separated(stringResource(Res.string.prayer_times_paused_value, name)) else name
 }
 
 /**
@@ -374,7 +377,7 @@ private fun adjustmentsSummary(adjustments: Map<Prayer, Int>, paused: Boolean): 
             LocalPlatformFormat.current.localizedDigits(active),
         )
     }
-    return if (paused && active > 0) stringResource(Res.string.prayer_times_paused_value, summary) else summary
+    return if (paused && active > 0) separated(stringResource(Res.string.prayer_times_paused_value, summary)) else summary
 }
 
 /**
@@ -384,8 +387,10 @@ private fun adjustmentsSummary(adjustments: Map<Prayer, Int>, paused: Boolean): 
  * be without a line ending inside a word, never smaller than the default text size draws them
  * ([segmentLabelSize]): at twice the size on a 360 dp phone the Asr switch drew "Autom|atic" and
  * "Standar|d" (1.7.0 drew "Automa|tic"), as the Quran tab's switch drew "Bookm|arks"
- * ([world.taqwa.app.design.components.TaqwaSegmented] has the same rule). At the default text size,
- * and under Arabic, Urdu and Bengali at every size, the switch is exactly as it was (spec rule 2).
+ * ([world.taqwa.app.design.components.TaqwaSegmented] has the same rule). Persian and Hindi follow
+ * it too ([keepsWordsWhole]): at twice the size Hindi's selected «ऑटोमैटिक» broke inside the word.
+ * At the default text size, and under Arabic, Urdu and Bengali at every size, the switch is exactly
+ * as it was (spec rule 2).
  * The width it reads comes from [BoxWithConstraints], so nothing above it may ask it for its
  * intrinsic size; the screen's scrolling column does not.
  */
@@ -395,7 +400,7 @@ internal fun <T> SegmentedControl(
     selected: T,
     onSelect: (T) -> Unit,
 ) {
-    if (LocalDensity.current.fontScale > 1f && isLatinScriptUi()) {
+    if (LocalDensity.current.fontScale > 1f && keepsWordsWhole()) {
         BoxWithConstraints {
             val size = if (constraints.hasBoundedWidth) segmentLabelSize(options.map { it.second }, constraints.maxWidth) else TextUnit.Unspecified
             SegmentedOptions(options, selected, onSelect, size)

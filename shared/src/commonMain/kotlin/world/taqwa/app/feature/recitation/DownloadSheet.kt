@@ -49,6 +49,7 @@ import world.taqwa.app.design.components.TaqwaToggle
 import world.taqwa.app.design.components.drawChevron
 import world.taqwa.app.design.mushafFamily
 import world.taqwa.app.i18n.isRtlLocale
+import world.taqwa.app.i18n.separated
 import world.taqwa.app.recitation.DownloadFailure
 import world.taqwa.app.resources.Res
 import world.taqwa.app.resources.recitation_auto_download
@@ -170,7 +171,7 @@ private fun Ready(
 ) {
     val colors = LocalTaqwaColors.current
     TaqwaPrimaryButton(
-        text = stringResource(Res.string.recitation_download, megabytes(sheet.bytes)),
+        text = separated(stringResource(Res.string.recitation_download, megabytes(sheet.bytes))),
         onClick = { onConfirm(false) },
     )
     if (phase.needsWifiNote) {
@@ -241,7 +242,7 @@ private fun Ready(
     val offer = wholeQuran as? WholeQuran.Offer ?: return
     Spacer(Modifier.height(if (phase.needsWifiNote) 4.dp else 10.dp))
     QuietAction(
-        stringResource(Res.string.recitation_settings_whole_quran, dataSize(offer.bytes)),
+        separated(stringResource(Res.string.recitation_settings_whole_quran, dataSize(offer.bytes))),
         onClick = { onWholeQuran(false) },
     )
 }

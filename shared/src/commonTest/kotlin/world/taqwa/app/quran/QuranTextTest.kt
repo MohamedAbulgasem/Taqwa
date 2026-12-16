@@ -3,6 +3,7 @@ package world.taqwa.app.quran
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
 class QuranTextTest {
 
@@ -23,6 +24,25 @@ class QuranTextTest {
     fun searchNormaliserDropsHarakatAndFoldsAlef() {
         assertEquals("الحمد لله", QuranText.normaliseForSearch("ٱلْحَمْدُ لِلَّهِ"))
         assertEquals("ايمان", QuranText.normaliseForSearch("إيمَان"))
+    }
+
+    @Test
+    fun aPersianOrUrduKeyboardsYehAndKehehFindTheArabicText() {
+        // \u06CC and \u06A9, which the Quran's text never holds, fold to its ي and ك.
+        assertEquals("رحيم", QuranText.normaliseForSearch("رح\u06CCم"))
+        assertEquals("الكتاب", QuranText.normaliseForSearch("ال\u06A9تاب"))
+        assertEquals(QuranText.normaliseForSearch("ٱلْكِتَابُ"), QuranText.normaliseForSearch("ال\u06A9تاب"))
+    }
+
+    @Test
+    fun aSurahsNameIsFoundWithItsTaaMarbutaWrittenAsAHeh() {
+        // A Persian reader writes البقرة as "بقره", an Urdu one as "بقر\u06C1".
+        val baqarah = QuranText.normaliseSurahName("البقرة")
+        assertTrue(baqarah.contains(QuranText.normaliseSurahName("بقره")))
+        assertTrue(baqarah.contains(QuranText.normaliseSurahName("بقر\u06C1")))
+        assertTrue(QuranText.normaliseSurahName("الفاتحة").contains(QuranText.normaliseSurahName("فاتح\u06C0")))
+        // The ayah search keeps the taa and the heh apart: they are two letters there.
+        assertFalse(QuranText.normaliseForSearch("بقرة") == QuranText.normaliseForSearch("بقره"))
     }
 
     @Test

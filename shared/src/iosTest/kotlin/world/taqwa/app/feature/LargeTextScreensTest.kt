@@ -72,7 +72,7 @@ import world.taqwa.app.i18n.createPlatformFormat
 import world.taqwa.app.quran.Revelation
 import world.taqwa.app.quran.Surah
 import world.taqwa.app.resources.Res
-import world.taqwa.app.resources.prayer_location_settings
+import world.taqwa.app.resources.prayer_location_settings_ios
 import world.taqwa.app.resources.prayer_no_location_title
 import world.taqwa.app.resources.quran_juz_page
 import world.taqwa.app.resources.quran_tab_bookmarks
@@ -257,23 +257,28 @@ class LargeTextScreensTest {
 
     /**
      * Where large text cuts them, the title and the caption are whole in at most two lines, with no
-     * word broken: the longest names of each interface with no shrink of its own (Arabic, Urdu and
-     * Bengali; العنكبوت and المرسلات are wider than the header at twice the size, Al-Mumtahanah and
-     * Al-Muddaththir have a word wider than it from 115 %), and the Latin-script ones, which the 1.8.0
-     * type holds on one line.
+     * word broken: the longest names of each interface with no shrink of its own (Arabic, Urdu,
+     * Persian, Bengali and Hindi; العنكبوت and المرسلات are wider than the header at twice the size,
+     * Al-Mumtahanah and Al-Muddaththir have a word wider than it from 115 %), and the Latin-script
+     * ones, English and Malay, which the 1.8.0 type holds on one line.
      */
     @Test
     fun andWholeAtTwiceTheSize() {
+        val arabic = listOf("العنكبوت", "المرسلات", "المنافقون", "آل عمران")
+        val bengali = listOf("Al-Mumtahanah", "Al-Muddaththir", "Al-'Ankabut", "Al-Munafiqun", "Al-Ghashiyah", "Al-Fatihah")
         val cases = listOf(
-            "ar" to listOf("العنكبوت", "المرسلات", "المنافقون", "آل عمران"),
+            "ar" to arabic,
             "ur" to listOf("العنكبوت", "المرسلات"),
-            "bn" to listOf("Al-Mumtahanah", "Al-Muddaththir", "Al-'Ankabut", "Al-Munafiqun", "Al-Ghashiyah", "Al-Fatihah"),
+            "fa" to arabic,
+            "bn" to bengali,
+            "hi" to bengali,
             "en" to listOf("Al-Mumtahanah", "Al-Muddaththir"),
+            "ms" to listOf("Al-Mumtahanah", "Al-Muddaththir"),
         )
         for ((tag, titles) in cases) inLanguage(tag) {
             for (fontScale in listOf(1.15f, 1.3f, 1.5f, 2f)) for (title in titles) runComposeUiTest {
                 val caption = header(title, fontScale)
-                val lines = if (tag == "en") 1 else 2
+                val lines = if (tag == "en" || tag == "ms") 1 else 2
                 // Auto-sized here in every interface: the 1.8.0 shrink in English, the two-line fit
                 // above the default size in the others.
                 assertWholeIn(title, lines, "$tag at ${fontScale}x", autoSized = true)
@@ -544,13 +549,13 @@ class LargeTextScreensTest {
 
     /**
      * The column's width is the widest of the numbers 1 to 114 in the interface's digits, each measured
-     * on its own line, plus its gap in whole pixels: in all seven interfaces at every size the column
+     * on its own line, plus its gap in whole pixels: in all ten interfaces at every size the column
      * grows at. The widest is found from one layout of them all, not 114 (Task 7 fix 2's widestFirst):
      * this holds that choice to the one-by-one measuring it replaced.
      */
     @Test
     fun theDownloadsNumberColumnIsItsWidestNumberWide() {
-        for (tag in listOf("en", "ar", "ur", "bn", "fr", "tr", "id")) inLanguage(tag) {
+        for (tag in listOf("en", "ar", "ur", "bn", "fr", "tr", "id", "fa", "ms", "hi")) inLanguage(tag) {
             for (fontScale in listOf(1.15f, 1.3f, 1.5f, 1.8f, 2f)) runComposeUiTest {
                 var column = 0.dp
                 var oneByOne = 0.dp
@@ -659,7 +664,8 @@ class LargeTextScreensTest {
         }
         return onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsActions.GetTextLayoutResult), useUnmergedTree = true).fetchSemanticsNodes()
             .map { it.config[SemanticsProperties.Text].joinToString() }
-            .filter { it.trim() != "·" }
+            // The separators between the parts, the dot or the bar (LineSeparator), are not labels.
+            .filter { it.trim().trim(Char(0x00A0)) !in setOf("·", "|") }
     }
 
     /**
@@ -709,13 +715,18 @@ class LargeTextScreensTest {
         }
     }
 
-    /** The interfaces and sizes at which the hint and the part line were cut on a 320 dp phone. */
-    private val tasbeehCuts = listOf("en", "fr", "tr", "id", "ar", "ur", "bn").map { it to 2f } + ("bn" to 1.3f)
+    /**
+     * The interfaces and sizes at which the hint and the part line were cut on a 320 dp phone, and
+     * Persian, Malay and Hindi at the same sizes (Hindi's script at Bengali's 130 % too).
+     */
+    private val tasbeehCuts = listOf("en", "fr", "tr", "id", "ms", "ar", "ur", "fa", "bn", "hi").map { it to 2f } +
+        ("bn" to 1.3f) + ("hi" to 1.3f)
 
     /**
      * At twice the size, on a 320 dp phone, the hint is not cut, in any interface; nor at 130 % in
-     * Bengali. Its own test, apart from the part line's, so that each is seen to fail on the code before
-     * it (one test stopped at the hint's first failure, and the part line's was never run there).
+     * Bengali or Hindi. Its own test, apart from the part line's, so that each is seen to fail on the
+     * code before it (one test stopped at the hint's first failure, and the part line's was never run
+     * there).
      */
     @Test
     fun theTasbeehHintIsWholeAtTwiceTheSize() {
@@ -732,8 +743,8 @@ class LargeTextScreensTest {
 
     /**
      * At twice the size, on a 320 dp phone, no part of the line is cut, in any interface; nor is the
-     * Bengali line at 130 %, where its last word was cut. Every interface's failure is collected before
-     * the test fails, so a run on the old row shows each one.
+     * Bengali line at 130 %, where its last word was cut, nor the Hindi. Every interface's failure is
+     * collected before the test fails, so a run on the old row shows each one.
      */
     @Test
     fun theTasbeehPartLineIsWholeAtTwiceTheSize() {
@@ -846,7 +857,9 @@ class LargeTextScreensTest {
 
     private fun ComposeUiTest.noLocation(width: Float, height: Float, fontScale: Float): Pair<String, String> {
         val title = runBlocking { getString(Res.string.prayer_no_location_title) }
-        val link = runBlocking { getString(Res.string.prayer_location_settings) }
+        // The iPhone draws its own twin (PrayerScreen picks by isIosPlatform), which differs from
+        // the Android words in Malay and Hindi.
+        val link = runBlocking { getString(Res.string.prayer_location_settings_ios) }
         scene(fontScale) { Home(PrayerUiState.NeedsLocation, WatchCardUi.Hidden, width = width.dp, height = height.dp) }
         return title to link
     }
@@ -953,14 +966,15 @@ class LargeTextScreensTest {
      */
     @Test
     fun theQuranSwitchKeepsItsThreeLabelsWholeAtTwiceTheSize() {
-        for (tag in listOf("en", "fr", "tr", "id", "ar", "ur", "bn")) inLanguage(tag) {
+        for (tag in listOf("en", "fr", "tr", "id", "ms", "ar", "ur", "fa", "bn", "hi")) inLanguage(tag) {
             runComposeUiTest {
                 val tabs = runBlocking { listOf(getString(Res.string.quran_tab_surah), getString(Res.string.quran_tab_juz), getString(Res.string.quran_tab_bookmarks)) }
                 scene(2f) { Box(Modifier.width(328.dp)) { Box(Modifier.testTag(SWITCH)) { TaqwaSegmented(tabs, 0, {}) } } }
                 val switch = onNodeWithTag(SWITCH).getUnclippedBoundsInRoot()
                 for (label in tabs) {
                     // Words may break here: Arabic, Urdu and Bengali keep the 1.7.0 size at every
-                    // text size, and at twice it "المحفوظات" takes two lines (TaqwaSegmentedTest).
+                    // text size, as Persian and Hindi do, and at twice it "المحفوظات" takes two
+                    // lines (TaqwaSegmentedTest).
                     assertWholeIn(label, 3, "$tag", wholeWords = false)
                     assertTrue(textBounds(label).right <= switch.right, "$tag: \"$label\" runs past the switch's end")
                 }

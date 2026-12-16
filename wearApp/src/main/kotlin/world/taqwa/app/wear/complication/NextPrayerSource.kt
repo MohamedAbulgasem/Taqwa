@@ -199,10 +199,10 @@ internal data class NextPrayerPreview(val longText: String, val said: String, va
 
 /**
  * Whether the preview's words, the app's own resources in the watch's [language] (a `Locale`'s
- * language code), are written right to left: of the seven languages they ship in, Arabic and
- * Urdu. A watch in any other language reads the English or its own folder's, left to right.
+ * language code), are written right to left: of the ten languages they ship in, Arabic, Urdu and
+ * Persian. A watch in any other language reads the English or its own folder's, left to right.
  */
-internal fun previewRightToLeft(language: String): Boolean = language == "ar" || language == "ur"
+internal fun previewRightToLeft(language: String): Boolean = language == "ar" || language == "ur" || language == "fa"
 
 /**
  * The preview's words from the source's resources, [name] at [time] with [countdown] left: as the

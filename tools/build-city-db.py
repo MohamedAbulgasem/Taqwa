@@ -7,9 +7,13 @@ Sources (CC BY 4.0): https://download.geonames.org/export/dump/
   - countryInfo.txt        ISO country code -> readable name
   - alternateNamesV2.zip   geonameId -> city name in other languages
 
+  - tools/city-names-wikidata.tsv   Wikidata's Persian and Hindi labels (CC0), a snapshot
+    tools/fetch-city-wikidata.py fetches; this script never fetches them itself
+
 Output:
   - cities.csv          id,name,region,country,countryCode,lat,lon,timezone
-  - city-names-<l>.csv  id,name  for each of ar, id, ur, bn, tr, fr
+  - city-names-<l>.csv  id,name  for each of ar, id, ur, bn, tr, fr from GeoNames' alternate
+                        names, and fa and hi from the Wikidata snapshot (WIKIDATA_LANGS)
 
 `id` is the GeoNames geonameId, the stable key the name files join on.
 
@@ -24,8 +28,13 @@ bundled, are kept. Pass a local alternateNamesV2.zip (or the already
 uncompressed .txt) as the first argument to skip the 190 MB download:
 
     tools/build-city-db.py [path/to/alternateNamesV2.zip|.txt]
+
+The Persian and Hindi files alone can be rewritten from the bundled cities.csv and the snapshot,
+with nothing downloaded:
+
+    tools/build-city-db.py --wikidata-only
 """
-import csv, io, os, re, sys, tempfile, unicodedata, urllib.request, zipfile
+import csv, io, math, os, re, sys, tempfile, unicodedata, urllib.request, zipfile
 
 BASE = "https://download.geonames.org/export/dump/"
 CITIES_URL = BASE + "cities15000.zip"
@@ -62,7 +71,13 @@ DROPPED = {
 # and is one of them (a title less the state or country it adds), unless a comment above the name says
 # what else it rests on. It wins over GeoNames' choice, so a rebuild writes the same names;
 # CityNamesBundleTest pins them. A fix is written as it stands, so it must have no ASCII comma: the script
-# checks that before it downloads anything.
+# checks that before it downloads anything. The Persian and Hindi fixes (5 December 2026) put the website's 73
+# cities' names in the app, where the website had a better one than the Wikidata label WIKIDATA_LANGS takes (the
+# fawiki or hiwiki title, or the label less its qualifier) or the app had none, and add Dushanbe, whose own item
+# carries no GeoNames id; each was read that day from the labels and titles its comment names.
+# A second pass the same day adds the fawiki or hiwiki title, less what a bracket or comma adds, where the label
+# adds a word for a city or a town the city's name does not have (PLACE_WORDS) or gives two forms with a slash,
+# and the title is the bare name.
 NAME_FIXES = {
     "ar": {
         "89055": "البيضاء",  # Al Bayḑā’: GeoNames had قرية البيضاء
@@ -176,9 +191,331 @@ NAME_FIXES = {
         "6167865": "টরন্টো",  # Toronto: misspelt
         "7483813": "নাটোর",  # Natore: GeoNames had Nātor
     },
+    "fa": {
+        # Abu Ghraib: Wikidata's label (Q335021) is ابو قرایب; the label writes it with qaf, Persian writes ghayn.
+        # This is fawiki's title (read 5 Dec 2026).
+        "100077": "ابو غریب",
+        # Rudan: Wikidata's label (Q888682) is دهبارز; the label is Dehbarez, another name for the town. This is
+        # fawiki's title less what its bracket adds (read 5 Dec 2026).
+        "120351": "رودان",
+        # Hashtgerd: Wikidata's label (Q720668) is مهستان, Mehestan's name, its new town; this is fawiki's title (read
+        # 5 Dec 2026).
+        "131691": "هشتگرد",
+        # Bushehr: Wikidata's label (Q158928) is بندر بوشهر, "the port of Bushehr"; this is fawiki's title (read 5 Dec
+        # 2026).
+        "139817": "بوشهر",
+        # Egkomi: Wikidata's label (Q1343280) is توزلا, Tuzla's name, the Turkish one; this is fawiki's title (read 5
+        # Dec 2026).
+        "146638": "انکومی",
+        # Astara: Wikidata's label (Q266896) is شهر آستارا, "the city of Astara"; this is fawiki's title less what its
+        # bracket adds (read 5 Dec 2026).
+        "148445": "آستارا",
+        # Shirvan (Azerbaijan): Wikidata's label (Q241116) is شیروان, the name of Shirvan in Iran; this is fawiki's
+        # title less its bracket (read 5 Dec 2026).
+        "148565": "شروان",
+        # Zarqa: Wikidata's label (Q148062) is زرقاء; this is fawiki's title less its bracket, as the website named it.
+        "250090": "زرقا",
+        # Dubai: Wikidata's label (Q612) is شهر دبی; this is fawiki's title, as the website named it.
+        "292223": "دبی",
+        # Ajman: Wikidata's label (Q530171) is شهر عجمان, "the city of Ajman"; this is fawiki's title (read 5 Dec
+        # 2026).
+        "292932": "عجمان",
+        # Gaziantep: Wikidata's label (Q93338) is غازی عینتاب; this is fawiki's title, as the website named it.
+        "314830": "غازی آنتپ",
+        # Ismailia: Wikidata's label (Q217156) is شهر اسماعیلیه, "the city of Ismailia"; this is fawiki's title less
+        # what its bracket adds (read 5 Dec 2026).
+        "361055": "اسماعیلیه",
+        # Lviv: Wikidata's label (Q36036) is لووف; the label is Lvov, the Russian form; the title is the Ukrainian
+        # one. This is fawiki's title (read 5 Dec 2026).
+        "702550": "لویو",
+        # Haripur: Wikidata's label (Q520821) is هاپور, Hapur's name; this is fawiki's title less its bracket (read 5
+        # Dec 2026).
+        "1177107": "هری‌پور",
+        # Chattogram: the city's own item (Q376749), matched by its English name (the snapshot's second match), has
+        # the label شهرستان چیتاگونگ, which names its county (shahrestan). This is fawiki's title (read 5 Dec 2026).
+        "1205733": "چیتاگرام",
+        # Banda Aceh: Wikidata's label (Q5779) is باندا آسه; this is fawiki's title, as the website named it.
+        "1215502": "باندا آچه",
+        # Bokhtar: Wikidata's label (Q648567) is قرغان‌تپه; the label is Qurghonteppa, its former name. This is
+        # fawiki's title less what its bracket adds (read 5 Dec 2026).
+        "1220747": "باختر",
+        # Dushanbe: the only item with its GeoNames id has no label; the city's own item (Q9365) is labelled so,
+        # and fawiki titles it دوشنبه (تاجیکستان).
+        "1221874": "دوشنبه",
+        # Lucknow: the city's own item (Q47916), matched by its English name (the snapshot's second match), has the
+        # label لکھنو, which is written with the Urdu heh (do-chashmi). This is fawiki's title (read 5 Dec 2026).
+        "1264733": "لکنو",
+        # Khajuraho Group of Monuments: Wikidata's label (Q167298) is مجموعه آثار تاریخی خاجوراهو; the label names the
+        # monuments; the town is Khajuraho. This is the town's own item (Q178948), whose fawiki title it is (read 5
+        # Dec 2026).
+        "1267154": "خاجوراهو",
+        # Ghaziabad: Wikidata's label (Q207098) is قاضی‌آباد; the label is Qazi-abad (judge), the name is Ghazi. This
+        # is fawiki's title (read 5 Dec 2026).
+        "1271308": "غازی‌آباد",
+        # Etawah: Wikidata's label (Q878237) is اتاوا, Ottawa's Persian name; this is fawiki's title (read 5 Dec
+        # 2026).
+        "1271987": "اتاوه",
+        # Mumbai: Wikidata's label (Q1156) is بمبئی/مومبای, two forms; this is fawiki's title, the first of them (read
+        # 5 Dec 2026).
+        "1275339": "بمبئی",
+        # Prayagraj: Wikidata's label (Q162442) is الله‌آباد; the label is Allahabad, its former name. This is
+        # fawiki's title (read 5 Dec 2026).
+        "1278994": "پریاگراج",
+        # Dharan: Wikidata's label (Q8254) is داران, Daran's name, a town in Iran; this is fawiki's title less its
+        # bracket (read 5 Dec 2026).
+        "1283460": "دران",
+        # Taunggyi: Wikidata's label (Q1075566) is تانجی, Tanji's name, a town in the Gambia; this is fawiki's title
+        # (read 5 Dec 2026).
+        "1293960": "تاونجی",
+        # Istiqlol: Wikidata's label (Q2391218) is تباشر; the label is Taboshar, its former name. This is fawiki's
+        # title less what its bracket adds (read 5 Dec 2026).
+        "1514829": "استقلال",
+        # Buston: Wikidata's label (Q2997217) is چکلاو; the label is Chkalov, its former name. This is fawiki's title
+        # less what its bracket adds (read 5 Dec 2026).
+        "1538311": "بوستان",
+        # Makassar: the items with its GeoNames id give no name here; the city's own item (Q14634) is labelled so
+        # and fawiki titles it so.
+        "1622786": "ماکاسار",
+        # Palembang: Wikidata's label (Q8131) is پالم‌بانگ; this is fawiki's title, as the website named it.
+        "1633070": "پالمبانگ",
+        # Bandung: the items with its GeoNames id give no name here; the city's own item (Q10389) is labelled so
+        # and fawiki titles it so.
+        "1650357": "باندونگ",
+        # Caloocan: the city's own item (Q1478), matched by its English name (the snapshot's second match), has the
+        # label کلوکلن, which reads Kalokalan. This is fawiki's title (read 5 Dec 2026).
+        "1720151": "کالوکان",
+        # Klang: Wikidata's label (Q856003) is کلانگ سیتی, "Klang City"; this is fawiki's title less what its bracket
+        # adds (read 5 Dec 2026).
+        "1732905": "کلانگ",
+        # George Town: Wikidata's label (Q61092) is جرج تاون پنانگ; this is fawiki's title less its bracket, as the website named it.
+        "1735106": "جرج تاون",
+        # Chuzhou: Wikidata's label (Q114045) is چاجوا; the label reads Chajua. This is fawiki's title (read 5 Dec
+        # 2026).
+        "1814757": "چوژوو",
+        # Chongqing: the city's own item (Q11725), matched by its English name (the snapshot's second match), has the
+        # label چونگ‌کینگ, which reads Chong-king, the pinyin q read as k. This is fawiki's title (read 5 Dec 2026).
+        "1814906": "چونگ‌چینگ",
+        # Chinju: Wikidata's label (Q42144) is جینگجو; the label reads Jingju. This is fawiki's title less what its
+        # bracket adds (read 5 Dec 2026).
+        "1846052": "جینجو",
+        # Nagoya: the city's own item (Q11751), matched by its English name (the snapshot's second match), has the
+        # label ناگویا، آیچی, which adds its prefecture after a comma. This is fawiki's title (read 5 Dec 2026).
+        "1856057": "ناگویا",
+        # Singapore: the items with its GeoNames id give no name here; the city's own item (Q334) is labelled so
+        # and fawiki titles it so.
+        "1880252": "سنگاپور",
+        # Yanji: Wikidata's label (Q713362) is یانگژی; the label reads Yangzhi. This is fawiki's title (read 5 Dec
+        # 2026).
+        "2033467": "یانجی",
+        # Madang: Wikidata's label (Q586673) is شهر مادانگ, "the city of Madang"; this is fawiki's title less what its
+        # bracket adds (read 5 Dec 2026).
+        "2091996": "مادانگ",
+        # Rosso: Wikidata's label (Q861580) is روسو, Roseau's name; this is fawiki's title (read 5 Dec 2026).
+        "2376898": "روصو",
+        # Tangier: the items with its GeoNames id give no name here; the city's own item (Q126148) is labelled so
+        # and fawiki titles it so.
+        "2530335": "طنجه",
+        # Islington: Wikidata's label (Q125163) is ایزلینتن; the label leaves out its g. This is fawiki's title (read
+        # 5 Dec 2026).
+        "2646003": "ایزلینگتون",
+        # Gothenburg: Wikidata's label (Q25287) is یوتبری; the label is the Swedish Goteborg; the title is the English
+        # name. This is fawiki's title (read 5 Dec 2026).
+        "2711537": "گوتنبرگ",
+        # Brussels: GeoNames' item (Q239) is the municipality, labelled شهر بروکسل; the Capital Region's item (Q240)
+        # writes بروکسل, as fawiki titles it, as the Indonesian and Urdu fixes above take Q240's name.
+        "2800866": "بروکسل",
+        # Antwerp: the items with its GeoNames id give no name here; the city's own item (Q12892) is labelled so
+        # and fawiki titles it so.
+        "2803138": "آنتورپ",
+        # Pest: Wikidata's label (Q210205) is شهر پست, "the city of Pest"; this is fawiki's title less what its
+        # bracket adds (read 5 Dec 2026).
+        "3046446": "پشت",
+        # Reynosa: Wikidata's label (Q738303) is رینوسا تامائولیپاس; the label and the title add the state,
+        # Tamaulipas. This is fawiki's title less the state (read 5 Dec 2026).
+        "3520339": "رینوسا",
+        # Cali: the city's own item (Q51103), matched by its English name (the snapshot's second match), has the label
+        # کالی (شهر), which adds city in brackets. This is fawiki's title less what its bracket adds (read 5 Dec
+        # 2026).
+        "3687925": "کالی",
+        # Lake Butler: Wikidata's label (Q2211304) is لیک باتلر اورنج کانتی, "with its county after it"; this is
+        # fawiki's title less what its comma adds (read 5 Dec 2026).
+        "4161178": "لیک باتلر",
+        # Fairmont: Wikidata's label (Q2001693) is فرمونت, Fremont's name; this is fawiki's title less its bracket
+        # (read 5 Dec 2026).
+        "4805404": "فرمانت",
+        # Brookline: Wikidata's label (Q49142) is بروکلین, Brooklyn's name; this is fawiki's title less its bracket
+        # (read 5 Dec 2026).
+        "4931482": "بروکلاین",
+        # Detroit: Wikidata's label (Q12439) is میشیگان; the label is Michigan's name. This is fawiki's title (read 5
+        # Dec 2026).
+        "4990729": "دیترویت",
+        # Shahr-e Sadra: Wikidata's label (Q4521363) is شهر جدید صدرا; the label adds new (jadid). This is fawiki's
+        # title less what its bracket adds (read 5 Dec 2026).
+        "6653052": "صدرا",
+        # Al Qarara: Wikidata's label (Q1814845) is قراره, the name of Guerara in Algeria; this is fawiki's title
+        # (read 5 Dec 2026).
+        "6967865": "القرارا",
+        # Midway: Wikidata's label (Q6843231) is میدوی سانتا رزا کانتی, "with its county after it"; this is fawiki's
+        # title less what its comma adds (read 5 Dec 2026).
+        "7315234": "میدوی",
+        # South Tangerang: Wikidata's label (Q10128) is جنوب تانگرنگ; the label puts south first as a noun (jonub);
+        # the title is the Persian form. This is fawiki's title (read 5 Dec 2026).
+        "8581443": "تانگرانگ جنوبی",
+    },
     "fr": {
         "359783": "Assiout",  # Assiut: GeoNames had no French name
         "1736376": "Kota Bharu",  # GeoNames had the variant Kota Bahru
+    },
+    "hi": {
+        # Tabuk: Wikidata's label (Q244232) is तबुक, सऊदी अरब, the city less what follows its comma; hiwiki has no article.
+        "101628": "तबुक",
+        # Buraydah: Wikidata's label (Q259253) is बुरैदह; this is hiwiki's title, as the website named it.
+        "107304": "बुरैदाह",
+        # Diyarbakır: Wikidata's label (Q83387) is दियारबाकुर; this is hiwiki's title, as the website named it.
+        "316541": "दियारबाकिर",
+        # Mansoura: Wikidata's label (Q223587) is मंसूरा, लाहौर, the city less what follows its comma; hiwiki has no article.
+        "360761": "मंसूरा",
+        # Johannesburg: Wikidata's label (Q34647) is जोहानिसबर्ग; this is hiwiki's title, as the website named it.
+        "993800": "जोहान्सबर्ग",
+        # Durban: Wikidata's label (Q5468) is डर्बन; this is hiwiki's title, as the website named it.
+        "1007311": "डरबन",
+        # Sylhet: Wikidata's label (Q466221) is सिलेट नगर निगम, "Sylhet City Corporation"; this is hiwiki's title
+        # (read 5 Dec 2026).
+        "1185099": "सिलहट",
+        # Medan: Wikidata's label (Q5972) is मेदन; this is hiwiki's title, as the website named it.
+        "1214520": "मेदान",
+        # Dushanbe: the only item with its GeoNames id has no label; the city's own item (Q9365) is labelled so,
+        # and hiwiki titles it so.
+        "1221874": "दुशान्बे",
+        # Vaniyambadi: Wikidata's label (Q282212) is वाणीयमबाड़ी; the label misspells it. This is hiwiki's title (read
+        # 5 Dec 2026).
+        "1253437": "वानियामबाड़ी",
+        # Valsad: Wikidata's label (Q302654) is बलसर; the label is Bulsar, its former name. This is hiwiki's title
+        # (read 5 Dec 2026).
+        "1253468": "वलसाड",
+        # Srisailam: Wikidata's label (Q2269015) is श्रीशैल; the label leaves out its m. This is hiwiki's title (read
+        # 5 Dec 2026).
+        "1255621": "श्रीशैलम",
+        # Sirkazhi: Wikidata's label (Q1278427) is शियाली; the label is Shiyali, its former name. This is hiwiki's
+        # title (read 5 Dec 2026).
+        "1256075": "सीरकाड़ी",
+        # Sangamner: Wikidata's label (Q2466083) is संगमनेर तालुक; the label adds taluk. This is hiwiki's title (read
+        # 5 Dec 2026).
+        "1257436": "संगमनेर",
+        # Sanawad: Wikidata's label (Q2465668) is शनाबाद; the label reads Shanabad. This is hiwiki's title (read 5 Dec
+        # 2026).
+        "1257481": "सनावद",
+        # Saugor (Sagar): Wikidata's label (Q1006355) is सागर शहर, "Sagar city"; this is hiwiki's title less what its
+        # comma adds (read 5 Dec 2026).
+        "1257845": "सागर",
+        # Sadri: Wikidata's label (Q2551307) is सादडी; the label leaves out the nukta. This is hiwiki's title (read 5
+        # Dec 2026).
+        "1257865": "सादड़ी",
+        # Rameswaram: Wikidata's label (Q1435144) is रामेश्वरम तीर्थ; the label adds tirth and the title adds shahar;
+        # both are its name and a word. This is the name both the label and hiwiki's title (रामेश्वरम शहर) begin with
+        # (read 5 Dec 2026).
+        "1258698": "रामेश्वरम",
+        # Pindwara: Wikidata's label (Q2718702) is पिन्डवाडा; the label leaves out the nukta. This is hiwiki's title
+        # (read 5 Dec 2026).
+        "1259638": "पिण्डवाड़ा",
+        # Panna: Wikidata's label (Q593695) is पन्ना मध्य प्रदेश, "with its state after it"; this is hiwiki's title
+        # less what its comma adds (read 5 Dec 2026).
+        "1260454": "पन्ना",
+        # Nawalgarh: Wikidata's label (Q2233964) is नवलगढ; the label leaves out the nukta. This is hiwiki's title
+        # (read 5 Dec 2026).
+        "1261613": "नवलगढ़",
+        # Moirang: Wikidata's label (Q2625382) is मैराङ; the label reads Mairang. This is hiwiki's title (read 5 Dec
+        # 2026).
+        "1262863": "मोइरांग",
+        # Mahemdavad: Wikidata's label (Q2233469) is माहेमदावाड़; the label ends in a retroflex d. This is hiwiki's
+        # title (read 5 Dec 2026).
+        "1264398": "महेमदावाद",
+        # Lar: Wikidata's label (Q3827036) is लार रोड; the label is Lar Road, its railway station. This is hiwiki's
+        # title less what its comma adds (read 5 Dec 2026).
+        "1265053": "लार",
+        # Kozhikode: Wikidata's label (Q28729) is कोष़िक्कोड; the label carries a nukta on its sh. This is hiwiki's
+        # title (read 5 Dec 2026).
+        "1265873": "कोड़िकोड",
+        # Kotma: Wikidata's label (Q2240936) is बिजुरि; the label is Bijuri, another town. This is hiwiki's title
+        # (read 5 Dec 2026).
+        "1265964": "कोतमा",
+        # Khajuraho Group of Monuments: Wikidata's label (Q167298) is खजुराहो स्मारकों का समूह; the label translates
+        # the monuments' name; the town is Khajuraho. This is the town's own item (Q178948), whose hiwiki title it is
+        # (read 5 Dec 2026).
+        "1267154": "खजुराहो",
+        # Jugsalai: Wikidata's label (Q2558165) is जुगसलाई जमशेदपुर; the label adds Jamshedpur. This is hiwiki's title
+        # (read 5 Dec 2026).
+        "1268799": "जुगसलाई",
+        # Hindaun: Wikidata's label (Q1709662) is हिण्डौन सिटी, "Hindaun City"; this is hiwiki's title (read 5 Dec
+        # 2026).
+        "1270090": "हिण्डौन",
+        # Gubbi: Wikidata's label (Q559413) is गुबबि; the label is misspelt (no virama). This is hiwiki's title (read
+        # 5 Dec 2026).
+        "1270824": "गुब्बी",
+        # Farrukhnagar: Wikidata's label (Q1525398) is शादनगर; the label is Shadnagar. This is hiwiki's title (read 5
+        # Dec 2026).
+        "1271940": "फारूकनगर",
+        # Devgarh: Wikidata's label (Q1007981) is देवगढ; the label leaves out the nukta of its last letter. This is
+        # hiwiki's title less what its comma adds (read 5 Dec 2026).
+        "1273098": "देवगढ़",
+        # Medininagar: Wikidata's label (Q936464) is डाल्टेनगंज; the label is Daltonganj, its former name. This is
+        # hiwiki's title (read 5 Dec 2026).
+        "1273626": "मेदिनीनगर",
+        # Bolpur: Wikidata's label (Q858304) is बोलपुर पश्चिम बंगाल; the label adds its state. This is hiwiki's title
+        # less what its comma adds (read 5 Dec 2026).
+        "1275346": "बोलपुर",
+        # Beohari: Wikidata's label (Q2314377) is बेओहरी हिन्दी; the label adds the word Hindi. This is hiwiki's title
+        # (read 5 Dec 2026).
+        "1276455": "ब्योहरी",
+        # Bahjoi: Wikidata's label (Q632831) is बहज़ोई; the label writes z for its j. This is hiwiki's title (read 5
+        # Dec 2026).
+        "1277808": "बहजोई",
+        # Aurangabad: Wikidata's label (Q200713) is संभाजीनगर; the label is Sambhajinagar, not its English name. This
+        # is hiwiki's title less what its comma adds (read 5 Dec 2026).
+        "1278149": "औरंगाबाद",
+        # Amarpur: Wikidata's label (Q1609229) is अमरपुर प्रखण्ड; the label adds block (prakhand). This is hiwiki's
+        # title less what its comma adds (read 5 Dec 2026).
+        "1278895": "अमरपुर",
+        # Patan (Lalitpur): Wikidata's label (Q6647) is ललितपुर, the name of Lalitpur in India; the city's English
+        # name is Patan; this is hiwiki's title (read 5 Dec 2026).
+        "1282931": "पाटन",
+        # Bhimdatta: Wikidata's label (Q1447167) is महेन्द्रनगर; the label is Mahendranagar, its former name. This is
+        # hiwiki's title (read 5 Dec 2026).
+        "1283095": "भीमदत्त",
+        # Makassar: Wikidata's label (Q14634) is माकास्सार; this is hiwiki's title, as the website named it.
+        "1622786": "मकास्सर",
+        # Bandung: the items with its GeoNames id give no name here; the city's own item (Q10389) is labelled so
+        # and hiwiki titles it so.
+        "1650357": "बानदुंग",
+        # Bandar Seri Begawan: Wikidata's label (Q9279) is बंदर सेरी बेगावान; this is hiwiki's title, as the website named it.
+        "1820906": "बंदर सेरी बेगवान",
+        # Singapore: the items with its GeoNames id give no name here; the city's own item (Q334) is labelled so
+        # and hiwiki titles it so.
+        "1880252": "सिंगापुर",
+        # Bangui: Wikidata's label (Q3832) is बांगी, the name of Bangi in Malaysia; this is hiwiki's title (read 5 Dec
+        # 2026).
+        "2389853": "बैंगुई",
+        # Tangier: the items with its GeoNames id give no name here; the city's own item (Q126148) is labelled so
+        # and hiwiki titles it so.
+        "2530335": "टैंजियर",
+        # Marrakesh: Wikidata's label (Q101625) is मर्राकेश; this is hiwiki's title, as the website named it.
+        "2542997": "मराकेश",
+        # Brussels: GeoNames' item (Q239) is the municipality, labelled ब्रसेल्स; the Capital Region's item (Q240)
+        # writes ब्रुसेल्स, as hiwiki titles it, as the Indonesian and Urdu fixes above take Q240's name.
+        "2800866": "ब्रुसेल्स",
+        # Cape Town: Wikidata's label (Q5465) is केप टाउन; this is hiwiki's title, as the website named it.
+        "3369157": "केपटाउन",
+        # Toronto: Wikidata's label (Q172) is टोरण्टो; this is hiwiki's title, as the website named it.
+        "6167865": "टोरोंटो",
+        # Saidpur: Wikidata's label (Q3347049) is सय्यदपुर शहर, "Saidpur city"; this is hiwiki's title (read 5 Dec
+        # 2026).
+        "6545349": "सैदपुर",
+        # Bethnal Green: Wikidata's label (Q124204) is ग्लोब टाउन, "Globe Town, a part of it"; this is hiwiki's title
+        # (read 5 Dec 2026).
+        "6690989": "बेथनल ग्रीन",
+        # Gadag-Betageri: Wikidata's label (Q522115) is गडग; the label leaves out Betageri. This is hiwiki's title
+        # (read 5 Dec 2026).
+        "8740017": "गदग-बेटगेरी",
     },
     "id": {
         "359783": "Asyut",  # Assiut: GeoNames had no Indonesian name
@@ -290,84 +627,338 @@ def alt_names_lines(local: str | None):
             os.unlink(tmp.name)
 
 
+# Persian and Hindi names the snapshot would give a city that are not its name, by language and geonameId, each with
+# its reason: the build leaves the city with no name in the language, so it shows its English one. A Wikidata label can
+# be another city's name (Thai Nguyen labelled with Taiyuan's, Bukama with Nakama's), a former name the city's English
+# name no longer is (Manas labelled Jalal-Abad), a part of the city or a place beside it, or a spelling too far from
+# the name to read as it. Each was judged on 5 December 2026 from the item's labels, its fawiki or hiwiki title and the
+# city's English name; where the right name was certain it is in NAME_FIXES instead. No id may be in both.
+NAME_DROPS = {
+    "fa": {
+        "41428": "Padegan-e Manjil: the label names a marines' training centre",
+        "1200109": "Gazipur: its own item's label writes Qazi with qaf; the name is Ghazi",
+        "1279228": "Ahilyanagar: the label is Ahmednagar, its former name",
+        "1528249": "Manas: the label is Jalal-Abad, the city's former name, not its English name",
+        "1580240": "Hue: the label ends in a lone hamza, not how Persian writes the name",
+        "1715348": "Davao: the label is Dabaw with a fatha; the title adds City",
+        "1785738": "Yuncheng: the label and title read Yangcheng",
+        "1796134": "Shangqiu: its own item's label reads Shangkiu, the pinyin q read as k",
+        "1805953": "Jiaxing: the label and title read Jishang",
+        "1806535": "Huzhou: the label and title read Huja",
+        "1817993": "Anqing: the label and title read Anging",
+        "2037346": "Fuxin: the label reads Faksin, the pinyin x read as ks",
+        "11995100": "Bazhong: its own item's label reads Bazhang",
+    },
+    "hi": {
+        "63795": "Burao: the label writes the letter RRA (U+0931), which Hindi does not use, and NFC keeps it composed",
+        "128747": "Karaj: the label and the title read Kairaij",
+        "135175": "Eslamabad-e Gharb: the label is Islamabad's name, without the city's Gharb",
+        "209228": "Mbuji-Mayi: its own item's label is Gandajika, another city",
+        "214481": "Kananga: the label is Mwene-Ditu, another city",
+        "217834": "Bukama: the label is Nakama's name",
+        "325579": "Ziway: the label is Batu, its other name, shared with Batu in Indonesia",
+        "901344": "Ndola: the label is Nola's name",
+        "1262783": "Morar: the label adds Cantt, not in its English name",
+        "1264557": "Madhuban: the label names its assembly constituency",
+        "1267537": "Katangi: the label names its assembly constituency",
+        "1275582": "Etawa: the label is Bina, its twin town",
+        "1283621": "Siddharthanagar: the label is Bhairahawa, another name",
+        "1528249": "Manas: the label is Jalal-Abad, the city's former name, not its English name",
+        "1566319": "Thai Nguyen: the label is Taiyuan's name",
+        "1580240": "Hue: the label reads as the common Hindi word hue (became)",
+        "1715348": "Davao: the label reads Dabau; the title adds City",
+        "1733782": "Labuan: the label is Victoria, its town's name, not the city's English name",
+        "1777077": "Cheras: the label is Balakong's name, a town beside it",
+        "1783557": "Lintan Chengguanzhen: the label (Chengguan) leaves out its county and is Zhouqu's too",
+        "1783956": "Zhouqu Chengguanzhen: the label (Chengguan) leaves out its county and is Lintan's too",
+        "1789647": "Xichang: the label reads Zicheng",
+        "1790353": "Xianyang: the label reads Ksinyang, the pinyin x read as ks",
+        "1790923": "Wuxi: the label reads Wuksi",
+        "1791388": "Wenzhou: the label reads Vanjau",
+        "1793879": "Suizhou: the label (Suzhou) is neither city's name",
+        "1794479": "Laixi: the label reads Laiksi, the pinyin x read as ks",
+        "1796134": "Shangqiu: its own item's label reads Shangki",
+        "1797353": "Quanzhou: the label reads Chinjhou",
+        "1804208": "Leiyang: the label (Liyang) is neither Laiyang's nor Leiyang's name",
+        "1804586": "Laiyang: the label (Liyang) is neither Laiyang's nor Leiyang's name",
+        "1805953": "Jiaxing: the label reads Jiaksing, the pinyin x read as ks",
+        "1807566": "Xingyi: the label reads Jingyi",
+        "1808198": "Heze: the label reads Haize, a common Hindi word",
+        "1845457": "Jeonju: the label reads Jeonyu",
+        "2035261": "Qitaihe: the label reads Kavitahai",
+        "2036389": "Jixi: the label reads Jikshi",
+        "2037346": "Fuxin: the label reads Fuksin, the pinyin x read as ks",
+        "2038300": "Benxi: the label reads Banksi",
+        "2228373": "Maroua: the label reads Mura",
+        "2322911": "Sokoto: the label reads Sikotau",
+        "2388873": "Bimbo: the label reads Bimbau",
+        "2595778": "Guediawaye: the label reads Gidiyuve",
+        "3435103": "Curuzu Cuatia: the label is Goya's name",
+        "3838650": "Rojas: the label is Caucete's name",
+        "4005492": "Guadalupe: the label reads Gurlupe",
+        "6992326": "Mohali: the label is Ajitgarh, another name",
+        "10630003": "Xuzhou: the label (Suzhou) is neither city's name",
+    },
+}
+
+
+# --- Persian and Hindi: Wikidata's labels, from the snapshot beside this script ---
+#
+# GeoNames' alternate names hold too few Persian and Hindi names, and too many of them wrong, to serve, so
+# city-names-fa.csv and city-names-hi.csv come from Wikidata instead: the Persian and Hindi labels of the
+# items that carry each bundled city's GeoNames id (P1566). tools/fetch-city-wikidata.py fetches them into
+# WIKIDATA_SNAPSHOT (each label as Wikidata had it, the item's English label and coordinate, and the day
+# it was fetched), and this script reads only that file, so a rebuild writes the same names without the
+# network until the snapshot is fetched again. A label is a city's name only if it is written as its
+# readers write a place name:
+#   - Persian in Persian letters, after an Arabic keyboard's yeh (U+064A), alef maksura (U+0649) and kaf
+#     (U+0643) are turned into the Persian yeh (U+06CC) and keheh (U+06A9), the zero-width non-joiner kept;
+#     Hindi in Devanagari, in Unicode's composed form (NFC), where a nukta letter is the letter and the sign;
+#   - with no qualifier: nothing in brackets, nothing after a comma (an ASCII, Arabic or Persian one), no
+#     slash and no hyphen between spaces (two names, «तेस्फ़ा - कफ़्र शोक्र»), no word that names another kind of
+#     place (a county, a province, a district: WIKIDATA_UNITS), and no word for a city, a town or another kind of
+#     place that the city's English name does not hold (PLACE_WORDS);
+#   - and not the English name itself.
+# An item more than WIKIDATA_FAR_KM from the bundled point, or whose English label names another kind of place
+# (EN_NOT_A_TOWN), is set aside as another place, even when it is the only item with the city's GeoNames id.
+# Where several items are left (a city and its municipality, or its historic forerunner) and exactly one has the
+# city's English name as its English label, that item alone speaks for the city; the labels left must then agree.
+# A city with no label left keeps its English name, as a city with no name in GeoNames does in the other six.
+# NAME_FIXES' "fa" and "hi" win over the snapshot, as for the others.
+WIKIDATA_LANGS = ["fa", "hi"]
+WIKIDATA_SNAPSHOT = "tools/city-names-wikidata.tsv"
+WIKIDATA_FAR_KM = 50
+# Where none of the items with a city's GeoNames id gives it a Persian or a Hindi name and the city is one of the 300
+# most populous or a national capital, the snapshot may also hold the city's own item found another way (its match
+# column says how: by its English Wikipedia title or Wikidata's search for its English name, and how far its
+# coordinate lies from the bundled point): a settlement within WIKIDATA_SECOND_MATCH_KM, never a district, a
+# province or a country of the same name. Shenzhen, Hong Kong, Baku and Madrid are such cities: Wikidata's main
+# item for each carries no GeoNames id, or the one that does has no usable label. The same rules take its labels.
+WIKIDATA_SECOND_MATCH_KM = 25
+
+# Persian: the letters of the Persian alphabet, with the Arabic letters a Persian place name may keep (the
+# hamza forms and teh marbuta), the harakat and the hamza above, the non-joiner, a space and a hyphen.
+PERSIAN_ALLOWED = {chr(c) for c in list(range(0x0621, 0x063B)) + list(range(0x0641, 0x0649))} - {chr(0x0643)}
+PERSIAN_ALLOWED |= {chr(c) for c in (0x067E, 0x0686, 0x0698, 0x06A9, 0x06AF, 0x06CC, 0x06C0, 0x0654, 0x200C)}
+PERSIAN_ALLOWED |= {chr(c) for c in range(0x064B, 0x0653)} | {" ", "-"}
+PERSIAN_FOLD = {chr(0x064A): chr(0x06CC), chr(0x0649): chr(0x06CC), chr(0x0643): chr(0x06A9)}
+# Hindi: Devanagari's letters, vowel signs and signs (not its danda, digits or abbreviation sign), the
+# joiners a conjunct may ask for, a space and a hyphen.
+HINDI_ALLOWED = {chr(c) for c in list(range(0x0900, 0x0964)) + list(range(0x0971, 0x0980))}
+HINDI_ALLOWED |= {chr(0x200C), chr(0x200D), " ", "-"}
+# Invisible direction marks some labels carry; they are left out, not a reason to drop the label.
+DIRECTION_MARKS = {chr(c) for c in (0x061C, 0x200E, 0x200F, 0x202A, 0x202B, 0x202C, 0x202D, 0x202E)}
+QUALIFIER_MARKS = set("(),/") | {chr(0x060C), chr(0x066C), chr(0xFF0C)}
+# Words that make a label another kind of place's name: in Persian county, province, district, rural district,
+# district (naahiye), region (mantaqe) and municipality; in Hindi district (both spellings), division, province (both
+# spellings), tehsil, municipality and university.
+WIKIDATA_UNITS = {
+    "fa": {"\u0634\u0647\u0631\u0633\u062a\u0627\u0646", "\u0627\u0633\u062a\u0627\u0646", "\u0628\u062e\u0634", "\u062f\u0647\u0633\u062a\u0627\u0646",
+           "\u0646\u0627\u062d\u06cc\u0647", "\u0645\u0646\u0637\u0642\u0647", "\u0634\u0647\u0631\u062f\u0627\u0631\u06cc"},
+    "hi": {"\u091c\u093c\u093f\u0932\u093e", "\u091c\u093f\u0932\u093e", "\u092e\u0902\u0921\u0932",
+           "\u092a\u094d\u0930\u093e\u0902\u0924", "\u092a\u094d\u0930\u093e\u0928\u094d\u0924", "\u0924\u0939\u0938\u0940\u0932",
+           "\u0928\u0917\u0930\u092a\u093e\u0932\u093f\u0915\u093e", "\u0935\u093f\u0936\u094d\u0935\u0935\u093f\u0926\u094d\u092f\u093e\u0932\u092f"},
+}
+# Words in an item's English label that make it another kind of place than a town: such an item is set aside, as a
+# far one is (the University of Bandung Raya carries Bandung's GeoNames id).
+EN_NOT_A_TOWN = {"university", "college", "school", "hospital", "district", "county", "borough", "arrondissement",
+                 "governorate", "province", "prefecture", "region", "division", "subdistrict", "ward", "station",
+                 "airport", "municipality", "area", "neighbourhood", "neighborhood", "tehsil", "mandal", "township",
+                 "department", "canton", "microdistrict", "okrug", "oblast", "block", "railway", "church", "mosque",
+                 "temple", "company", "insurance", "llc"}
+
+
+def latin_key(name: str) -> str:
+    """An English name as a comparison key: no marks, lowercase, no apostrophes, a hyphen as a space."""
+    s = unicodedata.normalize("NFD", name)
+    s = "".join(c for c in s if not unicodedata.combining(c)).lower()
+    s = s.translate({ord(c): None for c in "'\u2019\u2018\u02bb\u02bc"}).replace("-", " ")
+    s = s.translate(str.maketrans({"\u0131": "i", "\u0142": "l", "\u00f8": "o", "\u0111": "d", "\u00df": "ss"}))
+    return " ".join(s.split())
+
+
+# Words a label may add to the city's own name: city (shahr, shahrak, kalan-shahr, siti, taun; shahar, nagar, nagari,
+# mahanagar, siti, taun), town and village (qasabe, rousta, qarye, komun; kasba, gaon, gram, panchayat, kamyun),
+# cantonment (chhavni), county, district, province or state (kaunti, woluswali, welayat, ayalat; kaunti, rajya,
+# pradesh), municipality (baladiyye; nigam, palika, mahanagarpalika) and port (bandar, port; bandargah, port). «شهر دبی»
+# is "Dubai city" and «मैड्रिड शहर» "Madrid city", where the city is Dubai and Madrid: such a label is not taken
+# ("place word") unless the city's English name holds the word too (PLACE_WORDS_LATIN), as Bandar-e Anzali's
+# «بندر انزلی», Sadr City's «شهرک صدر» or Kansas City's «کانزاس سیتی» do. A word that is part of one written word
+# is not a place word: Shahr-e Kord is «شهرکرد», Bulandshahr «बुलंदशहर». Where the city's fawiki or hiwiki title
+# is its bare name, NAME_FIXES takes it (Dubai's «دبی», Bushehr's «بوشهر»).
+PLACE_WORDS = {
+    "fa": {
+        "\u0634\u0647\u0631", "\u0634\u0647\u0631\u06a9", "\u06a9\u0644\u0627\u0646\u200c\u0634\u0647\u0631",
+        "\u0633\u06cc\u062a\u06cc", "\u062a\u0627\u0648\u0646", "\u0642\u0635\u0628\u0647",
+        "\u0631\u0648\u0633\u062a\u0627", "\u0631\u0648\u0633\u062a\u0627\u06cc", "\u0642\u0631\u06cc\u0647",
+        "\u06a9\u0645\u0648\u0646", "\u06a9\u0627\u0646\u062a\u06cc", "\u0648\u0644\u0633\u0648\u0627\u0644\u06cc",
+        "\u0648\u0644\u0627\u06cc\u062a", "\u0627\u06cc\u0627\u0644\u062a", "\u0628\u0644\u062f\u06cc\u0647",
+        "\u0628\u0646\u062f\u0631", "\u067e\u0648\u0631\u062a",
+    },
+    "hi": {
+        "\u0936\u0939\u0930", "\u0928\u0917\u0930", "\u0928\u0917\u0930\u0940",
+        "\u092e\u0939\u093e\u0928\u0917\u0930", "\u0938\u093f\u091f\u0940", "\u091f\u093e\u0909\u0928",
+        "\u0915\u0938\u094d\u092c\u093e", "\u0917\u093e\u0901\u0935", "\u0917\u093e\u0902\u0935",
+        "\u0917\u094d\u0930\u093e\u092e", "\u092a\u0902\u091a\u093e\u092f\u0924",
+        "\u0915\u092e\u094d\u092f\u0942\u0928", "\u091b\u093e\u0935\u0928\u0940",
+        "\u0915\u093e\u0909\u0902\u091f\u0940", "\u0930\u093e\u091c\u094d\u092f",
+        "\u092a\u094d\u0930\u0926\u0947\u0936", "\u0928\u093f\u0917\u092e", "\u092a\u093e\u0932\u093f\u0915\u093e",
+        "\u092e\u0939\u093e\u0928\u0917\u0930\u092a\u093e\u0932\u093f\u0915\u093e",
+        "\u092c\u0902\u0926\u0930\u0917\u093e\u0939", "\u092a\u094b\u0930\u094d\u091f",
+    },
+}
+PLACE_WORDS_LATIN = ("city", "town", "shahr", "shahar", "nagar", "ciudad", "cite", "madinat", "kasba", "qasba",
+                     "village", "gaon", "gram", "panchayat", "commune", "cantonment", "cantt", "county", "district",
+                     "province", "pradesh", "state", "municipality", "nigam", "port", "bandar", "pelabuhan", "harbour",
+                     "harbor")
+
+
+def adds_place_word(lang: str, name: str, english: str) -> bool:
+    """True if [name] holds a word of PLACE_WORDS that the city's English name does not."""
+    if not PLACE_WORDS[lang].intersection(name.split(" ")):
+        return False
+    key = latin_key(english)
+    return not any(word in key for word in PLACE_WORDS_LATIN)
+
+
+def wikidata_label(lang: str, label: str, english: str) -> tuple[str | None, str]:
+    """[label] as the city's name in [lang], or None with the reason it is not one."""
+    s = unicodedata.normalize("NFC", "".join(c for c in label if c not in DIRECTION_MARKS))
+    if lang == "fa":
+        s = s.translate(str.maketrans(PERSIAN_FOLD))
+    s = " ".join(s.split())
+    if not s:
+        return None, "empty"
+    if any(c in QUALIFIER_MARKS for c in s) or " - " in s:
+        return None, "qualifier"
+    if latin_key(s) == latin_key(english):
+        return None, "english"
+    if any(c not in (PERSIAN_ALLOWED if lang == "fa" else HINDI_ALLOWED) for c in s):
+        return None, "script"
+    if any(word in WIKIDATA_UNITS[lang] for word in s.split(" ")):
+        return None, "unit"
+    return s, "name"
+
+
+def read_wikidata_snapshot(path: str) -> dict:
+    """geonameId -> [{qid, fa, hi, en, lat, lon, fetched, match}] from the snapshot, in its order."""
+    items = {}
+    with open(path, encoding="utf-8") as fh:
+        lines = [line.rstrip("\n") for line in fh if not line.startswith("#")]
+    header = lines[0].split("\t")
+    for line in lines[1:]:
+        if not line:
+            continue
+        row = dict(zip(header, line.split("\t")))
+        items.setdefault(row["geonameId"], []).append(row)
+    return items
+
+
+def wikidata_names(cities: dict) -> tuple[dict, dict]:
+    """lang -> geonameId -> name for WIKIDATA_LANGS, for [cities] (geonameId -> (English name, lat, lon)), and
+    the count of each reason a label was not taken."""
+    snapshot = read_wikidata_snapshot(WIKIDATA_SNAPSHOT)
+    names = {lang: {} for lang in WIKIDATA_LANGS}
+    reasons = {lang: {} for lang in WIKIDATA_LANGS}
+
+    def far(gid, item, limit=WIKIDATA_FAR_KM):
+        if not item["lat"]:
+            return limit != WIKIDATA_FAR_KM  # a second match without a coordinate is not taken
+        lat, lon = cities[gid][1], cities[gid][2]
+        p = math.pi / 180
+        a, b = float(item["lat"]), float(item["lon"])
+        h = math.sin((a - lat) * p / 2) ** 2 + math.cos(lat * p) * math.cos(a * p) * math.sin((b - lon) * p / 2) ** 2
+        return 12742 * math.asin(min(1.0, math.sqrt(h))) > limit
+
+    def count(lang, why):
+        reasons[lang][why] = reasons[lang].get(why, 0) + 1
+
+    def take(gid, items, langs):
+        """The one name the items' labels give the city in each of [langs], as the rules above take them."""
+        english = cities[gid][0]
+        near = [item for item in items if not far(gid, item)
+                and not EN_NOT_A_TOWN.intersection(latin_key(item["en"]).split(" "))]
+        if len(near) < len(items):
+            for lang in langs:
+                if any(item[lang] for item in items if item not in near):
+                    count(lang, "far or not a town")
+        if len(near) > 1:
+            same = [item for item in near if latin_key(item["en"]) == latin_key(english)]
+            if len(same) == 1:
+                near = same
+        for lang in langs:
+            taken = set()
+            for item in near:
+                if not item[lang]:
+                    continue
+                name, why = wikidata_label(lang, item[lang], english)
+                if name is not None and adds_place_word(lang, name, english):
+                    name, why = None, "place word"
+                if name is None:
+                    count(lang, why)
+                else:
+                    taken.add(name)
+            if len(taken) == 1:
+                names[lang][gid] = taken.pop()
+            elif len(taken) > 1:
+                count(lang, "items disagree")
+
+    for gid, items in snapshot.items():
+        if gid not in cities:
+            continue
+        by_id = [item for item in items if item.get("match", "P1566") == "P1566"]
+        take(gid, by_id, WIKIDATA_LANGS)
+        # An item matched another way (WIKIDATA_SECOND_MATCH) speaks only for a language the GeoNames id's items left
+        # without a name, so it never changes a name they give.
+        second = [item for item in items if item not in by_id and not far(gid, item, WIKIDATA_SECOND_MATCH_KM)]
+        if second:
+            take(gid, second, [lang for lang in WIKIDATA_LANGS if gid not in names[lang]])
+    for lang in WIKIDATA_LANGS:
+        for gid in NAME_DROPS.get(lang, {}):
+            if gid not in cities:
+                print(f"name drop {lang} {gid} not applied: the city is not in the bundle", file=sys.stderr)
+            elif names[lang].pop(gid, None) is not None:
+                reasons[lang]["dropped by hand"] = reasons[lang].get("dropped by hand", 0) + 1
+        for gid, name in NAME_FIXES.get(lang, {}).items():
+            if gid not in cities:
+                print(f"name fix {lang} {gid} ({name}) not applied: the city is not in the bundle", file=sys.stderr)
+                continue
+            names[lang][gid] = name
+    return names, reasons
+
+
+def write_wikidata_names(cities: dict) -> None:
+    names, reasons = wikidata_names(cities)
+    for lang in WIKIDATA_LANGS:
+        path = f"{OUT_DIR}/city-names-{lang}.csv"
+        with open(path, "w", newline="", encoding="utf-8") as fh:
+            w = writer(fh)
+            w.writerow(["id", "name"])
+            for gid in sorted(names[lang], key=int):
+                w.writerow([gid, unicodedata.normalize("NFC", names[lang][gid])])
+        left = ", ".join(f"{why} {n}" for why, n in sorted(reasons[lang].items()))
+        print(f"wrote {len(names[lang])} {lang} names to {path} from {WIKIDATA_SNAPSHOT} (labels not taken: {left})",
+              file=sys.stderr)
+
+
 # A name fix goes into its file as it stands, not through clean(), so it must already be what clean()
 # would write: csv.writer would put a name with a comma in quotes, and the app, which takes everything
 # after the id's comma as the name, would show them.
-for lang, fixes in NAME_FIXES.items():
-    for gid, name in fixes.items():
-        if clean(name) != name:
-            sys.exit(f"name fix {lang} {gid} ({name!r}) has a comma or surrounding space")
-        if unicodedata.normalize("NFC", name) != name:
-            sys.exit(f"name fix {lang} {gid} ({name!r}) is not in Unicode's composed form (NFC)")
+def check_name_fixes() -> None:
+    for lang, fixes in NAME_FIXES.items():
+        for gid, name in fixes.items():
+            if clean(name) != name:
+                sys.exit(f"name fix {lang} {gid} ({name!r}) has a comma or surrounding space")
+            if unicodedata.normalize("NFC", name) != name:
+                sys.exit(f"name fix {lang} {gid} ({name!r}) is not in Unicode's composed form (NFC)")
+            if lang in WIKIDATA_LANGS and wikidata_label(lang, name, "")[0] != name:
+                sys.exit(f"name fix {lang} {gid} ({name!r}) is not written as WIKIDATA_LANGS' names are")
+    for lang, drops in NAME_DROPS.items():
+        for gid in drops:
+            if gid in NAME_FIXES.get(lang, {}):
+                sys.exit(f"name drop {lang} {gid} is also a name fix")
 
-# --- admin1 code -> readable region name, e.g. "GB.ENG" -> "England" ---
-admin1_names = {}
-for line in fetch_text(ADMIN1_URL).splitlines():
-    if not line.strip():
-        continue
-    f = line.split("\t")
-    code = f[0]  # "GB.ENG"
-    name = f[1]
-    admin1_names[code] = name
 
-# --- ISO country code -> readable country name ---
-country_names = {}
-for line in fetch_text(COUNTRY_URL).splitlines():
-    if not line.strip() or line.startswith("#"):
-        continue
-    f = line.split("\t")
-    iso = f[0]
-    name = f[4]
-    country_names[iso] = name
-
-with urllib.request.urlopen(CITIES_URL) as resp:
-    zf = zipfile.ZipFile(io.BytesIO(resp.read()))
-    raw = zf.read("cities15000.txt").decode("utf-8")
-
-rows = []
-for line in raw.splitlines():
-    f = line.split("\t")
-    # 0 geonameId, 1 name, 8 country code, 10 admin1 code, 4 lat, 5 lon,
-    # 17 timezone, 14 population
-    geoname_id = f[0]
-    if geoname_id in DROPPED:
-        continue
-    name = f[1]
-    country_code = f[8]
-    admin1_code = f[10]
-    lat = f[4]
-    lon = f[5]
-    tz = f[17]
-    population = int(f[14] or 0)
-
-    region = admin1_names.get(f"{country_code}.{admin1_code}", "")
-    country = country_names.get(country_code, "")
-
-    rows.append((
-        geoname_id,
-        clean(name),
-        clean(region),
-        clean(country),
-        country_code,
-        lat,
-        lon,
-        tz,
-        population,
-    ))
-
-rows.sort(key=lambda r: -r[8])  # population descending: London GB outranks London CA
-
-with open(OUT, "w", newline="", encoding="utf-8") as fh:
-    w = writer(fh)
-    w.writerow(["id", "name", "region", "country", "countryCode", "lat", "lon", "tz"])
-    for r in rows:
-        w.writerow(r[:8])
-
-print(f"wrote {len(rows)} cities to {OUT} ({len(DROPPED)} dropped by rule: {', '.join(sorted(DROPPED))})", file=sys.stderr)
-
-# --- alternate names: one file per language, for bundled cities only ---
-bundled = {r[0] for r in rows}
-wanted = set(LANGS)
 # Harakat and tatweel. Arabic place names are conventionally written bare, and
 # GeoNames carries both spellings for some cities with neither flagged
 # preferred: Tripoli had طَرَابُلُس ahead of طرابلس purely by file order. An
@@ -380,48 +971,142 @@ def is_marked(name: str) -> bool:
     return bool(MARKS.search(name))
 
 
-# lang -> geonameId -> (name, is_preferred, is_marked). A preferred name wins;
-# among equally preferred candidates an unmarked name wins; otherwise the first
-# non-historic row seen wins.
-picked = {lang: {} for lang in LANGS}
+def main() -> None:
+    check_name_fixes()
 
-for line in alt_names_lines(sys.argv[1] if len(sys.argv) > 1 else None):
-    # 0 alternateNameId, 1 geonameId, 2 isolanguage, 3 alternate name,
-    # 4 isPreferredName, 5 isShortName, 6 isColloquial, 7 isHistoric
-    f = line.rstrip("\n").split("\t")
-    if len(f) < 4 or f[2] not in wanted or f[1] not in bundled:
-        continue
-    if len(f) > 7 and f[7] == "1":  # historic name
-        continue
-    name = clean(f[3])
-    if not name:
-        continue
-    preferred = len(f) > 4 and f[4] == "1"
-    marked = is_marked(name)
-    seen = picked[f[2]].get(f[1])
-    if (
-        seen is None
-        or (preferred and not seen[1])
-        or (preferred == seen[1] and seen[2] and not marked)
-    ):
-        picked[f[2]][f[1]] = (name, preferred, marked)
+    # Nothing is downloaded or written on an argument this script does not know: a flag that is not --wikidata-only, or
+    # more than one argument, or an alternate-names file that is not there.
+    if len(sys.argv) > 2 or (len(sys.argv) == 2 and sys.argv[1] != "--wikidata-only"
+                             and (sys.argv[1].startswith("-") or not os.path.isfile(sys.argv[1]))):
+        sys.exit(__doc__)
 
-# The hand-checked names win over whatever GeoNames offered (NAME_FIXES above).
-for lang, fixes in NAME_FIXES.items():
-    for gid, name in fixes.items():
-        if gid not in bundled:
-            print(f"name fix {lang} {gid} ({name}) not applied: the city is not in the bundle", file=sys.stderr)
+    if sys.argv[1:] == ["--wikidata-only"]:
+        with open(OUT, encoding="utf-8") as fh:
+            bundled_rows = list(csv.DictReader(fh))
+        write_wikidata_names({r["id"]: (r["name"], float(r["lat"]), float(r["lon"])) for r in bundled_rows})
+        sys.exit(0)
+
+    # --- admin1 code -> readable region name, e.g. "GB.ENG" -> "England" ---
+    admin1_names = {}
+    for line in fetch_text(ADMIN1_URL).splitlines():
+        if not line.strip():
             continue
-        picked[lang][gid] = (name, True, is_marked(name))
+        f = line.split("\t")
+        code = f[0]  # "GB.ENG"
+        name = f[1]
+        admin1_names[code] = name
 
-for lang in LANGS:
-    path = f"{OUT_DIR}/city-names-{lang}.csv"
-    names = picked[lang]
-    with open(path, "w", newline="", encoding="utf-8") as fh:
+    # --- ISO country code -> readable country name ---
+    country_names = {}
+    for line in fetch_text(COUNTRY_URL).splitlines():
+        if not line.strip() or line.startswith("#"):
+            continue
+        f = line.split("\t")
+        iso = f[0]
+        name = f[4]
+        country_names[iso] = name
+
+    with urllib.request.urlopen(CITIES_URL) as resp:
+        zf = zipfile.ZipFile(io.BytesIO(resp.read()))
+        raw = zf.read("cities15000.txt").decode("utf-8")
+
+    rows = []
+    for line in raw.splitlines():
+        f = line.split("\t")
+        # 0 geonameId, 1 name, 8 country code, 10 admin1 code, 4 lat, 5 lon,
+        # 17 timezone, 14 population
+        geoname_id = f[0]
+        if geoname_id in DROPPED:
+            continue
+        name = f[1]
+        country_code = f[8]
+        admin1_code = f[10]
+        lat = f[4]
+        lon = f[5]
+        tz = f[17]
+        population = int(f[14] or 0)
+
+        region = admin1_names.get(f"{country_code}.{admin1_code}", "")
+        country = country_names.get(country_code, "")
+
+        rows.append((
+            geoname_id,
+            clean(name),
+            clean(region),
+            clean(country),
+            country_code,
+            lat,
+            lon,
+            tz,
+            population,
+        ))
+
+    rows.sort(key=lambda r: -r[8])  # population descending: London GB outranks London CA
+
+    with open(OUT, "w", newline="", encoding="utf-8") as fh:
         w = writer(fh)
-        w.writerow(["id", "name"])
-        for gid in sorted(names, key=int):
-            # In Unicode's composed form (NFC): GeoNames writes some Bengali nukta letters precomposed and
-            # some Arabic marks out of their canonical order, and a name in two forms is two strings.
-            w.writerow([gid, unicodedata.normalize("NFC", names[gid][0])])
-    print(f"wrote {len(names)} {lang} names to {path}", file=sys.stderr)
+        w.writerow(["id", "name", "region", "country", "countryCode", "lat", "lon", "tz"])
+        for r in rows:
+            w.writerow(r[:8])
+
+    print(f"wrote {len(rows)} cities to {OUT} ({len(DROPPED)} dropped by rule: {', '.join(sorted(DROPPED))})", file=sys.stderr)
+
+    # --- alternate names: one file per language, for bundled cities only ---
+    bundled = {r[0] for r in rows}
+    wanted = set(LANGS)
+
+    # lang -> geonameId -> (name, is_preferred, is_marked). A preferred name wins;
+    # among equally preferred candidates an unmarked name wins; otherwise the first
+    # non-historic row seen wins.
+    picked = {lang: {} for lang in LANGS}
+
+    for line in alt_names_lines(sys.argv[1] if len(sys.argv) > 1 else None):
+        # 0 alternateNameId, 1 geonameId, 2 isolanguage, 3 alternate name,
+        # 4 isPreferredName, 5 isShortName, 6 isColloquial, 7 isHistoric
+        f = line.rstrip("\n").split("\t")
+        if len(f) < 4 or f[2] not in wanted or f[1] not in bundled:
+            continue
+        if len(f) > 7 and f[7] == "1":  # historic name
+            continue
+        name = clean(f[3])
+        if not name:
+            continue
+        preferred = len(f) > 4 and f[4] == "1"
+        marked = is_marked(name)
+        seen = picked[f[2]].get(f[1])
+        if (
+            seen is None
+            or (preferred and not seen[1])
+            or (preferred == seen[1] and seen[2] and not marked)
+        ):
+            picked[f[2]][f[1]] = (name, preferred, marked)
+
+    # The hand-checked names win over whatever GeoNames offered (NAME_FIXES above); Persian's and Hindi's are
+    # applied to the Wikidata names below.
+    for lang, fixes in NAME_FIXES.items():
+        if lang not in LANGS:
+            continue
+        for gid, name in fixes.items():
+            if gid not in bundled:
+                print(f"name fix {lang} {gid} ({name}) not applied: the city is not in the bundle", file=sys.stderr)
+                continue
+            picked[lang][gid] = (name, True, is_marked(name))
+
+    for lang in LANGS:
+        path = f"{OUT_DIR}/city-names-{lang}.csv"
+        names = picked[lang]
+        with open(path, "w", newline="", encoding="utf-8") as fh:
+            w = writer(fh)
+            w.writerow(["id", "name"])
+            for gid in sorted(names, key=int):
+                # In Unicode's composed form (NFC): GeoNames writes some Bengali nukta letters precomposed and
+                # some Arabic marks out of their canonical order, and a name in two forms is two strings.
+                w.writerow([gid, unicodedata.normalize("NFC", names[gid][0])])
+        print(f"wrote {len(names)} {lang} names to {path}", file=sys.stderr)
+
+    # --- Persian and Hindi, from the Wikidata snapshot (WIKIDATA_LANGS above) ---
+    write_wikidata_names({r[0]: (r[1], float(r[5]), float(r[6])) for r in rows})
+
+
+if __name__ == "__main__":
+    main()

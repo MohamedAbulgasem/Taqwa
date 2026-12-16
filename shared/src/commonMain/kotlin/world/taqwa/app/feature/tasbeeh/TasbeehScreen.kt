@@ -109,7 +109,9 @@ import world.taqwa.app.design.mixed
 import world.taqwa.app.design.mixedTyping
 import world.taqwa.app.feature.settings.BackChevron
 import world.taqwa.app.i18n.LocalPlatformFormat
+import world.taqwa.app.i18n.UiLanguage
 import world.taqwa.app.i18n.isLatinScriptUi
+import world.taqwa.app.i18n.lineSeparator
 import world.taqwa.app.i18n.uiLanguage
 import world.taqwa.app.i18n.uppercaseIn
 import world.taqwa.app.resources.Res
@@ -715,7 +717,7 @@ private fun GlyphButton(description: String, onClick: () -> Unit) {
 
 /**
  * The phrase being said: the Arabic alone under an Arabic interface, with the transliteration and
- * the meaning beneath it under a Latin one (spec §4). A custom phrase has neither in either
+ * the meaning beneath it under a Latin one (spec §4), and the meaning alone under Hindi. A custom phrase has neither in either
  * interface — it is shown exactly as it was typed.
  *
  * The face: a built-in dhikr is Arabic script in every interface, so it keeps the OS face (Manrope
@@ -760,12 +762,18 @@ internal fun DhikrBlock(dhikr: Dhikr, custom: Boolean, modifier: Modifier = Modi
             )
         }
         // Under a Latin-script interface the phrase gets its transliteration and its meaning in
-        // the interface's language; an Arabic-script or Bengali interface shows the phrase alone,
-        // and names it through the preset label instead (see dhikrLabel).
-        if (isLatinScriptUi()) {
+        // the interface's language. Under Hindi it gets its meaning alone (the owner's answer of
+        // 5 December 2026: many Hindi readers do not read the Arabic): the Latin transliteration
+        // would be a third script on the screen, and the preset label already names the phrase
+        // in Devanagari (see dhikrLabel). An Arabic-script or Bengali interface shows the phrase
+        // alone, named through the preset label.
+        val language = uiLanguage()
+        if (language.latinScript) {
             dhikr.transliteration?.let {
                 Text(it, style = TaqwaText.caption.copy(fontSize = 13.sp), color = colors.textSecondary)
             }
+        }
+        if (language.latinScript || language == UiLanguage.HINDI) {
             dhikrMeaning(dhikr)?.let {
                 Text(it, style = TaqwaText.caption.copy(fontSize = 12.sp), color = colors.textTertiary)
             }
@@ -840,10 +848,11 @@ internal fun PartReminder(state: TasbeehUiState) {
         if (isLatinScriptUi()) it.copy(letterSpacing = 0.08.em) else it
     }
     val labels = state.preset.parts.map { dhikrLabel(it.dhikr) }
+    val between = lineSeparator()
     BoxWithConstraints {
-        val share = reminderShare(labels, LocalTextStyle.current.merge(own), constraints.maxWidth)
+        val share = reminderShare(labels, between, LocalTextStyle.current.merge(own), constraints.maxWidth)
         val style = if (share == 1f) own else own.copy(fontSize = own.fontSize * share)
-        val separator: @Composable () -> Unit = { Text(ReminderSeparator, style = style, color = colors.textTertiary) }
+        val separator: @Composable () -> Unit = { Text(between, style = style, color = colors.textTertiary) }
         val part: @Composable (index: Int) -> Unit = { index ->
             val current = index == state.currentPart
             val done = index < state.currentPart
@@ -883,7 +892,6 @@ internal fun PartReminder(state: TasbeehUiState) {
     }
 }
 
-private const val ReminderSeparator = " · "
 private val ReminderGutter = 8.dp
 private val ReminderDot = 6.dp
 private val ReminderDotGap = 4.dp
@@ -892,24 +900,24 @@ private val ReminderDotGap = 4.dp
  * The share of its own size the reminder row's words are drawn at. 1 at the default text size,
  * which draws them as their style says, and wherever the row fits the [maxWidth] it has. At a
  * larger size, the largest share at which the whole row (its gutters, dots, separators and
- * [labels], in [style]) fits on one line, and never less than the default size's, so a larger text
+ * [labels], in [style], with [separator] between them) fits on one line, and never less than the default size's, so a larger text
  * size never draws them smaller than the default does: in 1.7.0, at twice the size, "SUBHANALLAH ·
  * ALHAMDULILLAH · ALLAHU AKBAR" ran off the screen's edge. Only a Latin-script interface shrinks
  * them; Arabic, Urdu and Bengali are drawn exactly as 1.7.0 drew them (spec rule 2), as the
  * countdown ring's texts are.
  */
 @Composable
-private fun reminderShare(labels: List<String>, style: TextStyle, maxWidth: Int): Float {
+private fun reminderShare(labels: List<String>, separator: String, style: TextStyle, maxWidth: Int): Float {
     val density = LocalDensity.current
     val measurer = rememberTextMeasurer()
     val floor = 1f / density.fontScale
     if (floor >= 1f || !isLatinScriptUi() || maxWidth == Constraints.Infinity) return 1f
-    return remember(labels, style, maxWidth, density, measurer) {
+    return remember(labels, separator, style, maxWidth, density, measurer) {
         val fixed = with(density) { (ReminderGutter * 2 + (ReminderDot + ReminderDotGap) * labels.size).toPx() }
         fun fits(share: Float): Boolean {
             val sized = style.copy(fontSize = style.fontSize * share)
             fun width(text: String) = measurer.measure(text, sized, softWrap = false, maxLines = 1).size.width
-            return fixed + labels.sumOf { width(it) } + width(ReminderSeparator) * (labels.size - 1) <= maxWidth
+            return fixed + labels.sumOf { width(it) } + width(separator) * (labels.size - 1) <= maxWidth
         }
         fun share(step: Int) = 1f - (1f - floor) * step / ReminderShareSteps
         // The fewest steps down from the size asked for at which the row fits; a larger share only

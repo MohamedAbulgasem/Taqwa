@@ -139,4 +139,57 @@ class IosPlatformFormatTest {
         assertEquals("AM" to "PM", arabic.dayPeriods(UiLanguage.ENGLISH))
         assertEquals("١٨", arabic.localizedDigits(18))
     }
+
+    // A language's name inside a sentence. The Malay and Indonesian sentences say "bahasa" before
+    // the name themselves ("dalam bahasa %2$s", "suara bahasa %1$s"), so the name must not bring
+    // its own: Foundation's "Bahasa Melayu" goes in as "Melayu", and only under Malay, while the
+    // list row keeps Foundation's name. The names are Foundation's own, the simulator's the same as
+    // the Mac's.
+
+    @Test
+    fun underMalayTheSentenceDropsTheBahasaOfFoundationsBahasaMelayu() {
+        val malay = format("ms_MY", "ms-MY", ClockFormat.TWENTY_FOUR_HOUR)
+        assertEquals("Bahasa Melayu", malay.languageName("ms"))
+        assertEquals("Melayu", malay.languageNameInSentence("ms"))
+    }
+
+    @Test
+    fun underMalayANameWithoutBahasaGoesInAsTheListRowHasIt() {
+        val malay = format("ms_MY", "ms-MY", ClockFormat.TWENTY_FOUR_HOUR)
+        assertEquals("Inggeris", malay.languageName("en"))
+        assertEquals("Inggeris", malay.languageNameInSentence("en"))
+        for (code in UiLanguage.codes) {
+            val inSentence = malay.languageNameInSentence(code)
+            assertFalse(inSentence.startsWith("Bahasa", ignoreCase = true), "$code: $inSentence")
+            if (code != "ms") assertEquals(malay.languageName(code), inSentence, code)
+        }
+    }
+
+    // Indonesian's sentences say "bahasa" before the name as Malay's do, and Foundation's Indonesian
+    // names carry no "Bahasa" of their own, so nothing is dropped. Should a Foundation ever write one
+    // ("Bahasa Indonesia"), the loop fails, and the sentence rule must take Indonesian in too.
+    @Test
+    fun underIndonesianFoundationsNamesGoInAsTheyAre() {
+        val indonesian = format("id_ID", "id-ID", ClockFormat.TWENTY_FOUR_HOUR)
+        assertEquals("Indonesia", indonesian.languageName("id"))
+        assertEquals("Indonesia", indonesian.languageNameInSentence("id"))
+        assertEquals("Melayu", indonesian.languageName("ms"))
+        assertEquals("Melayu", indonesian.languageNameInSentence("ms"))
+        for (code in UiLanguage.codes) {
+            val inSentence = indonesian.languageNameInSentence(code)
+            assertFalse(inSentence.startsWith("Bahasa", ignoreCase = true), "$code: $inSentence")
+            assertEquals(indonesian.languageName(code), inSentence, code)
+        }
+    }
+
+    @Test
+    fun underEnglishTheSentenceHasTheListRowsName() {
+        for ((identifier, language) in listOf("en_US" to "en-US", "en_GB" to "en-GB")) {
+            val english = format(identifier, language, ClockFormat.TWENTY_FOUR_HOUR)
+            assertEquals("Malay", english.languageNameInSentence("ms"), language)
+            for (code in UiLanguage.codes) {
+                assertEquals(english.languageName(code), english.languageNameInSentence(code), "$language $code")
+            }
+        }
+    }
 }

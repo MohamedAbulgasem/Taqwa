@@ -68,13 +68,16 @@ CAMPAIGNS = campaigns.load()
 
 # The stores' own badges, as their owners publish them, in site/assets/badges/: Apple's from
 # tools.applemediaservices.com, black for light pages and white for dark, in the languages Apple
-# translates "Download on the" into (English, French, Turkish, Indonesian; Arabic, Urdu and Bengali
-# get the English badge, and "App Store" is English everywhere); Google's from play.google.com's
-# badge page, in all seven. Both owners forbid redrawing or altering them, so they are only sized.
-# Google's PNGs carry their own clear space in one of two shapes, and are scaled so the badge
-# itself stands as tall as Apple's, 40 px. Widths are Apple's viewBox at that height.
+# translates "Download on the" into (English, French, Turkish, Indonesian; Arabic, Urdu, Bengali,
+# Persian, Malay and Hindi get the English badge, and "App Store" is English everywhere); Google's
+# from play.google.com's badge page, in all ten of the site's languages (GOOGLE_PLAY_BADGES; Google's
+# Malay badge is the same file as its Indonesian one, "Dapatkan di"). Both owners forbid redrawing or
+# altering them, so they are only sized. Google's PNGs carry their own clear space in one of two
+# shapes, and are scaled so the badge itself stands as tall as Apple's, 40 px. Widths are Apple's
+# viewBox at that height.
 APP_STORE_BADGE_WIDTH = {"en": 120, "fr": 127, "tr": 151, "id": 120}
-GOOGLE_PLAY_BADGE_SIZE = {"fr": (134, 52), "tr": (134, 52), "id": (134, 52)}
+GOOGLE_PLAY_BADGES = {"en", "ar", "fr", "tr", "id", "ur", "bn", "fa", "ms", "hi"}
+GOOGLE_PLAY_BADGE_SIZE = {"fr": (134, 52), "tr": (134, 52), "id": (134, 52), "ms": (134, 52), "hi": (134, 52)}
 GOOGLE_PLAY_BADGE_DEFAULT = (155, 60)
 
 
@@ -89,9 +92,10 @@ def block(cfg: dict, lang: str, *, beta_anchor: bool, channel) -> str:
     to = campaigns.links(STORES, CAMPAIGNS, channel)
     items = []
     if to["google_play"]:
-        width, height = GOOGLE_PLAY_BADGE_SIZE.get(lang, GOOGLE_PLAY_BADGE_DEFAULT)
+        badge = lang if lang in GOOGLE_PLAY_BADGES else "en"
+        width, height = GOOGLE_PLAY_BADGE_SIZE.get(badge, GOOGLE_PLAY_BADGE_DEFAULT)
         items.append(
-            f'<a class="badge" href="{html.escape(to["google_play"])}"><img src="{{root}}assets/badges/google-play-{lang}.png" '
+            f'<a class="badge" href="{html.escape(to["google_play"])}"><img src="{{root}}assets/badges/google-play-{badge}.png" '
             f'width="{width}" height="{height}" alt="{html.escape(words["google_play_alt"])}"></a>')
     if to["app_store"]:
         badge = lang if lang in APP_STORE_BADGE_WIDTH else "en"

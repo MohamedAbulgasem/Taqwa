@@ -34,7 +34,9 @@ import world.taqwa.app.feature.common.authorityShortName
 import world.taqwa.app.feature.prayer.CheckedClaim
 import world.taqwa.app.feature.prayer.formatClock
 import world.taqwa.app.i18n.LocalPlatformFormat
+import world.taqwa.app.i18n.NumberMarks
 import world.taqwa.app.i18n.PlatformFormat
+import world.taqwa.app.i18n.clockLine
 import world.taqwa.app.i18n.isolated
 import world.taqwa.app.i18n.isolatedClock
 import world.taqwa.app.i18n.localizedPrayerName
@@ -617,7 +619,7 @@ private fun CautiousTable(state: AboutTimesUiState.Cautious, zone: TimeZone, for
                 modifier = Modifier.width(64.dp).padding(end = 8.dp),
             )
             Column {
-                Text(formatClock(shown, zone, format), style = TaqwaText.caption, color = colors.textPrimary)
+                Text(clockLine(formatClock(shown, zone, format)), style = TaqwaText.caption, color = colors.textPrimary)
                 val decidedBy = joinNames(row.deciders.map { member -> authorityShortName(member.nameKey) })
                 // Not `joinToString { }`: its transform parameter is nullable, so the Compose
                 // compiler cannot treat the lambda as inlined into this composable's context.
@@ -980,9 +982,10 @@ private fun formatSigned(minutes: Int, format: PlatformFormat): String {
 /**
  * A method's angle, in whole degrees where it is one (Umm al-Qura's 18°), else one decimal (Egypt's
  * 19.5°, Kemenag's Isha 18.3°) — never truncated or rounded away, unlike a plain `roundToInt()`.
- * `PlatformFormat` has no locale-aware decimal separator (nothing in the app needed one before
- * this), so the point itself is the literal "." every locale already shares for a clock's ":" —
- * only the digits around it are localized.
+ * The digits are the platform's, and the point between them is [NumberMarks.point]'s: the full stop
+ * beside Western digits in every language, as before, and the Arabic decimal mark U+066B beside the
+ * Arabic-Indic and Extended Arabic-Indic digits (Persian, Egyptian Arabic, Urdu in India), where a
+ * full stop reads as the zero (ruling E17).
  */
 internal fun formatAngle(value: Double, format: PlatformFormat): String {
     val sign = if (value < 0) "−" else ""
@@ -990,7 +993,11 @@ internal fun formatAngle(value: Double, format: PlatformFormat): String {
     val tenths = kotlin.math.round(abs * 10).toInt()
     val whole = tenths / 10
     val fraction = tenths % 10
-    val digits = if (fraction == 0) format.localizedDigits(whole) else "${format.localizedDigits(whole)}.${format.localizedDigits(fraction)}"
+    val digits = if (fraction == 0) {
+        format.localizedDigits(whole)
+    } else {
+        "${format.localizedDigits(whole)}${NumberMarks.point(format.localizedDigits(0))}${format.localizedDigits(fraction)}"
+    }
     return "$sign$digits"
 }
 

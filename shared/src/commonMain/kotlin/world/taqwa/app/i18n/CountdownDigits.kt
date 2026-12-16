@@ -18,10 +18,13 @@ object CountdownDigits {
     /**
      * ar-EG and ar-SA default to Arabic-Indic digits; ar-LY, ar-MA, ar-TN and ar-DZ default to
      * Western already, so the fallback question never arises for them. Bengali defaults to its
-     * own digits everywhere, and the same tabular-width question applies to them.
+     * own digits everywhere, and Persian to the Extended Arabic-Indic ones in Iran and Afghanistan
+     * alike, and the same tabular-width question applies to both (the three-languages design,
+     * 3 December 2026: Persian's ring counts in Western digits, as ar-EG's and Bengali's do).
      */
     fun defaultsToArabicIndicDigits(languageTag: String): Boolean =
-        languageTag.uppercase() in setOf("AR-EG", "AR-SA") || UiLanguage.of(languageTag) == UiLanguage.BENGALI
+        languageTag.uppercase() in setOf("AR-EG", "AR-SA") ||
+            UiLanguage.of(languageTag).let { it == UiLanguage.BENGALI || it == UiLanguage.PERSIAN }
 
     /** True when the countdown for [languageTag] is written in Western digits rather than the locale's own. */
     fun westernFallback(languageTag: String, tabularDigitsVerified: Boolean = ARABIC_INDIC_DIGITS_VERIFIED_TABULAR): Boolean =

@@ -287,6 +287,7 @@ class MixedScriptFaceTest {
             previewAyah = "بِسْمِ ٱللَّهِ",
             previewFollowedBy = null,
             mushafMode = false,
+            transliterationOffered = true,
             onChange = {},
             onDismiss = {},
         )
@@ -325,7 +326,7 @@ class MixedScriptFaceTest {
     /** Settings › Credits names every bundled translation and translator in its own script. */
     @Test
     fun theCreditsTranslationNamesDrawInTheSystemFaceUnderEnglish() = drawn("en", {
-        AttributionScreen(translations = bundled, reciters = emptyList(), onBack = {})
+        AttributionScreen(translations = bundled, reciters = emptyList(), transliterationOffered = true, onBack = {})
     }) {
         assertSystemArabic(layoutOf(hasText("التفسير الميسر")), "التفسير الميسر", "the tafsir's credit")
         assertSystemArabic(layoutOf(hasText("ترجمہ محمد جوناگڑھی")), "ترجمہ محمد", "the Urdu translation's credit")

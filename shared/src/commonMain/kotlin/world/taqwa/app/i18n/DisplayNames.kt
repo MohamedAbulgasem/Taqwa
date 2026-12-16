@@ -58,6 +58,16 @@ fun isRtlLocale(): Boolean = uiLanguage().rtl
 @Composable
 fun isLatinScriptUi(): Boolean = uiLanguage().latinScript
 
+/**
+ * Whether the larger-text rules that keep a word or a value whole run under this interface: every
+ * Latin-script one, and Persian and Hindi, which are new and have no earlier look to keep. Under
+ * Arabic, Urdu and Bengali those screens are drawn exactly as 1.7.0 drew them (spec rule 2). At
+ * twice the text size under Hindi the Asr switch broke «ऑटोमैटिक» inside the word, and at 130 % the
+ * Prayer times row cut its timetable's name with an ellipsis (check of build 7).
+ */
+@Composable
+fun keepsWordsWhole(): Boolean = uiLanguage().let { it.latinScript || it == UiLanguage.PERSIAN || it == UiLanguage.HINDI }
+
 /** The prayer's name in the UI language alone — the pairing rule lives in [PrayerNaming]. */
 @Composable
 fun localizedPrayerName(prayer: Prayer): String = stringResource(

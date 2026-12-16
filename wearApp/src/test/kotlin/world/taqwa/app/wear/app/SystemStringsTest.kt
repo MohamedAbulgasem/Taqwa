@@ -12,7 +12,7 @@ import world.taqwa.app.wear.complication.TestXml
 /**
  * The words the watch system shows from the app's own resources, in the watch's language and often
  * before any feed exists (spec 1.3): the app's name, the pickers' names and previews, and the two
- * lines a watch shows before it holds a feed. They ship in the phone's seven languages, in the
+ * lines a watch shows before it holds a feed. They ship in the phone's ten languages, in the
  * folders the phone's own resources use (Android spells Indonesian `in`).
  *
  * A phrase the phone already has is the phone's own text, and every other one has had its native
@@ -69,7 +69,7 @@ class SystemStringsTest {
     }
 
     /**
-     * Since M8 (6 November 2026) every phrase has had its native review, so no comment in the six
+     * Since M8 (6 November 2026) every phrase has had its native review, so no comment in the other
      * other languages marks one as a draft: a draft added later is held back here until it is read.
      */
     @Test
@@ -95,9 +95,9 @@ class SystemStringsTest {
     private fun places(value: String): List<String> = PLACE.findAll(value).map { it.value }.sorted().toList()
 
     private companion object {
-        val LANGUAGES = listOf("ar", "fr", "tr", "in", "ur", "bn")
+        val LANGUAGES = listOf("ar", "fr", "tr", "in", "ur", "bn", "fa", "ms", "hi")
         val PLACE = Regex("""%\d+\$[sd]""")
-        /** What marked a draft until M8, in the six languages' comments, in any of its forms. */
+        /** What marked a draft until M8, in the other languages' comments, in any of its forms. */
         val DRAFT_MARK = Regex("draft|native review", RegexOption.IGNORE_CASE)
 
         /** The watch's strings that are the phone's own words, by the phone's key in `androidApp`. */

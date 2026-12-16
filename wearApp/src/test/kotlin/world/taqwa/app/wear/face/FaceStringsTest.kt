@@ -1,6 +1,7 @@
 package world.taqwa.app.wear.face
 
 import java.io.File
+import java.text.Normalizer
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -12,13 +13,20 @@ import world.taqwa.app.wear.complication.TestXml
 /**
  * The Taqwa face's own words (plan 5 Task 8): what the watch system shows of the face from the
  * face's resources, in the watch's language and before any feed (spec 1.3). That is the face's name
- * in the face picker, and the face editor's style, colour and slot names. They ship in the phone's
- * seven languages, in the folders the phone's own resources use (Android spells Indonesian `in`).
+ * in the face picker, and the face editor's style, colour and slot names: [NAMES], all nineteen in
+ * each of the ten folders, `values` and the phone's nine others (Android spells Indonesian `in`).
  *
  * The face's name and "Next prayer" are the phone's own words. The fixed slots the pickers also
- * list are named as the watch app names their sources there. Every other phrase has had its native
- * review (plan 5 Task 11), and spec 1.3's Arabic style and colour names were read and approved by
- * Mohamed at M8 (6 November 2026), so no comment marks a draft any more.
+ * list are named as the watch app names their sources there. The first seven languages' other
+ * phrases have had their native review (plan 5 Task 11), and spec 1.3's Arabic style and colour
+ * names were read and approved by Mohamed at M8 (6 November 2026), so no comment marks a draft any
+ * more. Persian's, Malay's and Hindi's came for 1.9.0 (Mohamed's go-ahead of 7 December 2026): the
+ * styles and colours as each language's website names them, each in its own words ([WEBSITE_NAMES];
+ * Malay's and Hindi's in Latin until his call of 8 December 2026), and the other phrases in
+ * the words their watch app, phone and website already have, Persian in its own letters and Hindi
+ * with its nukta as the app writes it, but for three new to the app's texts: Persian's «فاز» and
+ * Malay's «fasa», a moon's phase, and Hindi's «बायाँ» and «दायाँ», the direct forms of the watch's
+ * «बाएँ» and «दाएँ».
  */
 class FaceStringsTest {
 
@@ -29,11 +37,60 @@ class FaceStringsTest {
     @Test
     fun everyNameTheFaceShowsIsInEveryLanguage() {
         val english = strings(faceRes, "values")
-        val shown = namesTheFaceShows()
-        assertTrue("watch_face_name" in shown && "style_moon" in shown && "slot_left" in shown, "the face names $shown")
-        for (name in shown) assertTrue(name in english, "values/strings.xml has $name, which the face shows")
+        assertEquals(NAMES, namesTheFaceShows(), "the names the face picker and watchface.xml show")
+        assertEquals(NAMES, english.keys, "values/strings.xml holds the names the face shows, and no other")
+        assertEquals(9, FOLDERS.size, "the phone's nine languages beside English")
         for (folder in FOLDERS) {
-            assertEquals(english.keys, strings(faceRes, folder).keys, "$folder has the same keys as values")
+            val words = strings(faceRes, folder)
+            assertEquals(NAMES, words.keys, "$folder holds the nineteen names")
+            for ((name, value) in words) assertTrue(value.isNotBlank(), "$folder $name is empty")
+        }
+    }
+
+    /** Persian's own letters, as `PersianLetters` writes them: the Persian yeh and keheh, never Arabic's. */
+    @Test
+    fun persianIsWrittenInPersianLetters() {
+        for ((name, value) in strings(faceRes, "values-fa")) {
+            for (letter in ARABIC_ONLY) assertFalse(letter in value, "values-fa $name holds U+%04X".format(letter.code))
+        }
+        assertTrue('\u200C' in strings(faceRes, "values-fa").getValue("accent_sage"), "accent_sage keeps its zero-width non-joiner")
+    }
+
+    /** Hindi's nukta letters as the app's own Hindi writes them: the letter and U+093C (NFC). */
+    @Test
+    fun hindiWritesItsNuktaAsTheAppDoes() {
+        for ((name, value) in strings(faceRes, "values-hi")) {
+            assertTrue(Normalizer.isNormalized(value, Normalizer.Form.NFC), "values-hi $name is not NFC")
+            assertFalse(value.any { it in '\u0958'..'\u095F' }, "values-hi $name holds a precomposed nukta letter")
+        }
+        assertTrue("\u091C\u093C" in strings(faceRes, "values-hi").getValue("slot_next_prayer"), "slot_next_prayer writes za as ja and the nukta")
+    }
+
+    /**
+     * No value holds a format character (Unicode's Cf: the bidi marks, embeddings and isolates, the
+     * joiners, a byte-order mark), which the watch draws as nothing or lets reorder a line, but for the
+     * zero-width non-joiner (U+200C) Persian writes inside its words, and that in values-fa alone.
+     */
+    @Test
+    fun noValueHoldsAFormatCharacterButPersiansNonJoiner() {
+        val stray = mutableListOf<String>()
+        for (folder in listOf("values") + FOLDERS) {
+            for ((key, value) in strings(faceRes, folder)) {
+                for (c in value.codePoints().toArray()) {
+                    if (Character.getType(c) != Character.FORMAT.toInt()) continue
+                    if (folder != "values-fa" || c != 0x200C) stray += "$folder $key U+%04X".format(c)
+                }
+            }
+        }
+        assertEquals(emptyList<String>(), stray, "format characters in the face's words")
+    }
+
+    @Test
+    fun theStylesAndColoursAreNamedAsEachWebsiteNamesThem() {
+        for ((folder, names) in WEBSITE_NAMES) {
+            assertEquals(STYLES_AND_COLOURS.toSet(), names.keys, "$folder: the website's names of all eight")
+            val words = strings(faceRes, folder)
+            for ((key, name) in names) assertEquals(name, words.getValue(key), "$folder $key")
         }
     }
 
@@ -72,8 +129,10 @@ class FaceStringsTest {
     }
 
     /**
-     * Since M8 (6 November 2026) every phrase has had its native review, so no comment in the six
-     * other languages marks one as a draft: a draft added later is held back here until it is read.
+     * Since M8 (6 November 2026) the first seven languages' phrases have had their native review, and
+     * Persian's, Malay's and Hindi's came unmarked for 1.9.0, as the watch app's own did, so no comment
+     * in the nine other languages marks one as a draft: a draft added later is held back here until it
+     * is read.
      */
     @Test
     fun noPhraseIsMarkedADraftSinceTheNativeReview() {
@@ -119,7 +178,62 @@ class FaceStringsTest {
     }
 
     private companion object {
-        val FOLDERS = listOf("ar", "fr", "tr", "in", "ur", "bn").map { "values-$it" }
+        /** The phone's nine languages beside English, the face's `values`: ten folders in all. */
+        val FOLDERS = listOf("ar", "fr", "tr", "in", "ur", "bn", "fa", "ms", "hi").map { "values-$it" }
+
+        /** The nineteen names the face shows: its name, the editor's style and colour, and its slots. */
+        val NAMES = setOf(
+            "watch_face_name",
+            "style", "style_arch", "style_ring", "style_sun", "style_moon",
+            "accent", "accent_amber", "accent_pearl", "accent_sage", "accent_night",
+            "slot_next_prayer", "slot_day", "slot_dates", "slot_dates_short", "slot_countdown", "slot_day_dial",
+            "slot_left", "slot_right",
+        )
+
+        val STYLES_AND_COLOURS = listOf(
+            "style_arch", "style_ring", "style_sun", "style_moon", "accent_amber", "accent_pearl", "accent_sage", "accent_night",
+        )
+
+        /**
+         * The styles and colours as the Persian, Malay and Hindi websites name them (the watch section
+         * of site/pages/fa/, ms/ and hi/home.html), each in its own words: Malay's and Hindi's since
+         * Mohamed's call of 8 December 2026, in Latin before it.
+         */
+        val WEBSITE_NAMES = mapOf(
+            "values-fa" to mapOf(
+                "style_arch" to "محراب",
+                "style_ring" to "حلقه",
+                "style_sun" to "خورشید",
+                "style_moon" to "ماه",
+                "accent_amber" to "کهربایی",
+                "accent_pearl" to "مرواریدی",
+                "accent_sage" to "مریم\u200Cگلی",
+                "accent_night" to "شب",
+            ),
+            "values-ms" to mapOf(
+                "style_arch" to "Gerbang",
+                "style_ring" to "Cincin",
+                "style_sun" to "Matahari",
+                "style_moon" to "Bulan",
+                "accent_amber" to "Ambar",
+                "accent_pearl" to "Mutiara",
+                "accent_sage" to "Hijau sage",
+                "accent_night" to "Malam",
+            ),
+            "values-hi" to mapOf(
+                "style_arch" to "मेहराब",
+                "style_ring" to "घेरा",
+                "style_sun" to "सूरज",
+                "style_moon" to "चाँद",
+                "accent_amber" to "एम्बर",
+                "accent_pearl" to "मोती",
+                "accent_sage" to "हल्का हरा",
+                "accent_night" to "रात",
+            ),
+        )
+
+        /** Arabic's yeh, alef maqsura and kaf, which Persian writes as its own yeh and keheh. */
+        val ARABIC_ONLY = listOf('\u064A', '\u0649', '\u0643')
         /** What marked a draft until M8, in the six languages' comments, in any of its forms. */
         val DRAFT_MARK = Regex("draft|native review", RegexOption.IGNORE_CASE)
         const val ANDROID = "http://schemas.android.com/apk/res/android"
