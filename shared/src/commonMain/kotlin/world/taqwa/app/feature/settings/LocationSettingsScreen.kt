@@ -24,6 +24,7 @@ import world.taqwa.app.resources.location_choose_city_instead
 import world.taqwa.app.resources.location_city
 import world.taqwa.app.resources.location_country
 import world.taqwa.app.resources.location_denied_note
+import world.taqwa.app.resources.location_denied_note_ios
 import world.taqwa.app.resources.location_in_use
 import world.taqwa.app.resources.location_privacy_note
 import world.taqwa.app.resources.location_timezone
@@ -31,6 +32,7 @@ import world.taqwa.app.resources.location_use_my_location
 import world.taqwa.app.resources.settings_location
 import world.taqwa.app.resources.prayer_current_location
 import world.taqwa.app.settings.ZoneIds
+import world.taqwa.app.widget.isIosPlatform
 
 /**
  * The timezone is on screen deliberately: when prayer times look wrong by a whole hour, a city
@@ -108,7 +110,8 @@ fun LocationSettingsScreen(
 
         if (permission == LocationPermission.DENIED) {
             Spacer(Modifier.height(12.dp))
-            SettingsNote(stringResource(Res.string.location_denied_note))
+            // Each phone's own word for the setting it sends the reader to (see the _ios strings).
+            SettingsNote(stringResource(if (isIosPlatform) Res.string.location_denied_note_ios else Res.string.location_denied_note))
         }
     }
 }

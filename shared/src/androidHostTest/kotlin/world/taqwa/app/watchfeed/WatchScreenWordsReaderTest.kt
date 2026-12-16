@@ -108,6 +108,9 @@ class WatchScreenWordsReaderTest {
             UiLanguage.ARABIC to "تقوى",
             UiLanguage.BENGALI to "তাকওয়া",
             UiLanguage.URDU to "تقویٰ",
+            UiLanguage.PERSIAN to "تقوا",
+            UiLanguage.MALAY to "Taqwa",
+            UiLanguage.HINDI to "तक़वा",
         )
         for ((language, name) in names) {
             assertEquals(name, runBlocking { BundledScreenStrings.of(language).text("app_name") }, language.code)
@@ -116,13 +119,13 @@ class WatchScreenWordsReaderTest {
         assertEquals("Turn the crown or tap", words(UiLanguage.ENGLISH).crownHint)
     }
 
-    /** Seven phrases for the crown, none empty, and Indonesian the same whichever way a tag spells it. */
+    /** A phrase for the crown in every language, none empty, and Indonesian the same whichever way a tag spells it. */
     @Test
     fun theCrownHintIsInEveryLanguage() {
         val hints = UiLanguage.entries.associateWith { words(it).crownHint }
-        assertEquals(7, hints.size)
+        assertEquals(10, hints.size)
         for ((language, hint) in hints) assertTrue(hint.isNotBlank(), "${language.code} has no crown hint")
-        assertEquals(7, hints.values.toSet().size, "each language its own phrase: $hints")
+        assertEquals(10, hints.values.toSet().size, "each language its own phrase: $hints")
         assertEquals(words(UiLanguage.of("id")).crownHint, words(UiLanguage.of("in")).crownHint)
         assertEquals("Putar Digital Crown atau ketuk", words(UiLanguage.of("in")).crownHint)
         assertEquals("أدِر التاج أو اضغط", hints.getValue(UiLanguage.ARABIC))

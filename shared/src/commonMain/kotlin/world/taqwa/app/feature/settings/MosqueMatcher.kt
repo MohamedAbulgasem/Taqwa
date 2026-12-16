@@ -92,8 +92,8 @@ object MosqueMatcher {
 
     /**
      * A time as typed from a board, as minutes of the day, or null while it is not one yet:
-     * "5:14", "05.14", "5h14", "514" and "20:27" all read, in Western, Arabic-Indic, Persian or
-     * Bengali digits.
+     * "5:14", "05.14", "5h14", "514" and "20:27" all read, in Western, Arabic-Indic, Persian,
+     * Bengali or Devanagari digits.
      */
     fun parseBoardTime(text: String): Int? {
         val groups = mutableListOf<StringBuilder>()
@@ -124,6 +124,7 @@ object MosqueMatcher {
         in '٠'..'٩' -> '0' + (c - '٠')
         in '۰'..'۹' -> '0' + (c - '۰')
         in '০'..'৯' -> '0' + (c - '০')
+        in '०'..'९' -> '0' + (c - '०')
         else -> null
     }
 }

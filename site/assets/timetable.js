@@ -22,11 +22,21 @@
   var ISHA = 5;
   var CIRCUMFERENCE = 2 * Math.PI * 88;
 
-  /* What the index compares: lowercase, without Latin accents or Arabic vowel marks, as
-     site/timetables.py folds the names it writes into data-k. */
+  /* What the index compares, as site/timetables.py folds the names it writes into data-k:
+     lowercase, without Latin accents or Arabic vowel marks, and with Persian and Hindi read as
+     the app's searches read them. Persian's and Urdu's ی and ک and an Arabic keyboard's ى are ي
+     and ك, and ة is ه, as in CityText.fold; ۀ is ه too, as in the surah filter, by way of NFKD,
+     which writes it ە and the hamza above: the hamza goes with the marks and ە is read as ه.
+     The tatweel, the Quran's small marks (U+0610 to U+061A and U+06D6 to U+06ED) and the
+     zero-width non-joiner inside a Persian word, which many keyboards never type, are left out;
+     and so is Devanagari's nukta, which NFKD has already split from a precomposed nukta letter
+     (U+0958 to U+095F), so that a name with one is found typed either way or without the dot. */
   function fold(text) {
     return text.toLowerCase().normalize("NFKD")
-      .replace(/[\u0300-\u036f\u064b-\u065f\u0670]/g, "")
+      .replace(/[\u0300-\u036f\u0610-\u061a\u0640\u064b-\u065f\u0670\u06d6-\u06ed\u093c\u200c]/g, "")
+      .replace(/[\u0629\u06d5]/g, "\u0647")
+      .replace(/[\u0649\u06cc]/g, "\u064a")
+      .replace(/\u06a9/g, "\u0643")
       .replace(/\u2019/g, "'");
   }
 
@@ -343,8 +353,8 @@
             fajr: words.fajr,
             time: day.m[g.ks[0]][FAJR]
           });
-        }).join(" · ");
-        return put(words.text, { eat: day.x, list: list, fajr: words.fajr, shown: day.t[FAJR] });
+        }).join(data.sep);
+        return put(words.text, { eat: day.x, list: list, fajr: words.fajr, shown: day.t[FAJR] }).split(" · ").join(data.sep);
       }
 
       /* Labels laid in rows so that none overlaps its neighbour: a label at a tick hangs off
@@ -394,7 +404,7 @@
         var above = [{ x: xOf(start), text: words.stop, weight: 700 }];
         var below = [{ x: xOf(start), text: day.x, weight: 700, centred: true }];
         groups.forEach(function (g) {
-          above.push({ x: xOf(g.at), text: g.ks.map(function (k) { return names[k]; }).join(" · "), weight: 700 });
+          above.push({ x: xOf(g.at), text: g.ks.map(function (k) { return names[k]; }).join(data.sep), weight: 700 });
           // A member minute that is the shown one, or the end of eating, has its time already.
           if (g.at !== shownAt && g.at !== start) below.push({ x: xOf(g.at), text: day.m[g.ks[0]][FAJR], weight: 700, centred: true });
         });

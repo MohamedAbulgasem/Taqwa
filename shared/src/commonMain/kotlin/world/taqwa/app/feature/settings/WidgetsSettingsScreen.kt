@@ -71,6 +71,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -106,6 +107,7 @@ import world.taqwa.app.design.components.drawChevron
 import world.taqwa.app.domain.WidgetBackground
 import world.taqwa.app.feature.onboarding.drawMihrab
 import world.taqwa.app.i18n.LocalPlatformFormat
+import world.taqwa.app.i18n.clockLine
 import world.taqwa.app.i18n.isLatinScriptUi
 import world.taqwa.app.resources.Res
 import world.taqwa.app.resources.appearance_widget_add
@@ -411,6 +413,27 @@ private val ChoiceInset = 3.dp
 /** Each option's height at least: the touch target the settings screens keep everywhere. */
 private val ChoiceMinHeight = 48.dp
 
+/** The room each side of an option's label, inside its fill. */
+private val ChoiceLabelPadding = 8.dp
+
+/**
+ * For each of [labels], in [style], the width in px of its widest word that holds a hyphen
+ * ("Semi-transparent", «अर्ध-पारदर्शी»), measured on one line; 0 for a label with none, whose
+ * minimum width the layout reads as before.
+ */
+@Composable
+private fun hyphenatedWordWidths(labels: List<String>, style: TextStyle): List<Int> {
+    val measurer = rememberTextMeasurer()
+    val density = LocalDensity.current
+    return remember(labels, style, density, measurer) {
+        labels.map { label ->
+            label.split(' ').filter { '-' in it }.maxOfOrNull { word ->
+                measurer.measure(word, style, softWrap = false, maxLines = 1).size.width
+            } ?: 0
+        }
+    }
+}
+
 /**
  * The four backgrounds as one pill of options, the look of [world.taqwa.app.design.components.TaqwaSegmented]
  * but spoken as what it is: a group of radio buttons (`selectableGroup` and [Role.RadioButton]),
@@ -421,11 +444,18 @@ private val ChoiceMinHeight = 48.dp
  * look even; when the row is too narrow for that, a label of two words wraps between them, centred,
  * and every option grows to the tallest; when even each label's longest word does not fit, the
  * four become two rows of two (the spec's fallback), and at the largest font sizes one column.
+ *
+ * A word joined by a hyphen counts as one ([hyphenatedWordWidths]): Android's line breaker ends no
+ * line after a hyphen, so the label's own longest word there is all of Hindi's «अर्ध-पारदर्शी», not
+ * the part after its hyphen that the label's minimum width measures. Taken as that part, the four
+ * stayed in one row at twice the text size and the label broke inside «पारदर्शी» (check of build 7).
  */
 @Composable
 private fun BackgroundChoice(selected: WidgetBackground, onPick: (WidgetBackground) -> Unit) {
     val colors = LocalTaqwaColors.current
     val shape = RoundedCornerShape(ChoiceCorner)
+    val labelStyle = TaqwaText.caption.copy(fontWeight = FontWeight.SemiBold)
+    val hyphenated = hyphenatedWordWidths(WidgetBackground.entries.map { widgetBackgroundTitle(it) }, labelStyle)
     Layout(
         content = {
             WidgetBackground.entries.forEach { value ->
@@ -444,12 +474,12 @@ private fun BackgroundChoice(selected: WidgetBackground, onPick: (WidgetBackgrou
                         .padding(ChoiceInset)
                         .clip(RoundedCornerShape(ChoiceCorner - ChoiceInset))
                         .background(if (chosen) colors.accent else colors.surface)
-                        .padding(horizontal = 8.dp, vertical = 6.dp),
+                        .padding(horizontal = ChoiceLabelPadding, vertical = 6.dp),
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(
                         widgetBackgroundTitle(value),
-                        style = TaqwaText.caption.copy(fontWeight = FontWeight.SemiBold),
+                        style = labelStyle,
                         color = if (chosen) colors.background else colors.textSecondary,
                         textAlign = TextAlign.Center,
                     )
@@ -465,13 +495,10 @@ private fun BackgroundChoice(selected: WidgetBackground, onPick: (WidgetBackgrou
             .selectableGroup(),
     ) { measurables, constraints ->
         val most = measurables.map { it.maxIntrinsicWidth(Constraints.Infinity) }
-        val least = measurables.map { it.minIntrinsicWidth(Constraints.Infinity) }
+        val padding = ((ChoiceInset + ChoiceLabelPadding) * 2).roundToPx()
+        val least = measurables.mapIndexed { i, it -> backgroundLeastWidth(it.minIntrinsicWidth(Constraints.Infinity), hyphenated[i], padding) }
         val width = if (constraints.hasBoundedWidth) constraints.maxWidth else most.sum()
-        val columns = when {
-            least.sum() <= width -> measurables.size
-            least.max() <= width / 2 -> 2
-            else -> 1
-        }
+        val columns = backgroundColumnsFor(least, width)
         val widths = if (columns == measurables.size) {
             // Room for every label on one line: each keeps its line and the rest is shared so the
             // short ones come out even. Not room: each keeps at least its longest word and the
@@ -506,6 +533,26 @@ private fun BackgroundChoice(selected: WidgetBackground, onPick: (WidgetBackgrou
         }
     }
 }
+
+/**
+ * How many options [BackgroundChoice] sets in a row, pure so a host test can hold it: all of them
+ * where their [least] widths ([backgroundLeastWidth]) fit [width] together, else two rows of two
+ * where the widest fits half of it, else one column.
+ */
+internal fun backgroundColumnsFor(least: List<Int>, width: Int): Int = when {
+    least.sum() <= width -> least.size
+    least.max() <= width / 2 -> 2
+    else -> 1
+}
+
+/**
+ * An option's least width, in px: [own], the minimum width its layout reports (its label's longest
+ * word and its [padding]), or its widest hyphenated word measured whole ([hyphenatedWord], 0 where
+ * the label has none) with that [padding], where that is wider. The layout's minimum splits a word at
+ * its hyphen; Android's line breaker does not.
+ */
+internal fun backgroundLeastWidth(own: Int, hyphenatedWord: Int, padding: Int): Int =
+    if (hyphenatedWord > 0) max(own, hyphenatedWord + padding) else own
 
 /**
  * [width] split so each share is at least its [floor] and at most its [ceiling] (none when null),
@@ -892,7 +939,7 @@ private fun LockScreenStage(content: WidgetContent, modifier: Modifier) {
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Text(
-            format.clockTime(now.hour, now.minute),
+            clockLine(format.clockTime(now.hour, now.minute)),
             // face: the system's. The big clock is the phone's own, not Taqwa's widget (spec rule 7).
             style = TaqwaText.countdown.copy(fontSize = 46.sp, fontFamily = FontFamily.Default),
             color = ink,

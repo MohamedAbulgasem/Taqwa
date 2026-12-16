@@ -45,6 +45,7 @@ import world.taqwa.app.feature.recitation.dataSize
 import world.taqwa.app.feature.recitation.downloadFailureSentence
 import world.taqwa.app.feature.recitation.reciterName
 import world.taqwa.app.i18n.LocalPlatformFormat
+import world.taqwa.app.i18n.separated
 import world.taqwa.app.quran.TextKind
 import world.taqwa.app.recitation.Reciter
 import world.taqwa.app.resources.Res
@@ -161,7 +162,7 @@ fun RecitationSettingsScreen(
             Spacer(Modifier.height(28.dp))
             // The heading carries the total, so the one number a reader came here for is the
             // first thing on the screen rather than a sum they have to do across the rows.
-            SectionLabel(stringResource(Res.string.recitation_settings_downloads, dataSize(storage.total)))
+            SectionLabel(separated(stringResource(Res.string.recitation_settings_downloads, dataSize(storage.total))))
             SettingsCard {
                 withDownloads.forEachIndexed { index, reciter ->
                     if (index > 0) CardDivider()
@@ -194,11 +195,11 @@ private fun ReciterStorageRow(reciter: Reciter, surahs: Int, bytes: Long, onClic
     val colors = LocalTaqwaColors.current
     val format = LocalPlatformFormat.current
     val forward = LocalLayoutDirection.current == LayoutDirection.Ltr
-    val caption = stringResource(
+    val caption = separated(stringResource(
         if (surahs == 1) Res.string.recitation_settings_surahs_one else Res.string.recitation_settings_surahs,
         format.localizedDigits(surahs),
         dataSize(bytes),
-    )
+    ))
     Row(
         Modifier
             .fillMaxWidth()
@@ -233,18 +234,18 @@ private fun WholeQuranAction(whole: WholeQuran, onDownload: () -> Unit, onCancel
     SettingsCard {
         when (whole) {
             is WholeQuran.Offer -> QuietRow(
-                text = stringResource(Res.string.recitation_settings_whole_quran, dataSize(whole.bytes)),
+                text = separated(stringResource(Res.string.recitation_settings_whole_quran, dataSize(whole.bytes))),
                 tint = colors.accent,
                 onClick = onDownload,
             )
             is WholeQuran.Running -> {
                 Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp)) {
                     Text(
-                        stringResource(
+                        separated(stringResource(
                             Res.string.recitation_settings_batch,
                             format.localizedDigits(whole.done),
                             format.localizedDigits(whole.total),
-                        ),
+                        )),
                         style = TaqwaText.rowLabel,
                         color = colors.textPrimary,
                         maxLines = 1,
@@ -266,7 +267,7 @@ private fun WholeQuranAction(whole: WholeQuran, onDownload: () -> Unit, onCancel
                 // The offer again rather than a "Retry": the reader is being asked for the same
                 // gigabyte, and the price is the part of that sentence that matters.
                 QuietRow(
-                    text = stringResource(Res.string.recitation_settings_whole_quran, dataSize(whole.bytes)),
+                    text = separated(stringResource(Res.string.recitation_settings_whole_quran, dataSize(whole.bytes))),
                     tint = colors.accent,
                     onClick = onDownload,
                 )

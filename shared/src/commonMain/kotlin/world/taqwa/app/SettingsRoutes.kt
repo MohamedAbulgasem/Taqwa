@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.State
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -61,6 +62,7 @@ import world.taqwa.app.feature.settings.widgetsRowValue
 import world.taqwa.app.i18n.ClockFormat
 import world.taqwa.app.i18n.LocalPlatformFormat
 import world.taqwa.app.i18n.timetableDisplayName
+import world.taqwa.app.i18n.uiLanguage
 import world.taqwa.app.location.LocationPermission
 import world.taqwa.app.nav.Navigator
 import world.taqwa.app.nav.Screen
@@ -645,11 +647,20 @@ internal fun AttributionRoute(
     val translations by produceState(initialValue = emptyList<world.taqwa.app.quran.TranslationInfo>()) {
         value = container.quranRepository.translations()
     }
+    // The reader's own answer to the Malaysia rule (QuranTransliteration):
+    // where the reader does not offer the transliteration, its credit row
+    // goes too. Not offered until read, so the row never shows for a frame
+    // where it does not belong.
+    val ui = uiLanguage().code
+    val transliterationOffered by remember(ui) {
+        container.settingsRepository.quranTransliterationOffered(ui) { TimeZone.currentSystemDefault().id }
+    }.collectAsState(initial = false)
     AttributionScreen(
         translations = translations,
         // The catalogue in force, so a reciter withdrawn by a manifest
         // refresh leaves the credits with them (spec §2).
         reciters = recitationState.reciters,
+        transliterationOffered = transliterationOffered,
         onBack = { navigator.pop() },
     )
 }

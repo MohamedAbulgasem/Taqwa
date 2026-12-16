@@ -97,7 +97,14 @@ internal object TasbeehType {
     val round = Line(10f, 1.3f)
     val count = Line(46f, 1f)
     val of = Line(11f, 1.3f)
-    val hint = Line(10f, 1f)
+
+    /**
+     * The hint at the very start, across the ring at the bottom: at 10 units, and shrunk to fit down
+     * to 9 before an ellipsis. Persian's «قاب را بچرخانید یا ضربه بزنید» is about a twentieth wider
+     * than the screen's edge-to-edge chord at 10 and ended «…بز» (check of build 7); every hint that
+     * fits at 10 is drawn at 10, as before.
+     */
+    val hint = Line(10f, 1f, floor = 9f)
 
     /**
      * How far the hint keeps from the round screen's edge, in units: none. `gTasbeeh` sets it

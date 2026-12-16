@@ -18,7 +18,7 @@ object HijriFormatter {
      *
      * The month is named in [language], which defaults to the one [format]'s tag resolves to, so
      * every caller from before the watch feed is unchanged. The feed passes the app's own interface
-     * language, which a per-app language or a phone outside the seven can set apart from the tag.
+     * language, which a per-app language or a phone outside the ten can set apart from the tag.
      */
     fun format(
         date: HijriDate,

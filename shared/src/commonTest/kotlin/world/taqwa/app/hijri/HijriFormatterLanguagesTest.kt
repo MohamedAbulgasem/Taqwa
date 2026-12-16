@@ -32,6 +32,11 @@ class HijriFormatterLanguagesTest {
         assertEquals("1 Ramadan 1448", HijriFormatter.format(ramadan, TagOnly("id-ID")))
         assertEquals("1 رمضان 1448", HijriFormatter.format(ramadan, TagOnly("ur-PK")))
         assertEquals("1 রমজান 1448", HijriFormatter.format(ramadan, TagOnly("bn-BD")))
+        assertEquals("1 رمضان 1448", HijriFormatter.format(ramadan, TagOnly("fa-IR")))
+        assertEquals("1 Ramadan 1448", HijriFormatter.format(ramadan, TagOnly("ms-MY")))
+        assertEquals("1 रमज़ान 1448", HijriFormatter.format(ramadan, TagOnly("hi-IN")))
+        // Persian's months keep the zero-width non-joiner (U+200C) their spelling needs.
+        assertEquals("ذی\u200Cالحجه", HijriFormatter.monthName(12, UiLanguage.PERSIAN))
         assertEquals("1 Ramadan 1448", HijriFormatter.format(ramadan, TagOnly("de")), "unknown falls back to English")
     }
 

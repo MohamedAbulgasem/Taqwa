@@ -52,6 +52,23 @@ class ArabicSearchDbTest {
         }
     }
 
+    // A Persian or Urdu keyboard's yeh and keheh, which the Quran's text never holds, fold to its ي
+    // and ك in the search and in the words it lights alike: every ayah رحیم or کتاب finds, the same
+    // ayahs the Arabic letters find, has its words lit. The Arabic line was never lit by the query
+    // as typed, so it has no gap of the kind the translation snippet had.
+    @Test fun aPersianKeyboardQueryLightsTheWordsOfEveryAyahItFinds() = runTest {
+        val typedAndArabic = listOf(
+            "\u0631\u062D\u06CC\u0645" to "\u0631\u062D\u064A\u0645",
+            "\u06A9\u062A\u0627\u0628" to "\u0643\u062A\u0627\u0628",
+        )
+        typedAndArabic.forEach { (typed, arabic) ->
+            val hits = repo.searchArabic(typed, limit = 3_000)
+            assertTrue(hits.isNotEmpty(), typed)
+            assertEquals(repo.searchArabic(arabic, limit = 3_000).map { it.surah to it.ayah }, hits.map { it.surah to it.ayah })
+            assertTrue(hits.all { it.matchedWords.isNotEmpty() }, typed)
+        }
+    }
+
     @Test fun everyAyahsTwoSpellingsWalkToTheEndTogether() {
         val adrift = JdbcSqliteDriver(path).executeQuery(null, "SELECT surah, number, text_uthmani, text_search FROM ayah", { cursor ->
             val found = mutableListOf<String>()

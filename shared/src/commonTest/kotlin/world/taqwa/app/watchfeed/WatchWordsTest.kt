@@ -50,7 +50,7 @@ class WatchWordsTest {
 
     /**
      * Ruling 66 item 1, held by its shape (Ruling 67 item 2): the Qibla dial's short forms are the
-     * feed's figures and the unit alone, in seven languages (as their native review left them: "km"
+     * feed's figures and the unit alone, in every language (as their native review left them: "km"
      * in every language but Arabic's كم). Each has exactly the long phrase's places, in order; no
      * digit of its own, since the watch writes digits only where it fills the feed's figures; the
      * bearing in degrees on the dimmed dial and no degree sign on the turning one; and one word,
@@ -130,8 +130,10 @@ class WatchWordsTest {
      * twelve minutes, a whole hour, twelve minutes, one minute, the most the rules write and under
      * a minute (Mohamed's report of 9 November 2026). English is his own form; French is CLDR's
      * narrow units; Turkish closes up its own abbreviations; Indonesian takes Wear OS's short
-     * units, j and m, closed up, in place of its full forms' j and mnt; Arabic keeps its spaces
-     * (Mohamed's call of the same day), and Urdu and Bengali their full forms.
+     * units, j and m, closed up, in place of its full forms' j and mnt, and Malay does the same in
+     * place of its j and min; Arabic keeps its spaces (Mohamed's call of the same day), and Urdu,
+     * Bengali, Persian and Hindi their full forms, Persian's and Hindi's in the Western digits the
+     * watches take for them.
      */
     @Test
     fun theTilesCompactCountdownInEveryLanguage() {
@@ -145,6 +147,9 @@ class WatchWordsTest {
             Triple(UiLanguage.INDONESIAN, '0', listOf("1j 12m lagi", "1j lagi", "12m lagi", "1m lagi", "99j 59m lagi", "kurang dari semenit")),
             Triple(UiLanguage.URDU, '۰', listOf("۱ گھنٹے ۱۲ منٹ میں", "۱ گھنٹے میں", "۱۲ منٹ میں", "۱ منٹ میں", "۹۹ گھنٹے ۵۹ منٹ میں", "ایک منٹ سے کم میں")),
             Triple(UiLanguage.BENGALI, '০', listOf("১ঘঃ ১২মিঃ পরে", "১ঘঃ পরে", "১২মিঃ পরে", "১মিঃ পরে", "৯৯ঘঃ ৫৯মিঃ পরে", "এক মিনিটের কম সময়ে")),
+            Triple(UiLanguage.PERSIAN, '0', listOf("1 ساعت 12 دقیقه بعد", "1 ساعت بعد", "12 دقیقه بعد", "1 دقیقه بعد", "99 ساعت 59 دقیقه بعد", "کمتر از یک دقیقه")),
+            Triple(UiLanguage.MALAY, '0', listOf("1j 12m lagi", "1j lagi", "12m lagi", "1m lagi", "99j 59m lagi", "kurang seminit lagi")),
+            Triple(UiLanguage.HINDI, '0', listOf("1 घंटे 12 मिनट में", "1 घंटे में", "12 मिनट में", "1 मिनट में", "99 घंटे 59 मिनट में", "एक मिनट से कम में")),
         )
         assertEquals(UiLanguage.entries.toSet(), expected.map { it.first }.toSet())
         for ((language, zero, words) in expected) {
@@ -155,7 +160,7 @@ class WatchWordsTest {
 
     /**
      * Each language's compact forms are its full ones made shorter: all three or none (Arabic,
-     * Urdu and Bengali keep theirs), with exactly the full form's places, in order, no digit of their own,
+     * Urdu, Bengali, Persian and Hindi keep theirs), with exactly the full form's places, in order, no digit of their own,
      * and, filled with the widest numbers the rules write, shorter than the full form.
      */
     @Test
@@ -170,7 +175,8 @@ class WatchWordsTest {
                 Triple("minutes", c.minutes, c.compactMinutes),
             )
             if (pairs.all { it.third.isEmpty() }) {
-                if (language !in setOf(UiLanguage.ARABIC, UiLanguage.URDU, UiLanguage.BENGALI)) problems += "$code has no compact forms"
+                val fullFormsOnly = setOf(UiLanguage.ARABIC, UiLanguage.URDU, UiLanguage.BENGALI, UiLanguage.PERSIAN, UiLanguage.HINDI)
+                if (language !in fullFormsOnly) problems += "$code has no compact forms"
                 continue
             }
             for ((name, full, compact) in pairs) {
@@ -214,7 +220,8 @@ class WatchWordsTest {
         val or = mapOf(
             UiLanguage.ENGLISH to " or ", UiLanguage.ARABIC to " أو ", UiLanguage.FRENCH to " ou ",
             UiLanguage.TURKISH to " veya ", UiLanguage.INDONESIAN to " atau ", UiLanguage.URDU to " یا ",
-            UiLanguage.BENGALI to " বা ",
+            UiLanguage.BENGALI to " বা ", UiLanguage.PERSIAN to " یا ", UiLanguage.MALAY to " atau ",
+            UiLanguage.HINDI to " या ",
         )
         val problems = UiLanguage.entries.mapNotNull { language ->
             val words = WatchWords.screens(language)

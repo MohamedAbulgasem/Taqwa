@@ -120,7 +120,7 @@ class RecitationHarnessReceiver : BroadcastReceiver() {
                     // Read-aloud (spec §4): what the phone's engines answer for every bundled language,
                     // and for each Ready one the chosen voice as its engine lists it — its features,
                     // its network flag and the app's own offline verdict on the two.
-                    "voices" -> listOf("en", "ar", "fr", "tr", "id", "ur", "bn").forEach { language ->
+                    "voices" -> listOf("en", "ar", "fr", "tr", "id", "ur", "bn", "fa", "ms", "hi").forEach { language ->
                         val status = appContainer.speechVoices.status(language)
                         Log.i(TAG, "voice $language $status")
                         if (status is VoiceStatus.Ready) {

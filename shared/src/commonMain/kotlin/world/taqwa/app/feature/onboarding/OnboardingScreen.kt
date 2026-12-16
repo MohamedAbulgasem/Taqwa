@@ -45,6 +45,14 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import world.taqwa.app.i18n.keepsWordsWhole
+import world.taqwa.app.feature.quran.wholeWordsSize
+import world.taqwa.app.feature.quran.endsBetweenWords
+import androidx.compose.ui.unit.TextUnit
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.foundation.text.modifiers.TextAutoSizeLayoutScope
+import androidx.compose.foundation.text.TextAutoSize
 import org.jetbrains.compose.resources.stringResource
 import world.taqwa.app.design.LocalTaqwaColors
 import world.taqwa.app.design.TaqwaText
@@ -422,14 +430,41 @@ internal fun OnboardingWidgetPage(
 /** Where a lone button's page leaves the room its second would take (a [TaqwaTextLink]'s height). */
 private val RoomForLink = 44.dp
 
+/**
+ * A page's title, 30 sp. At a larger text size, under a Latin-script interface, Persian or Hindi
+ * ([keepsWordsWhole]), it is drawn as large as it fits with no line ending inside a word, never
+ * smaller than the default text size draws it ([HeadlineWholeWords]): at the iPhone's largest size
+ * Malay's «Pemberitahuan solat» broke as «Pemberitahu» over «an solat» (check of build 7). At the
+ * default size, and under Arabic, Urdu and Bengali, it is drawn as it always was.
+ */
 @Composable
-private fun Headline(text: String) {
+internal fun Headline(text: String) {
+    val fontScale = LocalDensity.current.fontScale
     Text(
         text,
-        style = TaqwaText.screenTitle.copy(fontSize = 30.sp),
+        style = TaqwaText.screenTitle.copy(fontSize = HeadlineSize),
         color = LocalTaqwaColors.current.textPrimary,
         textAlign = TextAlign.Center,
+        autoSize = if (fontScale > 1f && keepsWordsWhole()) HeadlineWholeWords((HeadlineSize.value / fontScale).sp) else null,
     )
+}
+
+/** A page title's size. */
+private val HeadlineSize = 30.sp
+
+/**
+ * [HeadlineSize] where the title's lines end only between words, else the largest size from it down
+ * to [least], in quarter points, at which they do ([wholeWordsSize], the reader header's search);
+ * [least] where none does.
+ */
+private data class HeadlineWholeWords(val least: TextUnit) : TextAutoSize {
+    override fun TextAutoSizeLayoutScope.getFontSize(constraints: Constraints, text: AnnotatedString): TextUnit {
+        fun fits(size: Float): Boolean {
+            val layout = performLayout(constraints, text, size.sp)
+            return (0 until layout.lineCount).all { line -> endsBetweenWords(text.text, layout.getLineEnd(line)) }
+        }
+        return (wholeWordsSize(HeadlineSize.value, least.value, ::fits) ?: least.value).sp
+    }
 }
 
 @Composable

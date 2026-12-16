@@ -7,8 +7,9 @@ report, docs/superpowers/reports/2026-10-23-watch-privacy-wording.md, lists ever
 changes, in each of its languages. This script holds one row per line of that report: the file,
 the language, the old text that must be gone, the new text that must be there, and whether the
 new text is ruled or approved ("approved") or still waits for Mohamed's approval ("awaiting").
-Since M3 (31 October 2026), when he approved question 7's lines, every row is approved. It fails
-on:
+Since M3 (31 October 2026), when he approved question 7's lines, every row of the seven languages
+is approved, and so is every row of Persian's, Malay's and Hindi's (4 December 2026): he approved
+their 101 lines on 7 December 2026 ("Yes approve"). It fails on:
 
 - a row whose old text is still there, or whose new text is not (whitespace and line breaks do
   not count, so a wrapped Markdown paragraph reads as one line);
@@ -60,8 +61,8 @@ WATCH_BRANCH_DATE = datetime.date(2026, 10, 19)
 APPROVED, AWAITING = "approved", "awaiting"
 Row = collections.namedtuple("Row", "id status file lang old new")
 
-PUBLIC = re.compile(r"(PRIVACY(\.(ar|bn|fr|id|tr|ur))?\.md|site/pages/.+|README\.md|CONTRIBUTING\.md|SECURITY\.md)")
-POLICIES = ["PRIVACY.md"] + [f"PRIVACY.{lang}.md" for lang in ("ar", "bn", "fr", "id", "tr", "ur")]
+PUBLIC = re.compile(r"(PRIVACY(\.(ar|bn|fr|id|tr|ur|fa|ms|hi))?\.md|site/pages/.+|README\.md|CONTRIBUTING\.md|SECURITY\.md)")
+POLICIES = ["PRIVACY.md"] + [f"PRIVACY.{lang}.md" for lang in ("ar", "bn", "fr", "id", "tr", "ur", "fa", "ms", "hi")]
 
 # ---------------------------------------------------------------------------------------------
 # The rows: one per line of the report, in its order. Item 1 (the location line) and item 2's
@@ -934,6 +935,328 @@ ROWS = [Row(*r) for r in [
     ('r1-report-widgets', APPROVED, 'PRIVACY.bn.md', 'bn',
      None,
      'অ্যান্ড্রয়েড ও iPhone-এ একই ইমেইলে আরও জানানো হয়, আপনার যোগ করা তাকওয়ার উইজেটগুলো কী কী ও সেগুলোর আকার, আর অ্যান্ড্রয়েডে প্রতিটি কোন বিন্যাসে দেখানো হয়, আপনি কোন হোম স্ক্রিন অ্যাপ ব্যবহার করেন, এবং মোটামুটি কখন সর্বশেষ কোনো উইজেট দেখানো যায়নি, ত্রুটির ধরনসহ।'),
+    # Persian, Malay and Hindi (the three-languages design, 3 December 2026), added on 4 December 2026:
+    # item 1's lines (the iPhone's location prompt, onboarding's and the location screen's) and item
+    # 3's 4a and 4f in the app's About, as the three languages ship them. Each awaits Mohamed's
+    # approval, as M3's lines did, so the gate fails until he gives it. Their policies, site pages and
+    # store listings come with rows of their own.
+    ('1-location-permission', APPROVED, 'iosApp/iosApp/fa.lproj/InfoPlist.strings', 'fa',
+     None,
+     '"NSLocationWhenInUseUsageDescription" = "تقوا از مکان شما استفاده می‌کند تا اوقات نماز را روی دستگاه شما محاسبه کند. مکان شما را فقط دستگاه‌های خودتان می‌توانند ببینند.";'),
+    ('1-onboarding-location-body', APPROVED, 'shared/src/commonMain/composeResources/values-fa/strings.xml', 'fa',
+     None,
+     '<string name="onboarding_location_body">اوقات نماز به مکان شما بستگی دارد. همه‌چیز روی دستگاه خودتان محاسبه می‌شود. مکان شما را فقط دستگاه‌های خودتان می‌توانند ببینند.</string>'),
+    ('1-location-privacy-note', APPROVED, 'shared/src/commonMain/composeResources/values-fa/strings.xml', 'fa',
+     None,
+     '<string name="location_privacy_note">مختصات روی دستگاه شما ذخیره می‌شود و فقط برای محاسبهٔ اوقات به کار می‌رود. مکان شما را فقط دستگاه‌های خودتان می‌توانند ببینند.</string>'),
+    ('3-4a-about-stays', APPROVED, 'shared/src/commonMain/composeResources/values-fa/strings.xml', 'fa',
+     None,
+     '<string name="about_stays_title">روی دستگاه‌های خودتان می‌ماند</string>'),
+    ('3-4a-about-stays', APPROVED, 'shared/src/commonMain/composeResources/values-fa/strings.xml', 'fa',
+     None,
+     '<string name="about_stays_body">مکان، تنظیمات، نشانک‌ها و شمارش‌هایتان را فقط دستگاه‌های خودتان می‌توانند ببینند.</string>'),
+    ('3-4f-about-online', APPROVED, 'shared/src/commonMain/composeResources/values-fa/strings.xml', 'fa',
+     None,
+     '<string name="about_online_title">آنلاین فقط برای آنچه خودتان انتخاب می‌کنید</string>'),
+    ('3-4f-about-online-android', APPROVED, 'shared/src/commonMain/composeResources/values-fa/strings.xml', 'fa',
+     '<string name="about_online_body">',
+     '<string name="about_online_body_android">اینترنت برای تلاوت‌هایی به کار می‌رود که خودتان دانلودشان را انتخاب می‌کنید، از مخزن عمومی تقوا در GitHub. اگر تقوا را به ساعتتان اضافه کنید، ممکن است Google داده‌های آن را از راه اینترنت جابه‌جا کند، رمزگذاری‌شده تا فقط تلفن و ساعت شما بتوانند آن را بخوانند.</string>'),
+    ('3-4f-about-online-ios', APPROVED, 'shared/src/commonMain/composeResources/values-fa/strings.xml', 'fa',
+     '<string name="about_online_body">',
+     '<string name="about_online_body_ios">اینترنت برای تلاوت‌هایی به کار می‌رود که خودتان دانلودشان را انتخاب می‌کنید، از مخزن عمومی تقوا در GitHub. اگر تقوا را به ساعتتان اضافه کنید، ممکن است Apple داده‌های آن را از راه اینترنت جابه‌جا کند، رمزگذاری‌شده تا فقط تلفن و ساعت شما بتوانند آن را بخوانند.</string>'),
+    ('1-location-permission', APPROVED, 'iosApp/iosApp/ms.lproj/InfoPlist.strings', 'ms',
+     None,
+     '"NSLocationWhenInUseUsageDescription" = "Taqwa menggunakan lokasi anda untuk mengira waktu solat pada peranti anda. Hanya peranti anda sendiri yang boleh melihat lokasi anda.";'),
+    ('1-onboarding-location-body', APPROVED, 'shared/src/commonMain/composeResources/values-ms/strings.xml', 'ms',
+     None,
+     '<string name="onboarding_location_body">Waktu solat bergantung pada lokasi anda. Semuanya dikira pada peranti anda. Hanya peranti anda sendiri yang boleh melihat lokasi anda.</string>'),
+    ('1-location-privacy-note', APPROVED, 'shared/src/commonMain/composeResources/values-ms/strings.xml', 'ms',
+     None,
+     '<string name="location_privacy_note">Koordinat disimpan pada peranti anda dan hanya digunakan untuk mengira waktu. Hanya peranti anda sendiri yang boleh melihat lokasi anda.</string>'),
+    ('3-4a-about-stays', APPROVED, 'shared/src/commonMain/composeResources/values-ms/strings.xml', 'ms',
+     None,
+     '<string name="about_stays_title">Kekal pada peranti anda</string>'),
+    ('3-4a-about-stays', APPROVED, 'shared/src/commonMain/composeResources/values-ms/strings.xml', 'ms',
+     None,
+     '<string name="about_stays_body">Hanya peranti anda sendiri yang boleh melihat lokasi, tetapan, penanda dan kiraan anda.</string>'),
+    ('3-4f-about-online', APPROVED, 'shared/src/commonMain/composeResources/values-ms/strings.xml', 'ms',
+     None,
+     '<string name="about_online_title">Dalam talian hanya untuk apa yang anda pilih</string>'),
+    ('3-4f-about-online-android', APPROVED, 'shared/src/commonMain/composeResources/values-ms/strings.xml', 'ms',
+     '<string name="about_online_body">',
+     '<string name="about_online_body_android">Internet digunakan untuk tilawah yang anda pilih untuk dimuat turun, daripada repositori awam Taqwa di GitHub. Jika anda menambah Taqwa pada jam tangan anda, Google mungkin menghantar datanya melalui internet, disulitkan supaya hanya telefon dan jam tangan anda yang boleh membacanya.</string>'),
+    ('3-4f-about-online-ios', APPROVED, 'shared/src/commonMain/composeResources/values-ms/strings.xml', 'ms',
+     '<string name="about_online_body">',
+     '<string name="about_online_body_ios">Internet digunakan untuk tilawah yang anda pilih untuk dimuat turun, daripada repositori awam Taqwa di GitHub. Jika anda menambah Taqwa pada jam tangan anda, Apple mungkin menghantar datanya melalui internet, disulitkan supaya hanya telefon dan jam tangan anda yang boleh membacanya.</string>'),
+    ('1-location-permission', APPROVED, 'iosApp/iosApp/hi.lproj/InfoPlist.strings', 'hi',
+     None,
+     '"NSLocationWhenInUseUsageDescription" = "तक़वा आपके डिवाइस पर ही नमाज़ के समय का हिसाब लगाने के लिए आपकी लोकेशन का इस्तेमाल करता है। आपकी लोकेशन सिर्फ़ आपके अपने डिवाइस देख सकते हैं।";'),
+    ('1-onboarding-location-body', APPROVED, 'shared/src/commonMain/composeResources/values-hi/strings.xml', 'hi',
+     None,
+     '<string name="onboarding_location_body">नमाज़ के समय इस पर निर्भर करते हैं कि आप कहाँ हैं। सारा हिसाब आपके डिवाइस पर ही होता है। आपकी लोकेशन सिर्फ़ आपके अपने डिवाइस देख सकते हैं।</string>'),
+    ('1-location-privacy-note', APPROVED, 'shared/src/commonMain/composeResources/values-hi/strings.xml', 'hi',
+     None,
+     '<string name="location_privacy_note">निर्देशांक आपके डिवाइस पर ही सेव रहते हैं और सिर्फ़ समय निकालने के लिए इस्तेमाल होते हैं। आपकी लोकेशन सिर्फ़ आपके अपने डिवाइस देख सकते हैं।</string>'),
+    ('3-4a-about-stays', APPROVED, 'shared/src/commonMain/composeResources/values-hi/strings.xml', 'hi',
+     None,
+     '<string name="about_stays_title">आपके डिवाइसों पर ही रहता है</string>'),
+    ('3-4a-about-stays', APPROVED, 'shared/src/commonMain/composeResources/values-hi/strings.xml', 'hi',
+     None,
+     '<string name="about_stays_body">आपकी लोकेशन, सेटिंग, बुकमार्क और गिनती सिर्फ़ आपके अपने डिवाइस देख सकते हैं।</string>'),
+    ('3-4f-about-online', APPROVED, 'shared/src/commonMain/composeResources/values-hi/strings.xml', 'hi',
+     None,
+     '<string name="about_online_title">ऑनलाइन सिर्फ़ उसी के लिए जो आप चुनें</string>'),
+    ('3-4f-about-online-android', APPROVED, 'shared/src/commonMain/composeResources/values-hi/strings.xml', 'hi',
+     '<string name="about_online_body">',
+     '<string name="about_online_body_android">इंटरनेट उन तिलावतों के लिए इस्तेमाल होता है जिन्हें आप डाउनलोड करना चुनें, GitHub पर तक़वा की सार्वजनिक रिपॉज़िटरी से। अगर आप तक़वा को अपनी घड़ी में जोड़ते हैं, तो Google इसका डेटा इंटरनेट के ज़रिए पहुँचा सकता है, एन्क्रिप्टेड रूप में, ताकि उसे सिर्फ़ आपका फ़ोन और आपकी घड़ी पढ़ सकें।</string>'),
+    ('3-4f-about-online-ios', APPROVED, 'shared/src/commonMain/composeResources/values-hi/strings.xml', 'hi',
+     '<string name="about_online_body">',
+     '<string name="about_online_body_ios">इंटरनेट उन तिलावतों के लिए इस्तेमाल होता है जिन्हें आप डाउनलोड करना चुनें, GitHub पर तक़वा की सार्वजनिक रिपॉज़िटरी से। अगर आप तक़वा को अपनी घड़ी में जोड़ते हैं, तो Apple इसका डेटा इंटरनेट के ज़रिए पहुँचा सकता है, एन्क्रिप्टेड रूप में, ताकि उसे सिर्फ़ आपका फ़ोन और आपकी घड़ी पढ़ सकें।</string>'),
+    # Their policies, added on 4 December 2026: PRIVACY.fa.md, PRIVACY.ms.md and PRIVACY.hi.md,
+    # translated from PRIVACY.md as it stands since R1 (30 November 2026), each with a row for every
+    # line the seven policies have one for (items 1 and 2, item 3's 4b, 4c, 4d, 4i, 4j and 4k, and
+    # R1's widget sentence). A new language has no old text: its policy never said what those rows
+    # replaced, so its rows for the drafted opening hold his sentence alone. Each awaits Mohamed's
+    # approval, as the lines above do.
+    ('1-policy-location', APPROVED, 'PRIVACY.fa.md', 'fa',
+     None,
+     'مکان شما روی خود دستگاه به کار می‌رود. مکان شما را فقط دستگاه‌های خودتان می‌توانند ببینند.'),
+    ('2-relay', APPROVED, 'PRIVACY.fa.md', 'fa',
+     None,
+     'وقتی تلفن و ساعت شما مستقیماً به هم وصل نیستند، ممکن است Google (اندروید) یا Apple (iPhone) این داده‌ها را از راه اینترنت جابه‌جا کند، با رمزگذاری سرتاسری، تا فقط تلفن و ساعت شما بتوانند آن‌ها را بخوانند.'),
+    ('2-watch-heading', APPROVED, 'PRIVACY.fa.md', 'fa',
+     None,
+     '## ساعت شما'),
+    ('2-watch-lead-in', APPROVED, 'PRIVACY.fa.md', 'fa',
+     None,
+     'اگر تقوا را به ساعتتان اضافه کنید، تلفن شما این‌ها را به آن می‌دهد: شهرتان، جهت و فاصلهٔ قبله، تصحیح قطب‌نما در منطقهٔ شما، اوقات نماز ماه پیش رو به همان صورتی که برنامه آن‌ها را می‌نویسد، و عبارت‌های تسبیح خودتان، همراه با عددی تصادفی که یک بار روی تلفن شما ساخته می‌شود و به ساعتتان می‌گوید کدام تلفن این‌ها را فرستاده است.'),
+    ('3-4b-policy-heading', APPROVED, 'PRIVACY.fa.md', 'fa',
+     None,
+     '## آنچه روی دستگاه‌های شما می‌ماند'),
+    ('3-4b-policy-first', APPROVED, 'PRIVACY.fa.md', 'fa',
+     None,
+     'هر آنچه برنامه می‌داند روی دستگاه‌های خودتان ذخیره شده است:'),
+    ('3-4b-policy-none', APPROVED, 'PRIVACY.fa.md', 'fa',
+     None,
+     'هیچ‌یک از این‌ها برای ما یا برای کس دیگری فرستاده نمی‌شود.'),
+    ('3-4c-policy-deleting', APPROVED, 'PRIVACY.fa.md', 'fa',
+     None,
+     'حذف کردن تقوا از تلفن و ساعت شما همهٔ این‌ها را حذف می‌کند.'),
+    ('3-4d-policy-backups', APPROVED, 'PRIVACY.fa.md', 'fa',
+     None,
+     'اگر تقوا را به یک Apple Watch اضافه کنید، iOS آخرین رونوشتی را که iPhone شما برای آن فرستاده است نگه می‌دارد، که نام شهر شما را در بر دارد، و ممکن است این رونوشت در نسخهٔ پشتیبان iPhone شما باشد. نسخهٔ پشتیبان iCloud با کلیدهایی رمزگذاری می‌شود که Apple نگه می‌دارد، مگر اینکه Advanced Data Protection را روشن کنید، که آن را به‌صورت سرتاسری رمزگذاری می‌کند؛ نسخهٔ پشتیبان روی رایانه فقط در صورتی رمزگذاری می‌شود که خودتان رمزگذاری آن را انتخاب کنید.'),
+    ('3-4d-policy-backups-caches', APPROVED, 'PRIVACY.fa.md', 'fa',
+     None,
+     'تنها فایل‌هایی از خود تقوا که از آن‌ها پشتیبان گرفته می‌شود، حافظه‌های پنهان کوچک ابزارک‌ها هستند، یعنی اوقات نماز پیش رو و ۳۶۵ آیه‌ای که ابزارک آیهٔ روزانه به نوبت نشان می‌دهد، و هیچ‌کدام از این دو، مکان شما را در بر ندارد.'),
+    ('3-4i-policy-opening', APPROVED, 'PRIVACY.fa.md', 'fa',
+     None,
+     'این برنامه بدون اتصال به اینترنت کار می‌کند. از اینترنت برای دانلود تلاوت‌های قرآن استفاده می‌کند، آن هم فقط وقتی که خودتان بخواهید. اگر تقوا را به ساعتتان اضافه کنید، ممکن است داده‌های تقوا هم به‌صورت رمزگذاری‌شده از راه اینترنت منتقل شوند، چنان‌که در ادامه آمده است.'),
+    ('3-4i-policy-opening-drafted', APPROVED, 'PRIVACY.fa.md', 'fa',
+     None,
+     'اگر تقوا را به ساعتتان اضافه کنید، ممکن است داده‌های تقوا هم به‌صورت رمزگذاری‌شده از راه اینترنت منتقل شوند، چنان‌که در ادامه آمده است.'),
+    ('3-4j-policy-first-request', APPROVED, 'PRIVACY.fa.md', 'fa',
+     None,
+     'تا وقتی که برای نخستین بار از تلاوت استفاده نکرده‌اید، خود برنامه اصلاً هیچ درخواست شبکه‌ای نمی‌فرستد.'),
+    ('3-4k-policy-sdk', APPROVED, 'PRIVACY.fa.md', 'fa',
+     None,
+     '- هیچ SDK شخص ثالثی که با اینترنت ارتباط برقرار کند در کار نیست. تنها کتابخانهٔ خدمات Google Play در برنامهٔ اندروید، تلفن شما را به ساعت خودتان وصل می‌کند، و ممکن است Google، به‌صورت رمزگذاری‌شده، واسطهٔ این ارتباط شود، چنان‌که در بالا آمد.'),
+    ('r1-report-widgets', APPROVED, 'PRIVACY.fa.md', 'fa',
+     None,
+     'در اندروید و iPhone، همین ایمیل این‌ها را هم فهرست می‌کند: ابزارک‌هایی از تقوا که افزوده‌اید و اندازهٔ آن‌ها، و در اندروید، چیدمانی که هر کدام به کار می‌برد، برنامهٔ صفحهٔ اصلی‌ای که از آن استفاده می‌کنید و زمان تقریبی آخرین باری که نمایش یک ابزارک ناموفق بود، همراه با نوع خطا.'),
+    ('1-policy-location', APPROVED, 'PRIVACY.ms.md', 'ms',
+     None,
+     'Lokasi anda digunakan pada peranti. Hanya peranti anda sendiri yang boleh melihat lokasi anda.'),
+    ('2-relay', APPROVED, 'PRIVACY.ms.md', 'ms',
+     None,
+     'Apabila telefon dan jam tangan anda tidak bersambung secara terus, Google (Android) atau Apple (iPhone) mungkin menghantar data ini melalui internet, disulitkan hujung ke hujung supaya hanya telefon dan jam tangan anda yang boleh membacanya.'),
+    ('2-watch-heading', APPROVED, 'PRIVACY.ms.md', 'ms',
+     None,
+     '## Jam tangan anda'),
+    ('2-watch-lead-in', APPROVED, 'PRIVACY.ms.md', 'ms',
+     None,
+     'Jika anda menambah Taqwa pada jam tangan anda, telefon anda memberikan kepada jam tangan itu bandar anda, arah dan jarak kiblat, pembetulan kompas bagi kawasan anda, waktu solat bagi sebulan yang akan datang seperti yang ditulis oleh aplikasi, dan lafaz tasbih anda sendiri, berserta satu nombor rawak yang dijana sekali sahaja pada telefon anda, yang memberitahu jam tangan anda telefon mana yang menghantar semua itu.'),
+    ('3-4b-policy-heading', APPROVED, 'PRIVACY.ms.md', 'ms',
+     None,
+     '## Apa yang kekal pada peranti anda'),
+    ('3-4b-policy-first', APPROVED, 'PRIVACY.ms.md', 'ms',
+     None,
+     'Semua yang diketahui oleh aplikasi ini disimpan pada peranti anda sendiri:'),
+    ('3-4b-policy-none', APPROVED, 'PRIVACY.ms.md', 'ms',
+     None,
+     'Tiada satu pun daripada semua ini dihantar kepada kami atau kepada mana-mana pihak lain.'),
+    ('3-4c-policy-deleting', APPROVED, 'PRIVACY.ms.md', 'ms',
+     None,
+     'Memadam Taqwa daripada telefon anda dan jam tangan anda akan memadam kesemuanya.'),
+    ('3-4d-policy-backups', APPROVED, 'PRIVACY.ms.md', 'ms',
+     None,
+     'Jika anda menambah Taqwa pada Apple Watch, iOS menyimpan salinan terakhir yang dihantar oleh iPhone anda kepadanya, iaitu salinan yang menyebut nama bandar anda, dan salinan itu mungkin terdapat dalam sandaran iPhone anda. Sandaran iCloud disulitkan dengan kunci yang disimpan oleh Apple, melainkan anda mengaktifkan Perlindungan Data Lanjutan, yang menyulitkannya hujung ke hujung; sandaran ke komputer hanya disulitkan jika anda memilih untuk menyulitkannya.'),
+    ('3-4d-policy-backups-caches', APPROVED, 'PRIVACY.ms.md', 'ms',
+     None,
+     'fail milik Taqwa sendiri yang disandarkan hanyalah cache kecil widget, iaitu waktu solat yang akan datang dan 365 ayat yang dipaparkan secara bergilir-gilir oleh widget “Ayat hari ini”, dan kedua-duanya tidak mengandungi lokasi anda.'),
+    ('3-4i-policy-opening', APPROVED, 'PRIVACY.ms.md', 'ms',
+     None,
+     'Ia berfungsi di luar talian. Ia menggunakan internet untuk memuat turun tilawah al-Quran, dan hanya apabila anda memintanya. Jika anda menambah Taqwa pada jam tangan anda, datanya juga mungkin dihantar melalui internet dalam bentuk yang disulitkan, seperti yang diterangkan di bawah.'),
+    ('3-4i-policy-opening-drafted', APPROVED, 'PRIVACY.ms.md', 'ms',
+     None,
+     'Jika anda menambah Taqwa pada jam tangan anda, datanya juga mungkin dihantar melalui internet dalam bentuk yang disulitkan, seperti yang diterangkan di bawah.'),
+    ('3-4j-policy-first-request', APPROVED, 'PRIVACY.ms.md', 'ms',
+     None,
+     'Sehingga anda menggunakan tilawah buat kali pertama, aplikasi itu sendiri tidak membuat sebarang permintaan rangkaian sama sekali.'),
+    ('3-4k-policy-sdk', APPROVED, 'PRIVACY.ms.md', 'ms',
+     None,
+     '- Tiada SDK pihak ketiga yang berkomunikasi dengan internet. Satu-satunya pustaka perkhidmatan Google Play dalam aplikasi Android menghubungkan telefon anda dengan jam tangan anda sendiri, dan Google mungkin menyalurkan sambungan itu dalam bentuk yang disulitkan, seperti yang diterangkan di atas.'),
+    ('r1-report-widgets', APPROVED, 'PRIVACY.ms.md', 'ms',
+     None,
+     'Pada Android dan iPhone, e-mel yang sama juga menyenaraikan widget Taqwa yang telah anda letakkan serta saiznya, dan pada Android, susun atur yang digunakan oleh setiap satunya, aplikasi skrin utama yang anda gunakan dan lebih kurang bila kali terakhir sesebuah widget gagal dipaparkan, berserta jenis ralatnya.'),
+    ('1-policy-location', APPROVED, 'PRIVACY.hi.md', 'hi',
+     None,
+     'आपकी लोकेशन डिवाइस पर ही इस्तेमाल होती है। आपकी लोकेशन सिर्फ़ आपके अपने डिवाइस देख सकते हैं।'),
+    ('2-relay', APPROVED, 'PRIVACY.hi.md', 'hi',
+     None,
+     'जब आपका फ़ोन और आपकी घड़ी सीधे जुड़े न हों, तो Google (Android) या Apple (iPhone) यह डेटा इंटरनेट के ज़रिए पहुँचा सकता है, एंड-टू-एंड एन्क्रिप्टेड रूप में, ताकि इसे सिर्फ़ आपका फ़ोन और आपकी घड़ी पढ़ सकें।'),
+    ('2-watch-heading', APPROVED, 'PRIVACY.hi.md', 'hi',
+     None,
+     '## आपकी घड़ी'),
+    ('2-watch-lead-in', APPROVED, 'PRIVACY.hi.md', 'hi',
+     None,
+     'अगर आप तक़वा को अपनी घड़ी में जोड़ते हैं, तो आपका फ़ोन उसे आपका शहर, क़िबले की दिशा और दूरी, आपके इलाक़े के लिए कंपास का सुधार, आने वाले एक महीने के नमाज़ के समय, जैसे ऐप उन्हें लिखता है, और आपके अपने तस्बीह के वाक्य देता है, और साथ में एक रैंडम नंबर भी, जो आपके फ़ोन पर एक ही बार बनता है और आपकी घड़ी को बताता है कि इन्हें किस फ़ोन ने भेजा है।'),
+    ('3-4b-policy-heading', APPROVED, 'PRIVACY.hi.md', 'hi',
+     None,
+     '## आपके डिवाइसों पर क्या रहता है'),
+    ('3-4b-policy-first', APPROVED, 'PRIVACY.hi.md', 'hi',
+     None,
+     'ऐप जो कुछ भी जानता है, वह सब आपके अपने डिवाइसों पर सेव रहता है:'),
+    ('3-4b-policy-none', APPROVED, 'PRIVACY.hi.md', 'hi',
+     None,
+     'इसमें से कुछ भी हमें या किसी और को नहीं भेजा जाता।'),
+    ('3-4c-policy-deleting', APPROVED, 'PRIVACY.hi.md', 'hi',
+     None,
+     'अपने फ़ोन और अपनी घड़ी से तक़वा को डिलीट करने पर यह सब मिट जाता है।'),
+    ('3-4d-policy-backups', APPROVED, 'PRIVACY.hi.md', 'hi',
+     None,
+     'अगर आप तक़वा को किसी Apple Watch में जोड़ते हैं, तो iOS वह आख़िरी कॉपी रखता है जो आपके iPhone ने घड़ी को भेजी थी, जिसमें आपके शहर का नाम होता है, और वह कॉपी आपके iPhone के बैकअप में हो सकती है। iCloud बैकअप उन कुंजियों से एन्क्रिप्ट होता है जो Apple के पास रहती हैं, जब तक कि आप एडवांस डेटा सुरक्षा (Advanced Data Protection) चालू न करें, जो इसे एंड-टू-एंड एन्क्रिप्ट करती है; कंप्यूटर पर लिया गया बैकअप सिर्फ़ तभी एन्क्रिप्ट होता है, जब आप उसे एन्क्रिप्ट करना चुनें।'),
+    ('3-4d-policy-backups-caches', APPROVED, 'PRIVACY.hi.md', 'hi',
+     None,
+     'तक़वा की अपनी फ़ाइलों में से सिर्फ़ विजेटों के छोटे कैश का बैकअप होता है — आने वाली नमाज़ों के समय और वे 365 आयतें, जिन्हें “आज की आयत” विजेट बारी-बारी से दिखाता है — और इन दोनों में से किसी में भी आपकी लोकेशन नहीं होती।'),
+    ('3-4i-policy-opening', APPROVED, 'PRIVACY.hi.md', 'hi',
+     None,
+     'यह इंटरनेट के बिना काम करता है। क़ुरआन की तिलावतें डाउनलोड करने के लिए यह इंटरनेट का इस्तेमाल करता है, और वह भी सिर्फ़ तब, जब आप कहें। अगर आप तक़वा को अपनी घड़ी में जोड़ते हैं, तो इसका डेटा भी इंटरनेट के ज़रिए, एन्क्रिप्ट होकर, जा सकता है, जैसा कि नीचे बताया गया है।'),
+    ('3-4i-policy-opening-drafted', APPROVED, 'PRIVACY.hi.md', 'hi',
+     None,
+     'अगर आप तक़वा को अपनी घड़ी में जोड़ते हैं, तो इसका डेटा भी इंटरनेट के ज़रिए, एन्क्रिप्ट होकर, जा सकता है, जैसा कि नीचे बताया गया है।'),
+    ('3-4j-policy-first-request', APPROVED, 'PRIVACY.hi.md', 'hi',
+     None,
+     'जब तक आप पहली बार तिलावत का इस्तेमाल न करें, तब तक ऐप ख़ुद कोई नेटवर्क अनुरोध करता ही नहीं।'),
+    ('3-4k-policy-sdk', APPROVED, 'PRIVACY.hi.md', 'hi',
+     None,
+     '- कोई ऐसा तीसरे पक्ष का SDK नहीं, जो इंटरनेट से संपर्क करे। Android ऐप की Google Play सेवाओं वाली इकलौती लाइब्रेरी आपके फ़ोन को आपकी अपनी घड़ी से जोड़ती है, और Google यह कनेक्शन, एन्क्रिप्टेड रूप में, आगे पहुँचा सकता है, जैसा कि ऊपर बताया गया है।'),
+    ('r1-report-widgets', APPROVED, 'PRIVACY.hi.md', 'hi',
+     None,
+     'Android और iPhone पर यही ईमेल यह भी बताता है कि आपने तक़वा के कौन-से विजेट जोड़े हैं और उनके साइज़ क्या हैं, और Android पर यह भी कि हर विजेट कौन-सा लेआउट इस्तेमाल करता है, आप कौन-सा होम स्क्रीन ऐप इस्तेमाल करते हैं और कोई विजेट पिछली बार लगभग कब दिखाया नहीं जा सका, गड़बड़ी के प्रकार के साथ।'),
+    # Their website pages, added on 4 December 2026: site/pages/fa/, ms/ and hi/ hold the lines the seven
+    # languages' pages have rows for, the home page's privacy section (4a's and 4f's rows, 4g's heading,
+    # lede and recitation sentence), the support page's two sentences of "Your data" (4e) and the
+    # privacy page's description (4h). No old text, as with the policies; each awaits Mohamed's approval.
+    ('3-4a-home-row', APPROVED, 'site/pages/fa/home.html', 'fa',
+     None,
+     '<b>روی دستگاه‌های خودتان می‌ماند</b><span>مکان، تنظیمات، نشانک‌ها و شمارش‌هایتان را فقط دستگاه‌های خودتان می‌توانند ببینند.</span>'),
+    ('3-4e-support-first', APPROVED, 'site/pages/fa/support.html', 'fa',
+     None,
+     'هر چه تقوا می‌داند روی دستگاه‌های خودتان می‌ماند:'),
+    ('3-4e-support-second', APPROVED, 'site/pages/fa/support.html', 'fa',
+     None,
+     'حذف نصب تقوا از تلفن و ساعتتان همهٔ آن را پاک می‌کند.'),
+    ('3-4f-home-row', APPROVED, 'site/pages/fa/home.html', 'fa',
+     None,
+     '<b>آنلاین فقط برای آنچه خودتان انتخاب می‌کنید</b><span>اینترنت برای تلاوت‌هایی به کار می‌رود که خودتان دانلودشان را انتخاب می‌کنید، از مخزن عمومی تقوا در GitHub. اگر تقوا را به ساعتتان اضافه کنید، ممکن است Google یا Apple داده‌های آن را از راه اینترنت جابه‌جا کند، رمزگذاری‌شده تا فقط تلفن و ساعت شما بتوانند آن را بخوانند.</span>'),
+    ('3-4g-home-heading', APPROVED, 'site/pages/fa/home.html', 'fa',
+     None,
+     '<h2>از پایه آفلاین. آنلاین فقط برای آنچه خودتان انتخاب می‌کنید.</h2>'),
+    ('3-4g-home-lede', APPROVED, 'site/pages/fa/home.html', 'fa',
+     None,
+     'تا وقتی برای نخستین بار از تلاوت استفاده نکرده‌اید، خود برنامه هیچ درخواستی به شبکه نمی‌فرستد. اگر تقوا را به ساعتتان اضافه کنید، ممکن است Google یا Apple داده‌های آن را میان تلفن و ساعت شما از راه اینترنت جابه‌جا کند، رمزگذاری‌شده تا فقط تلفن و ساعت شما بتوانند آن را بخوانند.'),
+    ('3-4g-home-lede-recitation', APPROVED, 'site/pages/fa/home.html', 'fa',
+     None,
+     'اینترنت برای تلاوت به کار می‌رود: گرفتن یک سوره وقتی آن را دانلود می‌کنید یا سوره‌ای را پخش می‌کنید که هنوز دانلود نشده است، و پس از اینکه از تلاوت استفاده کردید، روزی یک بار بررسی اینکه فهرست قاریان به‌روز شده است یا نه.'),
+    ('3-4h-privacy-description', APPROVED, 'site/pages/fa/meta.json', 'fa',
+     None,
+     '"description": "آنچه تقوا روی دستگاه‌های شما ذخیره می‌کند، اینترنت را برای چه به کار می‌برد، و آنچه هرگز انجام نمی‌دهد."'),
+    ('3-4a-home-row', APPROVED, 'site/pages/ms/home.html', 'ms',
+     None,
+     '<b>Kekal pada peranti anda</b><span>Hanya peranti anda sendiri yang boleh melihat lokasi, tetapan, penanda dan kiraan anda.</span>'),
+    ('3-4e-support-first', APPROVED, 'site/pages/ms/support.html', 'ms',
+     None,
+     'Semua yang diketahui oleh Taqwa tersimpan pada peranti anda sendiri:'),
+    ('3-4e-support-second', APPROVED, 'site/pages/ms/support.html', 'ms',
+     None,
+     'Menyahpasang Taqwa daripada telefon dan jam tangan anda akan membuang semuanya.'),
+    ('3-4f-home-row', APPROVED, 'site/pages/ms/home.html', 'ms',
+     None,
+     '<b>Dalam talian hanya untuk apa yang anda pilih</b><span>Internet digunakan untuk tilawah yang anda pilih untuk dimuat turun, daripada repositori awam Taqwa di GitHub. Jika anda menambah Taqwa pada jam tangan anda, Google atau Apple mungkin menghantar datanya melalui internet, disulitkan supaya hanya telefon dan jam tangan anda yang boleh membacanya.</span>'),
+    ('3-4g-home-heading', APPROVED, 'site/pages/ms/home.html', 'ms',
+     None,
+     '<h2>Direka untuk kekal di luar talian. Dalam talian hanya untuk apa yang anda pilih.</h2>'),
+    ('3-4g-home-lede', APPROVED, 'site/pages/ms/home.html', 'ms',
+     None,
+     'Sebelum anda menggunakan tilawah buat kali pertama, aplikasi itu sendiri tidak membuat sebarang permintaan rangkaian. Jika anda menambah Taqwa pada jam tangan anda, Google atau Apple mungkin menghantar datanya antara telefon dan jam tangan anda melalui internet, disulitkan supaya hanya telefon dan jam tangan anda yang boleh membacanya.'),
+    ('3-4g-home-lede-recitation', APPROVED, 'site/pages/ms/home.html', 'ms',
+     None,
+     'Internet digunakan untuk tilawah: mengambil surah apabila anda memuat turunnya atau memainkan surah yang belum dimuat turun, dan, selepas anda menggunakan tilawah, menyemak sekali sehari sama ada terdapat senarai qari yang dikemas kini.'),
+    ('3-4h-privacy-description', APPROVED, 'site/pages/ms/meta.json', 'ms',
+     None,
+     '"description": "Apa yang disimpan oleh Taqwa pada peranti anda, untuk apa ia menggunakan internet dan apa yang tidak pernah dilakukannya."'),
+    ('3-4a-home-row', APPROVED, 'site/pages/hi/home.html', 'hi',
+     None,
+     '<b>आपके डिवाइसों पर ही रहता है</b><span>आपकी लोकेशन, सेटिंग, बुकमार्क और गिनती सिर्फ़ आपके अपने डिवाइस देख सकते हैं।</span>'),
+    ('3-4e-support-first', APPROVED, 'site/pages/hi/support.html', 'hi',
+     None,
+     'तक़वा जो कुछ जानता है, वह सब आपके अपने डिवाइसों पर रहता है:'),
+    ('3-4e-support-second', APPROVED, 'site/pages/hi/support.html', 'hi',
+     None,
+     'अपने फ़ोन और अपनी घड़ी से तक़वा को अनइंस्टॉल करने पर यह सब मिट जाता है।'),
+    ('3-4f-home-row', APPROVED, 'site/pages/hi/home.html', 'hi',
+     None,
+     '<b>ऑनलाइन सिर्फ़ उसी के लिए जो आप चुनें</b><span>इंटरनेट उन तिलावतों के लिए इस्तेमाल होता है जिन्हें आप डाउनलोड करना चुनें, GitHub पर तक़वा की सार्वजनिक रिपॉज़िटरी से। अगर आप तक़वा को अपनी घड़ी में जोड़ते हैं, तो Google या Apple इसका डेटा इंटरनेट के ज़रिए पहुँचा सकता है, एन्क्रिप्टेड रूप में, ताकि उसे सिर्फ़ आपका फ़ोन और आपकी घड़ी पढ़ सकें।</span>'),
+    ('3-4g-home-heading', APPROVED, 'site/pages/hi/home.html', 'hi',
+     None,
+     '<h2>इरादतन ऑफ़लाइन। ऑनलाइन सिर्फ़ उसी के लिए जो आप चुनें।</h2>'),
+    ('3-4g-home-lede', APPROVED, 'site/pages/hi/home.html', 'hi',
+     None,
+     'जब तक आप पहली बार तिलावत इस्तेमाल नहीं करते, तब तक ऐप ख़ुद कोई नेटवर्क अनुरोध नहीं करता। अगर आप तक़वा को अपनी घड़ी में जोड़ते हैं, तो Google या Apple इसका डेटा इंटरनेट के ज़रिए आपके फ़ोन और घड़ी के बीच पहुँचा सकता है, एन्क्रिप्टेड रूप में, ताकि उसे सिर्फ़ आपका फ़ोन और आपकी घड़ी पढ़ सकें।'),
+    ('3-4g-home-lede-recitation', APPROVED, 'site/pages/hi/home.html', 'hi',
+     None,
+     'इंटरनेट तिलावत के लिए इस्तेमाल होता है: जब आप कोई सूरह डाउनलोड करें या ऐसी सूरह चलाएँ जो अभी डाउनलोड नहीं हुई, तब उसे लाने के लिए, और तिलावत एक बार इस्तेमाल कर लेने के बाद, दिन में एक बार यह जाँचने के लिए कि क़ारियों की सूची अपडेट हुई है या नहीं।'),
+    ('3-4h-privacy-description', APPROVED, 'site/pages/hi/meta.json', 'hi',
+     None,
+     '"description": "तक़वा आपके डिवाइसों पर क्या रखता है, इंटरनेट का इस्तेमाल किसलिए करता है, और क्या कभी नहीं करता।"'),
+    # Their store listings, added on 4 December 2026: docs/store/listing/fa.md, ms.md and hi.md hold the
+    # location bullet (item 1) and each store's internet bullet (4l) as the seven listings do. The App Store
+    # has no Persian localization, so fa.md has no App Store description and no App Store bullet. No old
+    # text; each awaits Mohamed's approval.
+    ('1-listing-location', APPROVED, 'docs/store/listing/fa.md', 'fa',
+     None,
+     '• مکان شما روی تلفنتان برای محاسبهٔ اوقات به کار می‌رود. مکان شما را فقط دستگاه‌های خودتان می‌توانند ببینند.'),
+    ('3-4l-listing-internet-play', APPROVED, 'docs/store/listing/fa.md', 'fa',
+     None,
+     '• اینترنت برای تلاوت به کار می‌رود: فایل صوتی‌ای که خودتان درخواست می‌کنید، و پس از نخستین استفاده از تلاوت، بررسی روزانهٔ فهرست قاریان. اگر تقوا را به ساعتتان اضافه کنید، ممکن است Google داده‌های آن را از راه اینترنت جابه‌جا کند، رمزگذاری‌شده.'),
+    ('1-listing-location', APPROVED, 'docs/store/listing/ms.md', 'ms',
+     None,
+     '• Lokasi anda digunakan pada telefon anda untuk mengira waktu solat. Hanya peranti anda sendiri yang boleh melihat lokasi anda.'),
+    ('3-4l-listing-internet-play', APPROVED, 'docs/store/listing/ms.md', 'ms',
+     None,
+     '• Internet digunakan untuk tilawah: audio yang anda minta, dan semakan harian senarai qari selepas anda menggunakannya. Jika anda menambah Taqwa pada jam tangan anda, Google mungkin menghantar datanya melalui internet, disulitkan.'),
+    ('3-4l-listing-internet-app-store', APPROVED, 'docs/store/listing/ms.md', 'ms',
+     None,
+     '• Internet digunakan untuk tilawah: audio yang anda minta, dan semakan harian senarai qari selepas anda menggunakannya. Jika anda menambah Taqwa pada jam tangan anda, Apple mungkin menghantar datanya melalui internet, disulitkan.'),
+    ('1-listing-location', APPROVED, 'docs/store/listing/hi.md', 'hi',
+     None,
+     '• आपकी लोकेशन आपके फ़ोन पर समय का हिसाब लगाने के लिए इस्तेमाल होती है। आपकी लोकेशन सिर्फ़ आपके अपने डिवाइस देख सकते हैं।'),
+    ('3-4l-listing-internet-play', APPROVED, 'docs/store/listing/hi.md', 'hi',
+     None,
+     '• इंटरनेट तिलावत के लिए इस्तेमाल होता है: वह ऑडियो जो आप माँगें, और तिलावत एक बार इस्तेमाल कर लेने के बाद क़ारियों की सूची की रोज़ाना जाँच। अगर आप तक़वा को अपनी घड़ी में जोड़ते हैं, तो Google इसका डेटा इंटरनेट के ज़रिए पहुँचा सकता है, एन्क्रिप्टेड रूप में।'),
+    ('3-4l-listing-internet-app-store', APPROVED, 'docs/store/listing/hi.md', 'hi',
+     None,
+     '• इंटरनेट तिलावत के लिए इस्तेमाल होता है: वह ऑडियो जो आप माँगें, और तिलावत एक बार इस्तेमाल कर लेने के बाद क़ारियों की सूची की रोज़ाना जाँच। अगर आप तक़वा को अपनी घड़ी में जोड़ते हैं, तो Apple इसका डेटा इंटरनेट के ज़रिए पहुँचा सकता है, एन्क्रिप्टेड रूप में।'),
 ]]
 # ---------------------------------------------------------------------------------------------
 
@@ -943,7 +1266,8 @@ ROWS = [Row(*r) for r in [
 SWEEP_SKIP_DIRS = re.compile(r"^(docs/superpowers|\.superpowers|docs/research|tools)/")
 SWEEP_TYPES = re.compile(r"\.(md|html|json|xml|strings|txt|plist)$")
 SWEEP_TRANSLATED = re.compile(
-    r"/values-[a-z]|\.(ar|bn|fr|id|tr|ur)\.md$|/(ar|bn|fr|id|tr|ur)/|(ar|bn|fr|id|tr|ur)\.lproj/|composeResources/files|vectors/")
+    r"/values-[a-z]|\.(ar|bn|fr|id|tr|ur|fa|ms|hi)\.md$|/(ar|bn|fr|id|tr|ur|fa|ms|hi)/|(ar|bn|fr|id|tr|ur|fa|ms|hi)\.lproj/"
+    r"|composeResources/files|vectors/")
 SWEEP = re.compile(
     r"leaves? (the|your) phone|never leaves|sent anywhere|nowhere|on your phone|stays on|collect|transmit"
     r"|uninstall|delet(e|es|ing) the app|removes all|network|internet|offline|third-party|sdk", re.I)
@@ -1034,6 +1358,18 @@ KNOWN = [
     ("the watch's own words: the phone app the watch needs, not a promise",
      r"docs/store/release-notes/[^/]+-wear\.txt", r"^Needs Taqwa on your phone, which sends the prayer times\.$|\. Needs Taqwa on your phone, which sends the prayer times\.$"
      r"|^The prayer times on your watch come from Taqwa on your phone, which now compares them with the published timetable in many more places\.$"),
+    # 1.9.0 (48)'s notes: the languages line says where Persian, Malay and Hindi show (the phone, its
+    # widgets, the watch), and the App Store set's opening note, which is not pasted, says how that
+    # line differs from Play's. Neither is about data or the network. Each line is held whole.
+    ("features: where the release's new languages show, not a promise",
+     r"docs/store/release-notes/1\.9\.0-48(-appstore)?\.txt",
+     r"^• Taqwa is now in Persian, Malay and Hindi, on your phone(, in its widgets)? and on your watch$"
+     r"|^Each block is the Play set's with two differences: the widget line is left out \(its fixes are not in the"
+     r" iPhone's widgets\), and the languages line says on your phone and on your watch, without the widgets \(on"
+     r" older iOS a widget may follow the system language, which offers no Persian\)\. English, French and"
+     r" Indonesian add the notification line: of the languages 1\.8\.0 shipped, only their prayer notifications"
+     r" set a time in Western digits right after the prayer's Arabic name\. Drafted on 8 December 2026; its native"
+     r" readers checked each block that day\.$"),
     # Ruling 69 item 2 (plan 5 Task 11): the App Review notes say what the Apple Watch shows until
     # the iPhone app has run once with it nearby, quoting the watch's own message.
     ("the watch's own words, quoted: a message, not a promise",
@@ -1092,7 +1428,7 @@ def check_rows(root, rows, allow_awaiting):
         if r.old is not None and normalize(r.old) in text.replace(new, "\0"):
             problems.append(f"{where}: the old text is still there: «{short(r.old)}»")
         if r.status == AWAITING:
-            message = f"{where}: awaiting Mohamed's approval (M3): «{short(r.new, 60)}»"
+            message = f"{where}: awaiting Mohamed's approval: «{short(r.new, 60)}»"
             (warnings if allow_awaiting else problems).append(message)
         elif r.status != APPROVED:
             problems.append(f"{where}: unknown status {r.status!r}")
@@ -1107,6 +1443,12 @@ MONTHS = {
     "id": "Januari Februari Maret April Mei Juni Juli Agustus September Oktober November Desember",
     "ur": "جنوری فروری مارچ اپریل مئی جون جولائی اگست ستمبر اکتوبر نومبر دسمبر",
     "bn": "জানুয়ারি ফেব্রুয়ারি মার্চ এপ্রিল মে জুন জুলাই আগস্ট সেপ্টেম্বর অক্টোবর নভেম্বর ডিসেম্বর",
+    # CLDR's names (JDK 21), as the three policies write their dates. Persian's are Iran's: a date
+    # written with the ezafe CLDR's date form adds (ژانویهٔ, with U+0654) matches none of them and
+    # fails as unreadable. Hindi's are in NFC, where फ़ stays फ followed by the nukta.
+    "fa": "ژانویه فوریه مارس آوریل مه ژوئن ژوئیه اوت سپتامبر اکتبر نوامبر دسامبر",
+    "ms": "Januari Februari Mac April Mei Jun Julai Ogos September Oktober November Disember",
+    "hi": "जनवरी फ़रवरी मार्च अप्रैल मई जून जुलाई अगस्त सितंबर अक्तूबर नवंबर दिसंबर",
 }
 
 
@@ -1342,7 +1684,7 @@ def main(argv):
     summary = (f"privacy-check: {scope}{len(rows)} rows ({counts[APPROVED]} approved, "
                f"{counts[AWAITING]} awaiting), {len(POLICIES)} policies, {len(hits)} sweep lines")
     print(f"{summary}: {len(problems)} problems" if problems else f"{summary}: clean"
-          + (f" but for the {len(warnings)} rows awaiting M3" if warnings else ""))
+          + (f" but for the {len(warnings)} rows awaiting his approval" if warnings else ""))
     return 1 if problems else 0
 
 

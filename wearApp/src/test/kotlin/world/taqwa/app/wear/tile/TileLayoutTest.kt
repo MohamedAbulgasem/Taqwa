@@ -763,7 +763,7 @@ class TileLayoutTest {
         // megabyte, shared by every one-way call in flight to it). The Tile as it is sent
         // (TileLayout.fitted), asked for every 17 minutes through a day and at 14:58 in four
         // samples and the phone's Urdu, and through each of Tromsø's nights around midnight in
-        // May, where five changes fall within the hour, in each of the phone's seven languages on
+        // May, where five changes fall within the hour, in each of the phone's measured languages on
         // both its clocks (PhoneFeeds), with the longest city a feed may carry or the update in its
         // place. There the plan's whole moving part came to 225 KB, in Bengali on 12 hours with
         // the update (review round 5), and 242 KB with that city; the Tile that is sent ends it
@@ -907,7 +907,7 @@ class TileLayoutTest {
 
     private val tromso: WatchFeed by lazy { TestFeeds.phone("tromso-may-en") }
 
-    /** Tromsø in May in each of the phone's seven languages on both its clocks, with the longest city. */
+    /** Tromsø in May in each of the phone's measured languages on both its clocks, with the longest city. */
     private val farNorth: List<WatchFeed> by lazy { PhoneFeeds.ALL.map { PhoneFeeds.localised(tromso, it, city = WORST_CITY) } }
 
     /** Each of Tromsø's nights from 23:00 to 01:00, every [NIGHT_STEP] seconds. */

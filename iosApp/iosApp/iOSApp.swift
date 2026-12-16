@@ -620,7 +620,7 @@ enum RecitationHarness {
 			}
 		// Read-aloud (spec §4): what this phone's voices answer for every bundled language.
 		case "voices":
-			for language in ["en", "ar", "fr", "tr", "id", "ur", "bn"] {
+			for language in ["en", "ar", "fr", "tr", "id", "ur", "bn", "fa", "ms", "hi"] {
 				AppContainerKt.appContainer.speechVoices.status(language: language) { status, error in
 					NSLog("TaqwaHarness voice \(language) \(status.map { "\($0)" } ?? "failed: \(String(describing: error))")")
 				}

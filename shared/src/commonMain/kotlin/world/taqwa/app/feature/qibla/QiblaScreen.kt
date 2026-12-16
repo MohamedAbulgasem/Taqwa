@@ -44,6 +44,7 @@ import world.taqwa.app.feature.settings.BackChevron
 import world.taqwa.app.i18n.DigitGrouping
 import world.taqwa.app.i18n.LocalPlatformFormat
 import world.taqwa.app.i18n.PlatformFormat
+import world.taqwa.app.i18n.separated
 import world.taqwa.app.qibla.CompassLowReason
 import world.taqwa.app.qibla.Guidance
 import world.taqwa.app.qibla.Turn
@@ -305,7 +306,7 @@ private fun Readout(bearingDegrees: Double, distanceKm: Double) {
     )
     Spacer(Modifier.height(4.dp))
     Text(
-        stringResource(Res.string.qibla_distance, localizedGroupedKm(distanceKm, format)),
+        separated(stringResource(Res.string.qibla_distance, localizedGroupedKm(distanceKm, format))),
         style = TaqwaText.caption,
         color = colors.textSecondary,
     )

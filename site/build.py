@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Builds taqwa.world into _site/.
 
-Seven languages from one set of templates. Each language is a directory under site/pages/<lang>/
+Ten languages from one set of templates. Each language is a directory under site/pages/<lang>/
 holding a meta.json (titles, labels, direction, the policy file it uses) and the page bodies
 (home.html, support.html); the privacy page is rendered from the Markdown policy at the
 repository root (PRIVACY.md, PRIVACY.<lang>.md — the same text the app's About link and GitHub
@@ -52,7 +52,7 @@ import markdown
 
 import campaigns
 import timetables
-from stores import CAMPAIGNS, STORES, block as store_block, app_banner
+from stores import CAMPAIGNS, GOOGLE_PLAY_BADGES, STORES, block as store_block, app_banner
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SITE = os.path.join(ROOT, "site")
@@ -62,8 +62,8 @@ ORIGIN = "https://taqwa.world"
 SKIP = {"build.py", "timetables.py", "test_timetables.py", "stores.py", "cities.tsv", "stores.json", "campaigns.py",
         "campaigns.json", "test_campaigns.py", "templates", "pages", "README.md", "__pycache__"}
 
-# The order the picker lists them in: English first, then the app's own order.
-LANGUAGE_ORDER = ["en", "ar", "fr", "tr", "id", "ur", "bn"]
+# The order the picker lists them in: English first, then the app's own order (UiLanguage.kt).
+LANGUAGE_ORDER = ["en", "ar", "fr", "tr", "id", "ur", "bn", "fa", "ms", "hi"]
 
 # Output directory per page, relative to the language root ("" is the language's home).
 PAGE_DIRS = {"home": "", "support": "support/", "privacy": "privacy/"}
@@ -315,6 +315,15 @@ def page_links(cfg: dict, out_dir: str) -> dict:
     }
 
 
+def picker_name(cfg: dict) -> str:
+    """A language's name in the language row: its full own name, and where CLDR gives a shorter own
+    name (Bahasa Indonesia and Bahasa Melayu are Indonesia and Melayu there) that one too, which a phone
+    shows in its place (style.css)."""
+    if "endonym_short" not in cfg:
+        return cfg["endonym"]
+    return f'<span class="long">{cfg["endonym"]}</span><span class="short">{cfg["endonym_short"]}</span>'
+
+
 def write_page(langs: dict, lang: str, template: str, *, out_dir: str, meta: dict, body: str,
                twins: dict, picker: dict, current: str = "", head: str = "") -> None:
     """One page of the site. `twins` maps each language that has this page to its directory
@@ -326,9 +335,9 @@ def write_page(langs: dict, lang: str, template: str, *, out_dir: str, meta: dic
     entries = []
     for other, other_cfg in langs.items():
         if other == lang:
-            entries.append(f'<span aria-current="true" lang="{other}">{other_cfg["endonym"]}</span>')
+            entries.append(f'<span aria-current="true" lang="{other}">{picker_name(other_cfg)}</span>')
         else:
-            entries.append(f'<a href="{rel(out_dir, picker[other])}" lang="{other}" hreflang="{other}">{other_cfg["endonym"]}</a>')
+            entries.append(f'<a href="{rel(out_dir, picker[other])}" lang="{other}" hreflang="{other}">{picker_name(other_cfg)}</a>')
     x_default = twins.get("en", out_dir)
     alternates = "\n".join(
         f'  <link rel="alternate" hreflang="{other}" href="{ORIGIN}/{twins[other]}">' for other in langs if other in twins
@@ -397,7 +406,7 @@ def build_404(langs: dict, template: str) -> None:
     """GitHub Pages answers every address it has nothing for with /404.html, at any depth, so
     every link here is absolute from the site root. It asks not to be indexed."""
     cfg = langs["en"]
-    picker = [f'<a href="/{c["prefix"]}" lang="{lang}" hreflang="{lang}">{c["endonym"]}</a>' for lang, c in langs.items()]
+    picker = [f'<a href="/{c["prefix"]}" lang="{lang}" hreflang="{lang}">{picker_name(c)}</a>' for lang, c in langs.items()]
     values = {
         "lang": "en",
         "dir": "ltr",
@@ -570,7 +579,12 @@ def check_site(data: timetables.Timetables) -> int:
     a sitemap that disagrees with the pages built, an hreflang alternate the other page does not
     return, a timetable page that is not whole (see timetables.check_page), a download link
     under /get/ that is missing, indexable or tagged for another channel (check_get_pages), and a
-    page or the stylesheet loading anything from another host or a font that is not there."""
+    page or the stylesheet loading anything from another host or a font that is not there; then the
+    watch card, section and answer in every language, a Malay page naming the Quran's
+    transliteration (check_malay_words), a language of the app without the home and privacy
+    pages its About links open (check_app_languages), a language whose pages lack Google Play's
+    badge in its own words (check_store_badges), and a language row that does not name every
+    language in its own name, with its short name beside it where it has one (check_language_rows)."""
     problems = 0
 
     def problem(message: str) -> None:
@@ -701,7 +715,17 @@ def check_site(data: timetables.Timetables) -> int:
         problem(message)
     for message in check_watch_section():
         problem(message)
+    for message in check_face_names():
+        problem(message)
     for message in check_chosen_words():
+        problem(message)
+    for message in check_malay_words():
+        problem(message)
+    for message in check_app_languages():
+        problem(message)
+    for message in check_store_badges(data.langs):
+        problem(message)
+    for message in check_language_rows(data.langs):
         problem(message)
     return problems
 
@@ -723,8 +747,12 @@ WATCH_ANSWER_AT_M8 = set()
 # round 1 found three translator's names Apple does not use. Apple's Arabic is "الحزمة المكدسة
 # الذكية", which the card takes since Mohamed's reading (M8 point A6, 6 November 2026), so no
 # language waits. tools/store-listing-check.py holds the same names for the App Store's own text.
+# Malay and Hindi take Apple's own guides' names (ms-my and hi-in, read on 4 December 2026): "Tindanan
+# Pintar" and "स्मार्ट स्टैक". Apple has no Persian guide, so Persian keeps the English name, as Urdu
+# and Bengali do.
 SMART_STACK = {"en": "Smart Stack", "ar": "الحزمة المكدسة الذكية", "fr": "défilement intelligent",
-               "tr": "Akıllı Gruplama", "id": "Smart Stack", "ur": "Smart Stack", "bn": "Smart Stack"}
+               "tr": "Akıllı Gruplama", "id": "Smart Stack", "ur": "Smart Stack", "bn": "Smart Stack",
+               "fa": "Smart Stack", "ms": "Tindanan Pintar", "hi": "स्मार्ट स्टैक"}
 SMART_STACK_AT_M8 = set()
 
 # The words Mohamed chose for a language at M8 (6 November 2026), on the home page's watch card and
@@ -732,6 +760,111 @@ SMART_STACK_AT_M8 = set()
 # says إضافات for complications (point A3), never مضاعفات. tools/store-listing-check.py holds the
 # same words in the store copy and the release notes.
 CHOSEN_WORDS = {"ar": [("مضاعف", "إضافات")]}
+
+# The Malaysia rule (route B, the three-languages design of 3 December 2026): the app offers no Latin
+# transliteration of the Quran under the Malay interface or in Malaysia, and no Malay page offers it
+# or names it, in either word Malaysians use for Quran text in Latin letters. The du'a lines and the
+# dhikr labels in Latin letters stay, so "Latin" itself is not refused; \brumi\b lets "rumit"
+# (complicated) through. tools/store-listing-check.py refuses the same words in the Malay store text.
+MALAY_REFUSED = re.compile(r"translit|\brumi\b", re.I)
+
+# The app's About screen opens the site and the policy in the interface's language, and its Share
+# line carries the site's address in it (AboutLinks.website and privacyPolicy: taqwa.world/<code>/
+# and its privacy/ page, English at the root), so every language the app speaks needs both here.
+UI_LANGUAGE = os.path.join(ROOT, "widgetcore", "src", "commonMain", "kotlin", "world", "taqwa", "app", "i18n",
+                           "UiLanguage.kt")
+
+
+def check_malay_words() -> list:
+    """No built Malay page (home, support, privacy and the prayer-time pages) says transliterasi or rumi."""
+    problems = []
+    for dirpath, _, files in os.walk(os.path.join(OUT, "ms")):
+        for name in sorted(files):
+            if not name.endswith(".html"):
+                continue
+            path = os.path.join(dirpath, name)
+            with open(path, encoding="utf-8") as f:
+                for found in MALAY_REFUSED.finditer(f.read()):
+                    problems.append(f"{os.path.relpath(path, OUT)}: says '{found.group(0)}' (the Malaysia rule: "
+                                    "no Malay page offers the Quran in Latin letters)")
+    return problems
+
+
+def app_languages() -> list:
+    """The codes of the app's interface languages (UiLanguage's entries), in its order."""
+    with open(UI_LANGUAGE, encoding="utf-8") as f:
+        return re.findall(r'^\s*[A-Z]+\("([a-z]{2,3})"', f.read(), re.M)
+
+
+def check_app_languages() -> list:
+    """Each language the app speaks has its home page and its privacy page, where the app's About links
+    and its Share line lead."""
+    codes = app_languages()
+    if not codes:
+        return [f"app languages: none read from {os.path.relpath(UI_LANGUAGE, ROOT)}"]
+    problems = []
+    for code in codes:
+        prefix = "" if code == "en" else f"{code}/"
+        for page in ("", "privacy/"):
+            if not os.path.exists(os.path.join(OUT, prefix + page, "index.html")):
+                problems.append(f"app languages: the app's About links open taqwa.world/{prefix}{page}, "
+                                "which the site does not build")
+    return problems
+
+
+def check_store_badges(langs: dict) -> list:
+    """While Google Play has the app, each language's home page shows Google's own badge in that
+    language (site/stores.py, GOOGLE_PLAY_BADGES), not the English one a language without its file
+    falls back to."""
+    if not STORES["google_play"]:
+        return []
+    problems = []
+    for lang, cfg in langs.items():
+        badge = f"assets/badges/google-play-{lang}.png"
+        if lang not in GOOGLE_PLAY_BADGES or not os.path.exists(os.path.join(SITE, badge)):
+            problems.append(f"store badges: {lang} has no Google Play badge of its own ({badge})")
+            continue
+        with open(os.path.join(OUT, cfg["prefix"], "index.html"), encoding="utf-8") as f:
+            if badge not in f.read():
+                problems.append(f"store badges: {cfg['prefix']}index.html does not show {badge}")
+    return problems
+
+
+def check_language_rows(langs: dict) -> list:
+    """Every page's language row (the 404 page's too) names each language once, in its own name: the
+    full one alone, or, for a language with a shorter own name (`endonym_short`, which a phone shows,
+    style.css), the full one and the short one side by side. A short name is one of the full name's
+    words, so the two never say different things."""
+    problems = []
+    for lang, cfg in langs.items():
+        short = cfg.get("endonym_short")
+        if short is not None and (short == cfg["endonym"] or short not in cfg["endonym"].split()):
+            problems.append(f"language row: {lang}'s short name {short!r} is not one of the words of {cfg['endonym']!r}")
+    for dirpath, _, files in os.walk(OUT):
+        for name in files:
+            if not name.endswith(".html"):
+                continue
+            path = os.path.join(dirpath, name)
+            with open(path, encoding="utf-8") as f:
+                doc = f.read()
+            row = re.search(r'<nav class="wrap langs"[^>]*>(.*?)</nav>', doc, re.S)
+            if not row:
+                if 'class="wrap langs"' in doc:
+                    problems.append(f"language row: {os.path.relpath(path, OUT)} has a row this check cannot read")
+                continue
+            names = re.findall(r'<(?:a|span)\b[^>]*\blang="([\w-]+)"[^>]*>(.*?)</(?:a|span)>(?=\s*(?:<a\b|<span\b[^>]*\blang=|$))',
+                               row.group(1).strip(), re.S)
+            if [code for code, _ in names] != list(langs):
+                problems.append(f"language row: {os.path.relpath(path, OUT)} names {[code for code, _ in names]}, "
+                                f"not {list(langs)}")
+                continue
+            for code, shown in names:
+                cfg = langs[code]
+                expected = (f'<span class="long">{cfg["endonym"]}</span><span class="short">{cfg["endonym_short"]}</span>'
+                            if "endonym_short" in cfg else cfg["endonym"])
+                if shown != expected:
+                    problems.append(f"language row: {os.path.relpath(path, OUT)} names {code} as {shown!r}, not {expected!r}")
+    return problems
 
 
 def plain_spaces(text: str) -> str:
@@ -851,8 +984,67 @@ def wear_string(lang: str, key: str) -> str:
     return found.group(1) if found else ""
 
 
+# The face's four styles and four colours, as its own resources name them (watchface/src/main/res).
+FACE_STYLES = ("style_arch", "style_ring", "style_sun", "style_moon")
+FACE_NAMES = FACE_STYLES + ("accent_amber", "accent_pearl", "accent_sage", "accent_night")
+# The On the watch section's styles: the heading, the paragraph that names the styles and colours, and
+# the list of the four styles, each picture's caption led by its style's name in <b>.
+STYLES_BLOCK = re.compile(r'<h3\b[^>]*>(?:(?!</h3>).)*</h3>\s*<p\b[^>]*>((?:(?!</p>).)*)</p>\s*'
+                          r'<ul class="watch-list styles">((?:(?!</ul>).)*)</ul>', re.S)
+
+
+def face_string(lang: str, key: str) -> str:
+    folder = "values" if lang == "en" else "values-" + ("in" if lang == "id" else lang)
+    path = os.path.join(ROOT, "watchface", "src", "main", "res", folder, "strings.xml")
+    if not os.path.exists(path):
+        return ""
+    with open(path, encoding="utf-8") as f:
+        found = re.search(r'<string name="%s">(.*?)</string>' % key, f.read())
+    return found.group(1) if found else ""
+
+
+def check_face_names() -> list:
+    """Each language's On the watch section (#watch) names the face's styles and colours as the face's
+    own resources do, the names its face editor shows on a watch in that language: each language's
+    own words, Persian's, Malay's and Hindi's too (1.9.0; Malay's and Hindi's were in Latin, as
+    English's, until Mohamed's call of 8 December 2026). The paragraph before the styles' list
+    names all eight, and the four styles' captions are the four names in order: the styles' names
+    recur in the captions and alt texts, so a section-wide search would miss a renamed one. A name is
+    found in the paragraph as a part of a word too, since Arabic writes «والحلقة». A missing home page
+    or section is check_smart_stack's and check_watch_section's to report."""
+    problems = []
+    for lang in LANGUAGE_ORDER:
+        path = os.path.join(SITE, "pages", lang, "home.html")
+        if not os.path.exists(path):
+            continue
+        with open(path, encoding="utf-8") as f:
+            section = watch_section(f.read())
+        if section is None:
+            continue
+        names = {key: face_string(lang, key) for key in FACE_NAMES}
+        for key, name in names.items():
+            if not name:
+                problems.append(f"{lang}: the face's resources have no {key} for the watch section to name")
+        block = STYLES_BLOCK.search(section)
+        if block is None:
+            problems.append(f"{lang}/home.html: the watch section has no heading, paragraph and list of the face's styles")
+            continue
+        paragraph, styles = block.groups()
+        for key, name in names.items():
+            if name and folded(name, lang) not in folded(paragraph, lang):
+                problems.append(f"{lang}/home.html: the watch section's styles paragraph does not name the face's {key} as its editor does, '{name}'")
+        captions = re.findall(r'<p class="cap"><b>(.*?)</b>', styles)
+        wanted = [names[key] for key in FACE_STYLES]
+        if all(wanted) and captions != wanted:
+            problems.append(f"{lang}/home.html: the styles' captions name {captions}, where the face's editor names {wanted}")
+    return problems
+
+
 def check_watch_answer() -> list:
-    """Each language's support answer #watch holds the watch's own face_add and open lines."""
+    """Each language's support answer #watch holds the watch's own face_add and open lines, and a
+    language whose face picker shows the face's name in its own letters (the face's watch_face_name:
+    Arabic's, Urdu's, Bengali's, Persian's and Hindi's) never tells the reader to choose it as the
+    Latin Taqwa."""
     problems = []
     for lang in LANGUAGE_ORDER:
         path = os.path.join(SITE, "pages", lang, "support.html")
@@ -877,6 +1069,10 @@ def check_watch_answer() -> list:
                     print(f"note (M8): {message}", file=sys.stderr)
                 else:
                     problems.append(message)
+        name = face_string(lang, "watch_face_name")
+        if name and name != "Taqwa" and "Taqwa" in re.sub(r"<[^>]*>", " ", answer):
+            problems.append(f"{lang}/support.html: the watch answer writes Taqwa in Latin letters, where the face "
+                            f"picker on a watch in this language shows '{name}' (watch_face_name)")
     return problems
 
 

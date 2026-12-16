@@ -91,6 +91,8 @@ import world.taqwa.app.design.contentWidth
 import world.taqwa.app.design.mushafFamily
 import world.taqwa.app.i18n.LocalPlatformFormat
 import world.taqwa.app.i18n.isRtlLocale
+import world.taqwa.app.i18n.lineSeparator
+import world.taqwa.app.i18n.separated
 import world.taqwa.app.i18n.spokenDuration
 import world.taqwa.app.quran.TextKind
 import world.taqwa.app.resources.Res
@@ -475,8 +477,9 @@ fun PlayerBar(
                     BoxWithConstraints {
                         val measurer = rememberTextMeasurer()
                         val width = constraints.maxWidth
-                        val caption = remember(measurer, captionStyle, width, ayahCaption, number, reading) {
-                            barCaption(ayahCaption, number, reading) { text ->
+                        val separator = lineSeparator()
+                        val caption = remember(measurer, captionStyle, width, ayahCaption, number, reading, separator) {
+                            barCaption(ayahCaption, number, reading, separator) { text ->
                                 measurer.measure(text, captionStyle, maxLines = 1, softWrap = false).size.width <= width
                             }
                         }
@@ -488,7 +491,7 @@ fun PlayerBar(
                             buildAnnotatedString {
                                 caption.place?.let(::append)
                                 caption.reading?.let { word ->
-                                    if (caption.place != null) append(BarCaption.DOT)
+                                    if (caption.place != null) append(separator)
                                     if (bar.buffering) {
                                         append(word)
                                     } else {
@@ -543,7 +546,7 @@ private fun IncomingStrip(name: String, nextSurah: Boolean, fraction: Float) {
     val format = LocalPlatformFormat.current
     val largeText = LocalDensity.current.fontScale > 1f
     val percent = stringResource(Res.string.recitation_percent, format.localizedDigits((fraction * 100).toInt().coerceIn(0, 100)))
-    val template = stringResource(if (nextSurah) Res.string.recitation_arriving_next else Res.string.recitation_arriving_voice, name, percent)
+    val template = separated(stringResource(if (nextSurah) Res.string.recitation_arriving_next else Res.string.recitation_arriving_voice, name, percent))
     // The name in the accent, the rest secondary: built by splitting the resolved sentence on
     // the name, so the words around it stay whatever the language put there.
     val at = template.indexOf(name)

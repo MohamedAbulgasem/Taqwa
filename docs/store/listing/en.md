@@ -22,12 +22,11 @@ PRAYER TIMES
 • Tap the (i) on the Prayer screen to see whose times these are, and About these times for how they are made and checked. Match my mosque looks for your mosque's timetable from two times on its board, and the usual calculation methods (Muslim World League, Egyptian, Karachi, ISNA and more) and a per-prayer adjustment are there too.
 • Rules for high latitudes, where the night is too short for the usual angles.
 • A notification for each prayer: a clear tone, a takbir, or the adhan in a choice of voices, among them Makkah and Madinah, or a recording from your phone, with an optional reminder before it, an Iqama reminder a chosen number of minutes after the adhan, and a Duha reminder at its best time.
-• A Jumu'ah pill on Friday's Dhuhr, home-screen widgets with today's times and the countdown to the next prayer, and the Hijri date alongside the Gregorian one.
-• A 24-hour or 12-hour clock, as you prefer.
+• A Jumu'ah pill on Friday's Dhuhr, home-screen widgets with today's times and the countdown to the next prayer, the Hijri date alongside the Gregorian one, and a 24- or 12-hour clock.
 
 THE QURAN
 • The complete Uthmani text, in the same script as the Madinah Mushaf, and the printed Mushaf's page layout if you want it.
-• Translations in English, Arabic tafsir, French, Turkish, Indonesian, Urdu and Bengali, shown under each ayah.
+• Translations in English, Arabic tafsir, French, Turkish, Indonesian, Urdu, Bengali, Persian, Malay and Hindi, under each ayah.
 • Search across the Arabic text and the translations.
 • Bookmarks, copy and share, and a card that takes you back to where you stopped.
 • Recitation by ten reciters, downloaded once per surah and played offline, with lock-screen controls; when a surah ends the next one follows.
@@ -55,6 +54,8 @@ MADE TO BE TRUSTED
 Prayer times from Taqwa's own engine; the Qibla bearing uses the Adhan library. Quran text from the Tanzil Project. Adhkar texts from OpenDua. Recitations from the Islamic Network, licensed by the reciters for free distribution. Taqwa is not affiliated with the religious authorities whose timetables it follows.
 
 (Plan 5 Task 10's cut, which makes room for the wrist paragraph within Play's 4,000 characters, for Mohamed's approval: the website and support lines are left out, since both stores show them in their own fields, and so is the line of interface languages, which the App Store lists itself; and the Mushaf bullet says the same in fewer words.)
+
+(The ten translations, with the release that brings Persian, Malay and Hindi (4 December 2026), for Mohamed's approval: the translations bullet names all ten and leaves out "shown", and, to stay within Play's 4,000 characters, the 24- or 12-hour clock joins the Jumu'ah bullet, as the French, Turkish and Indonesian listings already have it. The App Store description below takes the same two changes.)
 
 ### Release notes (500)
 What's new in 1.7.0:
@@ -96,12 +97,11 @@ PRAYER TIMES
 • Tap the (i) on the Prayer screen to see whose times these are, and About these times for how they are made and checked. Match my mosque looks for your mosque's timetable from two times on its board, and the usual calculation methods (Muslim World League, Egyptian, Karachi, ISNA and more) and a per-prayer adjustment are there too.
 • Rules for high latitudes, where the night is too short for the usual angles.
 • A notification for each prayer: a clear tone, a takbir, or the adhan in a choice of voices, among them Makkah and Madinah, or a recording from your phone, with an optional reminder before it, an Iqama reminder a chosen number of minutes after the adhan, and a Duha reminder at its best time.
-• A Jumu'ah pill on Friday's Dhuhr, home-screen widgets with today's times and the countdown to the next prayer, and the Hijri date alongside the Gregorian one.
-• A 24-hour or 12-hour clock, as you prefer.
+• A Jumu'ah pill on Friday's Dhuhr, home-screen widgets with today's times and the countdown to the next prayer, the Hijri date alongside the Gregorian one, and a 24- or 12-hour clock.
 
 THE QURAN
 • The complete Uthmani text, in the same script as the Madinah Mushaf, and the printed Mushaf's page layout if you want it.
-• Translations in English, Arabic tafsir, French, Turkish, Indonesian, Urdu and Bengali, shown under each ayah.
+• Translations in English, Arabic tafsir, French, Turkish, Indonesian, Urdu, Bengali, Persian, Malay and Hindi, under each ayah.
 • Search across the Arabic text and the translations.
 • Bookmarks, copy and share, and a card that takes you back to where you stopped.
 • Recitation by ten reciters, downloaded once per surah and played offline, with lock-screen controls; when a surah ends the next one follows.
@@ -144,10 +144,10 @@ What's new in 1.7.0:
 5. Listen to ten reciters, offline
 6. Find the Qibla
 7. Count your dhikr
-8. Dark, and in seven languages
+8. Dark, and in ten languages
 9. Morning and evening adhkar
 
 ## Review notes (App Store and Play, English only)
-No account or sign-in. Location is optional: Settings › Location lets a reviewer choose any city instead. Everything works offline except recitation downloads, which fetch audio from a public GitHub release on request. To see the lock-screen player, play a surah and lock the phone. Widgets are added from the home screen's widget gallery. Nothing is collected, and nothing is sent anywhere but to the user's own watch, if they add Taqwa to it; the privacy policy is at https://taqwa.world/privacy/.
+No account or sign-in. Location is optional: Settings › Location lets a reviewer choose any city instead. Everything works offline except recitation downloads, which fetch audio from a public GitHub release on request. To see the lock-screen player, play a surah and lock the phone. Widgets are added from the home screen's widget gallery. Nothing is collected, and nothing is sent anywhere but to the user's own watch, if they add Taqwa to it; the privacy policy is at https://taqwa.world/privacy/. The Quran's transliteration is not offered in Malay or in Malaysia.
 
 App Store Connect's Notes field carries the longer answers to App Review's information request of 23 September 2026 instead, brought up to date for the watch release: `docs/store/app-review/2026-10-30-notes-1.6.0-43.txt` (the 23 September reply and the earlier notes files stay as the record of what was sent then). Apple asked for them to stay there for future submissions, so update the file named above and the field together when a feature, a network use or a licence changes. The field holds 4,000 bytes.

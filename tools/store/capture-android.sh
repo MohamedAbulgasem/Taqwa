@@ -3,7 +3,7 @@
 # driven by the debug harness (screen, theme, mode, translation by name) so every language runs
 # the same flow. The phone must have Alafasy surah 2 on it and the city set beforehand.
 #
-#   tools/store/capture-android.sh <serial> en ar fr tr id ur bn
+#   tools/store/capture-android.sh <serial> en ar fr tr id ur bn fa ms hi
 #   ONLY="2-notifications" tools/store/capture-android.sh <serial> en ar …   re-shoots just those
 #
 # A feature that changes one screen re-shoots that screen, runs tools/store/assemble.sh and
@@ -17,7 +17,7 @@ h() { adb -s $D shell am broadcast -a world.taqwa.app.debug.RECITATION -n $PKG/w
 shot() { sleep ${2:-1}; adb -s $D exec-out screencap -p > "$L_DIR/$1.png"; echo "  shot $1"; }
 ayah() { adb -s $D shell am start -n $PKG/.MainActivity -a world.taqwa.app.OPEN_AYAH -d taqwa://ayah/$1/$2 --ei open_surah $1 --ei open_ayah $2 -f 0x34000000 >/dev/null 2>&1; sleep 4; }
 want() { [ -z "$ONLY" ] || [[ " $ONLY " == *" $1 "* ]]; }
-tr_for() { case $1 in en) echo en.sahih;; ar) echo ar.muyassar;; fr) echo fr.hamidullah;; tr) echo tr.diyanet;; id) echo id.indonesian;; ur) echo ur.junagarhi;; bn) echo bn.bengali;; esac; }
+tr_for() { case $1 in en) echo en.sahih;; ar) echo ar.muyassar;; fr) echo fr.hamidullah;; tr) echo tr.diyanet;; id) echo id.indonesian;; ur) echo ur.junagarhi;; bn) echo bn.bengali;; fa) echo fa.khorramdel;; ms) echo ms.basmeih;; hi) echo hi.farooq;; esac; }
 for L in "$@"; do
   L_DIR=$OUT/$L; [ -z "$ONLY" ] && rm -rf "$L_DIR"; mkdir -p "$L_DIR"; echo "$L"
   adb -s $D shell cmd locale set-app-locales $PKG --user 0 --locales "$L" >/dev/null

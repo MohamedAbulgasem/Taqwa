@@ -15,9 +15,9 @@ import world.taqwa.app.watch.WatchSix
 import world.taqwa.app.watch.WatchSpoken
 
 /**
- * A feed's days and place in each of the phone's seven languages and on both its clocks, in the
- * words the phone writes them in, for the tests that weigh the Tile in every language (review
- * round 5): its prayer names, spoken sentences, plurals and the rows' states from `:shared`'s
+ * A feed's days and place in each of the phone's languages the Tile is measured in
+ * ([PhoneWords.MEASURED]) and on both its clocks, in the words the phone writes them in, for the
+ * tests that weigh the Tile in every language (review round 5): its prayer names, spoken sentences, plurals and the rows' states from `:shared`'s
  * composeResources, the Wear app's own two lines from its `values-*` (which the phone sends as
  * the screens' words), its countdown forms and digit sets from `tools/watchface/phone-forms.json`
  * and the Tile's compact forms from `WatchWords.kt` (`PhoneWords.compact`), and its day periods from `DateFormatSymbols`, the phone's own call (`PlatformFormat.android`).
@@ -35,8 +35,8 @@ internal object PhoneFeeds {
         override fun toString(): String = if (twelveHour) "$tag 12-hour" else tag
     }
 
-    /** Every language on both clocks: fourteen phones. */
-    val ALL: List<Phone> = PhoneWords.SEVEN.flatMap { (_, tag) -> listOf(Phone(tag, twelveHour = false), Phone(tag, twelveHour = true)) }
+    /** Every measured language on both clocks: twenty phones. */
+    val ALL: List<Phone> = PhoneWords.MEASURED.flatMap { (_, tag) -> listOf(Phone(tag, twelveHour = false), Phone(tag, twelveHour = true)) }
 
     private val phoneStrings = File(System.getProperty("taqwa.phoneStrings") ?: "../shared/src/commonMain/composeResources")
     private val wearStrings = File(System.getProperty("taqwa.wearRes") ?: "src/main/res")
@@ -54,7 +54,7 @@ internal object PhoneFeeds {
      */
     fun localised(feed: WatchFeed, phone: Phone, city: String = feed.place.city): WatchFeed {
         check(!feed.ui.twelveHour && feed.ui.language == "en") { "localised starts from an English 24-hour feed" }
-        val folder = PhoneWords.SEVEN.first { it.second == phone.tag }.first
+        val folder = PhoneWords.MEASURED.first { it.second == phone.tag }.first
         val strings = strings(File(phoneStrings, "$folder/strings.xml"))
         val wear = strings(File(wearStrings, "$folder/strings.xml"))
         val form = locales.getValue(phone.tag).jsonObject
@@ -157,7 +157,7 @@ internal object PhoneFeeds {
         return runs
     }
 
-    /** CLDR's plural category of the whole number [n] in [language], for the seven. */
+    /** CLDR's plural category of the whole number [n] in [language], for the measured languages, Hindi among them. */
     private fun category(language: String, n: Int): String = when (language) {
         "ar" -> when {
             n == 0 -> "zero"
@@ -167,8 +167,8 @@ internal object PhoneFeeds {
             n % 100 in 11..99 -> "many"
             else -> "other"
         }
-        "fr", "bn" -> if (n == 0 || n == 1) "one" else "other"
-        "id" -> "other"
+        "fr", "bn", "fa", "hi" -> if (n == 0 || n == 1) "one" else "other"
+        "id", "ms" -> "other"
         else -> if (n == 1) "one" else "other"
     }
 

@@ -102,6 +102,10 @@ class AdhkarCatalogueTest {
             assertEquals(QuranPrefix.BASMALA, qul.quran!!.prefix)
             assertTrue(qul.arabic.isEmpty())
             assertNull(qul.arabicFor(AdhkarSet.MORNING))
+            // No Quran page carries a Latin line of its own: the Quran's transliteration is the
+            // reader's alone, and the Malaysia rule hides it there (QuranTransliteration).
+            assertTrue(qul.transliteration.isEmpty())
+            assertNull(qul.transliterationFor(AdhkarSet.MORNING))
         }
         assertTrue(items.filter { it.kind == AdhkarKind.DUA }.all { it.quran == null })
     }

@@ -10,10 +10,11 @@ dataset and checked against the Hisn text.
 | `check_items.py` | Checks the resources against the spec's table and the hisnmuslim.com text, and every language file |
 | `embed_test_fixture.py` | Copies the two resources into `AdhkarFixtures.kt`, which the catalogue tests parse (`Res.readBytes` does not run in tests) |
 | `opendua-morning-evening.json` | The 24 entries (Hisn 75–98), verbatim, under OpenDua's attribution: the build's input |
-| `TRANSLATIONS-FOR-REVIEW.md` | The five drafted translations beside the Arabic and the English, one section per language, for the reviewers to mark up |
+| `TRANSLATIONS-FOR-REVIEW.md` | The drafted translations beside the Arabic and the English, one section per language, for the reviewers to mark up: the five of October, reviewed since against the Arabic (not by native speakers), and Persian's, Malay's and Hindi's of December, shown since they were checked twice on 5 December 2026 and still open for a native reader |
 | `../../shared/src/commonMain/composeResources/files/adhkar/items.json` | The 19 items, book order (schema 1) |
 | `../../shared/src/commonMain/composeResources/files/adhkar/text/en.json` | English for the 15 du'a items (OpenDua's), `"reviewed": true` |
-| `../../shared/src/commonMain/composeResources/files/adhkar/text/{bn,fr,id,tr,ur}.json` | Bengali, French, Indonesian, Turkish and Urdu for the 15 du'a items: drafts, `"reviewed": false` until their reviewer flips it (see Translations below) |
+| `../../shared/src/commonMain/composeResources/files/adhkar/text/{bn,fr,id,tr,ur}.json` | Bengali, French, Indonesian, Turkish and Urdu for the 15 du'a items, `"reviewed": true` since an independent review against the Arabic passed them in October 2026, not a native speaker's reading (see Translations below) |
+| `../../shared/src/commonMain/composeResources/files/adhkar/text/{fa,ms,hi}.json` | Persian, Malay and Hindi for the 15 du'a items, `"reviewed": true` since every du'a was checked twice, independently, against the Arabic and published translations, on 5 December 2026; no native reader yet (see Translations below) |
 
 Licence: `docs/licences/OpenDua-CC-BY-4.0.txt` (CC BY 4.0, attribution verbatim).
 
@@ -109,7 +110,7 @@ wa-l-Layla `nasai_amal` (24). The collection ids are `quran`, `bukhari`, `muslim
 `ahmad`; `build_items.py` stops on an unknown one or a worded number, `check_items.py`
 fails on either, and `AdhkarReferencesTest` holds the bundled file to both and to a name in
 `sourceNameRes` for every collection it cites. A new collection needs its id in both
-scripts' `COLLECTIONS`, a `source_<id>` string in all eight folders and a line in
+scripts' `COLLECTIONS`, a `source_<id>` string in all eleven folders and a line in
 `sourceNameRes` (`AdhkarPage.kt`).
 
 **Counts and sets** match the spec, OpenDua's `times` and hisnmuslim.com's `REPEAT` for
@@ -140,18 +141,20 @@ English: Hisn 96 alone is wrapped in ‘…’ and spells "Allaah"; shipped as "
 Allah’s forgiveness and I turn to Him in repentance." Hisn 85 is published as "the evil
 and shirk of the devil" under an Arabic that reads وَشَرَكِهِ, "his snares"; shipped as
 "the evil and snares of the devil", so the English says what the Arabic on screen says
-(the owner's decision, 11 October 2026; the five translations follow the same reading).
+(the owner's decision, 11 October 2026; the eight translations follow the same reading: the
+five reviewed and Persian, Malay and Hindi).
 Both are `TRANSLATION_REPAIRS` in `build_items.py`, so a rebuild writes the shipped
 `en.json` byte for byte. Every other English text is OpenDua's as published. Left as published, for a reviewer to decide: Hisn 79's "I abide
 to Your covenant" and "the evil of which I have committed", and Hisn 90's "Ibraheem".
 
-**Translations** (bn, fr, id, tr, ur). OpenDua publishes English only, so the other five
+**Translations** (bn, fr, id, tr, ur, fa, ms, hi). OpenDua publishes English only, so the first five
 languages were drafted by Claude on 11 October 2026 from the Arabic, with OpenDua's
 English as a cross-check: "Allah" untranslated (আল্লাহ, اللہ), ﷺ after the Prophet's
 name, the language's usual word for رب, no explanatory additions, the Arabic's sentence
-boundaries, typographic apostrophes. They are drafts: `TRANSLATIONS-FOR-REVIEW.md` sets
+boundaries, typographic apostrophes. Persian, Malay and Hindi were drafted from the Arabic on
+3 December 2026, with the English as a cross-check. Each starts as a draft: `TRANSLATIONS-FOR-REVIEW.md` sets
 each one beside the Arabic and the English, with the choices a reviewer should weigh,
-and a language ships only after one reviewer has read it. A reviewer's corrections go
+and a language ships only after one independent reviewer has read it against the Arabic (for the five October languages, not a native speaker), or, for Persian, Malay and Hindi, after every du'a was checked twice, independently, against the Arabic and published translations, on 5 December 2026. No native speaker has read any of the eight yet. A reviewer's corrections go
 straight into `text/<lang>.json`; of the files in `text/`, `build_items.py` writes only
 `en.json`. Indonesian is `id.json` only: the `values-in` twin is an Android resource
 rule, not a file rule. The Quran items need no entry; the app shows its own Quran
@@ -160,8 +163,9 @@ translation for them.
 **The release switch is `"reviewed"`.** Every file in `text/` travels in every build, so
 each carries `"reviewed": true|false`, and `AdhkarCatalogue.loadText` reads a file whose
 flag is not `true` exactly as a missing one: the reader never sees a draft. `en.json`
-(OpenDua's published English, written by `build_items.py`) is `true`; the five drafts are
-`false`. When a language's reviewer has passed it and the corrections are in, flipping its
+(OpenDua's published English, written by `build_items.py`) is `true`, and so are the five
+October languages since their review, and Persian, Malay and Hindi since 5 December 2026. When
+a language added later has passed and the corrections are in, flipping its
 flag to `true` ships it, one language at a time, and nothing else does; the same change
 moves the language from `DRAFTS` to `REVIEWED` in `AdhkarTranslationsTest`, which asserts
 every draft loads as null and every reviewed language loads.

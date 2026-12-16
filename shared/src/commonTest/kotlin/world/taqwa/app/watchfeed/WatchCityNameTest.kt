@@ -23,9 +23,21 @@ class WatchCityNameTest {
         1,كيب تاون
     """.trimIndent()
 
+    // Cape Town's name in the bundle's Hindi file (city-names-hi.csv).
+    private val hindiNames = """
+        id,name
+        1,केपटाउन
+    """.trimIndent()
+
     private fun cities() = CityRepository(
         loadCsv = { csv },
-        loadNames = { language -> if (language == "ar") arabicNames else null },
+        loadNames = { language ->
+            when (language) {
+                "ar" -> arabicNames
+                "hi" -> hindiNames
+                else -> null
+            }
+        },
     )
 
     private fun format(tag: String) = DigitSetFormat(DigitSets.WESTERN, tag)
@@ -59,5 +71,11 @@ class WatchCityNameTest {
         assertEquals("London", watchCityName(london, format("ar-SA"), cities()))
         assertEquals("", watchCityName(GeoLocation(51.5074, -0.1278, "Europe/London"), format("en-US"), cities()))
         assertEquals("", watchCityName(GeoLocation(10.0, 10.0, "Etc/UTC", cityId = 99), format("en-US"), cities()))
+    }
+
+    /** A Hindi phone's watch names the city in Hindi, as the phone's Prayer screen does. */
+    @Test
+    fun aHindiPhoneSendsTheHindiName() = runTest {
+        assertEquals("केपटाउन", watchCityName(capeTown, format("hi-IN"), cities()))
     }
 }

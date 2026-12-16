@@ -1,0 +1,6 @@
+/* Same sentence as the onboarding body in values-hi/strings.xml: the calculation happens on the
+   device, and only the person's own devices can see the location (Ruling 39). */
+"NSLocationWhenInUseUsageDescription" = "तक़वा आपके डिवाइस पर ही नमाज़ के समय का हिसाब लगाने के लिए आपकी लोकेशन का इस्तेमाल करता है। आपकी लोकेशन सिर्फ़ आपके अपने डिवाइस देख सकते हैं।";
+
+/* The name under the home screen icon, in the reader's own script. */
+"CFBundleDisplayName" = "तक़वा";

@@ -1,0 +1,18 @@
+<resources>
+    <string name="app_name">تقوا</string>
+    <string name="widget_small_label">نماز بعدی</string>
+    <string name="widget_medium_label">اوقات نماز</string>
+    <string name="widget_ayah_label">آیهٔ روز</string>
+    <string name="widget_small_description">نماز بعدی و شمارش معکوس زنده.</string>
+    <string name="widget_medium_description">نماز بعدی، شمارش معکوس و اوقات امروز.</string>
+    <string name="widget_ayah_description">آیهٔ امروز، همراه با ترجمه‌اش.</string>
+    <!-- Spoken only: the ayah widget's reference for a screen reader. %1$s the surah, %2$s the ayah number. -->
+    <string name="widget_ayah_a11y_reference">%1$s، آیهٔ %2$s</string>
+    <!-- Spoken only: the prayer widget's sentence for a screen reader, the Prayer screen ring's own
+         words (prayer_a11y_countdown), copied byte for byte. %1$s the prayer, %2$s how long until it in
+         the phone's own words, %3$s its time. -->
+    <string name="widget_prayer_a11y_countdown">%1$s تا %2$s دیگر، ساعت %3$s</string>
+    <!-- Spoken only: the same under a minute before it (prayer_a11y_countdown_soon). %1$s the prayer,
+         %2$s its time. -->
+    <string name="widget_prayer_a11y_countdown_soon">%1$s تا کمتر از یک دقیقه دیگر، ساعت %2$s</string>
+</resources>

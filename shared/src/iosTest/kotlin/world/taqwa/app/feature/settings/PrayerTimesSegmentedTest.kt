@@ -80,14 +80,16 @@ class PrayerTimesSegmentedTest {
     }
 
     /**
-     * In English, French, Turkish and Indonesian a line of a label ends only at a space or at the
-     * label's end, at 1x, 1.3x and 2x, selected or not; at the default size the labels are the
-     * caption's 14 sp, as before, and at a larger one never smaller than the default size draws them.
+     * In English, French, Turkish, Indonesian and Malay, and in Persian and Hindi, which are new and have
+     * no earlier look to keep (Hindi's selected «ऑटोमैटिक» broke inside the word at twice the size), a
+     * line of a label ends only at a space or at the label's end, at 1x, 1.3x and 2x, selected or not; at
+     * the default size the labels are the caption's 14 sp, as before, and at a larger one never smaller
+     * than the default size draws them.
      */
     @Test
     fun noLabelBreaksInsideAWordInALatinScriptInterface() {
         val faults = mutableListOf<String>()
-        for (tag in listOf("en", "fr", "tr", "id")) inLanguage(tag) {
+        for (tag in listOf("en", "fr", "tr", "id", "ms", "fa", "hi")) inLanguage(tag) {
             for (fontScale in listOf(1f, 1.3f, 2f)) for (selected in 0..2) {
                 runComposeUiTest {
                     setContent { Switches(fontScale, selected) }
@@ -116,7 +118,7 @@ class PrayerTimesSegmentedTest {
      * shrink them.
      */
     @Test
-    fun anArabicUrduOrBengaliInterfaceKeepsTheLabelsAtFourteenSp() {
+    fun anInterfaceOutsideTheLatinScriptKeepsTheLabelsAtFourteenSp() {
         val resized = mutableListOf<String>()
         for (tag in listOf("ar", "ur", "bn")) inLanguage(tag) {
             for (width in listOf(360.dp, 240.dp)) for (fontScale in listOf(1f, 1.3f, 2f)) {

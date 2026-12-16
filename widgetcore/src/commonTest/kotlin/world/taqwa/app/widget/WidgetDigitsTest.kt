@@ -74,6 +74,11 @@ class WidgetDigitsTest {
         assertEquals("১:০৫", WidgetDigits.localize("1:05", true, "bn-BD"))
         assertEquals("٠:٢١", WidgetDigits.localize("0:21", true, "ar-EG"))
         assertEquals("۱:۰۵", WidgetDigits.localize("1:05", true, "ur-PK"))
+        assertEquals("۱:۰۵", WidgetDigits.localize("1:05", true, "fa-IR"))
+        // A Hindi phone set to Devanagari digits counts down in them beside its clock times.
+        assertEquals("\u0967:\u0966\u096B", WidgetDigits.localize("1:05", true, "hi-IN-u-nu-deva"))
+        assertEquals("1:05", WidgetDigits.localize("1:05", false, "hi-IN"))
+        assertEquals("1:05", WidgetDigits.localize("1:05", true, "ms-MY"))
         // Western stays Western whatever the flag says, and a Western language ignores it.
         assertEquals("1:05", WidgetDigits.localize("1:05", false, "bn-BD"))
         assertEquals("1:05", WidgetDigits.localize("1:05", true, "en-GB"))

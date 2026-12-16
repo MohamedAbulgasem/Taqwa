@@ -63,17 +63,19 @@ class ReaderHeaderTest {
 
     @Test
     fun theSurahAndItsPlaceAreWholeAtEveryTextSize() {
-        for (tag in listOf("en", "fr", "tr", "id")) inLanguage(tag) {
+        for (tag in listOf("en", "fr", "tr", "id", "ms")) inLanguage(tag) {
             for (title in TITLES) for (fontScale in listOf(1f, 1.3f, 2f)) runComposeUiTest {
                 val caption = getString(Res.string.quran_juz_page, "30", "604")
                 header(title, caption, fontScale)
                 assertOnOneWholeLine(title, "$tag at ${fontScale}x")
                 assertOnOneWholeLine(caption, "$tag at ${fontScale}x")
                 // A text that fits is drawn as its style says: at the default size, "Al-Fatiha" and the
-                // caption are exactly as long as they are in their own 17 and 12 sp.
+                // caption are exactly as long as they are in their own 17 and 12 sp. Malay's caption,
+                // "Juzuk 30 · Halaman 604", is wider than the 360 dp header leaves it at its own 12 sp,
+                // so the shrink draws it a little smaller there, whole on its line (above).
                 if (fontScale == 1f && title == "Al-Fatiha") {
                     assertDrawnAtItsOwnSize(title, 17.sp, "$tag at 1x")
-                    assertDrawnAtItsOwnSize(caption, 12.sp, "$tag at 1x")
+                    if (tag == "ms") assertShrunkToItsRoom(caption, 12.sp, "$tag at 1x") else assertDrawnAtItsOwnSize(caption, 12.sp, "$tag at 1x")
                 }
             }
         }
@@ -311,6 +313,22 @@ private fun ComposeUiTest.assertDrawnAtItsOwnSize(text: String, size: TextUnit, 
     val drawn = layout.getLineRight(0) - layout.getLineLeft(0)
     val expected = own.getLineRight(0) - own.getLineLeft(0)
     assertTrue(abs(drawn - expected) <= 0.5f, "$what: \"$text\" is $drawn px long, $expected px at its own $size")
+}
+
+/**
+ * [text], whose style asks for [size], drawn smaller than that and no smaller than the shrink's
+ * floor, three quarters of it: a text too wide for its room at its own size.
+ */
+@OptIn(ExperimentalTestApi::class)
+private fun ComposeUiTest.assertShrunkToItsRoom(text: String, size: TextUnit, what: String) {
+    val layout = layoutOf(text)
+    val input = layout.layoutInput
+    assertEquals(size, input.style.fontSize, "$what: \"$text\"'s style")
+    val own = TextMeasurer(input.fontFamilyResolver, input.density, input.layoutDirection)
+        .measure(text, input.style, softWrap = false, maxLines = 1)
+    val drawn = layout.getLineRight(0) - layout.getLineLeft(0)
+    val whole = own.getLineRight(0) - own.getLineLeft(0)
+    assertTrue(drawn < whole - 0.5f && drawn >= whole * 0.75f - 0.5f, "$what: \"$text\" is $drawn px long, $whole px at its own $size")
 }
 
 private val TITLES = listOf("Al-Fatiha", "Al-Muddaththir", "Al-Mumtahanah", "Al-Mutaffifin")

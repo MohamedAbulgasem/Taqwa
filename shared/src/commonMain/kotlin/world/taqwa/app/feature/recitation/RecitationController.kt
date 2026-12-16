@@ -20,6 +20,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
+import world.taqwa.app.i18n.UiLanguage
 import world.taqwa.app.quran.QuranSource
 import world.taqwa.app.quran.ReadingSettings
 import world.taqwa.app.quran.TextKind
@@ -1368,7 +1369,7 @@ class RecitationController(
         val title = named?.let { if (arabicUi) it.nameArabic else it.nameLatin }.orEmpty()
         return NowPlayingText(
             title = title,
-            subtitle = if (arabicUi) voice.nameAr else voice.nameEn,
+            subtitle = if (arabicUi) voice.arabicScriptName(UiLanguage.of(languageTag.value)) else voice.nameEn,
             previousAyahLabel = previousAyahLabel,
             nextAyahLabel = nextAyahLabel,
         )

@@ -55,12 +55,12 @@ class TypeFaceTest {
 
     @Test
     fun everyLatinInterfaceDrawsManrope() {
-        listOf("fr", "tr", "id").forEach { assertNotNull(familyUnderTheme(it), it) }
+        listOf("fr", "tr", "id", "ms").forEach { assertNotNull(familyUnderTheme(it), it) }
     }
 
     @Test
-    fun anArabicUrduOrBengaliRowLabelKeepsTheSystemFace() {
-        listOf("ar", "ur", "bn").forEach { assertNull(familyUnderTheme(it), it) }
+    fun anArabicScriptBengaliOrHindiRowLabelKeepsTheSystemFace() {
+        listOf("ar", "ur", "fa", "bn", "hi").forEach { assertNull(familyUnderTheme(it), it) }
     }
 
     /** The face follows the language of the moment: nothing built under English survives into Arabic. */

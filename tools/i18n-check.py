@@ -8,12 +8,13 @@ placeholders (%1$s, %2$d, ...); <plurals> carry the CLDR categories the language
 `ui_language` names the folder's language; apostrophes are written the way each resource system
 renders them; the ** marks around words shown in bold come in pairs, in every string English marks;
 the widget names the Widgets screen's steps tell the reader to look for are the names the system's
-widget lists show; the iPhone's buttons those steps name in bold are the words iOS itself shows; and
+widget lists show; the iPhone's buttons those steps name in bold are the words iOS itself shows; the iPhone's twins of
+the lines that send the reader to the phone's settings equal Android's outside Malay and Hindi; and
 no value is left identical to English unless it is on the short list of
 things that are the same in every language (brand names, symbols).
 
 Every .lproj set under iosApp (the iPhone app, its widgets, the Apple Watch app and its widgets,
-and any target added later, found by itself) is checked the same way: the seven folders and no
+and any target added later, found by itself) is checked the same way: the ten folders and no
 other, each with English's tables, and each table parses and carries English's keys and
 placeholders, with no value empty. On the Apple Watch targets the app's name is the iPhone's own,
 and in every set a word the phone already has is the phone's.
@@ -38,8 +39,14 @@ FACE = os.path.join(ROOT, "watchface/src/main/res")
 
 # Folder name -> language code the file must declare in ui_language. Android's resource system
 # still spells Indonesian "in", the Compose resources and every other system say "id".
-COMPOSE_LANGS = {"ar": "ar", "fr": "fr", "tr": "tr", "id": "id", "in": "id", "ur": "ur", "bn": "bn"}
-ANDROID_LANGS = {"ar": "ar", "fr": "fr", "tr": "tr", "in": "id", "ur": "ur", "bn": "bn"}
+COMPOSE_LANGS = {"ar": "ar", "fr": "fr", "tr": "tr", "id": "id", "in": "id", "ur": "ur", "bn": "bn",
+                 "fa": "fa", "ms": "ms", "hi": "hi"}
+ANDROID_LANGS = {"ar": "ar", "fr": "fr", "tr": "tr", "in": "id", "ur": "ur", "bn": "bn",
+                 "fa": "fa", "ms": "ms", "hi": "hi"}
+# The Taqwa face's own resources (its name and the face editor's names) are in the ten languages
+# too: Persian, Malay and Hindi joined the seven they shipped in for 1.9.0 (Mohamed's go-ahead of
+# 7 December 2026).
+FACE_LANGS = dict(ANDROID_LANGS)
 
 # CLDR plural categories per language (cardinal).
 PLURAL_CATEGORIES = {
@@ -50,6 +57,9 @@ PLURAL_CATEGORIES = {
     "id": {"other"},
     "ur": {"one", "other"},
     "bn": {"one", "other"},
+    "fa": {"one", "other"},          # one: i = 0 or n = 1
+    "ms": {"other"},
+    "hi": {"one", "other"},          # one: i = 0 or n = 1
 }
 
 # Values allowed to be identical to English.
@@ -191,10 +201,43 @@ def check_indonesian_twins(only):
     return 0
 
 
+# The four strings that send the reader to the phone's own settings, each with an _ios twin the
+# iPhone shows (PrayerScreen, LocationScreen, NotificationsScreen pick by isIosPlatform). Each
+# phone names its settings in its own words: the owner's answer of 5 December 2026 lets the twin
+# differ only where the iPhone's word is not Android's, in Malay (Seting, Tetapan) and Hindi (the
+# location setting). Everywhere else the twin is the Android string byte for byte, so a review
+# that rewords one of the pair and not the other is named.
+SETTINGS_TWINS = ("prayer_location_settings", "location_denied_note", "notifications_blocked",
+                  "notifications_open_settings")
+SETTINGS_TWINS_DIFFER = {"ms", "hi"}
+
+
+def check_settings_twins(only):
+    problems = 0
+    folders = [("values", "en")] + [(f"values-{folder}", lang) for folder, lang in COMPOSE_LANGS.items()]
+    for folder, lang in folders:
+        if only and lang not in only:
+            continue
+        path = os.path.join(COMPOSE, folder, "strings.xml")
+        if not os.path.exists(path):
+            continue
+        strings, _ = load(path)
+        rel = os.path.relpath(path, ROOT)
+        for key in SETTINGS_TWINS:
+            twin = key + "_ios"
+            if key not in strings or twin not in strings:
+                continue  # the key-set check names a missing one
+            if lang not in SETTINGS_TWINS_DIFFER and strings[twin] != strings[key]:
+                print(f"{rel}: {twin} is '{strings[twin]}', but outside Malay and Hindi the iPhone's "
+                      f"twin is {key} itself, '{strings[key]}'")
+                problems += 1
+    return problems
+
+
 # Every folder under iosApp that holds .lproj folders is a set: the iPhone app's, its widgets', and
 # the Apple Watch targets' (plan 4), whose tables are what the watch system shows and the two lines
 # the watch shows before it holds a feed, in the *watch's* language (spec 1.3). Each set has the
-# seven .lproj folders and no other, each with English's tables. Build output is not a set.
+# ten .lproj folders and no other, each with English's tables. Build output is not a set.
 IOS = os.path.join(ROOT, "iosApp")
 IOS_SKIP = {"build", ".build", "DerivedData", "Pods"}
 WATCH_TARGETS = ("iosApp/TaqwaWatch", "iosApp/TaqwaWatchWidgets")
@@ -202,7 +245,7 @@ WATCH_TARGETS = ("iosApp/TaqwaWatch", "iosApp/TaqwaWatchWidgets")
 WATCH_TABLES = ("Localizable.strings", "InfoPlist.strings")
 # The sets the app has today, which must still be found (a set gone is not a set passed).
 KNOWN_SETS = ("iosApp/iosApp", "iosApp/TaqwaWidget") + WATCH_TARGETS
-IOS_LANGS = ("en", "ar", "fr", "tr", "id", "ur", "bn")
+IOS_LANGS = ("en", "ar", "fr", "tr", "id", "ur", "bn", "fa", "ms", "hi")
 # A watch word that is the phone's own: its key in the Compose resources, which it must equal.
 PHONE_WORDS = {"next_prayer_widget_name": "prayer_a11y_prayer_next"}
 # Where a language takes another of the phone's words: the Android app's key it must equal there.
@@ -279,7 +322,7 @@ def check_ios_sets(only):
         folders = {d[:-len(".lproj")] for d in os.listdir(base) if d.endswith(".lproj")}
         if not only:
             for lang in sorted(folders - set(IOS_LANGS)):
-                print(f"{target}/{lang}.lproj: not one of the seven languages ({', '.join(IOS_LANGS)})")
+                print(f"{target}/{lang}.lproj: not one of the ten languages ({', '.join(IOS_LANGS)})")
                 problems += 1
         if "en" not in folders:
             print(f"{target}/en.lproj: missing")
@@ -450,11 +493,18 @@ def check_widget_speech(only):
 # Turkish (VoiceOver still says "Modifier", "Düzenle"). From iOS 27 it is a brush in every
 # language, which the fallback line says in words. iOS 16 and 17 have a "+" in that corner that
 # opens the gallery straight away, with no menu, so the plus-button step names the "+" and nothing
-# else.
-IOS_EDIT = {"en": "Edit", "ar": "تعديل", "bn": "এডিট", "fr": "+", "id": "Edit", "tr": "+", "ur": "ترمیم"}
+# else. Malay's and Hindi's are SpringBoardHome's ms and hi tables in the same two runtimes, read on
+# 4 December 2026 (Hindi's corner button is "+", as French's and Turkish's are). SpringBoardHome has
+# no Persian table in either, as iOS has no Persian interface: a Persian reader's iPhone shows the
+# English words, and the Persian steps name those.
+IOS_EDIT = {
+    "en": "Edit", "ar": "تعديل", "bn": "এডিট", "fr": "+", "id": "Edit", "tr": "+", "ur": "ترمیم",
+    "fa": "Edit", "ms": "Edit", "hi": "+",
+}
 IOS_ADD_WIDGET = {
     "en": "Add Widget", "ar": "إضافة أداة", "bn": "উইজেট যোগ করুন", "fr": "Ajouter un widget",
     "id": "Tambah Widget", "tr": "Araç Takımı Ekle", "ur": "ویجیٹ شامل کریں",
+    "fa": "Add Widget", "ms": "Tambah Widget", "hi": "विजेट जोड़ें",
 }
 
 
@@ -491,8 +541,9 @@ if __name__ == "__main__":
         check("compose", COMPOSE, COMPOSE_LANGS, only)
         + check("android", ANDROID, ANDROID_LANGS, only)
         + check("android", WEAR, ANDROID_LANGS, only)
-        + check("android", FACE, ANDROID_LANGS, only)
+        + check("android", FACE, FACE_LANGS, only)
         + check_indonesian_twins(only)
+        + check_settings_twins(only)
         + check_ios_sets(only)
         + check_widget_names(only)
         + check_widget_speech(only)

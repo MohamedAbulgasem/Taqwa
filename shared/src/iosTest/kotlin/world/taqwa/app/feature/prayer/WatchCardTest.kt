@@ -316,9 +316,9 @@ class WatchCardTest {
         }
     }
 
-    private val languages = listOf("en", "ar", "bn", "fr", "id", "tr", "ur")
+    private val languages = listOf("en", "ar", "bn", "fr", "id", "tr", "ur", "fa", "ms", "hi")
 
-    private fun directionOf(tag: String) = if (tag == "ar" || tag == "ur") LayoutDirection.Rtl else LayoutDirection.Ltr
+    private fun directionOf(tag: String) = if (tag == "ar" || tag == "ur" || tag == "fa") LayoutDirection.Rtl else LayoutDirection.Ltr
 
     @Test
     fun everyStateIsWholeInEveryLanguageOnA360DpPhone() {

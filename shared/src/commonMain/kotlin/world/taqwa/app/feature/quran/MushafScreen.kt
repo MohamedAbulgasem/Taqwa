@@ -41,6 +41,7 @@ import world.taqwa.app.feature.recitation.QuranRecitation
 import world.taqwa.app.feature.recitation.rememberFollowing
 import world.taqwa.app.i18n.LocalPlatformFormat
 import world.taqwa.app.i18n.isRtlLocale
+import world.taqwa.app.i18n.separated
 import world.taqwa.app.quran.LineType
 import world.taqwa.app.quran.MushafPage
 import world.taqwa.app.quran.ReadingMode
@@ -162,11 +163,11 @@ fun MushafScreen(
         ReaderHeader(
             title = ready?.let { if (arabic) it.surah.nameArabic else it.surah.nameLatin } ?: "",
             caption = ready?.let {
-                stringResource(
+                separated(stringResource(
                     Res.string.quran_juz_page,
                     format.localizedDigits(it.juz),
                     format.localizedDigits(it.currentPage),
-                )
+                ))
             } ?: "",
             mushafSelected = true,
             titles = titles,
@@ -356,6 +357,7 @@ fun MushafScreen(
                     // The size slider does not apply to a printed page (spec §2.4): the sheet
                     // shows it disabled with its own note.
                     mushafMode = true,
+                    transliterationOffered = ready.transliterationOffered,
                     onChange = { newSettings ->
                         if (newSettings.mode == ReadingMode.TRANSLATION) {
                             // The mode toggle's own path already persists the mode and navigates,

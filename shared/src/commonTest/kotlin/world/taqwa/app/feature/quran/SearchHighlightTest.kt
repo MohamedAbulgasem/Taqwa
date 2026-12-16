@@ -6,17 +6,39 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
+/**
+ * The translation snippet's highlight, which lights what the translation search matched, in the
+ * search's own terms: case as the translation's language lowers it, and the Hindi and Persian
+ * letters and marks [world.taqwa.app.quran.TranslationSearchFold] folds, each match lit with every
+ * mark it carries. The Hindi and Persian words are written as escapes, since a precomposed and a
+ * decomposed nukta letter look alike, and so do the Arabic and the Persian yeh and kaf.
+ */
 class SearchHighlightTest {
     private val style = SpanStyle(fontWeight = FontWeight.SemiBold)
 
     /** The styled ranges as the substrings they cover, which is what the row actually shows. */
-    private fun highlighted(text: String, query: String): List<String> =
-        highlightMatches(text, query, style).spanStyles.map { text.substring(it.start, it.end) }
+    private fun highlighted(text: String, query: String, language: String = "en"): List<String> =
+        highlightMatches(text, query, language, style).spanStyles.map { text.substring(it.start, it.end) }
+
+    // The opening of hi.farooq's ayah 204 of al-A'raf. Its क़ुरआन is written as the stored NFC text
+    // writes it, क and the nukta U+093C; a reader often types कुरआन, the dot left out, and a pasted
+    // text or some keyboards give क़ as the one code point U+0958.
+    private val hindi = "\u091C\u092C \u0915\u093C\u0941\u0930\u0906\u0928 \u092A\u0922\u093C\u093E \u091C\u093E\u090F"
+    private val quranWritten = "\u0915\u093C\u0941\u0930\u0906\u0928"
+    private val quranTyped = "\u0915\u0941\u0930\u0906\u0928"
+    private val quranPrecomposed = "\u0958\u0941\u0930\u0906\u0928"
+
+    // The opening of Khorramdel's ayah 29 of al-Fath: محمّد with a shadda on its mim, which a reader
+    // seldom types, فرستاده‌ی with a non-joiner after its heh, which many keyboards never type, and
+    // the Persian keheh and yeh.
+    private val persian = "\u0645\u062D\u0645\u0651\u062F \u0641\u0631\u0633\u062A\u0627\u062F\u0647\u200C\u06CC \u062E\u062F\u0627 \u0627\u0633\u062A\u060C \u0648 \u06A9\u0633\u0627\u0646\u06CC \u06A9\u0647 \u0628\u0627 \u0627\u0648 \u0647\u0633\u062A\u0646\u062F"
+    private val muhammadWritten = "\u0645\u062D\u0645\u0651\u062F"
+    private val muhammadTyped = "\u0645\u062D\u0645\u062F"
 
     @Test
     fun everyOccurrenceIsStyled() {
         val text = "The Entirely Merciful, the Especially Merciful"
-        val result = highlightMatches(text, "Merciful", style)
+        val result = highlightMatches(text, "Merciful", "en", style)
         assertEquals(text, result.text)
         assertEquals(listOf("Merciful", "Merciful"), highlighted(text, "Merciful"))
         assertTrue(result.spanStyles.all { it.item == style })
@@ -26,7 +48,7 @@ class SearchHighlightTest {
     fun matchingIgnoresCaseAndKeepsTheTextsOwn() {
         val text = "In the name of Allah, the Entirely Merciful"
         assertEquals(listOf("Merciful"), highlighted(text, "merciful"))
-        assertEquals(text, highlightMatches(text, "MERCIFUL", style).text)
+        assertEquals(text, highlightMatches(text, "MERCIFUL", "en", style).text)
     }
 
     @Test
@@ -37,16 +59,101 @@ class SearchHighlightTest {
     @Test
     fun emptyOrBlankQueryLeavesThePlainText() {
         val text = "All praise is due to Allah"
-        assertEquals(emptyList(), highlightMatches(text, "", style).spanStyles)
-        assertEquals(emptyList(), highlightMatches(text, "   ", style).spanStyles)
-        assertEquals(text, highlightMatches(text, "", style).text)
+        assertEquals(emptyList(), highlightMatches(text, "", "en", style).spanStyles)
+        assertEquals(emptyList(), highlightMatches(text, "   ", "en", style).spanStyles)
+        assertEquals(text, highlightMatches(text, "", "en", style).text)
     }
 
     @Test
     fun aQueryThatIsNotThereChangesNothing() {
         val text = "All praise is due to Allah"
-        val result = highlightMatches(text, "merciful", style)
+        val result = highlightMatches(text, "merciful", "en", style)
         assertEquals(text, result.text)
         assertEquals(emptyList(), result.spanStyles)
+    }
+
+    // Diyanet's sentence-initial İman, which the search finds for iman by lowering the Turkish way,
+    // and which the highlight already lit before it folded as the search does.
+    @Test
+    fun aTurkishQueryLightsTheDottedCapital() {
+        assertEquals(listOf("\u0130man"), highlighted("\u0130man eden sihirbazlar:", "iman", "tr"))
+    }
+
+    // Words of the Urdu translation's third ayah of al-Fatihah: no fold touches Urdu, and an Urdu
+    // query lights its words as it always did.
+    @Test
+    fun anUrduQueryLightsItsWordsAsWritten() {
+        val text = "\u0628\u0691\u0627 \u0645\u06C1\u0631\u0628\u0627\u0646 \u0646\u06C1\u0627\u06CC\u062A \u0631\u062D\u0645 \u06A9\u0631\u0646\u06D2"
+        assertEquals(listOf("\u0646\u06C1\u0627\u06CC\u062A"), highlighted(text, "\u0646\u06C1\u0627\u06CC\u062A", "ur"))
+        assertEquals(listOf("\u0631\u062D\u0645"), highlighted(text, "\u0631\u062D\u0645", "ur"))
+    }
+
+    // A reader's कुरआन finds the ayah, and the written word is lit whole, its nukta too.
+    @Test
+    fun aHindiQueryWithoutTheNuktaLightsTheWordWithIt() {
+        assertEquals(hindi, highlightMatches(hindi, quranTyped, "hi", style).text)
+        assertEquals(listOf(quranWritten), highlighted(hindi, quranTyped, "hi"))
+    }
+
+    // The precomposed क़ against क and the nukta sign, both ways round.
+    @Test
+    fun aPrecomposedAndADecomposedNuktaLetterLightEachOther() {
+        assertEquals(listOf(quranWritten), highlighted(hindi, quranPrecomposed, "hi"))
+        assertEquals(listOf(quranPrecomposed), highlighted(hindi.replace(quranWritten, quranPrecomposed), quranWritten, "hi"))
+    }
+
+    // The fold drops the shadda, a tatweel and a superscript alef, so each word is lit whole with
+    // them, and a query that carries the shadda lights a word written without it.
+    @Test
+    fun aPersianQueryWithoutItsMarksLightsTheWordWithThem() {
+        assertEquals(persian, highlightMatches(persian, muhammadTyped, "fa", style).text)
+        assertEquals(listOf(muhammadWritten), highlighted(persian, muhammadTyped, "fa"))
+        val stretched = "\u0645\u0640\u062D\u0645\u0651\u062F"
+        assertEquals(listOf(stretched), highlighted(persian.replace(muhammadWritten, stretched), muhammadTyped, "fa"))
+        assertEquals(listOf("\u0631\u062D\u0645\u0670\u0646"), highlighted("\u062E\u062F\u0627\u0648\u0646\u062F \u0631\u062D\u0645\u0670\u0646", "\u0631\u062D\u0645\u0646", "fa"))
+        assertEquals(listOf(muhammadTyped), highlighted(persian.replace(muhammadWritten, muhammadTyped), muhammadWritten, "fa"))
+    }
+
+    // An Arabic keyboard's kaf, and its alef maksura or yeh, where Khorramdel writes the Persian
+    // keheh and yeh: کسانی typed as كسانى or as كساني.
+    @Test
+    fun aPersianQueryTypedOnAnArabicKeyboardLightsThePersianLetters() {
+        assertEquals(listOf("\u06A9\u0633\u0627\u0646\u06CC"), highlighted(persian, "\u0643\u0633\u0627\u0646\u0649", "fa"))
+        assertEquals(listOf("\u06A9\u0633\u0627\u0646\u06CC"), highlighted(persian, "\u0643\u0633\u0627\u0646\u064A", "fa"))
+    }
+
+    // A query without the non-joiner lights the written word, the non-joiner inside, and a query
+    // with it lights a text that leaves it out.
+    @Test
+    fun aPersianQueryAcrossANonJoinerLightsTheWholeWord() {
+        val written = "\u0641\u0631\u0633\u062A\u0627\u062F\u0647\u200C\u06CC"
+        val typed = "\u0641\u0631\u0633\u062A\u0627\u062F\u0647\u06CC"
+        assertEquals(listOf(written), highlighted(persian, typed, "fa"))
+        assertEquals(listOf(typed), highlighted(persian.replace(written, typed), written, "fa"))
+    }
+
+    // A folded match found twice in one row is lit both times, each whole: words of Khorramdel's
+    // ayah 76 of al-Baqarah, which names him twice.
+    @Test
+    fun aRepeatedFoldedMatchIsLitEachTime() {
+        assertEquals(listOf(muhammadWritten, muhammadWritten), highlighted("\u0645\u062D\u0645\u0651\u062F \u067E\u06CC\u063A\u0645\u0628\u0631\u06CC \u0627\u0633\u062A \u0648 \u0635\u0641\u0627\u062A \u0645\u062D\u0645\u0651\u062F", muhammadTyped, "fa"))
+    }
+
+    // Matches that touch, written for the edge rather than taken from a translation: a mark the
+    // fold dropped between them stays with the letter it sits on, and the next match starts at its
+    // own letter.
+    @Test
+    fun adjacentMatchesSplitAtTheLetterNotTheMark() {
+        assertEquals(listOf("\u0915\u093C", "\u0915\u093C"), highlighted("\u0915\u093C\u0915\u093C", "\u0915", "hi"))
+        assertEquals(listOf(muhammadWritten, muhammadWritten), highlighted(muhammadWritten + muhammadWritten, muhammadTyped, "fa"))
+        assertEquals(listOf("aa", "aa"), highlighted("aaaa", "aa"))
+    }
+
+    // जहाज़ closes hi.farooq's ayah 24 of ar-Rahman, and حجّ closes a Persian phrase: the match runs
+    // to the text's last character, the mark on its last letter.
+    @Test
+    fun aMatchAtTheVeryEndOfTheTextIsLitWithItsLastMark() {
+        assertEquals(listOf("\u091C\u0939\u093E\u091C\u093C"), highlighted("\u0924\u0930\u0939 \u0909\u0920\u0947 \u0939\u0941\u090F \u091C\u0939\u093E\u091C\u093C", "\u091C\u0939\u093E\u091C", "hi"))
+        assertEquals(listOf("\u062D\u062C\u0651"), highlighted("\u0645\u0646\u0627\u0633\u06A9 \u062D\u062C\u0651", "\u062D\u062C", "fa"))
     }
 }

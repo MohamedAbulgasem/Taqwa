@@ -22,7 +22,8 @@
 #     (--help among them) exits 2 and rewrites nothing; a plain run leaves a picture whose pixels
 #     have not changed byte for byte as it was;
 #   - get-system-fonts.sh --check refuses a missing or changed font without a device, and passes on
-#     the pinned one; face-gate.sh refuses to start without the pinned fonts, and a stale picture
+#     the pinned ones (tools/watchface/get-system-fonts-test.sh tests the script on its own);
+#     face-gate.sh refuses to start without the pinned fonts, and a stale picture
 #     (one pixel of arch_mark.png, in a scratch copy of the working tree, never in the repository)
 #     fails it, every other check still run, leaving the repository's built faces as they were.
 # It builds :watchface's release with Gradle in the repository (release-face.sh) and both faces in
@@ -449,14 +450,14 @@ out=$(fonts_check "$WORK/fonts-changed") || status=$?
 [ "$status" -eq 1 ] && grep -qi 'changed' <<< "$out" \
   && pass "get-system-fonts.sh --check refuses a changed NotoSansBengaliUI-VF.ttf" \
   || { fail "get-system-fonts.sh --check on a changed font exits $status:"; echo "$out" | indent; }
-if [ -f "$FONT_CACHE/NotoSansBengaliUI-VF.ttf" ]; then
-  cp "$FONT_CACHE/NotoSansBengaliUI-VF.ttf" "$WORK/fonts-ok/"
+if [ -f "$FONT_CACHE/NotoSansBengaliUI-VF.ttf" ] && [ -f "$FONT_CACHE/NotoSansDevanagariUI-VF.ttf" ]; then
+  cp "$FONT_CACHE/NotoSansBengaliUI-VF.ttf" "$FONT_CACHE/NotoSansDevanagariUI-VF.ttf" "$WORK/fonts-ok/"
   status=0
   out=$(fonts_check "$WORK/fonts-ok") || status=$?
-  [ "$status" -eq 0 ] && pass "get-system-fonts.sh --check passes on the pinned font, with no device" \
-    || { fail "get-system-fonts.sh --check on the cached font exits $status:"; echo "$out" | indent; }
+  [ "$status" -eq 0 ] && pass "get-system-fonts.sh --check passes on the pinned fonts, with no device" \
+    || { fail "get-system-fonts.sh --check on the cached fonts exits $status:"; echo "$out" | indent; }
 else
-  fail "$FONT_CACHE holds no NotoSansBengaliUI-VF.ttf: run tools/watchface/get-system-fonts.sh with emulator-5558 up"
+  fail "$FONT_CACHE lacks a pinned font: run tools/watchface/get-system-fonts.sh (Android Studio's layoutlib fonts, or emulator-5558)"
 fi
 status=0
 out=$(TAQWA_SYSTEM_FONTS="$WORK/fonts-changed" bash scripts/face-gate.sh 2>&1) || status=$?
@@ -471,7 +472,7 @@ out=$(TAQWA_SYSTEM_FONTS="$WORK/fonts-changed" bash scripts/face-gate.sh 2>&1) |
 # copy holds the files git would commit, as they are on disk, and local.properties (the SDK's place)
 # and no other ignored file, in a git repository of its own, so the gate reads its tree as it reads
 # the repository's. Gradle builds there.
-if [ -f "$FONT_CACHE/NotoSansBengaliUI-VF.ttf" ]; then
+if [ -f "$FONT_CACHE/NotoSansBengaliUI-VF.ttf" ] && [ -f "$FONT_CACHE/NotoSansDevanagariUI-VF.ttf" ]; then
   face_outputs() { (cd watchface/build/outputs 2>/dev/null && find . -name '*.apk' -type f | sort | while read -r f; do shasum -a 256 "$f"; done) || true; }
   outputs_before=$(face_outputs)
   picture_before=$(shasum -a 256 < "$DRAWABLE/arch_mark.png")
@@ -495,7 +496,7 @@ im.save(sys.argv[1])' "$GATE/$DRAWABLE/arch_mark.png"
   status=0
   out=$(bash "$GATE/scripts/face-gate.sh" 2>&1) || status=$?
   [ "$status" -eq 1 ] && grep -qx 'face-gate.sh: 1 FAILED: face-art.py --check' <<< "$out" \
-    && grep -q '^face-gate.sh: 11 passed: .*validate.sh$' <<< "$out" \
+    && grep -q '^face-gate.sh: 12 passed: .*validate.sh$' <<< "$out" \
     && [ "$(git -C "$GATE" status --porcelain)" = " M $DRAWABLE/arch_mark.png" ] \
     && pass "a stale picture fails the gate, which runs every other check and exits 1" \
     || { fail "face-gate.sh with a stale arch_mark.png exits $status:"; echo "$out" | grep -E 'face-gate|FAIL|stale' | indent; git -C "$GATE" status --porcelain | indent; }

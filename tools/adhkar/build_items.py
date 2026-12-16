@@ -115,7 +115,7 @@ SOURCES = {
     "hisn-096": [("bukhari", "6307"), ("muslim", "2702")],
     "hisn-097": [("abu_dawud", "3898"), ("ibn_majah", "3518")],
 }
-# Each one is a source_<collection> string in all seven languages (AdhkarPage.sourceNameRes).
+# Each one is a source_<collection> string in all ten languages (AdhkarPage.sourceNameRes).
 COLLECTIONS = {
     "quran", "bukhari", "muslim", "abu_dawud", "tirmidhi", "ibn_majah", "nasai", "nasai_kubra", "nasai_amal",
     "hakim", "ahmad",

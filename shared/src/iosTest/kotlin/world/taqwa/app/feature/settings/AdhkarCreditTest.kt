@@ -28,7 +28,7 @@ class AdhkarCreditTest {
             // Not TaqwaTheme: its system-bar and keep-screen-on effects crash the simulator test
             // process. The colours are all the screen reads from it.
             CompositionLocalProvider(LocalTaqwaColors provides LightColors) {
-                AttributionScreen(translations = emptyList(), reciters = emptyList(), onBack = {})
+                AttributionScreen(translations = emptyList(), reciters = emptyList(), transliterationOffered = true, onBack = {})
             }
         }
         onNodeWithText(getString(Res.string.credit_adhkar)).performScrollTo().assertIsDisplayed()

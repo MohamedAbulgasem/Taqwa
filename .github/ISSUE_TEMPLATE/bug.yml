@@ -71,6 +71,9 @@ body:
         - Bahasa Indonesia (Indonesian)
         - اردو (Urdu)
         - বাংলা (Bengali)
+        - فارسی (Persian)
+        - Bahasa Melayu (Malay)
+        - हिन्दी (Hindi)
     validations:
       required: true
   - type: checkboxes

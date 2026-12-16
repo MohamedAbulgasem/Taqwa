@@ -50,15 +50,15 @@ class CountdownSpeechTest {
     /**
      * The phone's half of A5 (Ruling 73 item 2): the rows hand over the interface's language
      * (`uiLanguage()`, the `ui_language` resource), and the join follows from it alone, so a row
-     * that is told it runs left to right in Arabic or Urdu fails here. Every tag the resource or a
-     * locale spells, each of the seven languages, written out rather than read off `rtl`.
+     * that is told it runs left to right in Arabic, Urdu or Persian fails here. Every tag the
+     * resource or a locale spells, each of the ten languages, written out rather than read off `rtl`.
      */
     @Test
     fun theRowsJoinFollowsTheInterfacesLanguage() {
-        for (tag in listOf("ar", "ar-SA", "ar_EG", "ur", "ur-PK", "ur-IN")) {
+        for (tag in listOf("ar", "ar-SA", "ar_EG", "ur", "ur-PK", "ur-IN", "fa", "fa-IR", "fa-AF")) {
             assertEquals("العصر، ١٦:١٠", prayerRowDescription("العصر", emptyList(), "١٦:١٠", UiLanguage.of(tag)), tag)
         }
-        for (tag in listOf("en", "en-GB", "fr", "tr", "id", "in", "bn", "bn-BD")) {
+        for (tag in listOf("en", "en-GB", "fr", "tr", "id", "in", "bn", "bn-BD", "ms", "ms-MY", "hi", "hi-IN")) {
             assertEquals("Asr, 16:10", prayerRowDescription("Asr", emptyList(), "16:10", UiLanguage.of(tag)), tag)
         }
     }

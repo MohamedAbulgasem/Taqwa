@@ -33,7 +33,10 @@ class PrayerNamingResourcesTest {
 
     @Test
     fun everyNameIsTheAppsOwnStringInEveryLanguage() {
-        val directories = listOf("" to "en", "-ar" to "ar", "-fr" to "fr", "-tr" to "tr", "-id" to "id", "-in" to "id", "-ur" to "ur", "-bn" to "bn")
+        val directories = listOf(
+            "" to "en", "-ar" to "ar", "-fr" to "fr", "-tr" to "tr", "-id" to "id", "-in" to "id", "-ur" to "ur", "-bn" to "bn",
+            "-fa" to "fa", "-ms" to "ms", "-hi" to "hi",
+        )
         for ((suffix, tag) in directories) {
             for (prayer in Prayer.entries) {
                 val key = "prayer_${prayer.name.lowercase()}"

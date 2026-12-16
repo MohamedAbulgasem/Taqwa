@@ -149,10 +149,11 @@ class ClockFormTest {
 
     @Test
     fun thePreviewsCommaIsTheResourcesLanguages() {
-        // The preview's words are the app's own resources, in the watch's language: of the seven
-        // folders they ship in, Arabic and Urdu are written right to left.
-        for (language in listOf("ar", "ur")) assertTrue(previewRightToLeft(language), language)
-        for (language in listOf("en", "fr", "tr", "in", "id", "bn", "fa", "iw", "he")) assertFalse(previewRightToLeft(language), language)
+        // The preview's words are the app's own resources, in the watch's language: of the ten
+        // folders they ship in, Arabic, Urdu and Persian are written right to left. Hebrew reads
+        // the English folder, left to right.
+        for (language in listOf("ar", "ur", "fa")) assertTrue(previewRightToLeft(language), language)
+        for (language in listOf("en", "fr", "tr", "in", "id", "bn", "ms", "hi", "iw", "he")) assertFalse(previewRightToLeft(language), language)
     }
 
     companion object {

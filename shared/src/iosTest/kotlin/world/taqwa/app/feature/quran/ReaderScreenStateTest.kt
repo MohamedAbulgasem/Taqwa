@@ -60,6 +60,7 @@ class ReaderScreenStateTest {
         translations = emptyList(),
         bookmarked = bookmarked,
         translationName = "Saheeh International",
+        transliterationOffered = true,
     )
 
     /** Not TaqwaTheme: its system-bar and keep-screen-on effects crash the simulator test process. */

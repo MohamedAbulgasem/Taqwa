@@ -1,0 +1,963 @@
+<resources>
+    <string name="app_name">तक़वा</string>
+    <!-- The language these strings are written in; the one fact every "is the UI Arabic?" decision reads. -->
+    <string name="ui_language">hi</string>
+
+    <!-- The name of this file's own language, shown in Settings › Appearance › Language. -->
+    <string name="language_name">हिन्दी</string>
+    <!-- Hindi: standard Hindi in Devanagari, Western digits (CLDR's default for hi), the danda (।) as
+         the full stop. A nukta letter is its base letter plus U+093C, the form NFC keeps (U+0958 to
+         U+095F are composition exclusions). Islamic terms as Indian Muslims write them in Hindi:
+         नमाज़, क़ुरआन, अज़ान, क़िबला, तस्बीह, दुआ, ज़िक्र. The app's name is तक़वा, as on the icon. -->
+
+    <!-- Navigation: what a screen reader calls the drawn back chevron. -->
+    <string name="nav_a11y_back">वापस जाएँ</string>
+    <!-- The sound and adhan-voice sheets' preview buttons; %1$s is the option's own name. -->
+    <string name="sound_a11y_preview">%1$s सुनें</string>
+    <!-- Spoken only. The grab handle at the top of every bottom sheet: material3's own Hindi words. -->
+    <string name="sheet_a11y_drag_handle">खींचकर छोड़ने वाला हैंडल</string>
+
+    <!-- Onboarding -->
+    <string name="onboarding_welcome_title">तक़वा</string>
+    <string name="onboarding_welcome_body">नमाज़ के समय, क़िबला और क़ुरआन। हमेशा मुफ़्त। न विज्ञापन, न अकाउंट, इंटरनेट के बिना भी चलता है।</string>
+    <string name="onboarding_welcome_cta">शुरू करें</string>
+    <string name="onboarding_location_title">आप कहाँ हैं?</string>
+    <string name="onboarding_location_body">नमाज़ के समय इस पर निर्भर करते हैं कि आप कहाँ हैं। सारा हिसाब आपके डिवाइस पर ही होता है। आपकी लोकेशन सिर्फ़ आपके अपने डिवाइस देख सकते हैं।</string>
+    <string name="onboarding_continue">जारी रखें</string>
+    <string name="onboarding_notifications_title">नमाज़ की सूचनाएँ</string>
+    <string name="onboarding_notifications_body">हर नमाज़ के लिए एक सूचना। हर नमाज़ की आवाज़ आप अलग से चुनते हैं, और जब चाहें बदल सकते हैं।</string>
+    <string name="onboarding_notifications_secondary">अभी नहीं</string>
+    <string name="onboarding_exact_title">अलार्म और रिमाइंडर</string>
+    <string name="onboarding_exact_body">Android ठीक नमाज़ के समय पर तभी बज सकता है जब तक़वा को “अलार्म और रिमाइंडर” की अनुमति हो। इसके बिना सूचना एक घंटे तक देर से आ सकती है।</string>
+    <string name="onboarding_widget_title">आपकी होम स्क्रीन पर</string>
+    <string name="onboarding_widget_body">तक़वा विजेट ऐप खोले बिना अगली नमाज़ और चलती हुई उलटी गिनती दिखाता है।</string>
+    <string name="onboarding_widget_body_ios">तक़वा विजेट ऐप खोले बिना अगली नमाज़ और चलती हुई उलटी गिनती दिखाता है। इसे जोड़ने के लिए होम स्क्रीन पर तक़वा आइकन को दबाकर रखें और विजेट का साइज़ चुनें।</string>
+    <string name="onboarding_widget_body_ios_legacy">तक़वा विजेट ऐप खोले बिना अगली नमाज़ और चलती हुई उलटी गिनती दिखाता है। इसे जोड़ने के लिए होम स्क्रीन को दबाकर रखें, ऊपर के कोने में प्लस के निशान पर टैप करें, फिर तक़वा खोजें।</string>
+    <string name="onboarding_widget_cta_add">विजेट जोड़ें</string>
+    <string name="onboarding_widget_cta_done">हो गया</string>
+    <string name="onboarding_widget_secondary">शायद बाद में</string>
+    <string name="onboarding_widget_steps_android">आपकी होम स्क्रीन ऐप को विजेट जोड़ने नहीं देती, इसलिए इसे ख़ुद जोड़ें: होम स्क्रीन पर किसी ख़ाली जगह को दबाकर रखें (या उस पर पिंच करें), “विजेट” पर टैप करें, तक़वा ढूँढें और विजेट को खींचकर उसकी जगह पर रखें।</string>
+
+    <!-- Prayer names, byte for byte PrayerNaming's Hindi row (PrayerNamingResourcesTest). The Arabic
+         name that sits beside these is never a resource: it lives in PrayerNaming. -->
+    <string name="prayer_fajr">फ़ज्र</string>
+    <string name="prayer_sunrise">सूर्योदय</string>
+    <string name="prayer_dhuhr">ज़ुहर</string>
+    <string name="prayer_asr">अस्र</string>
+    <string name="prayer_maghrib">मग़रिब</string>
+    <string name="prayer_isha">इशा</string>
+
+    <!-- Prayer screen -->
+    <string name="prayer_current_location">मौजूदा लोकेशन</string>
+    <!-- The heading over the ring's countdown; kept by hand equal to PrayerNaming.COUNTDOWN's Hindi
+         pattern ("{prayer} में बाक़ी"), which the widgets and the watch feed draw. -->
+    <string name="prayer_next_in">%1$s में बाक़ी</string>
+    <!-- Spoken only. What a screen reader says after a prayer row's name and time. -->
+    <string name="prayer_a11y_prayer_next">अगली नमाज़</string>
+    <string name="prayer_a11y_prayer_current">मौजूदा नमाज़</string>
+    <string name="prayer_a11y_prayer_passed">वक़्त गुज़र चुका</string>
+    <!-- Spoken only. The countdown ring as one sentence: %1$s the prayer, %2$s a duration built from
+         a11y_hours / a11y_minutes / duration_hours_minutes, %3$s the clock time. The duration stands
+         in the direct case before बाक़ी ("2 घंटे 5 मिनट बाक़ी"). Byte copies of these two live in
+         the Android and iPhone widgets (tools/i18n-check.py, check_widget_speech). -->
+    <string name="prayer_a11y_countdown">%1$s में %2$s बाक़ी, %3$s पर</string>
+    <string name="prayer_a11y_countdown_soon">%1$s में एक मिनट से कम बाक़ी, %2$s पर</string>
+    <!-- Joins the hours and the minutes of a spoken duration. -->
+    <string name="duration_hours_minutes">%1$s %2$s</string>
+    <!-- Hindi's CLDR categories: one (i = 0 or n = 1) and other. घंटा is singular, घंटे plural. -->
+    <plurals name="a11y_hours">
+        <item quantity="one">%1$s घंटा</item>
+        <item quantity="other">%1$s घंटे</item>
+    </plurals>
+    <plurals name="a11y_minutes">
+        <item quantity="one">%1$s मिनट</item>
+        <item quantity="other">%1$s मिनट</item>
+    </plurals>
+    <string name="prayer_exact_alarms_label">सटीक अलार्म बंद</string>
+    <string name="prayer_exact_alarms_body">जब तक तक़वा को “अलार्म और रिमाइंडर” की अनुमति नहीं मिलती, Android एक घंटे तक देर से बज सकता है।</string>
+    <string name="prayer_no_location_title">अभी कोई लोकेशन नहीं</string>
+    <string name="prayer_choose_city">शहर चुनें</string>
+    <string name="prayer_location_settings">सेटिंग में जगह की जानकारी चालू करें</string>
+    <string name="prayer_location_settings_ios">सेटिंग में स्थान चालू करें</string>
+    <!-- The pill beside Dhuhr on a Friday, the chosen city's own Friday; WatchWords' Hindi JUMUAH. -->
+    <string name="prayer_jumuah">जुमा</string>
+
+    <!-- Prayer engine: the Prayer screen (Task 10) -->
+    <!-- The card the ⓘ after the date opens (spec §2.1): whose times these are, by the entry's class. %1$s is the timetable's short name, %2$s the place. -->
+    <string name="prayer_whose_checked_title">%1$s की समय-सारणी</string>
+    <string name="prayer_whose_checked_body">%2$s के लिए %1$s के समय, जिन्हें तक़वा ने ख़ुद निकाला है और प्रकाशित समय-सारणी से मिलाकर जाँचा है।</string>
+    <string name="prayer_whose_checked_copy_body">%2$s के लिए %1$s के समय, जिन्हें तक़वा ने ख़ुद निकाला है और प्रकाशित समय-सारणी की %3$s पर मौजूद कॉपी से मिलाकर जाँचा है।</string>
+    <string name="prayer_whose_checked_part_body">%2$s के लिए %1$s के समय, जिन्हें तक़वा ने ख़ुद निकाला है और प्रकाशित समय-सारणी से मिलाकर जाँचा है, कुछ हिस्सा उसकी %3$s पर मौजूद कॉपी से।</string>
+    <string name="prayer_whose_unchecked_title">%1$s का तरीक़ा, अभी पूरी तरह जाँचा नहीं गया</string>
+    <string name="prayer_whose_unchecked_body">तक़वा %2$s के समय %1$s के तरीक़े से निकालता है, एहतियात के लिए थोड़ी गुंजाइश रखकर।</string>
+    <string name="prayer_whose_cautious_body">यहाँ की मस्जिदें अलग-अलग समय-सारणियाँ मानती हैं, इसलिए तक़वा हर नमाज़ तब दिखाता है जब सब में उसका वक़्त शुरू हो चुका हो।</string>
+    <string name="prayer_whose_border_body">यह जगह किसी सीमा के किसी भी तरफ़ हो सकती है, इसलिए तक़वा हर नमाज़ तब दिखाता है जब दोनों देशों की समय-सारणियों में उसका वक़्त शुरू हो चुका हो।</string>
+    <string name="prayer_whose_calculated_body">यहाँ की कोई स्थानीय समय-सारणी मालूम नहीं है, इसलिए तक़वा ये समय एहतियात के साथ निकालता है।</string>
+    <string name="prayer_whose_calculated_beside_body">तक़वा के पास %1$s की प्रकाशित समय-सारणी का सिर्फ़ एक हिस्सा है, इसलिए वह उसी हिस्से के आधार पर ये समय एहतियात के साथ निकालता है।</string>
+    <!-- The link to About these times; the screen adds the chevron. -->
+    <string name="prayer_about_these_times">इन समयों के बारे में</string>
+    <!-- Screen-reader labels (spec §2.4): %1$s names the times ("Times by Diyanet", "Cautious times"), %2$s the place. -->
+    <string name="prayer_times_by">%1$s के समय</string>
+    <string name="prayer_whose_a11y">%1$s, %2$s। इन समयों का स्रोत खोलता है</string>
+    <string name="prayer_about_a11y">%1$s, %2$s। “इन समयों के बारे में” खोलता है</string>
+    <!-- The pill after a prayer's name when a high-latitude rule set its time (spec §2.1, the Jumuʿah pill's style); approved terms in §2.4. -->
+    <string name="prayer_set_by_rule">नियम से तय</string>
+    <!-- The source label on the times card where an authority's published method is followed but not yet proven against its timetable (spec §2.1), beside "Cautious times" and "Calculated by Taqwa". -->
+    <string name="prayer_source_published_method">प्रकाशित तरीक़ा</string>
+    <!-- On a polar day, one line under the prayer list instead of the pills; it opens About these times. Some times, not all, follow the nearby latitude. -->
+    <string name="prayer_polar_line">आज यहाँ सूरज न उगता है, न डूबता है, इसलिए कुछ समय उस सबसे नज़दीकी अक्षांश के हिसाब से हैं जहाँ वह उगता और डूबता है।</string>
+    <!-- One-time cards below the prayer list (spec §2.1): the cautious-times card, then the Sunni card on a later launch. -->
+    <string name="prayer_card_cautious_title">यहाँ की मस्जिदें अलग-अलग समय-सारणियाँ मानती हैं</string>
+    <string name="prayer_card_cautious_body">तक़वा हर नमाज़ तब दिखाता है जब सब में उसका वक़्त शुरू हो चुका हो।</string>
+    <string name="prayer_card_sunni_title">ये सुन्नी नमाज़ के समय हैं</string>
+    <string name="prayer_card_sunni_body">शिया (जाफ़री) फ़िक़्ह में मग़रिब और इफ़्तार बाद में होते हैं।</string>
+    <string name="prayer_match_my_mosque">मेरी मस्जिद से मिलाएँ</string>
+    <string name="prayer_card_ok">ठीक है</string>
+    <!-- Home's watch card (1.7.0): the offer of Settings › Watch above the Qibla card. -->
+    <string name="prayer_watch_title_install">आपकी घड़ी के लिए तक़वा</string>
+    <string name="prayer_watch_install_on">%1$s पर इंस्टॉल करें</string>
+    <string name="prayer_watch_title_face">तक़वा आपकी घड़ी पर है</string>
+    <string name="prayer_watch_try_again">फिर से कोशिश करें</string>
+    <string name="prayer_watch_about">आपके वॉच फ़ेस पर अगली नमाज़ और उसकी उलटी गिनती।</string>
+    <string name="prayer_watch_dismiss">हटाएँ</string>
+    <string name="prayer_watch_dismissed">अपनी घड़ी कभी भी सेटिंग में सेट अप करें।</string>
+    <string name="prayer_watch_undo">पहले जैसा करें</string>
+    <!-- The clock line above the ring (spec §3.9) and its sheet: %1$s the place whose clocks changed, %2$s the date of the change.
+         "changed": a place that moved its clocks once (Morocco, Kazakhstan); "kept": one that stopped turning them back, so from
+         that date it keeps one time all year (British Columbia, Syria, Paraguay...). -->
+    <string name="prayer_clock_line">नमाज़ के समय एक घंटा आगे-पीछे हो सकते हैं</string>
+    <string name="prayer_clock_stale_early">%1$s में %2$s को घड़ियों का समय बदला गया, पर आपके फ़ोन को अभी इसकी जानकारी नहीं है, इसलिए नमाज़ के समय एक घंटा पहले दिख सकते हैं। सबसे नया सिस्टम अपडेट इंस्टॉल करें, अगर कोई हो, और तारीख़ व समय को ऑटोमैटिक पर रखें: अलर्ट तभी सही होते हैं जब घड़ी ऑटोमैटिक पर हो।</string>
+    <string name="prayer_clock_stale_late">%1$s में %2$s को घड़ियों का समय बदला गया, पर आपके फ़ोन को अभी इसकी जानकारी नहीं है, इसलिए नमाज़ के समय एक घंटा बाद में दिख सकते हैं। सबसे नया सिस्टम अपडेट इंस्टॉल करें, अगर कोई हो, और तारीख़ व समय को ऑटोमैटिक पर रखें: अलर्ट तभी सही होते हैं जब घड़ी ऑटोमैटिक पर हो।</string>
+    <string name="prayer_clock_manual_early">%1$s में %2$s को घड़ियों का समय बदला गया। अगर आपने घड़ी ख़ुद सेट की है, तो नमाज़ के समय एक घंटा पहले दिख सकते हैं। तारीख़ और समय को ऑटोमैटिक पर कर दें: अलर्ट तभी सही होते हैं जब घड़ी ऑटोमैटिक पर हो।</string>
+    <string name="prayer_clock_manual_late">%1$s में %2$s को घड़ियों का समय बदला गया। अगर आपने घड़ी ख़ुद सेट की है, तो नमाज़ के समय एक घंटा बाद में दिख सकते हैं। तारीख़ और समय को ऑटोमैटिक पर कर दें: अलर्ट तभी सही होते हैं जब घड़ी ऑटोमैटिक पर हो।</string>
+    <string name="prayer_clock_kept_stale_early">%1$s में %2$s से पूरे साल एक ही समय रहता है, पर आपके फ़ोन को अभी इसकी जानकारी नहीं है, इसलिए नमाज़ के समय एक घंटा पहले दिख सकते हैं। सबसे नया सिस्टम अपडेट इंस्टॉल करें, अगर कोई हो, और तारीख़ व समय को ऑटोमैटिक पर रखें: अलर्ट तभी सही होते हैं जब घड़ी ऑटोमैटिक पर हो।</string>
+    <string name="prayer_clock_kept_stale_late">%1$s में %2$s से पूरे साल एक ही समय रहता है, पर आपके फ़ोन को अभी इसकी जानकारी नहीं है, इसलिए नमाज़ के समय एक घंटा बाद में दिख सकते हैं। सबसे नया सिस्टम अपडेट इंस्टॉल करें, अगर कोई हो, और तारीख़ व समय को ऑटोमैटिक पर रखें: अलर्ट तभी सही होते हैं जब घड़ी ऑटोमैटिक पर हो।</string>
+    <string name="prayer_clock_kept_manual_early">%1$s में %2$s से पूरे साल एक ही समय रहता है। अगर आपने घड़ी ख़ुद सेट की है, तो नमाज़ के समय एक घंटा पहले दिख सकते हैं। तारीख़ और समय को ऑटोमैटिक पर कर दें: अलर्ट तभी सही होते हैं जब घड़ी ऑटोमैटिक पर हो।</string>
+    <string name="prayer_clock_kept_manual_late">%1$s में %2$s से पूरे साल एक ही समय रहता है। अगर आपने घड़ी ख़ुद सेट की है, तो नमाज़ के समय एक घंटा बाद में दिख सकते हैं। तारीख़ और समय को ऑटोमैटिक पर कर दें: अलर्ट तभी सही होते हैं जब घड़ी ऑटोमैटिक पर हो।</string>
+    <string name="prayer_clock_region_morocco">मोरक्को</string>
+    <string name="prayer_clock_region_british_columbia">ब्रिटिश कोलंबिया</string>
+    <string name="prayer_clock_region_alberta">अल्बर्टा</string>
+    <string name="prayer_clock_region_manitoba">मैनिटोबा</string>
+    <string name="prayer_clock_region_kazakhstan">कज़ाख़िस्तान</string>
+    <string name="prayer_clock_region_yukon">यूकॉन</string>
+    <string name="prayer_clock_region_syria">सीरिया</string>
+    <string name="prayer_clock_region_jordan">जॉर्डन</string>
+    <string name="prayer_clock_region_chihuahua">चिहुआहुआ</string>
+    <string name="prayer_clock_region_paraguay">पराग्वे</string>
+    <!-- "Show where timetables differ", under the current prayer (spec §2.1): %1$s a timetable's short name, %2$s the next prayer, %3$s a time. -->
+    <string name="prayer_differ_before">%1$s के अनुसार %2$s का वक़्त %3$s पर शुरू होता है</string>
+    <string name="prayer_differ_after">%1$s के अनुसार %2$s का वक़्त शुरू हो चुका है · तक़वा इसे %3$s से दिखाता है</string>
+    <!-- "Show both Asr times": the other school’s Asr under Asr. %1$s is the school (madhab_standard or madhab_hanafi), %2$s its time. -->
+    <string name="prayer_other_asr">%1$s अस्र %2$s</string>
+
+    <!-- Settings root -->
+    <string name="settings_title">सेटिंग</string>
+    <string name="settings_group_prayer">नमाज़</string>
+    <string name="settings_group_app">ऐप</string>
+    <string name="settings_group_about">परिचय</string>
+    <string name="settings_location">लोकेशन</string>
+    <string name="settings_prayer_times">नमाज़ के समय</string>
+    <string name="settings_notifications">सूचनाएँ</string>
+    <string name="settings_appearance">दिखावट</string>
+    <string name="settings_appearance_value">%1$s · %2$s</string>
+    <string name="settings_language">भाषा</string>
+    <!-- Settings › App, after Language (plan 4 Task 10): the iPhone’s "Add to Apple Watch", shown
+         while a watch is paired and the Taqwa face is bundled, and the line under it when the
+         face was not added. "Apple Watch" and "Watch" (Apple’s app) are Apple’s names, never
+         translated; घड़ी का फ़ेस is Apple's own Hindi for a watch face. -->
+    <string name="settings_add_to_apple_watch">Apple Watch में जोड़ें</string>
+    <string name="settings_add_to_apple_watch_failed">घड़ी का फ़ेस नहीं जोड़ा जा सका। Watch ऐप से फिर से कोशिश करें।</string>
+    <!-- Settings › Watch, between App and About (plan 5 Task 6): on Android, "Install on your
+         watch" (its value the watch’s name, as the system gives it) opens Taqwa’s Play page on a
+         watch without Taqwa, and "Add the Taqwa face" (the watch’s own face_add) opens the watch’s
+         face screen; a tap says "Continue on your watch" or "Couldn’t reach your watch" as the
+         row’s value. On the iPhone the section holds "Add to Apple Watch" alone. -->
+    <string name="settings_group_watch">घड़ी</string>
+    <string name="settings_watch_install">अपनी घड़ी पर इंस्टॉल करें</string>
+    <string name="settings_watch_face">तक़वा वॉच फ़ेस जोड़ें</string>
+    <string name="settings_watch_continue">अपनी घड़ी पर जारी रखें</string>
+    <string name="settings_watch_unreachable">आपकी घड़ी से संपर्क नहीं हो सका</string>
+    <string name="settings_about">तक़वा के बारे में</string>
+    <string name="settings_attribution">आभार और लाइसेंस</string>
+    <string name="settings_rate">तक़वा को रेटिंग दें</string>
+    <string name="settings_share">तक़वा शेयर करें</string>
+    <string name="settings_share_message">तक़वा: नमाज़ के समय, क़ुरआन और क़िबला। मुफ़्त, न विज्ञापन, न अकाउंट।</string>
+    <string name="settings_not_set">सेट नहीं</string>
+    <string name="settings_notifications_off">बंद</string>
+    <string name="settings_notifications_on_count">%1$s चालू</string>
+    <string name="settings_version_value">1.9.0</string>
+
+    <!-- About screen (privacy spec §6). The product name is written तक़वा here, as on the icon. -->
+    <string name="about_tagline">मुफ़्त, सबके लिए, हमेशा के लिए।</string>
+    <string name="about_privacy_label">निजता</string>
+    <string name="about_stays_title">आपके डिवाइसों पर ही रहता है</string>
+    <string name="about_stays_body">आपकी लोकेशन, सेटिंग, बुकमार्क और गिनती सिर्फ़ आपके अपने डिवाइस देख सकते हैं।</string>
+    <string name="about_online_title">ऑनलाइन सिर्फ़ उसी के लिए जो आप चुनें</string>
+    <!-- One per platform: the iPhone names Apple alone and Android Google alone (App Store Review
+         Guideline 2.3.10, Ruling 63); aboutOnlineBody(isIos) picks it. -->
+    <string name="about_online_body_android">इंटरनेट उन तिलावतों के लिए इस्तेमाल होता है जिन्हें आप डाउनलोड करना चुनें, GitHub पर तक़वा की सार्वजनिक रिपॉज़िटरी से। अगर आप तक़वा को अपनी घड़ी में जोड़ते हैं, तो Google इसका डेटा इंटरनेट के ज़रिए पहुँचा सकता है, एन्क्रिप्टेड रूप में, ताकि उसे सिर्फ़ आपका फ़ोन और आपकी घड़ी पढ़ सकें।</string>
+    <string name="about_online_body_ios">इंटरनेट उन तिलावतों के लिए इस्तेमाल होता है जिन्हें आप डाउनलोड करना चुनें, GitHub पर तक़वा की सार्वजनिक रिपॉज़िटरी से। अगर आप तक़वा को अपनी घड़ी में जोड़ते हैं, तो Apple इसका डेटा इंटरनेट के ज़रिए पहुँचा सकता है, एन्क्रिप्टेड रूप में, ताकि उसे सिर्फ़ आपका फ़ोन और आपकी घड़ी पढ़ सकें।</string>
+    <string name="about_nothing_title">न अकाउंट, न विज्ञापन, न एनालिटिक्स</string>
+    <string name="about_nothing_body">न कहीं साइन इन करना है, न कुछ बेचना है।</string>
+    <string name="about_privacy_policy">निजता नीति</string>
+    <string name="about_source">सोर्स कोड</string>
+    <string name="about_source_value">GitHub</string>
+    <string name="about_licence">लाइसेंस</string>
+    <string name="about_licence_value">GPL-3.0</string>
+    <string name="about_website">वेबसाइट</string>
+    <string name="about_website_value">taqwa.world</string>
+    <string name="about_icon_open_website">taqwa.world खोलें</string>
+    <string name="about_report_problem">समस्या बताएँ</string>
+
+    <!-- Settings › Widgets and About Taqwa (settings redesign spec, approved 30 Oct 2026). The
+         Widgets row's value counts the widgets on a home screen: %1$s how many are, %2$s how many
+         there are. मौजूद (present) does not inflect, so "1 of 3" and "2 of 3" read alike. -->
+    <string name="settings_widgets">विजेट</string>
+    <string name="settings_widgets_all">सभी मौजूद</string>
+    <string name="settings_widgets_none">कोई मौजूद नहीं</string>
+    <string name="settings_widgets_count">%2$s में से %1$s मौजूद</string>
+    <!-- The Widgets screen. The _ios twins use the iPhone's own Hindi words, read from the iOS 26.2
+         simulator runtime (SpringBoardHome and PosterBoard tables, 3 December 2026): होम स्क्रीन,
+         लॉक स्क्रीन, कस्टमाइज़ करें, विजेट जोड़ें, and "+" as the Home Screen corner button's title on
+         iOS 26 in Hindi (as in French and Turkish; a brush from iOS 27 in every language), so
+         widgets_ios_fallback names both and widgets_step_ios_plus_2 names only the "+". In the steps,
+         %1$s is the widget's name as its card gives it (widgets_prayer_name, widgets_ayah_name), which
+         is also how the Android picker and the iPhone's gallery list it (home_widget_name and
+         ayah_widget_name in iosApp/TaqwaWidget). widgets_lock_then is the Lock Screen picture's second
+         line, %1$s the prayer after the next one, worded as the accessory's own lock_widget_then.
+         Words between ** and ** are the ones the reader will look for on the phone, and show in bold
+         without the stars. -->
+    <string name="widgets_intro">तक़वा खोले बिना, आपकी होम स्क्रीन पर अगली नमाज़ और आज की आयत।</string>
+    <string name="widgets_intro_ios">तक़वा खोले बिना, आपकी होम स्क्रीन और लॉक स्क्रीन पर अगली नमाज़ और आज की आयत।</string>
+    <string name="widgets_background_note">तक़वा के हर विजेट के लिए। “सिस्टम” आपके फ़ोन की लाइट और डार्क सेटिंग के हिसाब से चलता है।</string>
+    <string name="widgets_prayer_label">नमाज़ के समय</string>
+    <string name="widgets_prayer_name">नमाज़ के समय</string>
+    <string name="widgets_prayer_body">चलती हुई उलटी गिनती के साथ अगली नमाज़, और आज के समय। छोटा या चौड़ा।</string>
+    <string name="widgets_prayer_body_ios">चलती हुई उलटी गिनती के साथ अगली नमाज़, और आज के समय। छोटा या मध्यम।</string>
+    <string name="widgets_ayah_label">आज की आयत</string>
+    <string name="widgets_ayah_name">आज की आयत</string>
+    <string name="widgets_ayah_body">हर दिन एक नई आयत, उसके अनुवाद के साथ। चौड़ा या बड़ा।</string>
+    <string name="widgets_ayah_body_ios">हर दिन एक नई आयत, उसके अनुवाद के साथ। मध्यम या बड़ा।</string>
+    <string name="widgets_on_home">आपकी होम स्क्रीन पर</string>
+    <string name="widgets_on_home_ios">आपकी होम स्क्रीन पर</string>
+    <string name="widgets_on_lock_ios">आपकी लॉक स्क्रीन पर</string>
+    <string name="widgets_refused_title">आपकी होम स्क्रीन ऐप को विजेट जोड़ने नहीं देती।</string>
+    <string name="widgets_refused_body">ख़ुद जोड़ने में बस एक पल लगता है:</string>
+    <string name="widgets_step_android_1">अपनी होम स्क्रीन पर किसी ख़ाली जगह को दबाकर रखें (या उस पर पिंच करें)।</string>
+    <string name="widgets_step_android_2">**विजेट** पर टैप करें।</string>
+    <string name="widgets_step_android_3">**तक़वा** ढूँढें, फिर “%1$s” विजेट को खींचकर उसकी जगह पर रखें।</string>
+    <string name="widgets_how_label">जोड़ने का तरीक़ा</string>
+    <string name="widgets_step_ios_hold_1">अपनी होम स्क्रीन पर **तक़वा** आइकन को दबाकर रखें।</string>
+    <string name="widgets_step_ios_hold_2">“%1$s” विजेट और उसका साइज़ चुनें।</string>
+    <string name="widgets_step_ios_hold_3">यह आपकी होम स्क्रीन पर आ जाता है। इसे जहाँ चाहें खींचकर रखें।</string>
+    <string name="widgets_ios_fallback">आइकन दबाकर रखने पर विजेट नहीं दिखते? होम स्क्रीन के किसी ख़ाली हिस्से को दबाकर रखें, ऊपर **+** पर टैप करें (iOS 27 और उसके बाद यह एक ब्रश है), फिर **विजेट जोड़ें** पर, और तक़वा खोजें।</string>
+    <string name="widgets_step_ios_plus_1">अपनी होम स्क्रीन के किसी ख़ाली हिस्से को दबाकर रखें।</string>
+    <string name="widgets_step_ios_plus_2">ऊपर के कोने में **+** पर टैप करें।</string>
+    <string name="widgets_step_ios_plus_3">तक़वा खोजें और “%1$s” चुनें।</string>
+    <string name="widgets_show_how">तरीक़ा दिखाएँ</string>
+    <string name="widgets_lock_label">लॉक स्क्रीन</string>
+    <string name="widgets_lock_name">एक नज़र में अगली नमाज़</string>
+    <string name="widgets_lock_body">आपकी लॉक स्क्रीन पर घड़ी के नीचे, गोल या चौड़ा।</string>
+    <string name="widgets_lock_then">फिर %1$s</string>
+    <string name="widgets_step_lock_1">अपनी लॉक स्क्रीन को दबाकर रखें, फिर **कस्टमाइज़ करें** पर टैप करें।</string>
+    <string name="widgets_step_lock_2">“लॉक स्क्रीन” चुनें, फिर घड़ी के नीचे की ख़ाली जगह पर टैप करें।</string>
+    <string name="widgets_step_lock_3">**तक़वा** चुनें, फिर गोल या चौड़ा विजेट।</string>
+    <!-- About Taqwa as the app's profile page: the chip under the tagline (%1$s is the version,
+         settings_version_value) and the labels of its last two cards. Rate and Share there reuse
+         settings_rate, settings_share and settings_share_message. -->
+    <string name="about_version_chip">वर्शन %1$s</string>
+    <string name="about_open_source_label">ओपन सोर्स</string>
+    <string name="about_help_label">मदद</string>
+
+    <!-- Crash report (crash spec §3): the sheet on the launch after a crash, and the email's
+         line when there is no report to send. -->
+    <string name="crash_sheet_title">तक़वा अचानक बंद हो गया</string>
+    <string name="crash_sheet_body">आपके फ़ोन पर एक तकनीकी रिपोर्ट सेव की गई है। इसे support@taqwa.world पर भेजने से समस्या ठीक करने में मदद मिलती है। इसमें ऐप का वर्शन, आपके फ़ोन का मॉडल और गड़बड़ी की जानकारी होती है, और कुछ नहीं।</string>
+    <string name="crash_send">रिपोर्ट भेजें</string>
+    <string name="crash_not_now">अभी नहीं</string>
+    <string name="crash_mail_no_report">इस फ़ोन पर कोई क्रैश रिपोर्ट सेव नहीं है।</string>
+
+    <!-- Appearance -->
+    <string name="appearance_theme_label">थीम</string>
+    <string name="appearance_language_label">भाषा</string>
+    <string name="theme_system">सिस्टम</string>
+    <string name="theme_light">लाइट</string>
+    <string name="theme_dark">डार्क</string>
+    <string name="appearance_note">“सिस्टम” आपके डिवाइस की लाइट और डार्क सेटिंग के हिसाब से चलता है।</string>
+
+    <!-- Location settings -->
+    <string name="location_use_my_location">मेरी लोकेशन इस्तेमाल करें</string>
+    <string name="location_in_use">इस्तेमाल में</string>
+    <string name="location_city">शहर</string>
+    <string name="location_country">देश</string>
+    <string name="location_timezone">टाइम ज़ोन</string>
+    <string name="location_choose_city_instead">इसके बजाय शहर चुनें</string>
+    <string name="location_privacy_note">निर्देशांक आपके डिवाइस पर ही सेव रहते हैं और सिर्फ़ समय निकालने के लिए इस्तेमाल होते हैं। आपकी लोकेशन सिर्फ़ आपके अपने डिवाइस देख सकते हैं।</string>
+    <string name="location_denied_note">अभी जगह की जानकारी की अनुमति नहीं दी गई है। आप इसे अपने डिवाइस की सेटिंग में दे सकते हैं, या इसके बजाय कोई शहर चुन सकते हैं।</string>
+    <string name="location_denied_note_ios">अभी स्थान की अनुमति नहीं दी गई है। आप इसे अपने डिवाइस की सेटिंग में दे सकते हैं, या इसके बजाय कोई शहर चुन सकते हैं।</string>
+
+    <!-- City search -->
+    <string name="city_search_title">शहर चुनें</string>
+    <string name="city_search_placeholder">शहर खोजें</string>
+    <string name="city_search_hint">शहर का नाम लिखना शुरू करें। डेटाबेस ऐप के साथ ही आता है, इसलिए खोज इंटरनेट के बिना भी काम करती है।</string>
+    <string name="city_search_no_results">“%1$s” के लिए कोई शहर नहीं मिला।</string>
+
+    <!-- Notification settings -->
+    <string name="notifications_master_toggle">नमाज़ की सूचनाएँ</string>
+    <string name="notifications_remind_before">पहले याद दिलाएँ</string>
+    <string name="notifications_prayers_label">नमाज़ें</string>
+    <string name="notifications_tahajjud">तहज्जुद</string>
+    <string name="notifications_tahajjud_subtitle">जब रात का आख़िरी तिहाई हिस्सा शुरू हो</string>
+    <string name="notifications_tahajjud_sound">आवाज़</string>
+    <string name="notifications_remind_never">कभी नहीं</string>
+    <!-- A count of minutes. Hindi's CLDR categories are one (0 and 1) and other, and मिनट is the
+         same in both. Every form keeps %1$s: the callers pass already-localized digits, and one of
+         them prefixes a sign that must stay attached to them. -->
+    <plurals name="minutes_count">
+        <item quantity="one">%1$s मिनट</item>
+        <item quantity="other">%1$s मिनट</item>
+    </plurals>
+
+    <!-- Sound sheet. silent, notification, takbir and adhan are the words LocalizedNotificationCopy's
+         Hindi row names the channels with. -->
+    <string name="sound_sheet_title">सूचना की आवाज़</string>
+    <string name="sound_silent">साइलेंट</string>
+    <string name="sound_notification">सूचना टोन</string>
+    <string name="sound_takbir">तकबीर</string>
+    <string name="sound_adhan">अज़ान</string>
+    <string name="sound_silent_detail">सिर्फ़ बैनर, कोई आवाज़ नहीं</string>
+    <string name="sound_notification_detail">एक साफ़ सूचना टोन, %1$s सेकंड</string>
+    <string name="sound_takbir_detail">अल्लाहु अकबर, अल्लाहु अकबर, लगभग %1$s सेकंड</string>
+    <string name="sound_adhan_detail">अज़ान, पहले %1$s सेकंड</string>
+    <string name="sound_sheet_footnote">नमाज़ की सूचना अपनी आवाज़ के पहले %1$s सेकंड बजाती है। पूरी अज़ान ऐप के अंदर सुनी जा सकती है।</string>
+    <string name="sound_adhan_detail_full">पूरी अज़ान</string>
+    <string name="sound_sheet_muted_hint">आपका फ़ोन साइलेंट या “परेशान न करें” पर है, इसलिए प्रीव्यू और नमाज़ की सूचनाओं में कोई आवाज़ नहीं होगी।</string>
+
+    <!-- Adhan voice -->
+    <string name="adhan_voice_row">अज़ान</string>
+    <string name="adhan_voice_sheet_title">अज़ान</string>
+    <string name="adhan_voice_original">मूल</string>
+    <string name="adhan_voice_azeez">आक़िब अज़ीज़</string>
+    <string name="adhan_voice_azemi">बेसिम अज़ेमी</string>
+    <string name="adhan_voice_original_detail">लंबी तानों वाली, %1$s</string>
+    <string name="adhan_voice_azeez_detail">सादी और तेज़, %1$s</string>
+    <string name="adhan_voice_azemi_detail">माल्मो मस्जिद से लाइव, %1$s</string>
+    <string name="adhan_voice_makkah">मक्का</string>
+    <string name="adhan_voice_madinah">मदीना</string>
+    <string name="adhan_voice_makkah_detail">मस्जिद-ए-हराम, %1$s</string>
+    <string name="adhan_voice_madinah_detail">मस्जिद-ए-नबवी, %1$s</string>
+    <string name="adhan_voice_taqwa_label">तक़वा की अज़ानें</string>
+    <string name="adhan_voice_phone_label">आपके फ़ोन से</string>
+    <string name="adhan_voice_choose">कोई रिकॉर्डिंग चुनें</string>
+    <string name="adhan_voice_choose_detail">इस फ़ोन पर सेव की गई कोई अज़ान। यह यहीं रहती है।</string>
+    <string name="adhan_voice_custom">आपकी रिकॉर्डिंग</string>
+    <string name="adhan_voice_choose_another">दूसरी चुनें</string>
+    <string name="adhan_voice_remove">हटाएँ</string>
+    <string name="adhan_voice_pick_failed">वह फ़ाइल ऑडियो के रूप में नहीं पढ़ी जा सकी।</string>
+    <string name="adhan_voice_custom_detail">%1$s · %2$s</string>
+
+    <!-- Prayer time settings -->
+    <!-- Prayer engine: Settings (Task 12). A timetable name is placed before a postposition in many
+         sentences below, so no name here or in the authority block carries an inflecting का. -->
+    <string name="prayer_times_timetable">समय-सारणी</string>
+    <string name="timetable_automatic">ऑटोमैटिक</string>
+    <string name="timetable_automatic_named">ऑटोमैटिक · %1$s</string>
+    <string name="prayer_times_paused_value">%1$s · स्थगित</string>
+    <string name="timetable_out_of_scope">%1$s का इस्तेमाल यहाँ नहीं होता, इसलिए आपके लौटने तक ऑटोमैटिक लागू रहेगा।</string>
+    <string name="timetable_paused_note">%1$s स्थगित है: जब तक आप समय-सारणी में इसकी पुष्टि नहीं करते, कोई भी नमाज़ ऑटोमैटिक के समय से पहले नहीं दिखाई जाएगी।</string>
+    <string name="saudi_fajr_later">फ़ज्र 5 मिनट बाद पढ़ें</string>
+    <string name="saudi_fajr_later_detail">कुछ उलेमा उम्मुल क़ुरा की फ़ज्र के बाद कुछ मिनट रुकने की सलाह देते हैं। दिखाई गई फ़ज्र और उसका अलर्ट आगे खिसक जाते हैं; खाना-पीना उम्मुल क़ुरा की फ़ज्र पर, यानी 5 मिनट पहले, बंद करें।</string>
+    <string name="prayer_times_asr_label">अस्र</string>
+    <string name="asr_automatic">ऑटोमैटिक</string>
+    <string name="asr_shadow_standard">छाया चीज़ की लंबाई के बराबर</string>
+    <string name="asr_shadow_hanafi">छाया चीज़ की लंबाई से दोगुनी</string>
+    <string name="asr_note_automatic_authority">ऑटोमैटिक: %1$s, जैसा %2$s की समय-सारणी में है।</string>
+    <string name="asr_note_automatic_majority">ऑटोमैटिक: %1$s, जैसा यहाँ की ज़्यादातर मस्जिदों में है।</string>
+    <string name="asr_note_automatic_unknown">ऑटोमैटिक: %1$s, यानी बाद वाला समय, क्योंकि %2$s में ज़्यादातर लोगों का फ़िक़्ही मसलक मालूम नहीं है।</string>
+    <string name="asr_note_automatic_unknown_here">ऑटोमैटिक: %1$s, यानी बाद वाला समय, क्योंकि यहाँ ज़्यादातर लोगों का फ़िक़्ही मसलक मालूम नहीं है।</string>
+    <string name="asr_note_standard">मानक: %1$s।</string>
+    <string name="asr_note_hanafi">हनफ़ी: %1$s।</string>
+    <string name="show_both_asr">अस्र के दोनों समय दिखाएँ</string>
+    <string name="show_where_differ">समय-सारणियों का फ़र्क़ दिखाएँ</string>
+    <string name="show_where_differ_detail">जब %1$s की समय-सारणियों में किसी नमाज़ का वक़्त अलग-अलग समय पर शुरू हो</string>
+    <string name="show_where_differ_detail_here">जब यहाँ की समय-सारणियों में किसी नमाज़ का वक़्त अलग-अलग समय पर शुरू हो</string>
+    <string name="prayer_times_about_row">इन समयों के बारे में</string>
+    <string name="timetable_auto_authority">इस जगह के लिए %1$s की प्रकाशित समय-सारणी</string>
+    <!-- Under Automatic when it follows the timetable most local mosques follow, not an authority’s (London Unified, the ISNA and Karachi conventions): %1$s is its name. -->
+    <string name="timetable_auto_majority">%1$s, जिसे यहाँ की ज़्यादातर मस्जिदें मानती हैं</string>
+    <string name="timetable_auto_cautious">एहतियाती समय: हर नमाज़ तब, जब इस जगह की सभी समय-सारणियों में उसका वक़्त शुरू हो चुका हो</string>
+    <string name="timetable_auto_calculated">तक़वा की गणना: इस जगह की कोई समय-सारणी मालूम नहीं</string>
+    <string name="timetable_times_today">आज फ़ज्र %1$s, मग़रिब %2$s, इशा %3$s</string>
+    <string name="timetable_nearby_label">आस-पास भी इस्तेमाल में</string>
+    <string name="timetable_other_methods">दूसरे तरीक़े</string>
+    <string name="timetable_other_examples">%1$s, %2$s, %3$s…</string>
+    <string name="timetable_match_mosque">मेरी मस्जिद से मिलाएँ</string>
+    <string name="timetable_checking">अगले 12 महीने जाँचे जा रहे हैं…</string>
+    <string name="timetable_paused_row">स्थगित: पुष्टि होने तक इसके समय ऑटोमैटिक से पहले नहीं दिखेंगे</string>
+    <!-- The earlier-than warning: %1$s the prayer, %2$s the minutes (timetable_minutes), %3$s whose
+         start it runs ahead of (timetable_of_*, written to stand before से). -->
+    <string name="timetable_earlier_start">कुछ दिनों में इसमें %1$s का वक़्त %3$s से %2$s पहले शुरू होता है। इसे तभी अपनाएँ जब आपकी मस्जिद भी इसे मानती हो।</string>
+    <!-- The same warning when the earlier time is the other school’s Asr, the one "Show both Asr times" adds: %1$s is that school (madhab_standard or madhab_hanafi), %2$s the minutes, %3$s whose time it runs ahead of. -->
+    <string name="timetable_earlier_asr_other">कुछ दिनों में इसमें %1$s अस्र का वक़्त %3$s से %2$s पहले शुरू होता है। इसे तभी अपनाएँ जब आपकी मस्जिद भी इसे मानती हो।</string>
+    <string name="timetable_later_sunrise">कुछ दिनों में इसका सूर्योदय %2$s से %1$s बाद होता है। इसे तभी अपनाएँ जब आपकी मस्जिद भी इसे मानती हो।</string>
+    <string name="timetable_later_fast">कुछ दिनों में इसमें सहरी का वक़्त %2$s से %1$s बाद ख़त्म होता है। इसे तभी अपनाएँ जब आपकी मस्जिद भी इसे मानती हो।</string>
+    <string name="timetable_of_authority">%1$s के समय</string>
+    <string name="timetable_of_cautious">एहतियाती समय</string>
+    <string name="timetable_of_taqwa">तक़वा के समय</string>
+    <plurals name="timetable_minutes">
+        <item quantity="one">%1$s मिनट</item>
+        <item quantity="other">%1$s मिनट</item>
+    </plurals>
+    <string name="timetable_keep_automatic">ऑटोमैटिक ही रखें</string>
+    <string name="timetable_keep_current">%1$s ही रखें</string>
+    <string name="timetable_follow_it">इसे अपनाएँ</string>
+    <string name="match_note">अपनी मस्जिद के बोर्ड से, आज %1$s के लिए। हर नमाज़ के शुरू होने का समय लिखें (अज़ान का समय), जमात का नहीं।</string>
+    <string name="match_fajr_begins">फ़ज्र शुरू</string>
+    <string name="match_isha_begins">इशा शुरू</string>
+    <string name="match_both">दोनों समय मिल गए। इसके बाक़ी समय भी बोर्ड से मिला लें: ज़ुहर %1$s, अस्र %2$s, मग़रिब %3$s।</string>
+    <string name="match_hour_apart">दोनों समयों में ठीक एक घंटे का फ़र्क़ है: हो सकता है आपका बोर्ड गर्मी या सर्दी के समय पर हो। इसकी फ़ज्र %1$s पर और इशा %2$s पर शुरू होती हैं।</string>
+    <string name="match_one_fajr">इसकी फ़ज्र मिलती है, पर इशा %1$s पर शुरू होती है।</string>
+    <string name="match_one_isha">इसकी इशा मिलती है, पर फ़ज्र %1$s पर शुरू होती है।</string>
+    <string name="match_none">तक़वा की जानी-पहचानी कोई भी समय-सारणी दोनों समयों से नहीं मिलती।</string>
+    <string name="match_fajr_isha">फ़ज्र %1$s, इशा %2$s</string>
+    <string name="match_use">यह समय-सारणी अपनाएँ</string>
+    <string name="match_in_use">तक़वा पहले से यही समय-सारणी अपना रहा है।</string>
+    <!-- The {source} of the adjustment sheets, written to stand before a postposition: "%1$s को %2$s
+         से पहले दिखाएँ?", "%1$s पर ही रहें", "%2$s के बहुत क़रीब". -->
+    <string name="timetable_source_authority">%1$s के समय</string>
+    <string name="timetable_source_cautious">एहतियाती समय</string>
+    <string name="timetable_source_taqwa">तक़वा के समय</string>
+    <string name="timetable_source_latest">सबसे देर वाली स्थानीय समय-सारणी</string>
+    <string name="adjust_paused_for">%1$s · स्थगित (%2$s के लिए सेट)</string>
+    <string name="adjust_timetable_paused_note">समय पहले करने वाले बदलाव तब तक रुके रहेंगे जब तक समय-सारणी में %1$s की पुष्टि नहीं होती।</string>
+    <string name="adjust_confirm_title">%1$s को %2$s से पहले दिखाएँ?</string>
+    <string name="adjust_confirm_body">वक़्त से पहले पढ़ी गई नमाज़ दोबारा पढ़नी पड़ती है। ऐसा तभी करें जब आपकी मस्जिद की समय-सारणी में नमाज़ का वक़्त पहले हो।</string>
+    <string name="adjust_confirm_body_maghrib">वक़्त से पहले पढ़ी गई नमाज़ दोबारा पढ़नी पड़ती है, और वक़्त से पहले खोले गए रोज़े की क़ज़ा रखनी पड़ती है। ऐसा तभी करें जब आपकी मस्जिद की समय-सारणी में नमाज़ का वक़्त पहले हो।</string>
+    <string name="adjust_strong_body">तक़वा में %1$s का वक़्त %2$s के बहुत क़रीब हो सकता है, इसलिए %3$s इसे उस समय से पहले ले जा सकता है। वक़्त से पहले पढ़ी गई नमाज़ दोबारा पढ़नी पड़ती है। ऐसा तभी करें जब आपकी मस्जिद की समय-सारणी में नमाज़ का वक़्त इतना ही पहले हो।</string>
+    <string name="adjust_strong_body_maghrib">तक़वा में %1$s का वक़्त %2$s के बहुत क़रीब हो सकता है, इसलिए %3$s इसे उस समय से पहले ले जा सकता है। वक़्त से पहले पढ़ी गई नमाज़ दोबारा पढ़नी पड़ती है, और वक़्त से पहले खोले गए रोज़े की क़ज़ा रखनी पड़ती है। ऐसा तभी करें जब आपकी मस्जिद की समय-सारणी में नमाज़ का वक़्त इतना ही पहले हो।</string>
+    <string name="adjust_keep">%1$s पर ही रहें</string>
+    <string name="adjust_use">%1$s लागू करें</string>
+    <string name="adjust_note">किसी समय को समय-सारणी के समय से एक घंटे तक आगे-पीछे करता है। इसे तभी इस्तेमाल करें जब आपकी मस्जिद का बोर्ड अलग हो।</string>
+    <!-- /Prayer engine: Settings (Task 12) -->
+    <string name="prayer_times_high_latitude">ऊँचे अक्षांश का नियम</string>
+    <string name="prayer_times_manual">मैन्युअल बदलाव</string>
+    <string name="madhab_standard">मानक</string>
+    <string name="madhab_hanafi">हनफ़ी</string>
+    <string name="prayer_times_hijri_label">हिजरी तारीख़</string>
+    <string name="hijri_day_before">एक दिन पहले</string>
+    <string name="hijri_day_after">एक दिन बाद</string>
+    <string name="hijri_method_note">यह हिसाब से बना कैलेंडर है, चाँद देखकर नहीं। इसमें उम्मुल क़ुरा से और आपके इलाक़े में चाँद दिखने से एक दिन का फ़र्क़ हो सकता है; अपने समुदाय से मिलाने के लिए बदलाव का विकल्प इस्तेमाल करें।</string>
+    <string name="prayer_times_show_sunrise">सूर्योदय दिखाएँ</string>
+    <string name="adjustments_none">कोई नहीं</string>
+    <string name="adjustments_one">1 नमाज़</string>
+    <string name="adjustments_many">%1$s नमाज़ें</string>
+
+    <string name="method_muslim_world_league">मुस्लिम वर्ल्ड लीग</string>
+    <string name="method_isna">इसना (उत्तरी अमेरिका)</string>
+    <string name="method_egyptian">मिस्र की जनरल सर्वे अथॉरिटी</string>
+    <string name="method_umm_al_qura">उम्मुल क़ुरा (मक्का)</string>
+    <string name="method_karachi">यूनिवर्सिटी ऑफ़ इस्लामिक साइंसेज़, कराची</string>
+    <string name="method_dubai">दुबई</string>
+    <string name="method_kuwait">कुवैत</string>
+    <string name="method_qatar">क़तर</string>
+    <string name="method_singapore">सिंगापुर</string>
+    <string name="method_turkey">दियानत (तुर्किये)</string>
+    <string name="method_moonsighting">मूनसाइटिंग कमेटी</string>
+    <string name="method_picker_note">फ़ज्र और इशा के लिए सूरज को क्षितिज से कितना नीचे होना चाहिए, इस पर संस्थाओं की राय अलग-अलग है। वही चुनें जिसे आपकी स्थानीय मस्जिद मानती है।</string>
+
+    <string name="high_lat_automatic">ऑटोमैटिक</string>
+    <string name="high_lat_middle">आधी रात</string>
+    <string name="high_lat_seventh">रात का सातवाँ हिस्सा</string>
+    <string name="high_lat_twilight">संधिप्रकाश का कोण</string>
+    <string name="high_lat_picker_note">लगभग %1$s डिग्री अक्षांश से ऊपर सूरज क्षितिज से इतना नीचे नहीं जाता कि असली फ़ज्र और इशा हो सकें, इसलिए एक वैकल्पिक नियम लागू होता है।</string>
+
+    <!-- Prayer engine: About these times (Task 11) -->
+    <string name="about_times_title">इन समयों के बारे में</string>
+    <!-- The link on About these times to Settings › Prayer times; hidden when About was opened from there. -->
+    <string name="about_prayer_times_settings">नमाज़ के समय की सेटिंग</string>
+    <string name="timetable_cautious">एहतियाती समय</string>
+    <string name="timetable_calculated">तक़वा की गणना</string>
+    <string name="about_who_publishes">इन्हें कौन प्रकाशित करता है</string>
+    <string name="about_who_publishes_body">%2$s में इस्तेमाल होने वाले नमाज़ के समय %1$s की ओर से प्रकाशित होते हैं।</string>
+    <string name="about_not_affiliated">तक़वा का %1$s से कोई संबंध नहीं है।</string>
+    <string name="about_how_reproduces">तक़वा इन्हें कैसे निकालता है</string>
+    <!-- %2$s is the list of the method's parts below, joined. -->
+    <string name="about_method_intro">%1$s के हिसाब का तरीक़ा: %2$s।</string>
+    <string name="about_method_fajr_angle">फ़ज्र जब सूरज क्षितिज से %1$s° नीचे हो</string>
+    <string name="about_method_isha_angle">इशा जब सूरज क्षितिज से %1$s° नीचे हो</string>
+    <string name="about_method_fajr_curve">फ़ज्र ऐसे कोण पर जो पूरे साल बदलता रहता है, सूरज क्षितिज से %1$s° और %2$s° के बीच नीचे</string>
+    <string name="about_method_isha_curve">इशा ऐसे कोण पर जो पूरे साल बदलता रहता है, सूरज क्षितिज से %1$s° और %2$s° के बीच नीचे</string>
+    <string name="about_method_isha_after_maghrib">इशा मग़रिब के %1$s मिनट बाद</string>
+    <string name="about_method_isha_floor">इशा मग़रिब के कम से कम %1$s मिनट बाद</string>
+    <string name="about_method_dhuhr_floor">ज़ुहर कभी %1$s से पहले नहीं</string>
+    <string name="about_method_asr_floor">अस्र कभी %1$s से पहले नहीं</string>
+    <string name="about_method_eating_before_fajr">सहरी का आख़िरी वक़्त फ़ज्र से कम से कम %1$s मिनट पहले</string>
+    <string name="about_method_eating_angle">सहरी का आख़िरी वक़्त जब सूरज क्षितिज से %1$s° नीचे हो</string>
+    <string name="about_method_eating_angle_beside">सहरी का आख़िरी वक़्त जब सूरज क्षितिज से %1$s° नीचे हो या शहर के लिए %2$s की समय-सारणी के अनुसार, जो भी पहले हो, और सूर्योदय कभी %2$s के सूर्योदय के बाद नहीं</string>
+    <string name="about_method_minutes_note">इसके अपने मिनट (%1$s)</string>
+    <string name="about_method_rounding_note">और हर शुरुआत अगले मिनट तक बढ़ाई जाती है (सूर्योदय और सहरी का आख़िरी वक़्त पिछले मिनट तक घटाए जाते हैं)</string>
+    <string name="about_method_daily_sun">सूरज की स्थिति दिन में एक बार ली जाती है</string>
+    <string name="about_method_horizon_dip">इसका अपना क्षितिज, ऊँचाई और धुंध के कारण नीचे रखा गया</string>
+    <string name="about_how_checked">इसे कैसे जाँचा गया</string>
+    <string name="about_stat_days_at_places">दिन, %1$s जगहों पर</string>
+    <!-- The same tile where the stamp holds one place (the second audit's G11: "days at 1 places"); no figure, as "one" is the word. -->
+    <string name="about_stat_days_at_one_place">दिन, एक जगह पर</string>
+    <string name="about_stat_never_before">%1$s के समय से पहले शुरुआत</string>
+    <string name="about_stat_never_before_copy">%2$s पर मौजूद कॉपी में %1$s के समय से पहले शुरुआत</string>
+    <string name="about_stat_never_before_part">%1$s के समय से पहले शुरुआत, कुछ हिस्सा %2$s पर मौजूद कॉपी में</string>
+    <string name="about_stat_minutes_value">%1$s मिनट</string>
+    <string name="about_stat_at_most_after">ज़्यादा से ज़्यादा देर</string>
+    <string name="about_checked_through">%1$s की प्रकाशित समय-सारणी से %2$s तक मिलाकर जाँचा गया।</string>
+    <string name="about_checked_through_copy">%1$s की प्रकाशित समय-सारणी की %3$s पर मौजूद कॉपी से %2$s तक मिलाकर जाँचा गया, %1$s के अपने पेजों से नहीं।</string>
+    <string name="about_checked_through_part">%1$s की प्रकाशित समय-सारणी से %2$s तक मिलाकर जाँचा गया, कुछ हिस्सा %1$s के अपने पेजों के बजाय %3$s पर मौजूद कॉपी से।</string>
+    <string name="about_not_compared_after">उसके बाद के दिन अभी मिलाकर नहीं जाँचे गए हैं, इसलिए तक़वा उन्हें प्रकाशित तरीक़े के तौर पर दिखाता है।</string>
+    <string name="about_not_measured_unit">%1$s के लिए अभी मापा नहीं गया।</string>
+    <string name="about_checked_so_far_with_data">अब तक %1$s दिन जाँचे गए: कभी %2$s के समय से पहले नहीं, ज़्यादा से ज़्यादा %3$s मिनट बाद।</string>
+    <string name="about_checked_so_far_with_data_copy">अब तक %1$s दिन %2$s की समय-सारणी की %4$s पर मौजूद कॉपी से जाँचे गए: कभी उससे पहले नहीं, ज़्यादा से ज़्यादा %3$s मिनट बाद।</string>
+    <string name="about_checked_so_far_with_data_part">अब तक %1$s दिन %2$s की समय-सारणी से जाँचे गए, कुछ हिस्सा उसकी %4$s पर मौजूद कॉपी से: कभी उससे पहले नहीं, ज़्यादा से ज़्यादा %3$s मिनट बाद।</string>
+    <string name="about_checked_so_far_without_data">तक़वा ने अभी इन्हें %1$s की अपनी समय-सारणी से नहीं मिलाया है।</string>
+    <!-- About at Tromsø (rulings R82, R302, R315 and R319: most such nights hold Maghrib and Isha before the next Fajr, with their alerts, R292), after "Checked on … days so far": what of IRN's Makkah-time calendar Taqwa does not follow. %1$s is the authority's short name. -->
+    <string name="about_not_followed_irn_tromso">अप्रैल के आख़िर से मई के बीच तक और जुलाई के आख़िर से अगस्त के बीच तक %1$s की मक्का-समय वाली फ़ज्र नहीं अपनाई जाती, क्योंकि तब वह सूर्योदय के बाद पड़ती है, और आधी रात के सूरज वाले दिनों में उसका सूर्योदय भी नहीं अपनाया जाता; मग़रिब कभी असली सूर्यास्त से पहले नहीं आती। आधी रात के सूरज वाले दिनों के आस-पास की जिन गिनी-चुनी रातों में सूरज सिर्फ़ कुछ मिनटों के लिए डूबता है, उनमें से ज़्यादातर में मग़रिब और इशा अपने अलर्ट के साथ अगली फ़ज्र से पहले आती हैं; सबसे छोटी रातों में इशा अगली फ़ज्र के समय दिखाई जाती है, बिना अलर्ट के, और उनमें भी सबसे छोटी रातों में मग़रिब और इशा अगले सूर्योदय के ठीक बाद आती हैं, बिना अलर्ट के।</string>
+    <string name="about_authority_method_title">%1$s का तरीक़ा</string>
+    <string name="about_authority_unchecked_body">%2$s के लिए नमाज़ के समय %1$s की ओर से प्रकाशित होते हैं। तक़वा इन्हें %1$s के ही तरीक़े से निकालता है, एहतियात के लिए थोड़ी गुंजाइश रखकर।</string>
+    <!-- About, not yet fully checked, for a convention most mosques follow with no authority behind it (spec §6.2 b): %1$s its name, %2$s the place. -->
+    <string name="about_majority_unchecked_body">%2$s की ज़्यादातर मस्जिदें %1$s का तरीक़ा मानती हैं। तक़वा उसी तरीक़े से समय निकालता है, एहतियात के लिए थोड़ी गुंजाइश रखकर।</string>
+    <string name="about_nearby_heading">वे समय-सारणियाँ जिन्हें कुछ स्थानीय मस्जिदें इसके बजाय मानती हैं</string>
+    <string name="about_cautious_body">%1$s की मस्जिदें नेकनीयती से अलग-अलग समय-सारणियाँ मानती हैं, और किसी एक को ज़्यादातर मस्जिदें नहीं मानतीं। तक़वा %2$s को मिलाता है: हर नमाज़ तब, जब सब में उसका वक़्त शुरू हो चुका हो।</string>
+    <string name="about_border_body">%1$s एक सीमा के पास है, और इस फ़ोन की लोकेशन और टाइम ज़ोन अलग-अलग देशों की ओर इशारा करते हैं। तक़वा %2$s को मिलाता है: हर नमाज़ तब, जब सब में उसका वक़्त शुरू हो चुका हो। अगर आप जानते हैं कि आप किस तरफ़ हैं, तो सेटिंग में उसी देश की समय-सारणी चुनें।</string>
+    <!-- About, cautious times (ruling R155's far-north guard, spec §3.6): %1$s the timetable whose Maghrib from the sun is shown, %2$s the timetable(s) whose Maghrib is later, set by a high-latitude rule. -->
+    <string name="about_cautious_maghrib_guard">आज मग़रिब अपवाद है: यह सूरज के हिसाब से है, %1$s की गणना के मुताबिक़, न कि %2$s की बाद वाली मग़रिब के हिसाब से, जो ऊँचे अक्षांश के नियम से तय होती है।</string>
+    <!-- The same, on a day the sun does not set at the place (a polar day or a polar night). %1$s the most-followed timetable's short name, %2$s the timetable(s) whose Maghrib is later. -->
+    <string name="about_cautious_maghrib_no_sunset">आज मग़रिब अपवाद है, क्योंकि यहाँ सूर्यास्त नहीं होता: यह %1$s के हिसाब से है, जो सबसे ज़्यादा मानी जाने वाली समय-सारणी है, न कि %2$s की बाद वाली मग़रिब के हिसाब से।</string>
+    <!-- About, cautious times (ruling R314): the nights so short that Isha, or Maghrib and Isha, can fall at or after the next Fajr, when the alert is skipped. -->
+    <string name="about_cautious_short_nights">आधी रात के सूरज वाले दिनों के आस-पास की जिन गिनी-चुनी रातों में सूरज सिर्फ़ कुछ मिनटों के लिए डूबता है, उनमें से ज़्यादातर में मग़रिब और इशा अपने अलर्ट के साथ अगली फ़ज्र से पहले आती हैं; उनमें सबसे छोटी रातों में इशा, या मग़रिब और इशा दोनों, बिना अलर्ट के अगली फ़ज्र के समय या उसके बाद आ सकती हैं।</string>
+    <string name="about_which_decides">आज हर समय कौन-सी समय-सारणी तय करती है</string>
+    <!-- About, cautious times (rulings R100, R105, R111 and R112, site parity): the proof tile beside "days at N places"; "the timetable that decides it" is the one the table above names for each time. -->
+    <string name="about_stat_never_before_decider">उसे तय करने वाली समय-सारणी से पहले शुरुआत</string>
+    <string name="about_cautious_checked">यहाँ मानी जाने वाली समय-सारणियों से मिलाकर जाँचा गया।</string>
+    <string name="about_calculated_body">तक़वा को %1$s के लिए कोई आधिकारिक सुन्नी समय-सारणी नहीं मिली, इसलिए वह एहतियात के साथ ख़ुद हिसाब लगाता है: %2$s।</string>
+    <string name="about_calculated_beside_body">तक़वा के पास %1$s की प्रकाशित समय-सारणी का सिर्फ़ एक हिस्सा है, जो उसे जाँची हुई समय-सारणी के तौर पर दिखाने के लिए काफ़ी नहीं। इसलिए %2$s के लिए वह अपने पास मौजूद हिस्से के आधार पर एहतियात के साथ समय निकालता है: %3$s।</string>
+    <string name="about_asr_heading">अस्र</string>
+    <string name="about_asr_known">%1$s: %3$s, क्योंकि %2$s की ज़्यादातर मस्जिदें इसे मानती हैं।</string>
+    <string name="about_asr_unknown">%1$s: %3$s, यानी बाद वाला समय, क्योंकि %2$s में ज़्यादातर लोगों का फ़िक़्ही मसलक मालूम नहीं है। आप इसे सेटिंग में बदल सकते हैं।</string>
+    <string name="about_sunni_heading">सुन्नी समय</string>
+    <string name="about_sunni_body">ये सुन्नी नमाज़ के समय हैं। शिया (जाफ़री) फ़िक़्ह में मग़रिब और इफ़्तार बाद में होते हैं।</string>
+    <string name="about_check_mosque_heading">अपनी मस्जिद से मिला लें</string>
+    <string name="about_check_mosque_body">हिसाब से निकाले गए समय किसी मस्जिद के समय से कुछ मिनट अलग हो सकते हैं। अगर आपकी मस्जिद के समय अलग हैं, तो उसकी समय-सारणी चुनें या सेटिंग में किसी नमाज़ का समय बदलें।</string>
+    <string name="about_if_fasting">अगर आप रोज़े से हैं</string>
+    <string name="about_stop_eating">आज %1$s तक खाना-पीना बंद कर दें।</string>
+
+    <!-- Attribution -->
+    <string name="attribution_intro">तक़वा उस काम पर बना है जो दूसरों ने मुफ़्त में दे दिया। उनके लाइसेंस श्रेय देने की माँग करते हैं, और यह वैसे भी उनका हक़ है।</string>
+    <string name="credit_calculation">नमाज़ के समय की गणना</string>
+    <string name="credit_calculation_detail">तक़वा का अपना इंजन। क़िबले की दिशा के लिए Batoul Apps की Adhan लाइब्रेरी इस्तेमाल होती है, MIT लाइसेंस।</string>
+    <string name="credit_cities">शहरों का डेटाबेस</string>
+    <string name="credit_cities_detail">GeoNames cities15000, CC BY 4.0।</string>
+    <string name="credit_typeface">Manrope टाइपफ़ेस</string>
+    <string name="credit_typeface_detail">SIL Open Font Licence 1.1।</string>
+    <string name="credit_audio">अज़ान और तकबीर का ऑडियो</string>
+    <string name="credit_audio_detail">“Beautiful adhan”, Adam-synagda का काम, CC0 1.0, Wikimedia Commons से। “The Adhan – Muslim Call to Prayer – Aaqib Azeez”, CC BY-SA 4.0, Wikimedia Commons से। “Eid al-Fitr Fajr azan at Malmö Mosque”, Islamic Center Malmö का काम, CC BY 3.0, Wikimedia Commons से। “Adhan, Great Mosque of Mecca”, Seyfula Islam का काम, CC BY 3.0, Wikimedia Commons से। “Call to prayer from the Prophet’s Mosque”, ejaz215 का काम, CC BY 3.0, Wikimedia Commons से।</string>
+    <string name="credit_chime">सूचना टोन</string>
+    <string name="credit_chime_detail">Mixkit से “Clear announce tones”, Mixkit Sound Effects Free Licence।</string>
+    <string name="credit_quran_text">क़ुरआन का पाठ</string>
+    <string name="credit_quran_text_detail">Tanzil Quran Text v1.1, Creative Commons Attribution 3.0। जैसा Tanzil प्रकाशित करता है वैसा ही रखा गया है, सिवाय इसके कि बिस्मिल्लाह पहली आयत में नहीं, बल्कि अपनी सूरह के ऊपर है (सूरह फ़ातिहा में यह अब भी पहली आयत है); कॉपी और शेयर करने पर यही पाठ मिलता है। सिर्फ़ स्क्रीन पर इसके चिह्न मदीना मुसहफ़ के रूप में बनाए जाते हैं, शाह फ़हद कॉम्प्लेक्स के हफ़्स टाइपफ़ेस के हिसाब से लिखे हुए: सुकून, न पढ़े जाने वाले हर्फ़ का निशान, तनवीन और इक़लाब मुसहफ़ की शक्लें लेते हैं; खड़े ज़बर (छोटे अलिफ़) से पहले की जोड़ने वाली रेखा (ततवील) हटा दी जाती है; लाम-अलिफ़ अपना हम्ज़ा और मद्दा रखता है; 2:72 में हम्ज़ा पंक्ति पर अलग और 14 शब्दों में अपनी कुर्सी के नीचे लिखा जाता है; 2:97 में एक जोड़ने वाली रेखा बढ़ाई जाती है; सक्ते का छोटा सीन अपने शब्द पर लिखा जाता है; 12:11 और 52:37 में कॉम्प्लेक्स के निशान आते हैं; और हर सजदे के शब्दों के ऊपर एक रेखा खींची जाती है।</string>
+    <string name="credit_quran_font">क़ुरआन का टाइपफ़ेस</string>
+    <string name="credit_quran_font_detail">शाह फ़हद क़ुरआन प्रिंटिंग कॉम्प्लेक्स का KFGQPC Uthmanic Script Hafs। बिना बदलाव के इस्तेमाल करने और बाँटने की आज़ादी है।</string>
+    <string name="credit_quran_layout">पृष्ठों का लेआउट</string>
+    <string name="credit_quran_layout_detail">मदीना मुसहफ़ के पृष्ठों और पंक्तियों का बँटवारा Quranic Universal Library के डेटा से।</string>
+    <string name="credit_translations">अनुवाद</string>
+    <string name="credit_translations_detail">ग़ैर-व्यावसायिक इस्तेमाल के लिए Tanzil प्रोजेक्ट से शामिल किए गए। हर अनुवादक का नाम नीचे दिया गया है।</string>
+
+    <!-- Prayer engine: authority names (Task 10) -->
+    <!-- The short name of every timetable the registry names (an entry's shortNameKey, a cautious
+         member's nameKey): read through feature/common/AuthorityNames.kt, never by key directly.
+         The Other methods reuse the method_* names above. Each stands before a postposition in many
+         sentences, so none carries a masculine का that would have to turn into के there. -->
+    <string name="authority_awqaf_jordan">जॉर्डन औक़ाफ़</string>
+    <string name="authority_awqaf_kuwait">कुवैत औक़ाफ़</string>
+    <string name="authority_awqaf_libya">लीबिया औक़ाफ़</string>
+    <string name="authority_awqaf_syria">सीरिया औक़ाफ़</string>
+    <string name="authority_awqaf_uae">यूएई औक़ाफ़</string>
+    <string name="authority_bahrain_council">बहरीन सुप्रीम काउंसिल</string>
+    <string name="authority_bik">बीआईके कोसोवो</string>
+    <string name="authority_cape_calendar">केप टाउन कम्युनिटी कैलेंडर</string>
+    <string name="authority_chicago">शिकागो 18°/15°</string>
+    <string name="authority_cosim">कोसिम</string>
+    <string name="authority_council_ulama_tj">ताजिकिस्तान की उलेमा काउंसिल</string>
+    <string name="authority_dar_al_fatwa">दारुल फ़तवा</string>
+    <string name="authority_diyanet">दियानत</string>
+    <string name="authority_diyanet_europe">दियानत यूरोप</string>
+    <string name="authority_dum_rd">दागिस्तान मुफ़्तियात</string>
+    <string name="authority_dum_rf">डीयूएम आरएफ़</string>
+    <string name="authority_dum_rt">तातारस्तान मुफ़्तियात</string>
+    <string name="authority_emb">ईएमबी बेल्जियम</string>
+    <string name="authority_esa">मिस्र की सर्वे अथॉरिटी</string>
+    <string name="authority_fazilet">फ़ज़ीलत</string>
+    <string name="authority_fianz">फ़ियान्ज़</string>
+    <string name="authority_fids">एफ़आईडीएस</string>
+    <string name="authority_gaza_awqaf">ग़ज़ा औक़ाफ़</string>
+    <string name="authority_grande_mosquee_paris">पेरिस की ग्रैंड मस्जिद</string>
+    <string name="authority_habous">मोरक्को औक़ाफ़</string>
+    <string name="authority_iacad">आईएसीएडी दुबई</string>
+    <string name="authority_icci">आईसीसीआई डबलिन</string>
+    <string name="authority_ifb">इस्लामिक फ़ाउंडेशन बांग्लादेश</string>
+    <string name="authority_ifi">आईएफ़आई आयरलैंड</string>
+    <string name="authority_ift">इस्लामिक फ़ाउंडेशन टोरंटो</string>
+    <string name="authority_iggo">आईजीजीओ ऑस्ट्रिया</string>
+    <string name="authority_iit">इस्लामिक इंस्टीट्यूट</string>
+    <string name="authority_inm">आईएनएम ट्यूनीशिया</string>
+    <string name="authority_irn">आईआरएन नॉर्वे</string>
+    <string name="authority_isna">इसना</string>
+    <string name="authority_iz_bih">आईज़ेड बोस्निया</string>
+    <string name="authority_izcg">आईज़ेड मॉन्टेनेग्रो</string>
+    <string name="authority_jakim">जाकिम</string>
+    <string name="authority_jamiat">जमीयतुल उलेमा</string>
+    <string name="authority_karachi">कराची</string>
+    <string name="authority_kemenag">केमेनाग</string>
+    <string name="authority_kmsh">केएमएसएच अल्बानिया</string>
+    <string name="authority_kyrgyz_muftiate">किर्गिज़ मुफ़्तियात</string>
+    <string name="authority_lakemba">लकेम्बा मस्जिद</string>
+    <string name="authority_london_unified">लंदन यूनिफ़ाइड</string>
+    <string name="authority_mac_toronto">मैक मस्जिद</string>
+    <string name="authority_marw">अल्जीरियाई धार्मिक कार्य मंत्रालय</string>
+    <string name="authority_mauritania">मॉरिटानियाई इस्लामी कार्य मंत्रालय</string>
+    <string name="authority_mjc">एमजेसी</string>
+    <string name="authority_mora_brunei">मोरा ब्रुनेई</string>
+    <string name="authority_muhammadiyah">मुहम्मदियाह</string>
+    <string name="authority_muis">मुइस</string>
+    <string name="authority_oman_awqaf">ओमान औक़ाफ़</string>
+    <string name="authority_pa_iftaa">फ़लस्तीनी दारुल इफ़्ता</string>
+    <string name="authority_qatar_calendar">क़तर कैलेंडर हाउस</string>
+    <string name="authority_qmdb">कज़ाख़ मुफ़्तियात</string>
+    <string name="authority_sudan_fiqh">सूडान फ़िक़्ह अकादमी</string>
+    <string name="authority_sunni_endowment">सुन्नी वक़्फ़ दीवान</string>
+    <string name="authority_umm_al_qura">उम्मुल क़ुरा</string>
+    <string name="authority_uzbek_board">उज़्बेक मुस्लिम बोर्ड</string>
+    <string name="authority_wifaqul_ulama">विफ़ाक़ुल उलेमा</string>
+    <string name="timetable_twelve_degrees">12° समय-सारणी</string>
+    <string name="timetable_late_dawn">देर से फ़ज्र वाली समय-सारणी</string>
+    <string name="timetable_moroccan_calendar">मोरक्को कैलेंडर</string>
+    <string name="timetable_isha_ninety">90 मिनट वाली इशा की समय-सारणी</string>
+    <string name="timetable_fifteen_degrees">15° समय-सारणी</string>
+    <string name="timetable_eighteen_degrees">18° समय-सारणी</string>
+    <string name="timetable_chicago_eighteen">शिकागो 18° समय-सारणी</string>
+    <string name="timetable_rabita">राबिता हेलसिंकी</string>
+
+    <!-- Qibla (plan 2) -->
+    <string name="qibla_no_sensor_title">कंपास सेंसर नहीं है</string>
+    <string name="qibla_no_sensor_body">इस डिवाइस में मैग्नेटोमीटर नहीं है। नीचे दी गई दिशा के साथ एक असली कंपास इस्तेमाल करें।</string>
+
+    <!-- Widget background (Settings › Widgets, which took it over from Appearance; the keys keep
+         their names) -->
+    <string name="appearance_widget_background_label">विजेट का बैकग्राउंड</string>
+
+    <!-- Offering a widget that is not on the home screen (Settings › Widgets) -->
+    <string name="appearance_widget_add">होम स्क्रीन पर जोड़ें</string>
+    <string name="widget_background_follow_theme">सिस्टम</string>
+    <string name="widget_background_light">लाइट</string>
+    <string name="widget_background_dark">डार्क</string>
+    <string name="widget_background_translucent_title">अर्ध-पारदर्शी</string>
+    <string name="widget_background_translucent_subtitle">आपके वॉलपेपर में घुल-मिल जाता है।</string>
+    <string name="widget_background_frosted_title">धुंधला काँच</string>
+    <string name="widget_background_frosted_subtitle">सिस्टम के विजेट मटीरियल का इस्तेमाल करता है।</string>
+    <!-- Qibla screen (Task 22 sweep: qibla_no_sensor_title/body above already matched this
+         screen's copy verbatim and are reused there; everything else needed its own string. -->
+    <string name="qibla_title">क़िबला</string>
+    <string name="qibla_back">आज</string>
+    <string name="qibla_hold_flat">अपने फ़ोन को समतल रखें</string>
+    <string name="qibla_facing_qibla">क़िबले की ओर</string>
+    <string name="qibla_needs_calibrating">कंपास को कैलिब्रेट करना ज़रूरी है</string>
+    <string name="qibla_calibration_help">अपने फ़ोन को कुछ बार 8 के आकार में घुमाएँ। धातु, कवर और स्पीकर से होने वाली चुंबकीय गड़बड़ी रीडिंग बिगाड़ सकती है।</string>
+    <!-- Qibla, magnetic-interference variant: the field around the phone is not the Earth's, so
+         a figure of eight cannot help and the advice is to move instead. -->
+    <string name="qibla_interference_title">चुंबकीय गड़बड़ी</string>
+    <string name="qibla_interference_help">धातु, चुंबक, कवर और केबल से दूर हटें। जब तक पास में कोई ज़्यादा ताक़तवर चीज़ हो, कंपास पृथ्वी का चुंबकीय क्षेत्र नहीं पढ़ पाता।</string>
+    <!-- Qibla, best effort: the compass has been unusable for twenty seconds. The bearing and the
+         distance need no sensor, so they stay; the needle does not. -->
+    <string name="qibla_best_effort_title">कंपास उपलब्ध नहीं</string>
+    <string name="qibla_best_effort_calibration">इस फ़ोन का कंपास कैलिब्रेट नहीं हो सका। दिखाई गई दिशा और दूरी सही हैं — इन्हें किसी अलग कंपास के साथ इस्तेमाल करें।</string>
+    <string name="qibla_best_effort_interference">यहाँ की चुंबकीय गड़बड़ी इस फ़ोन के कंपास के लिए बहुत ज़्यादा है। दिखाई गई दिशा और दूरी सही हैं — इन्हें किसी अलग कंपास के साथ इस्तेमाल करें।</string>
+    <string name="qibla_distance">मक्का · %1$s किमी दूर</string>
+    <string name="qibla_bearing">%1$s°</string>
+    <!-- The compass letters: उत्तर, पूर्व, दक्षिण, पश्चिम, shortened as Hindi compasses print them. -->
+    <string name="qibla_cardinal_north">उ</string>
+    <string name="qibla_cardinal_east">पू</string>
+    <string name="qibla_cardinal_south">द</string>
+    <string name="qibla_cardinal_west">प</string>
+    <!-- Spoken only. The Qibla dial's turn, said while the compass searches (accessibility round 2,
+         spec §2): %1$s the degrees, a step of 15 from 15 to 180, in the interface's digits. The same
+         words as the watches' (WatchWords, turnRight); every step is CLDR's other in Hindi. -->
+    <plurals name="qibla_a11y_turn_right">
+        <item quantity="one">लगभग %1$s डिग्री दाएँ मुड़ें</item>
+        <item quantity="other">लगभग %1$s डिग्री दाएँ मुड़ें</item>
+    </plurals>
+    <!-- Spoken only. The Qibla dial's turn, said while the compass searches (accessibility round 2,
+         spec §2): %1$s the degrees, a step of 15 from 15 to 180, in the interface's digits. The same
+         words as the watches' (WatchWords, turnLeft). -->
+    <plurals name="qibla_a11y_turn_left">
+        <item quantity="one">लगभग %1$s डिग्री बाएँ मुड़ें</item>
+        <item quantity="other">लगभग %1$s डिग्री बाएँ मुड़ें</item>
+    </plurals>
+    <string name="notifications_exact_alarms_off">तक़वा के लिए सटीक अलार्म बंद हैं, इसलिए सूचना एक घंटे तक देर से आ सकती है। “अलार्म और रिमाइंडर” की अनुमति दें, ताकि यह ठीक उसी मिनट बज सके।</string>
+    <string name="notifications_allow_exact_alarms">सटीक अलार्म की अनुमति दें</string>
+    <string name="notifications_blocked">सिस्टम सेटिंग में तक़वा की सूचनाएँ बंद हैं, इसलिए जब तक इन्हें फिर से अनुमति नहीं मिलती, नमाज़ का कोई अलर्ट नहीं दिखाया जा सकता।</string>
+    <string name="notifications_blocked_ios">सिस्टम सेटिंग में तक़वा की सूचनाएँ बंद हैं, इसलिए जब तक इन्हें फिर से अनुमति नहीं मिलती, नमाज़ का कोई अलर्ट नहीं दिखाया जा सकता।</string>
+    <string name="notifications_open_settings">सूचना की सेटिंग खोलें</string>
+    <string name="notifications_open_settings_ios">सूचना की सेटिंग खोलें</string>
+    <string name="hijri_tabular">गणितीय</string>
+    <!-- Bottom tab bar (iteration 1: the owner asked for it after seeing Today on a phone;
+         iteration 8: Qibla folded into the Prayer screen; slice 2: the Quran tab arrives). -->
+    <string name="tab_prayer">नमाज़</string>
+    <string name="tab_quran">क़ुरआन</string>
+    <string name="tab_settings">सेटिंग</string>
+    <!-- Prayer screen's Qibla card: bearing from north, then the great-circle distance. -->
+    <string name="prayer_qibla_detail">%1$s° · मक्का तक %2$s किमी</string>
+    <!-- Quran tab root (slice 2a task 5). Surah: सूरह in the singular, सूरतें in the plural. -->
+    <string name="quran_title">क़ुरआन</string>
+    <string name="quran_search_hint">क़ुरआन में खोजें</string>
+    <string name="quran_continue">पढ़ना जारी रखें</string>
+    <!-- %1$s the ayah, %2$s the surah's ayah count, %3$s the juz. -->
+    <string name="quran_continue_detail">आयत %1$s / %2$s · पारा %3$s</string>
+    <string name="quran_tab_surah">सूरह</string>
+    <string name="quran_tab_juz">पारा</string>
+    <string name="quran_surah_subtitle">%1$s · %2$s आयतें · %3$s</string>
+    <!-- Surah row subtitle under an Arabic UI, where the primary label is already the Arabic name
+         (spec §5.3), so the meaning is dropped rather than repeated in a script the row is not in. -->
+    <string name="quran_surah_subtitle_arabic_ui">%1$s आयतें · %2$s</string>
+    <string name="quran_makki">मक्की</string>
+    <string name="quran_madani">मदनी</string>
+    <string name="quran_juz_n">पारा %1$s</string>
+    <string name="quran_juz_range">%1$s %2$s से %3$s %4$s तक</string>
+    <string name="quran_next_surah">अगली: %1$s</string>
+    <string name="quran_juz_page">पारा %1$s · पृष्ठ %2$s</string>
+    <string name="quran_reader_aa">पढ़ने की सेटिंग</string>
+    <string name="quran_reader_mushaf">मुसहफ़</string>
+    <string name="quran_sheet_size">अरबी अक्षरों का आकार</string>
+    <string name="quran_sheet_transliteration">रोमन उच्चारण</string>
+    <string name="quran_sheet_translation">अनुवाद</string>
+    <string name="quran_translation_off">बंद</string>
+    <string name="quran_translation_off_detail">सिर्फ़ अरबी, हर कार्ड पर एक आयत</string>
+    <string name="quran_sheet_read_aloud">हर आयत के बाद इसे पढ़कर सुनाएँ</string>
+    <string name="quran_sheet_read_aloud_missing">इसके लिए आपके फ़ोन में %1$s की मुफ़्त आवाज़ चाहिए।</string>
+    <string name="quran_sheet_mode">पढ़ने का मोड</string>
+    <string name="quran_mode_translation">अनुवाद</string>
+    <string name="quran_mode_mushaf">मुसहफ़</string>
+    <string name="quran_size_mushaf_note">मुसहफ़ मोड में पृष्ठ का आकार स्क्रीन की चौड़ाई के हिसाब से होता है।</string>
+    <!-- Quran search results and bookmarks (slice 2b) -->
+    <string name="quran_section_surahs">सूरतें</string>
+    <string name="quran_section_ayahs">आयतें · %1$s</string>
+    <string name="quran_search_empty">कोई आयत नहीं मिली</string>
+    <string name="quran_tab_bookmarks">बुकमार्क</string>
+    <string name="quran_bookmarks_empty">अभी कोई बुकमार्क नहीं। कोई आयत खोलें और बुकमार्क पर टैप करें।</string>
+    <string name="quran_remove_bookmark">बुकमार्क हटाएँ</string>
+    <string name="quran_ayah_n">आयत %1$s</string>
+    <string name="quran_action_bookmark">बुकमार्क करें</string>
+    <string name="quran_action_bookmarked">बुकमार्क हो गया</string>
+    <string name="quran_action_copy">कॉपी करें</string>
+    <string name="quran_action_copied">कॉपी हो गया</string>
+    <string name="quran_action_share">शेयर करें</string>
+    <string name="quran_a11y_read_aloud">पढ़कर सुनाया जा रहा है</string>
+    <string name="quran_a11y_selected">चुना गया</string>
+    <!-- Spoken only. The Mushaf's page number under the frame and a surah band's ayah count,
+         both drawn as bare Arabic-Indic numerals. -->
+    <string name="quran_a11y_page_n">पृष्ठ %1$s</string>
+    <plurals name="quran_a11y_ayah_count">
+        <item quantity="one">%1$s आयत</item>
+        <item quantity="other">%1$s आयतें</item>
+    </plurals>
+    <!-- Tasbeeh (spec Tasbeeh §2 and §4). A round is चक्कर, as WatchWords' Hindi row says it. -->
+    <string name="tasbeeh_title">तस्बीह</string>
+    <string name="prayer_open_tasbeeh">तस्बीह</string>
+    <string name="tasbeeh_add_custom">ज़िक्र जोड़ें</string>
+    <string name="tasbeeh_round">चक्कर %1$s</string>
+    <string name="tasbeeh_of">%1$s में से</string>
+    <!-- The watches' bezel and crown hints end in this hint's own tap word, टैप करें. -->
+    <string name="tasbeeh_hint">गिनने के लिए कहीं भी टैप करें</string>
+    <!-- The built-in phrases' meanings, shown under a Latin-script interface beside the
+         transliteration; Arabic-script interfaces show the phrase itself. -->
+    <string name="dhikr_meaning_subhanallah">अल्लाह हर ऐब से पाक है</string>
+    <string name="dhikr_meaning_alhamdulillah">सारी तारीफ़ अल्लाह ही के लिए है</string>
+    <string name="dhikr_meaning_allahu_akbar">अल्लाह सबसे बड़ा है</string>
+    <string name="dhikr_meaning_astaghfirullah">मैं अल्लाह से माफ़ी माँगता हूँ</string>
+    <string name="dhikr_meaning_la_ilaha_illallah">अल्लाह के सिवा कोई इबादत के लायक़ नहीं</string>
+    <string name="dhikr_meaning_subhanallahi_wa_bihamdihi">अल्लाह पाक है और उसी की तारीफ़ है</string>
+    <string name="tasbeeh_preset_after_prayer">नमाज़ के बाद</string>
+    <string name="tasbeeh_preset_subhanallah">सुब्हानल्लाह</string>
+    <string name="tasbeeh_preset_alhamdulillah">अल्हम्दुलिल्लाह</string>
+    <string name="tasbeeh_preset_allahu_akbar">अल्लाहु अकबर</string>
+    <string name="tasbeeh_preset_astaghfirullah">अस्तग़फ़िरुल्लाह</string>
+    <string name="tasbeeh_preset_la_ilaha_illallah">ला इलाहा इल्लल्लाह</string>
+    <string name="tasbeeh_preset_subhanallahi_wa_bihamdihi">सुब्हानल्लाहि व बिहम्दिही</string>
+    <string name="tasbeeh_reset">रीसेट करें</string>
+    <string name="tasbeeh_reset_confirm">इस ज़िक्र की गिनती रीसेट करें?</string>
+    <string name="tasbeeh_custom_title">अपना ज़िक्र</string>
+    <string name="tasbeeh_custom_edit_title">ज़िक्र बदलें</string>
+    <string name="tasbeeh_custom_phrase">वाक्य</string>
+    <string name="tasbeeh_custom_target">लक्ष्य</string>
+    <string name="tasbeeh_custom_add">जोड़ें</string>
+    <string name="tasbeeh_custom_save">सेव करें</string>
+    <string name="tasbeeh_custom_delete">मिटाएँ</string>
+    <!-- Spoken only. The tasbeeh counting surface's state after a count: %1$s the count, %2$s the
+         target, both in the interface's digits. This and the five below equal WatchWords' Hindi row. -->
+    <string name="tasbeeh_a11y_count">%2$s में से %1$s</string>
+    <!-- Spoken only. The state at a part's end: %1$s the tasbeeh_a11y_count sentence, %2$s the next
+         part's spoken name. -->
+    <string name="tasbeeh_a11y_next">%1$s। अगला: %2$s</string>
+    <!-- Spoken only. The state at the set's end: %1$s the tasbeeh_a11y_count sentence. -->
+    <string name="tasbeeh_a11y_set_complete">%1$s। चक्कर पूरा</string>
+    <!-- Spoken only. The state at 0 of a later round: %1$s the tasbeeh_a11y_count sentence, %2$s the
+         round. It opens with tasbeeh_a11y_set_complete's own words: the rollover lands a second after
+         the set's end and cuts that sentence off, so this one says the completion whole. -->
+    <string name="tasbeeh_a11y_round">चक्कर पूरा। %1$s, चक्कर %2$s</string>
+    <!-- Spoken only. The counting surface's action, TalkBack's click label and VoiceOver's hint. -->
+    <string name="tasbeeh_a11y_count_action">गिनें</string>
+    <!-- Spoken only. The counting surface's name from round 2: %1$s the dhikr's spoken name, %2$s the
+         round, in the words tasbeeh_a11y_round ends with. -->
+    <string name="tasbeeh_a11y_name_round">%1$s, चक्कर %2$s</string>
+    <!-- Quran recitation (spec 3a §5). Sizes read एमबी and जीबी, as DownloadCopy's Hindi row and the
+         Bengali and Urdu files write their units; the bitrate keeps kbps, as Urdu's does. -->
+    <string name="recitation_play">चलाएँ</string>
+    <string name="recitation_reciter">क़ारी</string>
+    <string name="recitation_style_murattal">मुरत्तल</string>
+    <string name="recitation_kbps">%1$s kbps</string>
+    <string name="recitation_megabytes">%1$s एमबी</string>
+    <string name="recitation_on_phone">%2$s सूरतों में से %1$s इस फ़ोन पर</string>
+    <string name="recitation_download">डाउनलोड करें · %1$s</string>
+    <string name="recitation_downloading">%2$s में से %1$s</string>
+    <string name="recitation_over_wifi">वाई-फ़ाई पर।</string>
+    <string name="recitation_use_mobile_once">इस बार मोबाइल डेटा इस्तेमाल करें</string>
+    <string name="recitation_keep_reading">आप पढ़ना जारी रख सकते हैं। डाउनलोड पूरा होते ही तिलावत आपकी चुनी हुई आयत से शुरू हो जाएगी।</string>
+    <string name="recitation_waiting_connection">कनेक्शन का इंतज़ार है। कनेक्शन मिलते ही डाउनलोड अपने-आप शुरू हो जाएगा।</string>
+    <string name="recitation_switch_ready">नई तिलावत आने तक %1$s की तिलावत चलती रहेगी।</string>
+    <string name="recitation_switch_running">%1$s की तिलावत चलती रहेगी। डाउनलोड पूरा होते ही आवाज़ %2$s की हो जाएगी।</string>
+    <string name="recitation_cancel">रद्द करें</string>
+    <string name="recitation_retry">फिर से कोशिश करें</string>
+    <string name="recitation_back_to_ayah">आयत %1$s पर वापस जाएँ</string>
+    <string name="recitation_fail_no_network">अभी कोई कनेक्शन नहीं है।</string>
+    <string name="recitation_fail_needs_wifi">यह सिर्फ़ वाई-फ़ाई पर डाउनलोड करने के लिए सेट है।</string>
+    <string name="recitation_fail_no_space">इस फ़ोन में काफ़ी जगह नहीं है।</string>
+    <string name="recitation_fail_server">डाउनलोड पूरा नहीं हुआ। इसे फिर से शुरू किया जा सकता है।</string>
+    <string name="recitation_fail_checksum">जो फ़ाइल आई, वह सही नहीं थी। इसे फिर से लाया जा सकता है।</string>
+    <string name="recitation_fail_cancelled">डाउनलोड पूरा होने से पहले रुक गया।</string>
+    <string name="recitation_a11y_recitation">तिलावत</string>
+    <string name="recitation_a11y_pause">रोकें</string>
+    <string name="recitation_a11y_downloading">तिलावत डाउनलोड हो रही है</string>
+    <string name="recitation_a11y_next">अगली सूरह</string>
+    <string name="recitation_a11y_previous">पिछली सूरह</string>
+    <string name="recitation_a11y_next_ayah">अगली आयत</string>
+    <string name="recitation_a11y_previous_ayah">पिछली आयत</string>
+    <string name="recitation_auto_download">आगे की सूरतें बिना पूछे डाउनलोड करें</string>
+    <string name="recitation_arriving_next">अगली: %1$s · %2$s</string>
+    <string name="recitation_arriving_voice">%1$s · %2$s</string>
+    <string name="recitation_percent">%1$s%</string>
+    <string name="recitation_a11y_close">प्लेयर बंद करें</string>
+    <string name="recitation_a11y_change_reciter">क़ारी बदलें</string>
+    <string name="recitation_a11y_go_to_playing">जिस आयत की तिलावत हो रही है, उस पर जाएँ</string>
+    <string name="recitation_a11y_preview">इस क़ारी को सुनें</string>
+    <!-- Spoken only. The player bar's seek line: its name, heard before its state
+         (recitation_a11y_position_state). -->
+    <string name="recitation_a11y_position">स्थिति</string>
+    <!-- Spoken only. The seek line's state, in whole minutes: %1$s the time elapsed, %2$s the
+         surah's whole length, each built from a11y_hours, a11y_minutes and duration_hours_minutes
+         ("2 घंटे 6 मिनट में से 12 मिनट"). The same words as tasbeeh_a11y_count. -->
+    <string name="recitation_a11y_position_state">%2$s में से %1$s</string>
+    <string name="recitation_bar_translation">अनुवाद</string>
+    <string name="recitation_bar_tafsir">तफ़सीर</string>
+    <!-- Settings > Quran > Recitation, and its Downloads screen (spec 3a §5.6) -->
+    <string name="settings_group_quran">क़ुरआन</string>
+    <string name="settings_recitation">तिलावत</string>
+    <string name="recitation_settings_mobile_data">मोबाइल डेटा पर डाउनलोड करें</string>
+    <string name="recitation_settings_auto_download">बिना पूछे डाउनलोड करें</string>
+    <string name="recitation_read_aloud_heading">हर आयत के बाद</string>
+    <string name="recitation_read_aloud_translation">अनुवाद पढ़कर सुनाएँ</string>
+    <string name="recitation_read_aloud_tafsir">तफ़सीर पढ़कर सुनाएँ</string>
+    <string name="recitation_read_aloud_detail">%1$s, %2$s में। इस फ़ोन की एक आवाज़ इसे पढ़कर सुनाती है, इसलिए यह इंटरनेट के बिना भी चलता है।</string>
+    <string name="recitation_read_aloud_missing">आपके फ़ोन को %1$s की मुफ़्त आवाज़ चाहिए, एक बार का छोटा-सा डाउनलोड।</string>
+    <string name="recitation_read_aloud_get_voice">आवाज़ डाउनलोड करें</string>
+    <string name="recitation_settings_downloads">डाउनलोड · %1$s</string>
+    <string name="recitation_settings_surahs_one">%1$s सूरह · %2$s</string>
+    <string name="recitation_settings_surahs">%1$s सूरतें · %2$s</string>
+    <string name="recitation_settings_whole_quran">पूरा क़ुरआन डाउनलोड करें · %1$s</string>
+    <string name="recitation_settings_batch">डाउनलोड हो रहा है · %2$s में से %1$s</string>
+    <string name="recitation_settings_credit">तिलावतें क़ारियों की ओर से इस्लामिक नेटवर्क के ज़रिए मुफ़्त और ग़ैर-व्यावसायिक वितरण के लिए लाइसेंस की गई हैं। पूरा श्रेय “आभार और लाइसेंस” में।</string>
+    <string name="recitation_downloads_delete">मिटाएँ</string>
+    <string name="recitation_downloads_delete_all">इस क़ारी की सब तिलावतें मिटाएँ</string>
+    <string name="recitation_downloads_confirm">%1$s मिटाएँ?</string>
+    <string name="recitation_downloads_empty">इस क़ारी की कोई तिलावत फ़ोन पर नहीं है।</string>
+    <!-- Spoken only. A downloaded surah's Delete, which the screen draws as the bare word: %1$s the
+         surah's name, %2$s its size as the row draws it (recitation_megabytes). The verb is
+         recitation_downloads_delete's. -->
+    <string name="recitation_downloads_a11y_delete">%1$s मिटाएँ, %2$s</string>
+    <string name="recitation_gigabytes">%1$s जीबी</string>
+    <string name="credit_recitations">तिलावतें</string>
+    <string name="credit_recitations_detail">इस्लामिक नेटवर्क (alquran.cloud) से आयत-दर-आयत तिलावतें, जिन्हें क़ारियों ने उन्हें मुफ़्त और ग़ैर-व्यावसायिक दोबारा वितरण के लिए उन्हीं बिटरेट पर लाइसेंस दिया है जिन पर वे इन्हें प्रकाशित करते हैं। बिना बदलाव के, उन्हीं बिटरेट पर मिरर की गई हैं।</string>
+    <string name="prayer_times_time_format">समय का फ़ॉर्मैट</string>
+    <string name="time_format_24">24 घंटे वाला</string>
+    <string name="time_format_12">12 घंटे वाला</string>
+    <string name="prayer_open_adhkar">अज़कार</string>
+    <string name="adhkar_morning">सुबह के अज़कार</string>
+    <string name="adhkar_evening">शाम के अज़कार</string>
+    <string name="adhkar_segment_morning">सुबह</string>
+    <string name="adhkar_segment_evening">शाम</string>
+    <string name="adhkar_progress">%2$s में से %1$s</string>
+    <string name="adhkar_once">एक बार</string>
+    <plurals name="adhkar_times">
+        <item quantity="one">%1$s बार</item>
+        <item quantity="other">%1$s बार</item>
+    </plurals>
+    <string name="adhkar_times_today">आज %1$s बार</string>
+    <string name="adhkar_of">%1$s में से</string>
+    <string name="adhkar_until_sunrise">सूर्योदय तक · %1$s</string>
+    <string name="adhkar_after_sunrise">सूर्योदय के बाद · %1$s तक</string>
+    <string name="adhkar_until_maghrib">मग़रिब तक · %1$s</string>
+    <string name="adhkar_after_maghrib">मग़रिब के बाद · %1$s तक</string>
+    <string name="adhkar_window_morning">फ़ज्र से सूर्योदय तक</string>
+    <string name="adhkar_window_evening">अस्र से मग़रिब तक</string>
+    <string name="adhkar_a11y_count">गिनें</string>
+    <string name="adhkar_a11y_previous">पिछला</string>
+    <string name="adhkar_a11y_next">अगला</string>
+    <string name="source_quran">क़ुरआन</string>
+    <string name="source_bukhari">बुख़ारी</string>
+    <string name="source_muslim">मुस्लिम</string>
+    <string name="source_abu_dawud">अबू दाऊद</string>
+    <string name="source_tirmidhi">तिर्मिज़ी</string>
+    <string name="source_ibn_majah">इब्ने माजा</string>
+    <string name="source_nasai">नसाई</string>
+    <!-- an-Nasa’i’s as-Sunan al-Kubra and ʿAmal al-Yawm wa-l-Layla, each numbered on its own: the book is part of the name, so the reference line’s number is digits only (“नसाई, सुनन अल-कुबरा 10731”). -->
+    <string name="source_nasai_kubra">नसाई, सुनन अल-कुबरा</string>
+    <string name="source_nasai_amal">नसाई, अमल अल-यौम वल-लैला</string>
+    <string name="source_hakim">हाकिम</string>
+    <string name="source_ahmad">अहमद</string>
+    <string name="adhkar_done_morning">सुबह के अज़कार · पूरे</string>
+    <string name="adhkar_done_evening">शाम के अज़कार · पूरे</string>
+    <string name="adhkar_next_evening">शाम के अज़कार अस्र के बाद खुलेंगे</string>
+    <string name="adhkar_next_morning">सुबह के अज़कार फ़ज्र के बाद खुलेंगे</string>
+    <string name="adhkar_back">नमाज़ के समयों पर वापस जाएँ</string>
+    <string name="adhkar_reading">पढ़ने की सेटिंग</string>
+    <string name="adhkar_translation">अनुवाद</string>
+    <string name="notifications_adhkar">सुबह और शाम के अज़कार</string>
+    <string name="notifications_adhkar_subtitle">फ़ज्र और अस्र के आधे घंटे बाद</string>
+    <string name="credit_adhkar">अज़कार</string>
+    <string name="credit_adhkar_detail">सुबह और शाम के अज़कार, सईद बिन अली बिन वह्फ़ अल-क़हतानी की किताब हिस्नुल मुस्लिम से; अरबी पाठ और उसका क्रम, अंग्रेज़ी अनुवाद और रोमन उच्चारण OpenDua डेटासेट (Human Development Fund) से, CC BY 4.0; छोटे-मोटे बदलाव रिपॉज़िटरी में दर्ज हैं।</string>
+    <string name="adhkar_opens_at">अस्र से · %1$s</string>
+    <!-- Duha and Iqama reminders (Duha and Iqama spec §4.5). Sound reuses notifications_tahajjud_sound and the sheet's minutes minutes_count. -->
+    <string name="notifications_duha">चाश्त</string>
+    <string name="notifications_duha_when">कब</string>
+    <string name="notifications_section_when">कब</string>
+    <string name="notifications_duha_best">सबसे अच्छे वक़्त पर</string>
+    <string name="notifications_duha_best_detail">सूर्योदय और ज़ुहर के बीचों-बीच</string>
+    <string name="notifications_duha_start">वक़्त शुरू होते ही</string>
+    <string name="notifications_duha_start_detail">सूर्योदय के %1$s मिनट या उससे ज़्यादा बाद</string>
+    <string name="notifications_iqama">इक़ामत का रिमाइंडर</string>
+    <string name="notifications_iqama_subtitle">अज़ान के कुछ मिनट बाद, आपकी मस्जिद का अपना समय नहीं</string>
+    <string name="notifications_iqama_note">हर नमाज़ के मिनट “नमाज़ें” के नीचे उसकी पंक्ति में सेट करें।</string>
+    <plurals name="notifications_iqama_after">
+        <item quantity="one">अज़ान के %1$s मिनट बाद इक़ामत</item>
+        <item quantity="other">अज़ान के %1$s मिनट बाद इक़ामत</item>
+    </plurals>
+    <string name="notifications_iqama_off">बंद</string>
+    <string name="notifications_section_sound">आवाज़</string>
+    <string name="notifications_section_iqama">इक़ामत का रिमाइंडर</string>
+    <string name="notifications_iqama_not_friday">जुमे के दिन इक़ामत का रिमाइंडर नहीं: पहले ख़ुतबा होता है।</string>
+    <string name="notifications_voluntary_label">नफ़्ल इबादत</string>
+</resources>

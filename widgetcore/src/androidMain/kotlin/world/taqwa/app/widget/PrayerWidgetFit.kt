@@ -1,11 +1,16 @@
 package world.taqwa.app.widget
 
+import kotlin.math.ceil
+import kotlin.math.roundToInt
+
 /**
  * The phone's text size as the launcher will draw a widget's sp, for [PrayerWidgetFit]. Glance hands
  * every font size to the launcher in sp, and the launcher draws it at the phone's text size, while
  * the widget's room is measured in dp; [dp] is what an sp draws at, and [sp] the inverse, the sp that
  * draws at a room. At the default text size and below both are the number itself, and the phone is
- * not even asked: every card is then the card it was before accessibility round 2.
+ * not even asked: every card is then the card it was before accessibility round 2. Only [drawn], what
+ * an sp is drawn at whatever the size, asks it below the default size, where the widget checks that a
+ * countdown block it draws is whole ([PrayerWidgetFit.keptWhole]).
  *
  * The Android widget builds it from `TypedValue.applyDimension(COMPLEX_UNIT_SP, …)`, so Android 14's
  * non-linear scaling, where large sizes grow less than small ones, is the platform's own.
@@ -30,6 +35,32 @@ class WidgetTextScale private constructor(
         if (spToDp(dp) <= dp) return dp
         var low = 0f
         var high = dp
+        repeat(40) {
+            val middle = (low + high) / 2f
+            if (spToDp(middle) <= dp) low = middle else high = middle
+        }
+        return low
+    }
+
+    /**
+     * What [sp] is drawn at, in dp, below the default text size too: the launcher draws the widget's sp
+     * at the phone's text size whatever it is, so at 85 % a line is 15 % shorter than its sp, while [dp]
+     * counts it as its sp there, by the convention that keeps every card below the default size the one
+     * at it. [PrayerWidgetFit.keptWhole] checks the countdown block as drawn. At the default size it is
+     * the number itself, and the phone is not asked.
+     */
+    internal fun drawn(sp: Float): Float = if (fontScale == 1f) sp else spToDp(sp)
+
+    /**
+     * The largest sp that [drawn] draws within [dp], found by halving, its inverse: below the default
+     * size an sp draws smaller than itself, so the answer may be larger than [dp]. At the default size
+     * it is the number itself.
+     */
+    internal fun drawnSp(dp: Float): Float {
+        if (fontScale == 1f || dp <= 0f) return dp
+        var high = dp
+        repeat(8) { if (spToDp(high) < dp) high *= 2f }
+        var low = 0f
         repeat(40) {
             val middle = (low + high) / 2f
             if (spToDp(middle) <= dp) low = middle else high = middle
@@ -70,7 +101,17 @@ data class TwoColumnFit(
      * out where it would not fit whole ([PrayerWidgetFit.choose]); everywhere else it is drawn.
      */
     val drawsClock: Boolean = true,
-) : PrayerCardFit
+    /** The number's box, in dp, shorter than its line where [PrayerWidgetFit.keptWhole] sets it; 0 is its own line. */
+    val numberBoxDp: Float = 0f,
+    /** The clock line's box, in dp, shorter than its line where [PrayerWidgetFit.keptWhole] sets it; 0 is its own line. */
+    val clockBoxDp: Float = 0f,
+) : PrayerCardFit {
+    /** The number's height as the widget states it to the launcher ([LineHeight]). */
+    val numberHeight: LineHeight get() = LineHeight.of(numberBoxDp)
+
+    /** The clock line's height as the widget states it to the launcher ([LineHeight]). */
+    val clockHeight: LineHeight get() = LineHeight.of(clockBoxDp)
+}
 
 /** The 2x2 and everything square-ish: label, countdown, clock time, stacked and centred. */
 data class StackedFit(
@@ -84,7 +125,45 @@ data class StackedFit(
      * out where it would not fit whole ([PrayerWidgetFit.choose]); everywhere else it is drawn.
      */
     val drawsClock: Boolean = true,
-) : PrayerCardFit
+    /** The number's box, in dp, shorter than its line where [PrayerWidgetFit.keptWhole] sets it; 0 is its own line. */
+    val numberBoxDp: Float = 0f,
+    /** The clock line's box, in dp, shorter than its line where [PrayerWidgetFit.keptWhole] sets it; 0 is its own line. */
+    val clockBoxDp: Float = 0f,
+) : PrayerCardFit {
+    /** The number's height as the widget states it to the launcher ([LineHeight]). */
+    val numberHeight: LineHeight get() = LineHeight.of(numberBoxDp)
+
+    /** The clock line's height as the widget states it to the launcher ([LineHeight]). */
+    val clockHeight: LineHeight get() = LineHeight.of(clockBoxDp)
+}
+
+/**
+ * The height a countdown block's number or clock line is drawn at: its box ([Box], where
+ * [PrayerWidgetFit.keptWhole] sets one) or its own line ([OwnLine], the TextView's own height, as a line was
+ * always drawn).
+ *
+ * The widget draws a box as a view of its own around the line, never as a height on the line's TextView. A
+ * launcher applies a widget's new draw onto the views it already has wherever their layout is the same, and a view
+ * keeps every layout setting the new draw does not state: with the box on the TextView, a Latin card drawn right
+ * after a Persian, Arabic or Urdu one kept that card's number and clock boxes (378 and 115 px in the 2x2 at density
+ * 600, the Urdu card's own), so its heading and number sat about 3 dp higher and its time 1.9 dp lower until the
+ * widget was next drawn from scratch (emulator-5556, Android 16, 5 December 2026). Stating the own line's height
+ * does not undo that on every version: Glance sends a wrapped height from Android 13 only, and on Android 12 and
+ * 12L inflates a boxed and an unboxed line from the same layout. A box of its own is a different layout, which the
+ * launcher inflates again on every version.
+ */
+sealed interface LineHeight {
+    /** The line's own height, as its TextView lays it out. */
+    data object OwnLine : LineHeight
+
+    /** A box [dp] tall, shorter than the line it holds. */
+    data class Box(val dp: Float) : LineHeight
+
+    companion object {
+        /** A box [boxDp] tall where it is above 0, else the line's own height. */
+        fun of(boxDp: Float): LineHeight = if (boxDp > 0f) Box(boxDp) else OwnLine
+    }
+}
 
 /**
  * How tall each line of a countdown block is drawn, in em of its own size (1.8.0): the heading
@@ -101,6 +180,15 @@ data class StackedFit(
  * [headingTwoLinesEm] its two lines, never counted shorter than twice the line model. The clock line
  * draws one line: [clockWidthEm] is its width in the regular face (0 where it was not measured), and a
  * clock line wider than its room would be drawn cut, so it is left out too.
+ *
+ * [clockInkEm] is how far below its line's top the clock line's ink reaches, in em of its size: a
+ * digit sits on the baseline, and the part of its line under the baseline holds no ink, so a block
+ * that passes its height by less than that part still shows its clock line whole. Where it was not
+ * measured it is the whole line. [PrayerWidgetFit.keptWhole] reads it at the default text size.
+ * [numberInkEm] is the same for the number: where a block leaves its clock line out, the number is its
+ * last line, and Noto Naskh Arabic's tall line (1.70 of its size) holds Arabic-Indic digits whose ink
+ * ends at 1.14 of it on Android 16, as [WidgetCountdownFaces] measures it on screen, so the number is
+ * whole wherever its ink is.
  */
 data class CountdownLines(
     val headingEm: Float,
@@ -109,11 +197,85 @@ data class CountdownLines(
     val headingWidthEm: Float = 0f,
     val headingTwoLinesEm: Float = 2f * headingEm,
     val clockWidthEm: Float = 0f,
+    val clockInkEm: Float = clockEm,
+    val numberInkEm: Float = numberEm,
+    val ownHeadingEm: Float = 0f,
+    val ownNumberEm: Float = 0f,
+    val ownClockEm: Float = 0f,
+    val clockInkTopEm: Float = 0f,
 ) {
+    /**
+     * Whether the lines' own heights were measured: [ownHeadingEm], [ownNumberEm] and [ownClockEm] are the heading's,
+     * the number's and the clock line's one line as the TextView lays it out, not held to the line model (a Latin line,
+     * Roboto's, is 1.33 of its size where the model is 1.36), and [clockInkTopEm] is how far below its line's top the
+     * clock line's ink begins. 0 where they were not measured, and [PrayerWidgetFit.keptWhole] then checks no Latin
+     * block whose heading keeps its line.
+     */
+    internal val ownMeasured: Boolean
+        get() = ownHeadingEm > 0f && ownNumberEm > 0f && ownClockEm > 0f && clockInkTopEm > 0f
+
+    /** These lines counted at their own heights ([ownMeasured]). */
+    internal fun own(): CountdownLines = copy(headingEm = ownHeadingEm, numberEm = ownNumberEm, clockEm = ownClockEm)
+
+    /**
+     * Whether a clock line drawn [size] dp, its line given [room] dp at the foot of its block, shows only part of its
+     * digits: its ink begins above the room's foot and ends below it.
+     */
+    internal fun clockPartlyCut(size: Float, room: Float): Boolean =
+        room > clockInkTopEm * size && room < clockInkEm * size - FIT_TOLERANCE_EM * size
+
+    /**
+     * Whether a line of the block is taller than the line model, as Arabic-script, Bengali and
+     * Devanagari lines are on Android 16; Latin text and digits never are, as measured, and Android 9
+     * keeps every script within it. At the default text size and below [PrayerWidgetFit.keptWhole]
+     * checks a block where this is so or its heading wraps, and a Latin block by its own lines only where
+     * its time would show in part.
+     */
+    val tallerThanTheModel: Boolean
+        get() = maxOf(headingEm, numberEm, clockEm) > MODEL_EM + 0.001f
+
+    /**
+     * The number's box in a block [PrayerWidgetFit.keptWhole] sets under the number, in em of its size: its ink
+     * and the share of its size a Latin number's line leaves under its digits ([UNDER_THE_DIGITS_EM]), never
+     * taller than its own line. So the clock line sits under an Arabic-Indic number as it sits under a Latin one.
+     */
+    internal val numberBoxEm: Float
+        get() = minOf(numberEm, numberInkEm + UNDER_THE_DIGITS_EM)
+
+    /** The clock line's box the same way, in em of its size: its ink and a Latin line's share under it. */
+    internal val clockBoxEm: Float
+        get() = minOf(clockEm, clockInkEm + UNDER_THE_DIGITS_EM)
+
     companion object {
+        private const val MODEL_EM = 15f / 11f
+
+        /**
+         * What a Latin number's or time's line leaves under its digits' ink, in em of its size: Roboto's line on
+         * Android 16, 1.327 of its size with its font padding (its font file's yMax and yMin), less its digits'
+         * ink, 1.07 below the line's top as [WidgetCountdownFaces] measures it.
+         */
+        internal const val UNDER_THE_DIGITS_EM = 0.26f
+
+        /** What a clock line's ink may pass its room by and still count as whole, in em of its size: a float's rounding. */
+        private const val FIT_TOLERANCE_EM = 0.0005f
+
         /** Every line at the code's line model, as Latin text and digits are counted. */
-        val LineModel = CountdownLines(15f / 11f, 15f / 11f, 15f / 11f)
+        val LineModel = CountdownLines(MODEL_EM, MODEL_EM, MODEL_EM)
     }
+}
+
+/**
+ * The countdown as the widget's own TextView takes it, measured in this process ([WidgetCountdownFaces.width]):
+ * [widthPx] is its width in px at a text size in px, as the platform's own text layout measures it in the face the
+ * widget draws it in, and [pxPerDp] the phone's density. A TextView is as wide as its text rounded up to a whole
+ * pixel, and where its room is narrower it draws the text ellipsized, the hour and the colon then an ellipsis: the
+ * room is the cell, a whole number of pixels, less its padding at each side, which Glance sets in whole pixels with
+ * the fraction dropped.
+ */
+class CountdownWidth(private val pxPerDp: Float, private val widthPx: (Float) -> Float) {
+    /** Whether the countdown drawn [sizeDp] dp is whole on its line in a cell [cellDp] dp wide inside [padDp] at each side. */
+    fun wholeIn(sizeDp: Float, cellDp: Float, padDp: Float): Boolean =
+        ceil(widthPx(sizeDp * pxPerDp)) <= (cellDp * pxPerDp).roundToInt() - 2 * (padDp * pxPerDp).toInt()
 }
 
 /** A single launcher row, two or more cells wide: label and clock, then the countdown. */
@@ -211,7 +373,9 @@ data class PrayerCardChoice(val fit: PrayerCardFit, val drawsSunrise: Boolean) {
  * does the card give way further, to the single cell's card. A column over its height by no more than
  * [FIT_TOLERANCE_DP] fits: round 2 sizes a shrunk number so its column fills the card exactly, and a
  * float's rounding must not decide it. At the default size and below, every card and every size is
- * today's to the bit, from Android 10 on.
+ * today's to the bit, from Android 10 on; the widget then keeps a block whole there where a line
+ * taller than the line model, in any script, or a heading on two lines would push its clock line out
+ * ([keptWhole]).
  *
  * Below Android 10 Glance draws the countdown's medium weight bold, its digits wider than the
  * model's ([countdownEm]): there every countdown is sized by its width as measured in that face, so
@@ -293,6 +457,12 @@ object PrayerWidgetFit {
     /** The stacked card's padding on every side, in dp, as `TaqwaGlanceWidget.kt` draws it. */
     private const val STACKED_PAD_DP = 10f
 
+    /** The two-column card's least number, in sp, as [twoColumn] holds it ([keptWhole]). */
+    private const val TWO_COLUMN_LEAST_NUMBER_SP = 22f
+
+    /** The stacked card's least number, in sp, as [stacked] holds it ([keptWhole]). */
+    private const val STACKED_LEAST_NUMBER_SP = 24f
+
     /** The list's rows with the day's Sunrise among them (widget sunrise, D5). */
     private const val SIX_ROWS = 6f
 
@@ -332,6 +502,9 @@ object PrayerWidgetFit {
      * [countdownWidthEm] is the countdown's width in em in the face
      * it is drawn in below Android 10, where that face is bold; null from Android 10, where the model's
      * [countdownEm] sizes it.
+     * [countdownWidth] is the countdown as the widget's TextView takes it, measured in the widget's own process: a
+     * stacked card whose number it would draw ellipsized draws it as large as it is whole ([wholeInItsWidth]);
+     * null, every card is the one sized by the model.
      */
     fun choose(
         widthDp: Float,
@@ -341,6 +514,46 @@ object PrayerWidgetFit {
         scale: WidgetTextScale,
         lines: CountdownLines = CountdownLines.LineModel,
         countdownWidthEm: Float? = null,
+        countdownWidth: CountdownWidth? = null,
+    ): PrayerCardFit {
+        val card = chosenByTheModel(widthDp, heightDp, twelveHour, countdownText, scale, lines, countdownWidthEm)
+        if (card !is StackedFit || countdownText == null || countdownWidth == null) return card
+        return card.wholeInItsWidth(widthDp, scale, countdownWidth)
+    }
+
+    /**
+     * The stacked card [this] with its number whole in the card's width as the widget's TextView takes it (build 8):
+     * the card itself wherever it is, to the bit. Where the number is sized by the width, round 2's model, a digit
+     * 0.56 em and the colon 0.28, fills the width inside the card's padding exactly, and from Android 10 nothing is
+     * left for the pixels: Roboto Medium's one-hour countdown rounded up to a whole pixel came to a pixel or two more
+     * than its room, and the launcher drew its hour and colon then an ellipsis (emulator-5572, Pixel launcher, density 560: 78 x 104 and 78 x 224 dp;
+     * density 720: 137.3 x 166.7, 137.3 x 258, 60.7 x 166.7 and 60.7 x 258; the released 1.8.0 the same). There the
+     * number is drawn at the largest size, as drawn ([WidgetTextScale.drawn]), whose width [width] says is whole, the
+     * gap above it a tenth of it as [stacked] sets it, and every other size of the card its own.
+     */
+    private fun StackedFit.wholeInItsWidth(w: Float, scale: WidgetTextScale, width: CountdownWidth): StackedFit {
+        val number = scale.drawn(countdownSp)
+        if (width.wholeIn(number, w, STACKED_PAD_DP)) return this
+        var low = 0f
+        var high = number
+        repeat(40) {
+            val middle = (low + high) / 2f
+            if (width.wholeIn(middle, w, STACKED_PAD_DP)) low = middle else high = middle
+        }
+        if (low <= 0f) return this
+        val countdown = minOf(scale.drawnSp(low), countdownSp)
+        return copy(countdownSp = countdown, gapDp = scale.dp(countdown) * 0.10f)
+    }
+
+    /** [choose]'s card by the model and the block's lines, before its number is checked in its width. */
+    private fun chosenByTheModel(
+        widthDp: Float,
+        heightDp: Float,
+        twelveHour: Boolean,
+        countdownText: String?,
+        scale: WidgetTextScale,
+        lines: CountdownLines,
+        countdownWidthEm: Float?,
     ): PrayerCardFit {
         val card = roundTwoCard(widthDp, heightDp, twelveHour, countdownText, scale, countdownWidthEm)
         if (!scale.enlarged) return card
@@ -464,7 +677,11 @@ object PrayerWidgetFit {
      * its width was not measured.
      */
     private fun CountdownLines.headingDp(size: Float, room: Float): Float =
-        size * if (headingWidthEm > 0f && headingWidthEm * size > room - TEXT_WIDTH_SLACK_DP) headingTwoLinesEm else headingEm
+        size * if (headingWraps(size, room)) headingTwoLinesEm else headingEm
+
+    /** Whether the heading drawn at [size] dp is wider than a room [room] dp wide less [TEXT_WIDTH_SLACK_DP], so drawn on two lines; never where its width was not measured. */
+    private fun CountdownLines.headingWraps(size: Float, room: Float): Boolean =
+        headingWidthEm > 0f && headingWidthEm * size > room - TEXT_WIDTH_SLACK_DP
 
     /** Whether the clock line drawn at [size] dp is whole on its one line in a room [room] dp wide; so where its width was not measured. */
     private fun CountdownLines.clockWhole(size: Float, room: Float): Boolean =
@@ -516,8 +733,9 @@ object PrayerWidgetFit {
         sixRowsBoxEm: Float = 0f,
         lines: CountdownLines = CountdownLines.LineModel,
         countdownWidthEm: Float? = null,
+        countdownWidth: CountdownWidth? = null,
     ): PrayerCardChoice {
-        val fit = choose(widthDp, heightDp, twelveHour, countdownText, scale, lines, countdownWidthEm)
+        val fit = choose(widthDp, heightDp, twelveHour, countdownText, scale, lines, countdownWidthEm, countdownWidth)
         if (sixRowsEm == null || fit !is TwoColumnFit) return PrayerCardChoice(fit, drawsSunrise = false)
         val six = sixRows(fit, widthDp, heightDp, twelveHour, scale, sixRowsEm, sixRowsBoxEm) ?: return PrayerCardChoice(fit, drawsSunrise = false)
         return PrayerCardChoice(six, drawsSunrise = true)
@@ -536,11 +754,168 @@ object PrayerWidgetFit {
         content: WidgetContent?,
         lines: CountdownLines = CountdownLines.LineModel,
         countdownWidthEm: Float? = null,
+        countdownWidth: CountdownWidth? = null,
         measure: (List<WidgetPrayerRow>) -> SixRowsEm,
     ): PrayerCardChoice {
         val six = content?.takeIf { it.sunrise != null }?.let { measure(it.listRows(withSunrise = true)) }
-        return card(widthDp, heightDp, twelveHour, countdownText, scale, six?.widest, six?.box ?: 0f, lines, countdownWidthEm)
+        return card(widthDp, heightDp, twelveHour, countdownText, scale, six?.widest, six?.box ?: 0f, lines, countdownWidthEm, countdownWidth)
     }
+
+    /**
+     * [choice], the card [card] picks, as the widget draws it (Persian, 4 December 2026). Above the
+     * default text size it is [choice] itself: [choose] already counts the countdown block's lines by
+     * their script there. At the default size and below [card] sizes the block by the line model, one
+     * line for the heading, and two things draw it taller than that, which could push the clock line
+     * under the number out of the block: a script whose lines are taller than the model
+     * ([CountdownLines.tallerThanTheModel]: Persian's digits and heading, Arabic's and Urdu's own
+     * digits, an Arabic or Urdu heading, Bengali, Devanagari), and a heading wider than its room, which
+     * wraps onto its second line. On a one-row 4x1 the Persian time showed only the tops of its digits,
+     * an Arabic heading on two lines left it no room at all, and "Maghrib dans", "Menuju Maghrib",
+     * "Akşam vaktine" and "Maghrib dalam" take two lines there and the time showed only its tops
+     * (emulator-5572, 4 December 2026). So a block with a line taller than the model, or with its
+     * heading on two lines as drawn, is checked, as is a Latin block whose time would show in part (below),
+     * and only one whose time would be cut changes.
+     *
+     * In a block that is checked, each line of the two-column or stacked card is counted at its own
+     * height, the heading on its two lines where it wraps ([lines], measured at every size), and each
+     * text at the size the launcher draws it ([WidgetTextScale.drawn]): below the default size that is
+     * its sp at the phone's text size, smaller than the sp the card counts it as, so at 85 % a block
+     * the line model would count too tall can already fit as drawn. Where the block's ink reaches no
+     * lower than its height (within [FIT_TOLERANCE_DP]) the card is [choice]'s, to the bit, as it is
+     * wherever the space under the clock's digits takes up what the block passes its height by.
+     * Elsewhere the number's box ends under its digits' ink, as a Latin number's line does: its ink
+     * ([CountdownLines.numberInkEm]) and the share of its size Roboto's line leaves under its digits,
+     * 0.26 ([CountdownLines.numberBoxEm]), where Noto Naskh Arabic's line runs on to 1.70 of its size
+     * and its empty foot pushed the time away from the number, to the card's foot in a 2x2 and to the
+     * one-row card's corner (emulator-5572, 4 December 2026). The clock line's box ends the same way
+     * under its own ink, or at the block's foot where that comes first, so the block, shorter than its
+     * lines, is centred as a Latin block is. The number is the largest whose box the column holds
+     * beside the heading and the clock line's ink, never larger than its own, its sp the one drawn at
+     * that height ([WidgetTextScale.drawnSp]): a Persian or Urdu one-row card and a Persian, Arabic or
+     * Urdu 2x2 keep their own number so, its time whole right under it. Where that would leave the
+     * number smaller than its card's least (22 sp in the two-column card, 24 in the stacked one), the
+     * clock line is left out instead, as above the default size, and the number is the largest the
+     * column leaves it beside the heading, never larger than its own. It is then the block's last
+     * line, so it is counted down to its digits' ink, not to the foot of its line: the released 1.8.0
+     * drew ar-EG's one-row number whole at its own size there, its time clipped away under it
+     * (emulator-5572, 5 December 2026); where its line passes the block it is boxed to the block's
+     * foot. The two-column card still lists the time, and the card's sentence says it. Every other
+     * size of the card is its own.
+     *
+     * A Latin block whose heading keeps its line is not counted at the model (review of build 6, 4
+     * December 2026): the model is a little taller than Roboto's own line on Android 16 (1.34 of its
+     * size as the widget's TextView lays it out), so a stacked card the model counts past its cell can
+     * still draw its time whole there (176 x 176 dp). It is laid out by its own lines
+     * ([CountdownLines.ownMeasured]) and checked only where its time's line would show part of its
+     * digits, their ink beginning above the block's foot and ending below it: the 3x2 of emulator-5572's
+     * Pixel launcher at density 720, 214.0 x 166.7 dp, cut the bottoms of its time's digits (5 December
+     * 2026), and is kept whole as every checked block is. Where the time shows whole, or none of its
+     * digits at all (the 2x1 at density 600, 161.6 x 93.1 dp, draws its heading and number whole and
+     * no time line), the block is [choice]'s to the bit, as round 2 sized it; so is every block whose
+     * own lines were not measured, and every other block.
+     */
+    fun keptWhole(
+        choice: PrayerCardChoice,
+        widthDp: Float,
+        heightDp: Float,
+        countdownText: String?,
+        scale: WidgetTextScale,
+        lines: CountdownLines,
+    ): PrayerCardChoice {
+        if (scale.enlarged || countdownText == null) return choice
+        val kept = when (val fit = choice.fit) {
+            is TwoColumnFit -> fit.keptWhole(heightDp, lines, scale)
+            is StackedFit -> fit.keptWhole(widthDp, heightDp, lines, scale)
+            else -> fit
+        }
+        return if (kept == choice.fit) choice else choice.copy(fit = kept)
+    }
+
+    /**
+     * The two-column card's block kept whole by its [lines], as drawn at [scale], in a cell [h] dp tall
+     * ([keptWhole]); the card itself where no line is taller than the model and its heading keeps its line.
+     */
+    private fun TwoColumnFit.keptWhole(h: Float, measured: CountdownLines, scale: WidgetTextScale): TwoColumnFit {
+        val label = scale.drawn(labelSp)
+        val inside = listHeight(h)
+        val lines = when {
+            measured.tallerThanTheModel || measured.headingWraps(label, leftWidthDp) -> measured
+            // A Latin block whose heading keeps its line, by its own lines: checked only where its time shows in part.
+            measured.ownMeasured && measured.own().let { own ->
+                own.clockPartlyCut(scale.drawn(clockSp), inside - own.headingEm * label - 2f - own.numberEm * scale.drawn(countdownSp) - 2f)
+            } -> measured.own()
+            else -> return this
+        }
+        val heading = lines.headingDp(label, leftWidthDp)
+        val clock = scale.drawn(clockSp)
+        val clockInk = lines.clockInkEm * clock
+        val number = scale.drawn(countdownSp)
+        if (fits(heading + 2f + lines.numberEm * number + 2f + clockInk, inside)) return this
+        // The number's box ends a Latin share of it under its ink, so the clock line sits under it as under a Latin number.
+        val room = (inside - heading - 4f - clockInk) / lines.numberBoxEm
+        if (scale.drawnSp(room) >= TWO_COLUMN_LEAST_NUMBER_SP) {
+            val drawn = minOf(room, number)
+            val numberBox = lines.numberBoxEm * drawn
+            return copy(
+                countdownSp = if (drawn >= number) countdownSp else minOf(scale.drawnSp(drawn), countdownSp),
+                numberBoxDp = boxOrLine(numberBox, lines.numberEm * drawn),
+                clockBoxDp = boxOrLine(minOf(lines.clockBoxEm * clock, inside - heading - 4f - numberBox), lines.clockEm * clock),
+            )
+        }
+        val alone = minOf((inside - heading - 2f) / lines.numberInkEm, number)
+        if (alone <= 0f) return this
+        return copy(
+            countdownSp = if (alone >= number) countdownSp else minOf(scale.drawnSp(alone), countdownSp),
+            drawsClock = false,
+            // A number whose line the block holds keeps it; one whose line passes the block, its ink whole, is boxed to it.
+            numberBoxDp = if (fits(heading + 2f + lines.numberEm * alone, inside)) 0f else boxOrLine(minOf(lines.numberBoxEm * alone, inside - heading - 2f), lines.numberEm * alone),
+        )
+    }
+
+    /** A box [box] dp tall where it is shorter than the [line] it holds, else 0, the line's own height. */
+    private fun boxOrLine(box: Float, line: Float): Float = if (box < line) box else 0f
+
+    /**
+     * The stacked card's column kept whole by its [lines], as drawn at [scale], in a [w] x [h] dp cell
+     * ([keptWhole]); the card itself where no line is taller than the model and its heading keeps its line.
+     */
+    private fun StackedFit.keptWhole(w: Float, h: Float, measured: CountdownLines, scale: WidgetTextScale): StackedFit {
+        val label = scale.drawn(labelSp)
+        val inside = h - STACKED_PAD_DP * 2
+        val lines = when {
+            measured.tallerThanTheModel || measured.headingWraps(label, w - STACKED_PAD_DP * 2) -> measured
+            // A Latin block whose heading keeps its line, by its own lines: checked only where its time shows in part.
+            measured.ownMeasured && measured.own().let { own ->
+                own.clockPartlyCut(scale.drawn(clockSp), inside - own.headingEm * label - gapDp - own.numberEm * scale.drawn(countdownSp) - gapDp * 0.6f)
+            } -> measured.own()
+            else -> return this
+        }
+        val heading = lines.headingDp(label, w - STACKED_PAD_DP * 2)
+        val clock = scale.drawn(clockSp)
+        val clockInk = lines.clockInkEm * clock
+        val number = scale.drawn(countdownSp)
+        if (fits(heading + gapDp + lines.numberEm * number + gapDp * 0.6f + clockInk, inside)) return this
+        // The gap above the number is a tenth of it as drawn, and the clock line's 0.6 of that, as [stacked] sets them;
+        // the number's box ends a Latin share of it under its ink, so the clock line sits under it as under a Latin number.
+        val besideTheClock = minOf((inside - heading - clockInk) / (lines.numberBoxEm + 0.16f), number)
+        if (scale.drawnSp(besideTheClock) >= STACKED_LEAST_NUMBER_SP) {
+            val numberBox = lines.numberBoxEm * besideTheClock
+            return shrunkTo(besideTheClock, number, scale, drawsClock = true).copy(
+                numberBoxDp = boxOrLine(numberBox, lines.numberEm * besideTheClock),
+                clockBoxDp = boxOrLine(minOf(lines.clockBoxEm * clock, inside - heading - 0.16f * besideTheClock - numberBox), lines.clockEm * clock),
+            )
+        }
+        val alone = minOf((inside - heading) / (lines.numberInkEm + 0.10f), number)
+        if (alone <= 0f) return this
+        val aboveIt = heading + 0.10f * alone
+        return shrunkTo(alone, number, scale, drawsClock = false).copy(
+            numberBoxDp = if (fits(aboveIt + lines.numberEm * alone, inside)) 0f else boxOrLine(minOf(lines.numberBoxEm * alone, inside - aboveIt), lines.numberEm * alone),
+        )
+    }
+
+    /** The stacked card with its number drawn at [drawnDp] (its own [number] where that is all it is), the gap a tenth of it. */
+    private fun StackedFit.shrunkTo(drawnDp: Float, number: Float, scale: WidgetTextScale, drawsClock: Boolean): StackedFit =
+        copy(countdownSp = if (drawnDp >= number) countdownSp else minOf(scale.drawnSp(drawnDp), countdownSp), gapDp = drawnDp * 0.10f, drawsClock = drawsClock)
 
     /**
      * The card the in-app picture of the two-column card pictures: the widget's own [card] for the

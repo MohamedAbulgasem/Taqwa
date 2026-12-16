@@ -27,6 +27,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import world.taqwa.app.i18n.lineSeparator
+import world.taqwa.app.i18n.separated
 import world.taqwa.app.i18n.uiLanguage
 import world.taqwa.app.i18n.uppercaseIn
 import androidx.compose.runtime.CompositionLocalProvider
@@ -290,7 +292,7 @@ fun QuranRootScreen(
                     // would otherwise place it before the digits and the label would read "+١٠٠".
                     val count = LRI + format.localizedDigits(results.hits.size) +
                         (if (results.capped) "+" else "") + PDI
-                    SearchSectionLabel(stringResource(Res.string.quran_section_ayahs, count))
+                    SearchSectionLabel(separated(stringResource(Res.string.quran_section_ayahs, count)))
                 }
                 searchHitItems(
                     hits = results.hits,
@@ -692,12 +694,12 @@ private fun ContinueReadingCard(card: ContinueCard, onClick: () -> Unit) {
                     // detail line sits on top of it unless the gap is drawn explicitly.
                     Spacer(Modifier.height(4.dp))
                     Text(
-                        stringResource(
+                        separated(stringResource(
                             Res.string.quran_continue_detail,
                             format.localizedDigits(card.ayah),
                             format.localizedDigits(card.surah.ayahCount),
                             format.localizedDigits(card.juz),
-                        ),
+                        )),
                         style = TaqwaText.caption.copy(fontSize = 13.sp),
                         color = colors.textSecondary,
                     )
@@ -779,23 +781,23 @@ internal fun SurahRow(surah: Surah, onClick: () -> Unit) {
                     maxLines = 1,
                 )
                 Text(
-                    stringResource(
+                    separated(stringResource(
                         Res.string.quran_surah_subtitle_arabic_ui,
                         format.localizedDigits(surah.ayahCount),
                         revelationName(surah.revelation),
-                    ),
+                    )),
                     style = TaqwaText.caption.copy(fontSize = 12.sp),
                     color = colors.textSecondary,
                 )
             } else {
                 Text(surah.nameLatin, style = TaqwaText.rowLabel, color = colors.textPrimary)
                 Text(
-                    stringResource(
+                    separated(stringResource(
                         Res.string.quran_surah_subtitle,
                         surah.meaning,
                         format.localizedDigits(surah.ayahCount),
                         revelationName(surah.revelation),
-                    ),
+                    )),
                     style = TaqwaText.caption.copy(fontSize = 12.sp),
                     color = colors.textSecondary,
                 )
@@ -939,7 +941,7 @@ private fun SearchHitRow(
             .padding(horizontal = 14.dp, vertical = 10.dp),
     ) {
         Text(
-            if (surah != null) "${surah.displayName(arabic)} · $reference" else reference,
+            if (surah != null) "${surah.displayName(arabic)}${lineSeparator()}$reference" else reference,
             style = TaqwaText.caption,
             color = colors.textSecondary,
             maxLines = 1,
@@ -975,15 +977,17 @@ private fun SearchHitRow(
             val direction =
                 if (translationLanguage in RTL_TRANSLATION_LANGUAGES) LayoutDirection.Rtl else LayoutDirection.Ltr
             // Scanning the snippet for the query builds a whole AnnotatedString; remembered on its
-            // three inputs so it happens once per row rather than on every recomposition of every
-            // row in the results list.
+            // inputs so it happens once per row rather than on every recomposition of every row in
+            // the results list. The scan folds as the search did in the translation's own language,
+            // so a hit the fold found (a Hindi word typed without its nukta) shows its words lit.
             // The translation may be in any script (an Urdu one under English): under a Latin-script
             // interface the letters Manrope lacks keep the system face, laid over the highlight.
             val latin = isLatinScriptUi()
-            val highlighted = remember(translation, query, colors.textPrimary, latin) {
+            val highlighted = remember(translation, query, translationLanguage, colors.textPrimary, latin) {
                 highlightMatches(
                     translation,
                     query,
+                    translationLanguage,
                     SpanStyle(color = colors.textPrimary, fontWeight = FontWeight.SemiBold),
                 ).let { if (latin) systemFaceWhereManropeLacks(it) else it }
             }
@@ -1056,11 +1060,11 @@ private fun BookmarkRowView(row: BookmarkRow, onClick: () -> Unit, onRemove: () 
             Text(
                 // The juz-and-page line the reader's own header already uses, one string for both
                 // numbers rather than two glued together here.
-                stringResource(
+                separated(stringResource(
                     Res.string.quran_juz_page,
                     format.localizedDigits(row.juz),
                     format.localizedDigits(row.page),
-                ),
+                )),
                 style = TaqwaText.caption.copy(fontSize = 12.sp),
                 color = colors.textSecondary,
                 maxLines = 1,

@@ -7,7 +7,9 @@ taqwa.world is shared in WhatsApp, Telegram, X, Facebook or iMessage.
 
 Each card is that language's own hero, read from site/pages/<lang>/home.html, so a card never
 says something the page does not: the headline, the lede and the light Prayer screenshot, laid
-out right to left for Arabic and Urdu. Re-run it whenever a hero changes.
+out right to left for Arabic, Urdu and Persian. Re-run it whenever a hero changes. The screenshot
+is always the one the page's hero names, so a language whose page shows another language's
+screenshot gets that one on its card too.
 
 Needs Google Chrome (headless) and macOS's sips for the JPEG step. Manrope comes from the app's own
 font files, inlined into the card, so it runs offline.
@@ -29,7 +31,7 @@ CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
 FONTS = os.path.join(ROOT, "shared", "src", "commonMain", "composeResources", "font")
 # The card's three Manrope weights, the app's own files.
 MANROPE = {600: "Manrope-SemiBold.ttf", 700: "Manrope-Bold.ttf", 800: "Manrope-ExtraBold.ttf"}
-LANGUAGES = ["en", "ar", "fr", "tr", "id", "ur", "bn"]
+LANGUAGES = ["en", "ar", "fr", "tr", "id", "ur", "bn", "fa", "ms", "hi"]
 WIDTH, HEIGHT = 1200, 630
 
 # The app's mihrab mark, as on the site's hero tile.
@@ -71,11 +73,12 @@ CARD = """<!doctype html>
     position: absolute; top: 62px; inset-inline-start: 0; width: 292px;
     border-radius: 34px; border: 2px solid #E7E5DD; box-shadow: 0 26px 60px rgba(22, 22, 15, 0.12);
   }}
-  /* Arabic, Urdu and Bengali take the site's own face for those scripts, without Latin tracking. */
-  html[lang="ar"] .copy, html[lang="ur"] .copy, html[lang="bn"] .copy {{
+  /* Arabic, Urdu, Persian, Bengali and Hindi take the site's own face for those scripts, without
+     Latin tracking. */
+  html[lang="ar"] .copy, html[lang="ur"] .copy, html[lang="fa"] .copy, html[lang="bn"] .copy, html[lang="hi"] .copy {{
     font-family: system-ui, -apple-system, "Segoe UI", "Noto Naskh Arabic", sans-serif;
   }}
-  html[lang="ar"] h1, html[lang="ur"] h1, html[lang="bn"] h1 {{ letter-spacing: 0; line-height: 1.3; }}
+  html[lang="ar"] h1, html[lang="ur"] h1, html[lang="fa"] h1, html[lang="bn"] h1, html[lang="hi"] h1 {{ letter-spacing: 0; line-height: 1.3; }}
   html[lang="ur"] h1 {{ font-size: 54px; line-height: 1.5; }}
   html[lang="ur"] .lede {{ line-height: 1.8; }}
 </style>

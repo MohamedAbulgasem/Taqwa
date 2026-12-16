@@ -6,6 +6,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -15,6 +16,7 @@ import world.taqwa.app.quran.LineType
 import world.taqwa.app.quran.MushafPage
 import world.taqwa.app.quran.QuranSource
 import world.taqwa.app.quran.QuranText
+import world.taqwa.app.quran.QuranTransliteration
 import world.taqwa.app.quran.ReadingMode
 import world.taqwa.app.quran.ReadingPosition
 import world.taqwa.app.quran.ReadingSettings
@@ -50,6 +52,9 @@ sealed interface MushafUiState {
          * can hold the end of one surah and the start of the next, and the reference pill asks
          * about whichever ayah was tapped. */
         val bookmarked: Set<Pair<Int, Int>>,
+        /** Whether the reading sheet has the transliteration's switch ([QuranTransliteration], the
+         * Malaysia rule), as in the reader. The printed page itself never shows the line. */
+        val transliterationOffered: Boolean,
     ) : MushafUiState
 }
 
@@ -75,13 +80,19 @@ private const val AYAH_CACHE_SIZE = 4
  * Page content is deliberately *not* part of [MushafUiState]: the pager composes several pages at
  * once and each asks for its own through [page], which caches the last [PAGE_CACHE_SIZE]. Only the
  * things the chrome around the pager needs — the header's surah and juz, the settings, the
- * basmala — live in the state.
+ * basmala, whether the sheet offers the transliteration — live in the state.
+ *
+ * [languageTag], [uiLanguage] and [deviceZoneId] are the reader's own, for the reader's reasons
+ * ([ReaderViewModel]): the device's tag for the reading defaults, the interface's language and the
+ * phone's zone for [QuranTransliteration].
  */
 class MushafViewModel(
     private val source: QuranSource,
     private val settings: SettingsRepository,
     private val bookmarks: BookmarkStore,
     private val languageTag: String,
+    private val uiLanguage: String,
+    private val deviceZoneId: () -> String,
     startPage: Int,
 ) {
     private val _state = MutableStateFlow<MushafUiState>(MushafUiState.Loading)
@@ -117,9 +128,14 @@ class MushafViewModel(
     fun start(scope: CoroutineScope) {
         this.scope = scope
         scope.launch {
-            // Same filter as the reader's: this DataStore also receives the debounced reading
-            // position, and without it every page turn would re-run applySettings.
-            settings.readingSettings(languageTag).distinctUntilChanged().collect { applySettings(it) }
+            // Same filters as the reader's: this DataStore also receives the debounced reading
+            // position, and without them every page turn would re-run applySettings.
+            combine(
+                settings.readingSettings(languageTag).distinctUntilChanged(),
+                settings.quranTransliterationOffered(uiLanguage, deviceZoneId),
+            ) { reading, offered -> reading to offered }
+                .distinctUntilChanged()
+                .collect { (reading, offered) -> applySettings(reading, offered) }
         }
         // A second collection rather than a combine, as in [ReaderViewModel.start]: a bookmark
         // toggle must not re-run applySettings and its translation-catalogue lookup.
@@ -131,7 +147,7 @@ class MushafViewModel(
         }
     }
 
-    private suspend fun applySettings(newSettings: ReadingSettings) {
+    private suspend fun applySettings(newSettings: ReadingSettings, transliterationOffered: Boolean) {
         if (surahsByNumber == null) {
             surahsByNumber = source.surahs().associateBy { it.number }
             // Al-Faatiha's own ayahs: ayah 1 is every page's basmala line (spec §2.4), ayah 2 the
@@ -154,6 +170,7 @@ class MushafViewModel(
             basmala = basmalaText!!,
             surahsByNumber = surahsByNumber!!,
             bookmarked = bookmarkedAyahs,
+            transliterationOffered = transliterationOffered,
         )
     }
 

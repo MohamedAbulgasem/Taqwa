@@ -13,7 +13,7 @@ import kotlin.test.assertTrue
 
 /**
  * Read-aloud spec §3 held to every row of the bundled `quran.db`: what the voice would read in
- * all seven texts, all 6,236 ayahs. JVM-only for the same reason as [QuranRepositoryDbTest].
+ * all ten texts, all 6,236 ayahs. JVM-only for the same reason as [QuranRepositoryDbTest].
  */
 class SpeechTextDbTest {
 
@@ -29,6 +29,9 @@ class SpeechTextDbTest {
         Triple("id.indonesian", "id", TextKind.TRANSLATION),
         Triple("bn.bengali", "bn", TextKind.TRANSLATION),
         Triple("ur.junagarhi", "ur", TextKind.TRANSLATION),
+        Triple("fa.khorramdel", "fa", TextKind.TRANSLATION),
+        Triple("ms.basmeih", "ms", TextKind.TRANSLATION),
+        Triple("hi.farooq", "hi", TextKind.TRANSLATION),
         Triple("ar.muyassar", "ar", TextKind.TAFSIR),
     )
 

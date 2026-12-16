@@ -1,6 +1,7 @@
 package world.taqwa.app.settings
 
 import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import kotlinx.coroutines.flow.Flow
@@ -10,7 +11,7 @@ import world.taqwa.app.adhkar.AdhkarProgress
 import world.taqwa.app.adhkar.AdhkarSet
 
 /**
- * Where the Morning & Evening Adhkar keep their place (spec §3.3) and their one setting.
+ * Where the Morning & Evening Adhkar keep their place (spec §3.3) and their two switches.
  *
  * The values are handed back **raw**, as the strings [AdhkarProgress.encode] wrote: whether a
  * stored string is still today's, and whether it still fits the set, is decided by
@@ -42,6 +43,16 @@ interface AdhkarStore {
     suspend fun setTranslation(on: Boolean)
 
     /**
+     * Whether the du'a lines show their transliteration (under a Latin interface); off until it is
+     * switched on. The adhkar's own since the Malaysia rule split it from the Quran reader's
+     * transliteration, so that switching one never switches the other: until either is written
+     * after that update, both read the one switch they shared ([adhkarTransliteration]).
+     */
+    val transliteration: Flow<Boolean>
+
+    suspend fun setTransliteration(on: Boolean)
+
+    /**
      * The date [set] was last said in full — its own date, that Fajr's or that Asr's — or null. The
      * notification planner reads it so that a set already said has no reminder armed for it
      * (spec §5); a stored value that is not a date reads as null.
@@ -50,6 +61,28 @@ interface AdhkarStore {
 
     /** Marks [set] said in full on [date], replacing any earlier date. */
     suspend fun markDone(set: AdhkarSet, date: LocalDate)
+}
+
+/**
+ * The du'a lines' transliteration as stored: their own key once written, until then the reader's
+ * Quran transliteration, which both lines followed until the Malaysia rule (three-languages design,
+ * 3 December 2026) split them; off when neither is stored.
+ */
+internal fun Preferences.adhkarTransliteration(): Boolean =
+    this[SettingsKeys.ADHKAR_TRANSLITERATION] ?: this[SettingsKeys.QURAN_TRANSLITERATION] ?: false
+
+/**
+ * The split, written once: the du'a lines' switch is frozen where the shared one left it, before the
+ * Quran's is first written ([SettingsRepository.setReadingSettings], its one writer, calls this in
+ * the same edit). A copy on the first write rather than a migration at start: until then both lines
+ * read the shared value anyway, and from then on each keeps its own, so every user keeps both
+ * choices. The adhkar's own write ([DataStoreAdhkarStore.setTransliteration]) needs no copy: it sets
+ * its key alone, and the Quran's goes on reading its own.
+ */
+internal fun MutablePreferences.splitTransliterationIfNeeded() {
+    if (this[SettingsKeys.ADHKAR_TRANSLITERATION] == null) {
+        this[SettingsKeys.ADHKAR_TRANSLITERATION] = adhkarTransliteration()
+    }
 }
 
 /** The app's [AdhkarStore]: the process-wide DataStore beside [TasbeehStore] and [BookmarkStore]. */
@@ -79,6 +112,12 @@ class DataStoreAdhkarStore(private val store: DataStore<Preferences>) : AdhkarSt
 
     override suspend fun setTranslation(on: Boolean) {
         store.edit { it[SettingsKeys.ADHKAR_TRANSLATION] = on }
+    }
+
+    override val transliteration: Flow<Boolean> = store.data.map { it.adhkarTransliteration() }
+
+    override suspend fun setTransliteration(on: Boolean) {
+        store.edit { it[SettingsKeys.ADHKAR_TRANSLITERATION] = on }
     }
 
     override fun done(set: AdhkarSet): Flow<LocalDate?> = store.data.map { prefs ->

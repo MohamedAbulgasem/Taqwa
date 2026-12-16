@@ -12,7 +12,8 @@ import kotlin.test.assertNotEquals
  * data on this platform alone: Apple on the iPhone, Google on Android (App Store Review
  * Guideline 2.3.10, Ruling 63). [aboutOnlineBody] is a pure function of the platform flag, so
  * both branches are checked here; `isIosPlatform` itself is a one-line `expect`/`actual` fact.
- * What each text says, in seven languages, is the privacy gate's rows (`tools/privacy-check.py`).
+ * What each text says, in each language, is the privacy gate's rows (`tools/privacy-check.py`): the
+ * seven's approved, Persian's, Malay's and Hindi's awaiting the owner's approval.
  */
 class AboutOnlineBodyTest {
 

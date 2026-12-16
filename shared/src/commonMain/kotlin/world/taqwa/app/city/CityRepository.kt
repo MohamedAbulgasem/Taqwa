@@ -15,7 +15,7 @@ import kotlin.concurrent.Volatile
  *
  * Alongside the English list it holds **at most one** per-language name map — the one for the
  * language last given to [setLanguage] — loaded lazily and dropped when the language changes
- * (design spec §3). A reader in Arabic pays for Arabic; nobody pays for the other five.
+ * (design spec §3). A reader in Arabic pays for Arabic; nobody pays for the other seven.
  *
  * Every public method hops to [Dispatchers.Default] before touching the data. Both callers —
  * `App.kt`'s `useGpsFix()` and `CitySearchScreen` — launch from `rememberCoroutineScope()`, i.e.
@@ -58,7 +58,7 @@ class CityRepository(
 
     /**
      * Points the repository at the interface language, e.g. "ar-LY" or "en-GB". Only the part
-     * before the `-` matters, and only the six languages the bundle ships names for load anything.
+     * before the `-` matters, and only the eight languages the bundle ships names for load anything.
      * Cheap and idempotent: the file itself is read on the next [search] or [nearest].
      */
     suspend fun setLanguage(languageTag: String) {
@@ -77,7 +77,7 @@ class CityRepository(
         val language = wantedLanguage
         if (loadedLanguage != language) {
             localizedNames = if (language.isEmpty()) emptyMap() else parseNames(loadNames(language))
-            foldedNames = localizedNames.mapValues { (_, name) -> CityText.fold(name) }
+            foldedNames = localizedNames.mapValues { (_, name) -> CityText.fold(name, language) }
             loadedLanguage = language
         }
         Loaded(cities, localizedNames, foldedNames, language).also { snapshot = it }
@@ -109,12 +109,15 @@ class CityRepository(
      * the list can come before those.
      */
     suspend fun search(query: String, limit: Int = 30): List<City> {
-        val q = CityText.fold(query)
-        if (q.isEmpty()) return emptyList()
-        // Tier 3's query, its spaces taken out once per search; a name's own are skipped as it is read.
-        val squeezed = q.replace(" ", "")
+        if (CityText.fold(query).isEmpty()) return emptyList()
         return withContext(Dispatchers.Default) {
             val loaded = data()
+            // Folded as the loaded language's names are (CityText.fold with the language): under Persian an Arabic
+            // keyboard's letters and a name typed without its non-joiner find it.
+            val q = CityText.fold(query, loaded.language)
+            if (q.isEmpty()) return@withContext emptyList()
+            // Tier 3's query, its spaces taken out once per search; a name's own are skipped as it is read.
+            val squeezed = q.replace(" ", "")
             val nameStarts = ArrayList<City>()
             val wordStarts = ArrayList<City>()
             val spacelessStarts = ArrayList<City>()
@@ -283,7 +286,7 @@ class CityRepository(
 
     private companion object {
         /** The languages `files/city-names-<lang>.csv` exists for. */
-        val SUPPORTED_LANGUAGES = setOf("ar", "id", "ur", "bn", "tr", "fr")
+        val SUPPORTED_LANGUAGES = setOf("ar", "id", "ur", "bn", "tr", "fr", "fa", "hi")
 
         /** [search]'s tiers, best first, so the lower of a city's two is the one it is listed by. */
         const val NAME_START = 1

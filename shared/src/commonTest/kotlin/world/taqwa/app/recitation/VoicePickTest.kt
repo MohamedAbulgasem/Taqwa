@@ -34,6 +34,20 @@ class VoicePickTest {
     }
 
     @Test
+    fun `the three-letter codes of the new languages are their two letters`() {
+        assertEquals("fa", VoicePick.normalize("fas"))
+        assertEquals("fa", VoicePick.normalize("per"))
+        assertEquals("ms", VoicePick.normalize("msa"))
+        assertEquals("ms", VoicePick.normalize("may"))
+        assertEquals("ms", VoicePick.normalize("zsm"))
+        assertEquals("hi", VoicePick.normalize("hin"))
+        // An engine that names its Malay voice by the three-letter code still offers it.
+        assertEquals("ms-local", VoicePick.best("ms", listOf(voice("ms-local", "msa", "MY")))?.id)
+        val hindi = listOf(voice("hi-x", "hin", "XX"), voice("hi-in", "hi", "IN"))
+        assertEquals("hi-in", VoicePick.best("hi", hindi)?.id)
+    }
+
+    @Test
     fun `quality wins and then the preferred country`() {
         val bengali = listOf(voice("bn-in", "bn", "IN"), voice("bn-bd", "bn", "BD"))
         assertEquals("bn-bd", VoicePick.best("bn", bengali)?.id)

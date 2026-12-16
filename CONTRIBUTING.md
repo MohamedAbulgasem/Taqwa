@@ -29,8 +29,8 @@ deliberately out of scope.
 No network calls beyond the recitation downloads the person asked for and the link to the person's own
 watch, no third-party SDKs that phone home (Google's Wear OS library, for the person's own watch, is the
 one exception), no new colour outside the palette in `Palette.kt`, and every language must be checked as
-carefully as English, the right-to-left ones (Arabic, Urdu) especially. If a change touches the UI,
-include screenshots of English and Arabic in both themes.
+carefully as English, the right-to-left ones (Arabic, Urdu, Persian) especially. If a change touches
+the UI, include screenshots of English and Arabic in both themes.
 
 These are what Taqwa is, so a change that breaks one is not merged, however good it is
 otherwise. In more detail:
@@ -80,7 +80,8 @@ compiles on Android but breaks the iOS target, so keep commas out of test names.
 
 Translations: one `strings.xml` per language under `shared/src/commonMain/composeResources/`
 (`values/` for English, then `values-ar`, `values-fr`, `values-tr`, `values-id`, `values-ur`,
-`values-bn`), and `scripts/check-strings.sh` checks that every file carries the same keys.
+`values-bn`, `values-fa`, `values-ms`, `values-hi`), and `scripts/check-strings.sh` checks that every
+file carries the same keys.
 Indonesian is edited in `values-id`. Android needs an identical copy in `values-in`, so run
 `python3 tools/sync-indonesian.py` after editing it; the check fails if the two drift apart. New
 languages are welcome as long as every string is covered, and the website and privacy policy

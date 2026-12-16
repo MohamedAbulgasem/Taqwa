@@ -5,8 +5,11 @@
 
 Captions come from docs/store/listing/<lang>.md ("## Screenshot captions", eight numbered lines).
 Parchment background in the app's palette, the caption in the app's type (Manrope for Latin,
-the system faces for Arabic, Urdu and Bengali, shaped by raqm), the screen in a rounded frame
-and its whole screen."""
+the system faces for Arabic, Persian, Urdu, Bengali and Hindi, shaped by raqm), the screen in a
+rounded frame and its whole screen. Persian takes Arabic's faces and reads right to left; Hindi
+takes Kohinoor Devanagari, the face the app's Devanagari draws in on the iPhone. A language with
+faces of its own never falls back to Manrope, which has none of its letters: frame.py stops
+instead of drawing a row of empty boxes."""
 import glob, os, re, sys
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
 
@@ -16,10 +19,13 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 FONT_DIRS = ["/System/Library/Fonts", "/System/Library/Fonts/Supplemental", "/Library/Fonts"]
 PREFERRED = {
     "ar": ["GeezaPro.ttc", "SFArabic.ttf", "Damascus.ttc"],
+    "fa": ["GeezaPro.ttc", "SFArabic.ttf", "Damascus.ttc"],
     "ur": ["NotoNastaliq.ttc", "GeezaPro.ttc"],
     "bn": ["KohinoorBangla.ttc", "Bangla Sangam MN.ttc", "Bangla MN.ttc"],
+    # Kohinoor.ttc holds Kohinoor Devanagari (its first face, Regular, as Bengali's Kohinoor Bangla).
+    "hi": ["Kohinoor.ttc", "ITFDevanagari.ttc", "Devanagari Sangam MN.ttc"],
 }
-RTL = {"ar", "ur"}
+RTL = {"ar", "ur", "fa"}
 
 def font_path(lang):
     names = PREFERRED.get(lang, [])
@@ -27,6 +33,8 @@ def font_path(lang):
         for d in FONT_DIRS:
             p = os.path.join(d, name)
             if os.path.exists(p): return p
+    if names:
+        sys.exit(f"frame.py: none of {', '.join(names)} is on this Mac, and Manrope has no {lang} letters")
     return os.path.join(ROOT, "shared/src/commonMain/composeResources/font/Manrope-SemiBold.ttf")
 
 def captions(lang):
@@ -87,7 +95,8 @@ if __name__ == "__main__":
         W, H = map(int, sys.argv[4].lower().split("x"))
     caps = captions(lang)
     os.makedirs(outdir, exist_ok=True)
-    for src in sorted(glob.glob(os.path.join(indir, "*.png"))):
+    srcs = sorted(glob.glob(os.path.join(indir, "*.png")))
+    for src in srcs:
         n = int(os.path.basename(src).split("-")[0])
         frame(lang, caps[n], src, os.path.join(outdir, f"{lang}-{n:02d}.png"))
-    print(lang, "framed", len(caps), "→", outdir)
+    print(lang, "framed", len(srcs), "→", outdir)

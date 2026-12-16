@@ -1,0 +1,42 @@
+<en-GB>
+What's new in 1.9.0:
+• Taqwa on your watch is now in Persian, Malay and Hindi too, including the names of the face's styles and colours
+</en-GB>
+<ar>
+الجديد في الإصدار 1.9.0:
+• صار تقوى على ساعتك متاحًا بالفارسية والملايوية والهندية أيضًا، بما في ذلك أسماء أنماط الواجهة وألوانها
+</ar>
+<fr-FR>
+Nouveautés de la 1.9.0 :
+• Taqwa sur votre montre est désormais disponible en persan, en malais et en hindi, y compris les noms des styles et des couleurs du cadran
+</fr-FR>
+<tr-TR>
+1.9.0 sürümündeki yenilikler:
+• Saatinizdeki Taqwa artık Farsça, Malayca ve Hintçe de kullanılabiliyor; saat yüzünün stil ve renk adları da dahil
+</tr-TR>
+<id>
+Yang baru di versi 1.9.0:
+• Taqwa di jam tangan Anda kini juga hadir dalam bahasa Persia, Melayu, dan Hindi, termasuk nama gaya dan warna tampilan jam
+</id>
+<ur>
+1.9.0 میں نیا کیا ہے:
+• آپ کی گھڑی پر تقویٰ اب فارسی، مالے اور ہندی میں بھی ہے، واچ فیس کے انداز اور رنگوں کے ناموں سمیت
+• قبلہ کی اسکرین پر فاصلہ اب درست ترتیب میں نظر آتا ہے
+</ur>
+<bn-BD>
+1.9.0 সংস্করণে যা নতুন:
+• আপনার ঘড়িতে তাকওয়া এখন ফারসি, মালয় ও হিন্দিতেও পাওয়া যায়, ওয়াচ ফেসের স্টাইল ও রঙের নামসহ
+• "চাঁদ" স্টাইলে তারিখের ঘরে সপ্তাহের দিনের নাম এখন জায়গা থাকলে আরও বড় দেখায়
+</bn-BD>
+<fa>
+تازه‌های نسخهٔ 1.9.0:
+• تقوا روی ساعت شما اکنون به فارسی، مالایی و هندی هم در دسترس است، همراه با نام سبک‌ها و رنگ‌های صفحهٔ ساعت
+</fa>
+<ms>
+Apa yang baharu dalam versi 1.9.0:
+• Taqwa pada jam tangan anda kini tersedia dalam bahasa Parsi, Melayu dan Hindi, termasuk nama gaya dan warna muka jam
+</ms>
+<hi-IN>
+1.9.0 में नया क्या है:
+• आपकी घड़ी पर तक़वा अब फ़ारसी, मलय और हिन्दी में भी है, वॉच फ़ेस के स्टाइल और रंगों के नाम भी
+</hi-IN>

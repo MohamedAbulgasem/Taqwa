@@ -2,15 +2,16 @@
 keeps clear of its day number. It takes the window's rule from tools/face-moon.py, which writes it
 into the face: the weekday at faces.js's size from the window's inner end, scaled down about its
 start and its baseline when it would come nearer its day than WD_GAP, by estimates of both widths
-made from their characters (the Latin letters' classes, the Arabic-script names' own advances, the
-figures'). It works out the scale as the face would, draws both texts in the face's fonts as Android
+made from their characters (the Latin letters' classes, the Arabic-script, Bengali and Devanagari
+names' own widths, the figures'). It works out the scale as the face would (window-fit-test.py reads
+the face's own expressions against it), draws both texts in the face's fonts as Android
 shapes them (Pillow with Raqm), and fails if the ink of a weekday comes nearer its day's than min=
 px (3 by default), or if a weekday is cut by its box's ellipsis:
 
     python3 -I tools/watchface/window-fit.py                 # every weekday and day; fails if one does not fit
     python3 -I tools/watchface/window-fit.py min=4           # another margin
     python3 -I tools/watchface/window-fit.py show=الخميس,28  # how one weekday and day come out
-    python3 -I tools/watchface/window-fit.py fonts=<dir>     # the watch's Bengali font from <dir>
+    python3 -I tools/watchface/window-fit.py fonts=<dir>     # the watch's Bengali and Devanagari fonts from <dir>
     python3 -I tools/watchface/window-fit.py forms=<file>    # another phone-forms.json (a device's)
 
 The weekdays are those the phone writes for the window, from tools/watchface/phone-forms.json
@@ -20,18 +21,22 @@ language's capitals, as the feed's weekday is. The days are 1 to 31 in each digi
 gives the tag: Western, Arabic-Indic, extended Arabic-Indic and Bengali, the two Arabic-Indic
 sets drawn in Noto Sans Arabic as the face draws them (ComplicationFields' NOTO_ZEROS). The tags that send the
 same window are measured once and named together. Latin is in
-the face's Manrope ExtraBold with the window's tracking, Arabic and Urdu in its Noto Sans Arabic
-Bold, and Bengali, which Manrope does not have, in the watch's own Noto Sans Bengali UI at weight
-800, from emulator-5558's /system/fonts when no fonts= is given (without it the run fails, as
-hijri-fit.py's does: Bengali's are the binding weekdays). The emulator agrees with the widths to
-about a pixel (tools/watchface/weekday.sh shows any weekday and day on it). It also checks that the
-estimates are what the fonts say: each Arabic-script name's advance, and each Latin class no
-narrower than any letter in it.
+the face's Manrope ExtraBold with the window's tracking, Arabic, Urdu and Persian in its Noto Sans
+Arabic Bold, and Bengali and Hindi, which Manrope does not have, in the watch's own Noto Sans Bengali UI
+and Noto Sans Devanagari UI at weight 800, unspaced (hijri-fit.py SYSTEM_SCRIPTS), from fonts= (the
+pinned cache) or emulator-5558's /system/fonts when no fonts= is given (without them the run fails,
+as hijri-fit.py's does: Bengali's are the binding weekdays). The face estimates a Bengali or
+Devanagari weekday by its name (face-moon.py WD_SYSTEM), as it does an Arabic-script one: no vowel
+sign, virama or nukta is a letter of its own there. The emulator agrees with the widths to about a
+pixel (tools/watchface/weekday.sh shows any weekday and day on it). It also checks that the
+estimates are what the fonts say: each Arabic-script name's advance, each Bengali and Devanagari
+name's ink reach (no narrower than its ink, and no wider than its ink or its advance by more than the
+rounding), each Latin class no narrower than any letter in it, and each figure's advance and left
+side bearing, Bengali's in the watch's own font.
 """
 import importlib.util
 import json
 import os
-import subprocess
 import sys
 import tempfile
 
@@ -43,13 +48,15 @@ FONT_DIR = os.path.join(REPO, "watchface", "src", "main", "res", "font")
 MANROPE = os.path.join(FONT_DIR, "manrope_extrabold.ttf")
 NOTO = os.path.join(FONT_DIR, "noto_sans_arabic_subset_v2_bold.ttf")
 FORMS = os.path.join(REPO, "tools", "watchface", "phone-forms.json")
-SERIAL = "emulator-5558"
 SS = 8
 
 _spec = importlib.util.spec_from_file_location("face_moon", os.path.join(REPO, "tools", "face-moon.py"))
 face_moon = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(face_moon)
 M = face_moon
+_spec = importlib.util.spec_from_file_location("hijri_fit", os.path.join(REPO, "tools", "watchface", "hijri-fit.py"))
+H = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(H)
 
 WESTERN, INDIC, EXTENDED, BENGALI = "0123456789", "٠١٢٣٤٥٦٧٨٩", "۰۱۲۳۴۵۶۷۸۹", "০১২৩৪৫৬৭৮৯"
 # The zeros of the digit sets the face draws in Noto Sans Arabic (ComplicationFields' NOTO_ZEROS).
@@ -88,13 +95,16 @@ def classes_em(text, classes, rest, chars):
 
 def weekday_em(text, rtl):
     if not rtl:
+        named = dict(M.WD_SYSTEM).get(text)
+        if named is not None:
+            return named
         return classes_em(text, M.WD_LATIN, M.WD_LATIN_REST, M.WD_LATIN_CHARS) + len(text) * M.WD_TRACK
     return dict(M.WD_ARABIC).get(text, len(text) * M.WD_ARABIC_REST)
 
 
 def day_em(text, arab):
-    lead = next((em for members, em in (M.DAY_LEAD_NOTO if arab else M.DAY_LEAD_MANROPE) if text[:1] in members), 0)
-    return (len(text) * M.DAY_NOTO if arab else classes_em(text, M.DAY_MANROPE, M.DAY_MANROPE_REST, 2)) - lead
+    lead = next((em for members, em in (M.DAY_LEAD_NOTO if arab else M.DAY_LEAD) if text[:1] in members), 0)
+    return (len(text) * M.DAY_NOTO if arab else classes_em(text, M.DAY_FIGURES, M.DAY_MANROPE_REST, 2)) - lead
 
 
 def scale_of(weekday, day, rtl, arab):
@@ -139,48 +149,65 @@ def ink(text, path, size, rtl=False, spacing=0.0, weight=None):
     return (cols[0] - o) / SS, (cols[-1] + 1 - o) / SS, adv / SS
 
 
-def weekday_font(weekday, rtl, bengali):
+def weekday_font(weekday, rtl, sysdir):
     if rtl:
         return NOTO, None
-    if any("\u0980" <= c <= "\u09ff" for c in weekday):
-        return bengali, 800
+    scr = H.system_script(weekday)
+    if scr:
+        return H.system_font(sysdir, scr), 800
     return MANROPE, None
 
 
-def day_font(day, arab, bengali):
+def day_font(day, arab, sysdir):
     if arab:
         return NOTO, None
-    if any("\u0980" <= c <= "\u09ff" for c in day):
-        return bengali, 800
+    scr = H.system_script(day)
+    if scr:
+        return H.system_font(sysdir, scr), 800
     return MANROPE, None
 
 
-def place(weekday, day, rtl, arab, bengali):
+def place(weekday, day, rtl, arab, sysdir):
     """How the window comes out: (scale, the ink gap px, the weekday's full advance px)."""
     s = scale_of(weekday, day, rtl, arab)
     start, day_end = M.window_edges(rtl)
-    wpath, wweight = weekday_font(weekday, rtl, bengali)
+    wpath, wweight = weekday_font(weekday, rtl, sysdir)
     # Android spaces the letters of Latin, not of the scripts whose letters join (Minikin leaves
-    # Arabic and Bengali unspaced)
+    # Arabic, Bengali and Devanagari unspaced)
     spaced = not rtl and wweight is None
     wl, wr, wadv = ink(weekday, wpath, M.WD_SIZE[rtl], rtl=rtl, spacing=M.WD_TRACK if spaced else 0, weight=wweight)
-    dpath, dweight = day_font(day, arab, bengali)
+    dpath, dweight = day_font(day, arab, sysdir)
     dl, dr, dadv = ink(day, dpath, M.DAY_SIZE, weight=dweight)
     return s, (day_end - dadv + dl) - (start + s * wr), wadv
 
 
 # ---- The estimates against the fonts
 
-def check_estimates():
+def reach(name, path, weight):
+    """A left-to-right weekday's ink reach, em: the larger of its advance and the right end of its ink,
+    drawn at the window's size and at 100 px (Pillow's raster moves the ink's end by a few
+    thousandths of an em between them)."""
+    adv = font(path, 1000, weight).getlength(name) / 1000 / SS
+    return max([adv] + [ink(name, path, size, weight=weight)[1] / size for size in (M.WD_SIZE[False], 100)])
+
+
+def check_estimates(sysdir):
     bad = []
     for name, em in M.WD_ARABIC:
         real = font(NOTO, 1000).getlength(name, direction="rtl") / 1000 / SS
         if abs(real - em) > 0.002:
             bad.append("%s is %.3f em in the font, the face says %.3f" % (name, real, em))
+    for name, em in M.WD_SYSTEM:
+        scr = H.system_script(name)
+        path = H.system_font(sysdir, scr) if scr else None
+        if path is None or not os.path.exists(path):
+            bad.append("%s: no %s to measure it in" % (name, H.SYSTEM_SCRIPTS[scr][2] if scr else "font of the watch's own"))
+            continue
+        real = reach(name, path, 800)
+        if not real <= em <= real + 0.002:
+            bad.append("%s reaches %.4f em in %s at 800, the face says %.3f" % (name, real, os.path.basename(path), em))
     for members, em in M.WD_LATIN:
         for c in members:
-            if "\u0980" <= c <= "\u09ff":
-                continue
             real = font(MANROPE, 1000).getlength(c) / 1000 / SS
             if real > em + 0.0005:
                 bad.append("%r is %.3f em in Manrope ExtraBold, wider than its class's %.3f" % (c, real, em))
@@ -189,28 +216,33 @@ def check_estimates():
             real = font(MANROPE, 1000).getlength(c) / 1000 / SS
             if abs(real - em) > 0.0015:
                 bad.append("figure %r is %.3f em in Manrope ExtraBold, the face says %.3f" % (c, real, em))
-    for path, classes in ((MANROPE, M.DAY_LEAD_MANROPE), (NOTO, M.DAY_LEAD_NOTO)):
+    bengali = H.system_font(sysdir, "beng")
+    if os.path.exists(bengali):
+        for c in M.BENGALI_FIGURES:
+            real = font(bengali, 1000, 800).getlength(c) / 1000 / SS
+            if abs(real - M.DAY_BENGALI) > 0.0015:
+                bad.append("figure %r is %.3f em in Noto Sans Bengali UI at 800, the face says %.3f" % (c, real, M.DAY_BENGALI))
+    else:
+        bad.append("no %s to measure Bengali's figures in" % os.path.basename(bengali))
+    leads = [(MANROPE, None, M.DAY_LEAD_MANROPE), (NOTO, None, M.DAY_LEAD_NOTO)]
+    if os.path.exists(bengali):
+        leads.append((bengali, 800, M.DAY_LEAD_BENGALI))
+    for path, weight, classes in leads:
         for members, em in classes:
             for c in members:
-                l, r, adv = ink(c, path, 100)
+                l, r, adv = ink(c, path, 100, weight=weight)
                 if l / 100 < em - 0.0015 or l / 100 > em + 0.012:
                     bad.append("figure %r's left side bearing is %.3f em, the face takes %.3f" % (c, l / 100, em))
+                # Bengali's are at their least at the day's size too (face-moon.py DAY_LEAD_BENGALI)
+                at_size = ink(c, path, M.DAY_SIZE, weight=weight)[0] / M.DAY_SIZE if weight else em
+                if at_size < em:
+                    bad.append("figure %r's left side bearing is %.4f em at the day's size, under the face's %.3f"
+                               % (c, at_size, em))
     for c in WESTERN + INDIC + EXTENDED:
         real = font(NOTO, 1000).getlength(c) / 1000 / SS
         if abs(real - M.DAY_NOTO) > 0.0015:
             bad.append("figure %r is %.3f em in Noto Sans Arabic Bold, the face says %.3f" % (c, real, M.DAY_NOTO))
     return bad
-
-
-def system_fonts(arg, out):
-    if arg:
-        return arg
-    try:
-        subprocess.run(["adb", "-s", SERIAL, "pull", "/system/fonts/NotoSansBengaliUI-VF.ttf", out],
-                       check=True, capture_output=True, timeout=30)
-    except (OSError, subprocess.SubprocessError):
-        pass
-    return out
 
 
 def main(argv):
@@ -220,22 +252,23 @@ def main(argv):
     if not features.check("raqm"):
         sys.exit("Pillow has no Raqm here, so the weekdays cannot be shaped as Android shapes them")
     with tempfile.TemporaryDirectory() as tmp:
-        bengali = os.path.join(system_fonts(opts.get("fonts"), tmp), "NotoSansBengaliUI-VF.ttf")
-        has_bengali = os.path.exists(bengali)
-        if has_bengali:
-            font(bengali, M.WD_SIZE[False], 800)    # loaded while the copy is there
-            font(bengali, M.DAY_SIZE, 800)
+        sysdir = H.system_fonts(opts.get("fonts"), tmp)
+        missing = H.missing_system_fonts(sysdir)
+        for scr in H.SYSTEM_SCRIPTS:
+            if H.SYSTEM_SCRIPTS[scr][2] not in missing:
+                font(H.system_font(sysdir, scr), M.WD_SIZE[False], 800)    # loaded while the copy is there
+                font(H.system_font(sysdir, scr), M.DAY_SIZE, 800)
         if shows:
             for show in shows:
                 weekday, day = show.split(",")
                 rtl = any("\u0600" <= c <= "\u06ff" for c in weekday)
                 arab = any(c in INDIC + EXTENDED for c in day)
-                s, g, wadv = place(weekday, day, rtl, arab, bengali)
+                s, g, wadv = place(weekday, day, rtl, arab, sysdir)
                 print("%s %s (%s): scale %.3f, the weekday %.1f px at %.2f px, %.1f px from the day"
                       % (weekday, day, "Arabic-Indic" if arab else "right to left" if rtl else "left to right",
                          s, wadv * s, M.WD_SIZE[rtl] * s, g))
             return
-        bad = check_estimates()
+        bad = check_estimates(sysdir)
         for b in bad:
             print("  ESTIMATE: " + b)
         windows, source = phones(opts.get("forms", FORMS))
@@ -245,16 +278,17 @@ def main(argv):
         unchecked = []
         for tags, rtl, names, zero_set, arab in windows:
             lang = ",".join(tags) if len(tags) <= 4 else "%s and %d more" % (",".join(tags[:3]), len(tags) - 3)
-            if any("\u0980" <= c <= "\u09ff" for name in names for c in name) and not has_bengali:
-                print("  %s NOT CHECKED: no Bengali font (fonts=<dir> holding NotoSansBengaliUI-VF.ttf, or start %s);"
-                      " Bengali's are the binding weekdays, so the run cannot pass without it" % (lang, SERIAL))
+            lacks = sorted({H.SYSTEM_SCRIPTS[scr][2] for scr in map(H.system_script, names) if scr} & set(missing))
+            if lacks:
+                print("  %s NOT CHECKED: no %s (fonts=<dir> holding the watch's own fonts, tools/watchface/"
+                      "get-system-fonts.sh, or start emulator-5558); the run cannot pass without it" % (lang, ", ".join(lacks)))
                 unchecked.append(lang)
                 continue
             rows = []
             for name in names:
                 for n in range(1, 32):
                     day = digits(n, zero_set)
-                    s, g, wadv = place(name, day, rtl, arab, bengali)
+                    s, g, wadv = place(name, day, rtl, arab, sysdir)
                     rows.append((g, s, name, day, wadv))
                     cut = wadv > M.WD_BOX
                     if g < least or cut:

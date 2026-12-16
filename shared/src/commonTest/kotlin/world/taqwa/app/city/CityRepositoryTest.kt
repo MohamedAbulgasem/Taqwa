@@ -227,6 +227,28 @@ class CityRepositoryTest {
     }
 
     @Test
+    fun aPersianOrHindiQueryIsFoldedAsThatLanguagesNamesAre() = runTest {
+        // Under Persian a name with a non-joiner is found typed without it on an Arabic keyboard (its yeh for the
+        // Persian one); under Hindi a name with a nukta is found typed without it.
+        val names = CityRepository(
+            loadCsv = { csv },
+            loadNames = { language ->
+                when (language) {
+                    "fa" -> "id,name\n360630,\u0642\u0627\u0647\u0631\u0647\n2643736,\u0644\u0646\u062F\u0646\u200C\u062F\u0631\u06CC"
+                    "hi" -> "id,name\n360630,\u0915\u093C\u093E\u0939\u093F\u0930\u093E"
+                    else -> null
+                }
+            },
+        )
+        names.setLanguage("fa-IR")
+        assertEquals("Londonderry", names.search("\u0644\u0646\u062F\u0646\u062F\u0631\u064A").single().name)
+        assertEquals("\u0644\u0646\u062F\u0646\u200C\u062F\u0631\u06CC", names.search("\u0644\u0646\u062F\u0646\u200C\u062F\u0631\u06CC").single().displayName)
+        assertEquals("Cairo", names.search("\u0642\u0627\u0647\u0631\u0647").single().name)
+        names.setLanguage("hi-IN")
+        assertEquals("\u0915\u093C\u093E\u0939\u093F\u0930\u093E", names.search("\u0915\u093E\u0939\u093F\u0930\u093E").single().displayName)
+    }
+
+    @Test
     fun aPunctuationOnlyQueryMatchesNothingWithoutBecomingABlankQuery() = runTest {
         assertTrue(repo.search("...").isEmpty())
     }

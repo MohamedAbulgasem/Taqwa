@@ -16,8 +16,11 @@ import java.util.Locale
  *
  * Each tag is built as the feed builds it: through [AndroidPlatformFormat] on the tag, with
  * `UiLanguage.of(tag)` as its interface language (the app's language on such a phone, as
- * `everyNamedTagResolvesAsUiLanguageOfIt` holds), through [WatchDateLine], [WatchWords] and
- * [WatchDigits]. It declares no tag list and no digit rule of its own ([PhoneTags]).
+ * `everyNamedTagResolvesAsUiLanguageOfIt` holds), whose face words are [FaceScript]'s language,
+ * through [WatchDateLine], [WatchWords] and [WatchDigits]. It declares no tag list, no digit rule
+ * and no rule of words of its own ([PhoneTags], [FaceScript]). An entry's `language` is the
+ * interface language's code, and its words are that language's own (a Hindi phone's in Devanagari,
+ * a fallback tag's English's).
  *
  * It runs on whatever runtime runs it: the JVM's CLDR in `FaceFormsTest`, which writes the committed
  * file, and the phone's ICU in plan 2 Task 7's harness, whose file is compared with it. Release code
@@ -38,15 +41,16 @@ internal object PhoneForms {
 
     private fun locale(tag: String): String {
         val language = UiLanguage.of(tag)
+        val words = FaceScript.wordsLanguage(language)
         val format = format(tag)
         val digitSets = PhoneTags.digitSets(tag) { format(it) }.map { it.digits }
         // a week from a Sunday, and the first of each month, in the year the face's tools draw
-        val weekdays = (0 until 7).map { WatchDateLine.of(LocalDate(2027, 1, 3 + it), format, language).weekday }
+        val weekdays = (0 until 7).map { WatchDateLine.of(LocalDate(2027, 1, 3 + it), format, words).weekday }
         val months = (1..12).map { month ->
-            val line = WatchDateLine.of(LocalDate(2027, month, 1), format, language)
+            val line = WatchDateLine.of(LocalDate(2027, month, 1), format, words)
             line.gregorian.removePrefix("${line.weekday} ${line.dayNumber} ")
         }
-        val countdown = WatchWords.countdown(language)
+        val countdown = WatchWords.countdown(words)
         val phrases = listOf(
             "hoursMinutes" to countdown.hoursMinutes,
             "hours" to countdown.hours,

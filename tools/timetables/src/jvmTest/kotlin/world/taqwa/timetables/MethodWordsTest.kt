@@ -58,4 +58,26 @@ class MethodWordsTest {
         // The digits are the page's own (Turkish Arabic pages keep Western digits, as the app does).
         assertTrue(words.contains("١٨°") || words.contains("18°"), words)
     }
+
+    /** [ascii]'s digits in the set whose zero is [zero], and its "." as [point]. */
+    private fun drawn(ascii: String, zero: Int, point: Char): String =
+        ascii.map { if (it in '0'..'9') Char(zero + (it - '0')) else if (it == '.') point else it }.joinToString("")
+
+    /** Ruling E17: beside Eastern Arabic digits the angle's point is U+066B; beside Western ones the full stop. */
+    @Test fun aHalfDegreeTakesTheArabicDecimalMarkBesideEasternDigits() {
+        val cairo = city("cairo-egypt", "EG", 30.06263, 31.24967, "Africa/Cairo")
+        val method = timetable.source(cairo, date).effective.method!!
+        val arabicDecimal = Char(0x066B)
+        val egyptian = MethodWords.describe(strings, "ar", method, Formats("ar", "EG"))
+        assertTrue(egyptian.contains(drawn("19.5", 0x0660, arabicDecimal) + "\u00B0"), egyptian)
+        val persian = MethodWords.describe(strings, "fa", method, Formats("fa", "IR"))
+        assertTrue(persian.contains(drawn("19.5", 0x06F0, arabicDecimal) + "\u00B0"), persian)
+        val indianUrdu = MethodWords.describe(strings, "ur", method, Formats("ur", "IN"))
+        assertTrue(indianUrdu.contains(drawn("19.5", 0x06F0, arabicDecimal) + "\u00B0"), indianUrdu)
+        // Western digits keep the full stop, byte for byte as before.
+        for ((language, country) in listOf("ar" to "MA", "ur" to "PK", "fr" to "FR", "tr" to "TR", "en" to "EG")) {
+            val words = MethodWords.describe(strings, language, method, Formats(language, country))
+            assertTrue(words.contains("19.5\u00B0") && arabicDecimal !in words, "$language-$country: $words")
+        }
+    }
 }

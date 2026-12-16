@@ -135,7 +135,7 @@ class FieldFaceTest {
 
     @Test
     fun theFieldsDrawLatinTextInManropeInEveryLatinInterface() {
-        listOf("en", "fr", "tr", "id").forEach { tag ->
+        listOf("en", "fr", "tr", "id", "ms").forEach { tag ->
             assertManrope(layoutUnder(tag, "Cairo", cityField), "city search, $tag")
             assertManrope(layoutUnder(tag, "Rahman", quranField), "Quran search, $tag")
             assertManrope(layoutUnder(tag, "Subhan", phraseField), "Tasbeeh phrase, $tag")
@@ -162,7 +162,7 @@ class FieldFaceTest {
         val layout = dhikrLayoutUnder("en", "سبحان الله", custom = true)
         assertManrope(layout, "the custom phrase")
         assertNoGlyphMissing(layout, "سبحان الله")
-        listOf("fr", "tr", "id").forEach { assertManrope(dhikrLayoutUnder(it, "Subhan", custom = true), "custom phrase, $it") }
+        listOf("fr", "tr", "id", "ms").forEach { assertManrope(dhikrLayoutUnder(it, "Subhan", custom = true), "custom phrase, $it") }
     }
 
     @Test

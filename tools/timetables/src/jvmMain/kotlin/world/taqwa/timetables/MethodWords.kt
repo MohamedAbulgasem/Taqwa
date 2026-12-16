@@ -1,6 +1,7 @@
 package world.taqwa.timetables
 
 import world.taqwa.app.domain.Prayer
+import world.taqwa.app.i18n.NumberMarks
 import world.taqwa.app.i18n.UiLanguage
 import world.taqwa.app.prayer.engine.astro.SunModel
 import world.taqwa.app.prayer.engine.method.IshaRule
@@ -67,14 +68,16 @@ object MethodWords {
 
     /**
      * An angle in whole degrees where it is one (18°), else one decimal (19.5°), never rounded
-     * away; the digits localized, the point the literal "." (the app's `formatAngle`).
+     * away; the digits the page's, the point [NumberMarks.point]'s, as the app's `formatAngle`
+     * writes it: a full stop beside Western digits, the Arabic decimal mark U+066B beside the
+     * Arabic-Indic and Extended Arabic-Indic digits (ruling E17).
      */
     private fun angle(value: Double, f: Formats): String {
         val sign = if (value < 0) "−" else ""
         val tenths = kotlin.math.round(kotlin.math.abs(value) * 10).toInt()
         val whole = tenths / 10
         val fraction = tenths % 10
-        val digits = if (fraction == 0) f.digits(whole) else "${f.digits(whole)}.${f.digits(fraction)}"
+        val digits = if (fraction == 0) f.digits(whole) else "${f.digits(whole)}${NumberMarks.point(f.digits(0))}${f.digits(fraction)}"
         return "$sign$digits"
     }
 }

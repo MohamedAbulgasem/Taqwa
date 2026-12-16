@@ -17,7 +17,9 @@ import java.io.File
 import java.util.Locale
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotEquals
 import kotlin.test.assertNotNull
+import kotlin.test.assertTrue
 import kotlin.test.fail
 
 /**
@@ -87,6 +89,8 @@ class FaceFormsTest {
         val year = (0 until 365).map { LocalDate(2027, 1, 1).plus(DatePeriod(days = it)) }
         for (tag in PhoneTags.TAGS + PhoneTags.FALLBACK_TAGS) {
             val language = UiLanguage.of(tag)
+            // the face's words, as the builder writes them ([FaceScript]: each language's own today)
+            val words = FaceScript.wordsLanguage(language)
             val entry = assertNotNull(locales[tag]?.jsonObject, "$tag is not in the forms file")
             val weekdays = strings(entry.getValue("weekdays").jsonArray)
             val months = strings(entry.getValue("months").jsonArray)
@@ -96,7 +100,7 @@ class FaceFormsTest {
                 val format = format(set.formatTag)
                 val digits = digitsOf(set.digits)
                 for (date in year) {
-                    val written = WatchDigits.of(format, language).write(WatchDateLine.of(date, format, language).gregorian)
+                    val written = WatchDigits.of(format, language).write(WatchDateLine.of(date, format, words).gregorian)
                     val day = date.day.toString().map { digits[it - '0'] }.joinToString("")
                     // the file's weekdays are Sunday first; ISO numbers Monday 1 to Sunday 7
                     val composed = "${weekdays[date.dayOfWeek.ordinal.plus(1) % 7]} $day ${months[date.month.ordinal]}"
@@ -109,12 +113,51 @@ class FaceFormsTest {
     @Test
     fun theFallbackLocalesAreMeasuredAsTheFeedWritesThem() {
         val english = locales.getValue("en").jsonObject
-        for (tag in listOf("hi-IN", "he-IL", "fa-IR", "mr-IN", "zh-CN")) {
+        assertEquals(listOf("he-IL", "mr-IN", "zh-CN"), PhoneTags.FALLBACK_TAGS)
+        for (tag in PhoneTags.FALLBACK_TAGS) {
             val entry = assertNotNull(locales[tag]?.jsonObject, "$tag is not in the forms file")
             assertEquals("en", entry.getValue("language").jsonPrimitive.content, tag)
             assertEquals(false, entry.getValue("rtl").jsonPrimitive.boolean, tag)
             for (key in listOf("weekdays", "months", "countdown")) assertEquals(english.getValue(key), entry.getValue(key), "$tag's $key")
             assertEquals(listOf("0123456789"), strings(entry.getValue("digitSets").jsonArray), "$tag's digit sets")
+        }
+    }
+
+    /**
+     * Persian and Malay phones are measured in their own words, as the feed writes them (the
+     * three-languages design, 3 December 2026), and in Western digits alone: the face's Arabic
+     * subset draws ۴ ۶ ۷ in Urdu's forms, so the feed never sends Persian's own.
+     */
+    @Test
+    fun persianAndMalayAreMeasuredInTheirOwnWordsAndWesternDigits() {
+        val english = locales.getValue("en").jsonObject
+        for ((tag, rtl) in listOf("fa-IR" to true, "fa-AF" to true, "ms-MY" to false)) {
+            val entry = assertNotNull(locales[tag]?.jsonObject, "$tag is not in the forms file")
+            assertEquals(UiLanguage.of(tag).code, entry.getValue("language").jsonPrimitive.content, tag)
+            assertEquals(rtl, entry.getValue("rtl").jsonPrimitive.boolean, tag)
+            assertEquals(listOf("0123456789"), strings(entry.getValue("digitSets").jsonArray), "$tag's digit sets")
+            assertEquals(WatchWords.countdown(UiLanguage.of(tag)).underAMinute, entry.getValue("countdown").jsonObject.getValue("underAMinute").jsonPrimitive.content, tag)
+            for (key in listOf("weekdays", "months", "countdown")) assertNotEquals(english.getValue(key), entry.getValue(key), "$tag's $key")
+        }
+    }
+
+    /**
+     * A Hindi phone is measured in its own words, as the feed writes them (the owner's call for
+     * 1.9.0): Devanagari weekdays, months and countdown, left to right, in Western digits, which
+     * the fit tools measure in the watch's Noto Sans Devanagari UI.
+     */
+    @Test
+    fun aHindiPhoneIsMeasuredInItsOwnWords() {
+        val english = locales.getValue("en").jsonObject
+        val entry = assertNotNull(locales["hi-IN"]?.jsonObject, "hi-IN is not in the forms file")
+        assertEquals("hi", entry.getValue("language").jsonPrimitive.content)
+        assertEquals(false, entry.getValue("rtl").jsonPrimitive.boolean)
+        assertEquals(listOf("0123456789"), strings(entry.getValue("digitSets").jsonArray))
+        assertEquals(WatchWords.countdown(UiLanguage.HINDI).underAMinute, entry.getValue("countdown").jsonObject.getValue("underAMinute").jsonPrimitive.content)
+        for (key in listOf("weekdays", "months", "countdown")) assertNotEquals(english.getValue(key), entry.getValue(key), "hi-IN's $key")
+        val devanagari = { text: String -> text.any { it in '\u0900'..'\u097F' } }
+        for (key in listOf("weekdays", "months")) {
+            for (word in strings(entry.getValue(key).jsonArray)) assertTrue(devanagari(word), "hi-IN's $key: $word")
         }
     }
 

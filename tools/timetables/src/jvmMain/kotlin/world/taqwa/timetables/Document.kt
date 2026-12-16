@@ -173,7 +173,7 @@ class Document(
                     }
                 }
             },
-            // The city's and its country's names in all seven languages, page languages or not (the owner's decision of
+            // The city's and its country's names in all ten languages, page languages or not (the owner's decision of
             // 25 November 2026): every index lists every city, one without a page in its language by these names, linked
             // to its English page. The city's follows its pages' rule ([City.label]) and is null where the list and the
             // app have none; the country's is the one its page in that language would print.

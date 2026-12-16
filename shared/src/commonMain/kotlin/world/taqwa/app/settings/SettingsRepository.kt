@@ -5,6 +5,7 @@ import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import world.taqwa.app.city.WithdrawnCities
 import world.taqwa.app.design.ThemeMode
@@ -22,6 +23,7 @@ import world.taqwa.app.domain.PrayerSettings
 import world.taqwa.app.domain.PrayerSound
 import world.taqwa.app.domain.WidgetBackground
 import world.taqwa.app.i18n.ClockFormat
+import world.taqwa.app.quran.QuranTransliteration
 import world.taqwa.app.quran.ReadingMode
 import world.taqwa.app.quran.ReadingPosition
 import world.taqwa.app.quran.ReadingSettings
@@ -232,6 +234,18 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
     }
 
     /**
+     * Whether the reader may offer the Quran's transliteration ([QuranTransliteration], the Malaysia
+     * rule) under the interface language [uiLanguage] (`uiLanguage().code`, never the device tag):
+     * it follows the stored [location], so arriving in Malaysia hides the line at once and leaving
+     * brings it back; with no location stored, the phone's zone ([deviceZoneId]) decides. Filtered
+     * like the reader's settings, since every write to this DataStore re-emits the location.
+     */
+    fun quranTransliterationOffered(uiLanguage: String, deviceZoneId: () -> String): Flow<Boolean> =
+        location.distinctUntilChanged()
+            .map { QuranTransliteration.offered(uiLanguage, it, deviceZoneId()) }
+            .distinctUntilChanged()
+
+    /**
      * Whether the one-time backfill of the stored location's city facts ([backfillLocation]) has
      * run for it: a city the list gives no region leaves the location without one for good.
      */
@@ -261,6 +275,12 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
      * The reader's preferences: [ReadingSettings.defaultsFor] the device language, with each key
      * that has actually been stored overriding its own default individually — a user who has
      * only ever touched the size slider keeps the language-appropriate mode and translation.
+     *
+     * A stored translation id that is the transliteration's ([QuranTransliteration.ID]) reads as the
+     * language's own translation: no picker offers it, but a debug harness or an edited file could
+     * store it, and the readers of this flow that show a translation (the reader's cards, search,
+     * the adhkar's Quran pages, the Ayah widget) would show the Quran in Latin letters as one, past
+     * the Malaysia rule.
      */
     fun readingSettings(defaultLanguageTag: String): Flow<ReadingSettings> = store.data.map { p ->
         val defaults = ReadingSettings.defaultsFor(defaultLanguageTag)
@@ -268,12 +288,20 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
             mode = p[SettingsKeys.QURAN_MODE].toEnumOr(defaults.mode),
             arabicSizeSp = p[SettingsKeys.QURAN_SIZE] ?: defaults.arabicSizeSp,
             transliteration = p[SettingsKeys.QURAN_TRANSLITERATION] ?: defaults.transliteration,
-            translationId = p[SettingsKeys.QURAN_TRANSLATION] ?: defaults.translationId,
+            translationId = p[SettingsKeys.QURAN_TRANSLATION]?.takeUnless { it == QuranTransliteration.ID }
+                ?: defaults.translationId,
         ).clamped()
     }
 
+    /**
+     * All four reading keys in one edit, and first, in the same edit, the split of the du'a lines'
+     * transliteration from the Quran's ([splitTransliterationIfNeeded]): this is the one writer of
+     * [SettingsKeys.QURAN_TRANSLITERATION], so the du'a lines are frozen where the shared switch left
+     * them before the Quran's can move.
+     */
     suspend fun setReadingSettings(settings: ReadingSettings) {
         store.edit {
+            it.splitTransliterationIfNeeded()
             it[SettingsKeys.QURAN_MODE] = settings.mode.name
             it[SettingsKeys.QURAN_SIZE] = settings.arabicSizeSp
             it[SettingsKeys.QURAN_TRANSLITERATION] = settings.transliteration

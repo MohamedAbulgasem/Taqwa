@@ -288,6 +288,24 @@ class TodayModelTest {
         assertEquals("عصر، ۱۶:۱۰", urdu[3].spoken)
     }
 
+    /**
+     * A Hindi phone sends both watches its own words (the owner's call for 1.9.0), so Today reads
+     * the Hindi heading with the Hindi name inside it and says the line in Hindi, with the rows and
+     * the city in Devanagari.
+     */
+    @Test
+    fun aHindiPhonesTodayIsHindi() {
+        val hindi = TestFeeds.phone("capetown-hi12")
+        val at = TestFeeds.at(0, 16, 30)
+        val today = todayOf(hindi, at)
+        val rows = rowsOf(hindi, at)
+
+        assertEquals("मग़रिब में बाक़ी", today.ring.label)
+        assertEquals("मग़रिब में 2 घंटे 36 मिनट बाक़ी, \u20687:06\u00A0pm\u2069 पर", today.ring.spoken)
+        assertEquals(listOf("फ़ज्र", "सूर्योदय", "ज़ुहर", "अस्र", "मग़रिब", "इशा"), rows.map { it.name })
+        assertEquals("केपटाउन", today.city)
+    }
+
     @Test
     fun withoutSunriseTheListIsTheFivePrayers() {
         // The owner's decision of 9 November 2026: the phone's Show sunrise off, as a phone has it

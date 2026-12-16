@@ -1,12 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- What the watch system shows of the face, in the watch's own language and before any feed
-         (spec 1.3), so none of it can come from the feed: it ships in the phone's seven languages,
-         in the folders the phone's own resources use (values-ar, -fr, -tr, -in, -ur, -bn). The
-         face's name and "Next prayer" are the phone's own words, the fixed slots the pickers also
-         list are named as the watch app names their sources there, and every other phrase had its
-         native review (plan 5 Task 11), spec 1.3's Arabic style and colour names read and approved
-         by Mohamed at M8. FaceStringsTest (wearApp) holds all seven to this file. -->
+         (spec 1.3), so none of it can come from the feed: it ships in the phone's ten languages,
+         in the folders the phone's own resources use (values-ar, -fr, -tr, -in, -ur, -bn, -fa, -ms,
+         -hi). The face's name and "Next prayer" are the phone's own words, and the fixed slots the
+         pickers also list are named as the watch app names their sources there. The first seven
+         languages' other phrases had their native review (plan 5 Task 11), spec 1.3's Arabic style
+         and colour names read and approved by Mohamed at M8. Persian's, Malay's and Hindi's came for
+         1.9.0 (Mohamed's go-ahead of 7 December 2026): the styles and colours as each language's
+         website names them, in its own words (Malay's and Hindi's in Latin until his call of
+         8 December 2026), and the other phrases in words their watch app, phone and website already
+         have, but for three new to the app's texts: Persian's «فاز» and Malay's «fasa», a moon's
+         phase («ماه» and «bulan» alone also read as month), and Hindi's «बायाँ» and «दायाँ», the
+         direct forms of the watch's «बाएँ» and «दाएँ» (its Qibla turns), agreeing with «कॉम्प्लिकेशन».
+         FaceStringsTest (wearApp) holds all ten to this file. -->
 
     <!-- The face's name in the watch's face picker. -->
     <string name="watch_face_name">Taqwa</string>

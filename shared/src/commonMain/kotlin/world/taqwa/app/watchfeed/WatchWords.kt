@@ -32,7 +32,16 @@ import world.taqwa.app.watch.WatchScreenWords
  * are; their compact forms are left empty, so the Tile writes the full ones, and an empty one is
  * not sent ([WatchCountdownPhrases.compactHoursMinutes]). French, Turkish and Indonesian, and
  * Urdu and Bengali kept, wait for their native readers. Under a minute has no number, and keeps
- * its one form.
+ * its one form. Persian, Malay and Hindi came with the three-languages design (3 December 2026):
+ * Persian spells its units out in the phone's own words, its hour and minute (`a11y_hours` and
+ * `a11y_minutes` in values-fa), with no word between them, and بعد ("later") after them,
+ * every piece as Apple's own Persian writes it: its abbreviated duration «۳ ساعت ۵۳ دقیقه» and its
+ * relative-time formatter's «۳ ساعت بعد» and «۵۳ دقیقه بعد» (the Lead's rulings of 5 December 2026:
+ * the single letters the first draft took from Arabic are no Persian abbreviation, and the form
+ * joined by و and closed by دیگر took 131.6 degrees of the Galaxy Moon face's 121.1-degree
+ * countdown room in its widest case, ten hours and ten minutes, where this one takes 118.3). Hindi
+ * writes its words, as Urdu does, so neither Persian nor Hindi has compact forms; Malay closes up
+ * Wear OS's own short units, j and m, as Indonesian does.
  *
  * The screens' words that are not read from the phone's resources ([screens]) are here too, for
  * `watchScreenWords` to join with the ones that are.
@@ -78,6 +87,37 @@ internal object WatchWords {
      * samples).
      */
     fun face(language: UiLanguage): WatchFaceWords = FACE.getValue(language)
+
+    /**
+     * The Galaxy face's day markers where the platform's own overflow its 12-hour line, else null
+     * for the platform's ([world.taqwa.app.i18n.PlatformFormat.dayPeriods]). Persian alone: CLDR's
+     * abbreviated and wide fa markers, قبل‌ازظهر and بعدازظهر as JDK 21 gives them,
+     * make the face's 12-hour line 451 px in its 400 px box, past Ring's lit stroke and Sun's ring
+     * and into Arch's lit stroke, and the dotted short form (ق.ظ.) still reaches Sun's marks; CLDR's narrow fa markers,
+     * ق and ب (JDK 21's `TextStyle.NARROW` for the day period), leave 18 px or more on every style
+     * (the face-fit report of 7 December 2026, measured as `tools/face-centre.py` lays the line out).
+     * Only the face draws the feed's `ui.am` and `ui.pm` (`ComplicationFields.faceSettings`); the
+     * times the screens, the Tile and the complications write keep the phone's own markers.
+     */
+    fun faceDayPeriods(language: UiLanguage): Pair<String, String>? = DAY_PERIODS_ON_FACE[language]
+
+    /**
+     * [dayMonth], the Hijri day and month as the face draws them (the feed's `hijriDayMonth`: the
+     * Moon's Hijri curve, Arch's Hijri line, and the Dates complication's title on any face), with
+     * each conjunct of [FACE_HALF_FORMS] for [language] in its explicit half form: a zero-width joiner
+     * after the virama, which the Unicode Standard (chapter 12, Devanagari, explicit half-consonants)
+     * defines as asking for the half form of the consonant before it. The letters stay the phone's
+     * own (HijriMonthNames); only their shape changes. Hindi alone: the ja-virama-ja of its Dhu
+     * al-Hijjah shapes into one wide ligature in the watch's Noto Sans Devanagari UI, and the Moon's
+     * Hijri curve, whose drawTextOnPath turns glyph i about the half advance of character i (Ruling
+     * 37), turns the aa sign after it into the ligature; as half ja and ja it draws clean (both shot
+     * on a Wear OS 6 emulator on 7 December 2026). The screens, the Tile and the Apple Watch draw the
+     * day's `hijri`, which keeps the phone's own form.
+     */
+    fun faceHijri(dayMonth: String, language: UiLanguage): String =
+        FACE_HALF_FORMS[language].orEmpty().fold(dayMonth) { text, conjunct ->
+            text.replace(conjunct, conjunct.substring(0, 2) + ZERO_WIDTH_JOINER + conjunct.substring(2))
+        }
 
     private val COUNTDOWN: Map<UiLanguage, WatchCountdownPhrases> = mapOf(
         UiLanguage.ENGLISH to WatchCountdownPhrases(
@@ -134,6 +174,27 @@ internal object WatchWords {
             minutes = "%1\$sমিঃ পরে",
             underAMinute = "এক মিনিটের কম সময়ে",
         ),
+        UiLanguage.PERSIAN to WatchCountdownPhrases(
+            hoursMinutes = "%1\$s ساعت %2\$s دقیقه بعد",
+            hours = "%1\$s ساعت بعد",
+            minutes = "%1\$s دقیقه بعد",
+            underAMinute = "کمتر از یک دقیقه",
+        ),
+        UiLanguage.MALAY to WatchCountdownPhrases(
+            hoursMinutes = "%1\$s j %2\$s min lagi",
+            hours = "%1\$s j lagi",
+            minutes = "%1\$s min lagi",
+            underAMinute = "kurang seminit lagi",
+            compactHoursMinutes = "%1\$sj %2\$sm lagi",
+            compactHours = "%1\$sj lagi",
+            compactMinutes = "%1\$sm lagi",
+        ),
+        UiLanguage.HINDI to WatchCountdownPhrases(
+            hoursMinutes = "%1\$s घंटे %2\$s मिनट में",
+            hours = "%1\$s घंटे में",
+            minutes = "%1\$s मिनट में",
+            underAMinute = "एक मिनट से कम में",
+        ),
     )
 
     private val FACE: Map<UiLanguage, WatchFaceWords> = mapOf(
@@ -185,6 +246,27 @@ internal object WatchWords {
             active = "তাকওয়া আপনার ওয়াচ ফেস।",
             chooseIt = "আপনার ওয়াচ ফেস চেপে ধরে রাখুন, তারপর তাকওয়া বেছে নিন।",
             failed = "ওয়াচ ফেস যোগ করা যায়নি। পরে আবার চেষ্টা করুন।",
+        ),
+        UiLanguage.PERSIAN to WatchFaceWords(
+            add = "افزودن صفحهٔ ساعت تقوا",
+            about = "نماز بعدی و شمارش معکوس آن روی صفحهٔ ساعت شما.",
+            active = "تقوا صفحهٔ ساعت شماست.",
+            chooseIt = "صفحهٔ ساعت خود را لمس کنید و نگه دارید، سپس تقوا را انتخاب کنید.",
+            failed = "صفحهٔ ساعت اضافه نشد. بعداً دوباره امتحان کنید.",
+        ),
+        UiLanguage.MALAY to WatchFaceWords(
+            add = "Tambah muka jam Taqwa",
+            about = "Solat seterusnya dan kiraan detiknya pada muka jam anda.",
+            active = "Taqwa ialah muka jam anda.",
+            chooseIt = "Sentuh dan tahan muka jam anda, kemudian pilih Taqwa.",
+            failed = "Tidak dapat menambah muka jam. Cuba lagi nanti.",
+        ),
+        UiLanguage.HINDI to WatchFaceWords(
+            add = "तक़वा वॉच फ़ेस जोड़ें",
+            about = "आपके वॉच फ़ेस पर अगली नमाज़ और उसकी उलटी गिनती।",
+            active = "तक़वा आपका वॉच फ़ेस है।",
+            chooseIt = "अपने वॉच फ़ेस को दबाकर रखें, फिर तक़वा चुनें।",
+            failed = "वॉच फ़ेस नहीं जोड़ा जा सका। बाद में दोबारा कोशिश करें।",
         ),
     )
 
@@ -297,7 +379,9 @@ internal object WatchWords {
             turnLeft = listOf(WatchCount(180, "Putar badan ke kiri sekitar %1\$s derajat")),
         ),
         UiLanguage.URDU to WatchScreenWords(
-            // The new phrases, and the dial's short forms (Ruling 66).
+            // The new phrases, and the dial's short forms (Ruling 66). The Latin unit and its
+            // number are one left-to-right run, held by U+2066 and U+2069, so the right-to-left line
+            // draws "6,600 km", not "km 6,600" (check of build 7).
             openOnPhone = "اپنے فون پر تقویٰ کھولیں",
             updateOnWatch = "اپنی گھڑی پر تقویٰ اپڈیٹ کریں",
             bezelHint = "بیزل گھمائیں یا ٹیپ کریں",
@@ -305,8 +389,8 @@ internal object WatchWords {
             undoAction = "ایک کم کریں",
             phrasesAction = "ذکر منتخب کریں",
             holdLevel = "اپنی کلائی افقی رکھیں",
-            distanceOnDial = "%1\$s km",
-            qiblaDetailOnDial = "%1\$s° · %2\$s km",
+            distanceOnDial = "\u2066%1\$s km\u2069",
+            qiblaDetailOnDial = "%1\$s° · \u2066%2\$s km\u2069",
             countSpoken = "%2\$s میں سے %1\$s",
             nextSpoken = "%1\$s۔ اگلا: %2\$s",
             setCompleteSpoken = "%1\$s۔ چکر مکمل",
@@ -336,6 +420,68 @@ internal object WatchWords {
             turnRight = listOf(WatchCount(180, "ডানে প্রায় %1\$s ডিগ্রি ঘুরুন")),
             turnLeft = listOf(WatchCount(180, "বাঁয়ে প্রায় %1\$s ডিগ্রি ঘুরুন")),
         ),
+        UiLanguage.PERSIAN to WatchScreenWords(
+            // The new phrases, and the dial's short forms (Ruling 66). The Latin unit and its
+            // number are one left-to-right run, held by U+2066 and U+2069, so the right-to-left line
+            // draws "6,600 km", not "km 6,600" (check of build 7).
+            openOnPhone = "تقوا را در تلفن خود باز کنید",
+            updateOnWatch = "تقوا را در ساعت خود به‌روزرسانی کنید",
+            bezelHint = "قاب را بچرخانید یا ضربه بزنید",
+            crownHint = "تاج را بچرخانید یا ضربه بزنید",
+            undoAction = "یکی کمتر",
+            phrasesAction = "انتخاب ذکر",
+            holdLevel = "مچ دست را افقی نگه دارید",
+            distanceOnDial = "\u2066%1\$s km\u2069",
+            qiblaDetailOnDial = "%1\$s° · \u2066%2\$s km\u2069",
+            countSpoken = "%1\$s از %2\$s",
+            nextSpoken = "%1\$s. بعدی: %2\$s",
+            setCompleteSpoken = "%1\$s. دور کامل شد",
+            roundSpoken = "دور کامل شد. %1\$s، دور %2\$s",
+            nameRoundSpoken = "%1\$s، دور %2\$s",
+            countAction = "شمردن",
+            turnRight = listOf(WatchCount(180, "حدود %1\$s درجه به راست بچرخید")),
+            turnLeft = listOf(WatchCount(180, "حدود %1\$s درجه به چپ بچرخید")),
+        ),
+        UiLanguage.MALAY to WatchScreenWords(
+            // The new phrases, and the dial's short forms (Ruling 66).
+            openOnPhone = "Buka Taqwa pada telefon anda",
+            updateOnWatch = "Kemas kini Taqwa pada jam tangan anda",
+            bezelHint = "Putar bezel atau ketik",
+            crownHint = "Putar Digital Crown atau ketik",
+            undoAction = "Kurangkan satu",
+            phrasesAction = "Pilih zikir",
+            holdLevel = "Ratakan jam tangan",
+            distanceOnDial = "%1\$s km",
+            qiblaDetailOnDial = "%1\$s° · %2\$s km",
+            countSpoken = "%1\$s daripada %2\$s",
+            nextSpoken = "%1\$s. Seterusnya, %2\$s",
+            setCompleteSpoken = "%1\$s. Pusingan selesai",
+            roundSpoken = "Pusingan selesai. %1\$s, pusingan %2\$s",
+            nameRoundSpoken = "%1\$s, pusingan %2\$s",
+            countAction = "Kira",
+            turnRight = listOf(WatchCount(180, "Pusing ke kanan kira-kira %1\$s darjah")),
+            turnLeft = listOf(WatchCount(180, "Pusing ke kiri kira-kira %1\$s darjah")),
+        ),
+        UiLanguage.HINDI to WatchScreenWords(
+            // The new phrases, and the dial's short forms (Ruling 66).
+            openOnPhone = "अपने फ़ोन पर तक़वा खोलें",
+            updateOnWatch = "अपनी घड़ी पर तक़वा अपडेट करें",
+            bezelHint = "बेज़ल घुमाएँ या टैप करें",
+            crownHint = "क्राउन घुमाएँ या टैप करें",
+            undoAction = "एक कम करें",
+            phrasesAction = "ज़िक्र चुनें",
+            holdLevel = "अपनी कलाई समतल रखें",
+            distanceOnDial = "%1\$s km",
+            qiblaDetailOnDial = "%1\$s° · %2\$s km",
+            countSpoken = "%2\$s में से %1\$s",
+            nextSpoken = "%1\$s। अगला: %2\$s",
+            setCompleteSpoken = "%1\$s। चक्कर पूरा",
+            roundSpoken = "चक्कर पूरा। %1\$s, चक्कर %2\$s",
+            nameRoundSpoken = "%1\$s, चक्कर %2\$s",
+            countAction = "गिनें",
+            turnRight = listOf(WatchCount(180, "लगभग %1\$s डिग्री दाएँ मुड़ें")),
+            turnLeft = listOf(WatchCount(180, "लगभग %1\$s डिग्री बाएँ मुड़ें")),
+        ),
     )
 
     private val JUMUAH: Map<UiLanguage, String> = mapOf(
@@ -346,5 +492,25 @@ internal object WatchWords {
         UiLanguage.INDONESIAN to "Jumat",
         UiLanguage.URDU to "جمعہ",
         UiLanguage.BENGALI to "জুমা",
+        UiLanguage.PERSIAN to "جمعه",
+        UiLanguage.MALAY to "Jumaat",
+        UiLanguage.HINDI to "जुमा",
     )
+
+    private val DAY_PERIODS_ON_FACE: Map<UiLanguage, Pair<String, String>> = mapOf(
+        UiLanguage.PERSIAN to ("ق" to "ب"),
+    )
+
+    private val ZERO_WIDTH_JOINER = Char(0x200D)
+
+    /**
+     * The conjuncts [faceHijri] draws in their half form, each a consonant, the virama and a
+     * consonant, written as code points. tools/watchface/hijri-fit.py reads this map, so the fit
+     * tools measure the form the face is sent.
+     */
+    private val FACE_HALF_FORMS: Map<UiLanguage, List<String>> = mapOf(
+        UiLanguage.HINDI to listOf(codePoints(0x091C, 0x094D, 0x091C)), // ja, virama, ja: Dhu al-Hijjah's
+    )
+
+    private fun codePoints(vararg points: Int): String = points.joinToString("") { Char(it).toString() }
 }

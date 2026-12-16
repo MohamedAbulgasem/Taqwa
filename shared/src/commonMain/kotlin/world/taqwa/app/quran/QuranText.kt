@@ -30,15 +30,28 @@ object QuranText {
         return textWithMarker.dropLast(marker.length) to marker
     }
 
-    // Harakat, quranic annotation marks, and tatweel (U+0640) — all stripped for search.
-    private val HARAKAT = Regex("[\\u0610-\\u061A\\u064B-\\u065F\\u0670\\u06D6-\\u06ED\\u0640]")
+    /** Harakat, quranic annotation marks, and tatweel (U+0640): all stripped for search, here and in
+     * [TranslationSearchFold]'s Persian, where Khorramdel writes the harakat a reader seldom types. */
+    internal val HARAKAT = Regex("[\\u0610-\\u061A\\u064B-\\u065F\\u0670\\u06D6-\\u06ED\\u0640]")
 
     /**
      * Folds diacritics and alef variants so a search for "الحمد" also matches "ٱلْحَمْدُ": strips
      * harakat/tatweel, then normalises alef wasla (U+0671) and the hamza-bearing alef forms to
-     * plain alef, and alef maksura to yaa.
+     * plain alef, and alef maksura to yaa. A Persian or Urdu keyboard types its own yeh (U+06CC)
+     * and keheh (U+06A9), which the Quran's text never holds: they fold to the Arabic yaa and kaf,
+     * so "رحیم" finds "الرَّحِيمِ" and "کتاب" finds "الْكِتَابُ".
      */
     fun normaliseForSearch(s: String): String = HARAKAT.replace(s, "")
         .replace('ٱ', 'ا').replace('أ', 'ا').replace('إ', 'ا').replace('آ', 'ا').replace('ى', 'ي')
+        .replace('\u06CC', 'ي').replace('\u06A9', 'ك')
         .replace(Regex("\\s+"), " ").trim()
+
+    /**
+     * [normaliseForSearch] for a surah's name, where a Persian or Urdu reader writes the closing
+     * taa marbuta as a heh: "بقره" for البقرة, "فاتحه" for الفاتحة. Teh marbuta (U+0629), heh with
+     * yeh above (U+06C0) and heh goal (U+06C1) all fold to heh. Names only: in the ayahs a taa and
+     * a heh are two letters, and the ayah search keeps them apart.
+     */
+    fun normaliseSurahName(s: String): String = normaliseForSearch(s)
+        .replace('\u0629', '\u0647').replace('\u06C0', '\u0647').replace('\u06C1', '\u0647')
 }

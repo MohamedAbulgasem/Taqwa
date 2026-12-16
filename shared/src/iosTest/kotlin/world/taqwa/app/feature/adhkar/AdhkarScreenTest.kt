@@ -449,10 +449,12 @@ class AdhkarScreenTest {
         setContent {
             Themed {
                 AdhkarReadingContent(
-                    settings = ReadingSettings(arabicSizeSp = 28, transliteration = true),
+                    settings = ReadingSettings(arabicSizeSp = 28),
+                    transliteration = true,
                     showTranslation = true,
                     preview = "بِسْمِ اللَّهِ",
                     onChange = {},
+                    onTransliteration = {},
                     onTranslation = { switched += it },
                 )
             }
@@ -483,27 +485,32 @@ class AdhkarScreenTest {
     }
 
     /**
-     * The sheet writes the reader's settings back whole, so each change must carry everything else
-     * as it was: a size commit or a transliteration switch that dropped the mode or the translation
-     * would change the reader's Quran under it. The mode here is the Mushaf, which the adhkar never
-     * shows, so a default in its place could not pass for it.
+     * The sheet writes the reader's settings back whole for the size, so a size commit must carry
+     * everything else as it was: one that dropped the mode or the translation would change the
+     * reader's Quran under it. The mode here is the Mushaf, which the adhkar never shows, so a
+     * default in its place could not pass for it. The transliteration switch is the adhkar's own
+     * since the Malaysia rule split it from the reader's: it writes nothing of the reader's, so the
+     * reader's transliteration (on here) stays as it is while the du'a lines' (off) is switched.
      */
     @Test
-    fun theSheetsSizeAndTransliterationEachWriteTheWholeSettings() = runComposeUiTest {
+    fun theSheetsSizeWritesTheWholeSettingsAndTheTransliterationOnlyItsOwn() = runComposeUiTest {
         val reading = ReadingSettings(
             mode = ReadingMode.MUSHAF,
             arabicSizeSp = 28,
-            transliteration = false,
+            transliteration = true,
             translationId = "fr.hamidullah",
         )
         val changes = mutableListOf<ReadingSettings>()
+        val switched = mutableListOf<Boolean>()
         setContent {
             Themed {
                 AdhkarReadingContent(
                     settings = reading,
+                    transliteration = false,
                     showTranslation = true,
                     preview = "بِسْمِ اللَّهِ",
                     onChange = { changes += it },
+                    onTransliteration = { switched += it },
                     onTranslation = {},
                 )
             }
@@ -518,8 +525,8 @@ class AdhkarScreenTest {
             onNode(isToggleable() and hasText(getString(Res.string.quran_sheet_transliteration)))
                 .assertIsOff()
                 .performSemanticsAction(SemanticsActions.OnClick)
-            assertEquals(reading.copy(transliteration = true), changes.last())
-            assertEquals(2, changes.size)
+            assertEquals(listOf(true), switched)
+            assertEquals(1, changes.size)
         }
     }
 

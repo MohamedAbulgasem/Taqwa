@@ -57,7 +57,21 @@ class DigitGroupingTest {
         // An ar-LY phone whose own ICU draws Arabic-Indic digits takes the Arabic mark with them.
         assertEquals("٢${arabicMark}٩١٦", DigitGrouping.group(2916, "ar-LY", arabicIndic))
         // An English interface on a Persian phone, whose digits are the extended set.
+        assertEquals("۲${arabicMark}۹۱۶", DigitGrouping.group(2916, "en", extendedArabicIndic))
+    }
+
+    @Test
+    fun persianGroupsWithTheArabicMarkInItsOwnDigitsAndACommaInWesternOnes() {
         assertEquals("۲${arabicMark}۹۱۶", DigitGrouping.group(2916, "fa-IR", extendedArabicIndic))
+        assertEquals("۲${arabicMark}۹۱۶", DigitGrouping.group(2916, "fa-AF", extendedArabicIndic))
+        assertEquals("2,916", DigitGrouping.group(2916, "fa-IR", western))
+    }
+
+    @Test
+    fun malayAndHindiGroupWithAComma() {
+        // Malay is not Indonesian: CLDR writes ms 1,234.5, and the app writes its decimals with a point.
+        assertEquals("2,916", DigitGrouping.group(2916, "ms-MY", western))
+        assertEquals("2,916", DigitGrouping.group(2916, "hi-IN", western))
     }
 
     @Test

@@ -68,6 +68,25 @@ class CityTextTest {
     }
 
     @Test
+    fun aPersianOrUrduKeyboardsYehAndKehehFoldToTheArabicLetters() {
+        // «م\u06A9ه», as a Persian keyboard types Makkah, finds the Arabic «مكة».
+        assertEquals(CityText.fold("مكة"), CityText.fold("م\u06A9ه"))
+        assertEquals("ي", CityText.fold("\u06CC"))
+        assertEquals("ك", CityText.fold("\u06A9"))
+    }
+
+    @Test
+    fun devanagariNuktaIsInvisibleToSearch() {
+        // फ़ precomposed (\u095E), as the bare letter and the nukta (NFC's form), and bare.
+        val bare = CityText.fold("\u092B\u0948\u0938\u0932\u093E\u092C\u093E\u0926")
+        assertEquals(bare, CityText.fold("\u095E\u0948\u0938\u0932\u093E\u092C\u093E\u0926"))
+        assertEquals(bare, CityText.fold("\u092B\u093C\u0948\u0938\u0932\u093E\u092C\u093E\u0926"))
+        for ((composed, letter) in listOf("\u0958" to "\u0915", "\u095B" to "\u091C", "\u095F" to "\u092F")) {
+            assertEquals(letter, CityText.fold(composed))
+        }
+    }
+
+    @Test
     fun tatweelIsRemoved() {
         assertEquals("طرابلس", CityText.fold("طـــرابلس"))
         assertEquals(CityText.fold("طرابلس"), CityText.fold("طـرابـلس"))
@@ -160,5 +179,38 @@ class CityTextTest {
         assertEquals(CityText.fold("\u0995\u09BE\u09DF\u09B0\u09CB"), CityText.fold("\u0995\u09BE\u09AF\u09BC\u09B0\u09CB"))
         assertEquals(CityText.fold("\u09A1\u09BC"), CityText.fold("\u09DC"))
         assertEquals(CityText.fold("\u09A2\u09BC"), CityText.fold("\u09DD"))
+    }
+
+    // Persian and Hindi (CityText.fold with the language): the city search folds a Persian or Hindi name as the Quran
+    // translation search does (TranslationSearchFold), and every other language exactly as before.
+
+    @Test
+    fun persianFoldReadsAnArabicKeyboardsYehAndKafAsPersians() {
+        assertEquals(CityText.fold("\u06A9\u0631\u062C", "fa"), CityText.fold("\u0643\u0631\u062C", "fa"))
+        assertEquals(CityText.fold("\u0634\u06CC\u0631\u0627\u0632", "fa"), CityText.fold("\u0634\u064A\u0631\u0627\u0632", "fa"))
+    }
+
+    @Test
+    fun persianFoldDropsTheNonJoinerAndTheHarakat() {
+        // A name written with the zero-width non-joiner is found typed without it, and the other way round.
+        assertEquals(CityText.fold("\u0631\u06CC\u0634\u0647\u0631", "fa"), CityText.fold("\u0631\u06CC\u200C\u0634\u0647\u0631", "fa"))
+        assertEquals(CityText.fold("\u062A\u0647\u0631\u0627\u0646", "fa"), CityText.fold("\u062A\u0650\u0647\u0652\u0631\u0627\u0646", "fa"))
+        // Without the language the non-joiner stays, as it always has.
+        assertTrue(CityText.fold("\u0631\u06CC\u200C\u0634\u0647\u0631") != CityText.fold("\u0631\u06CC\u0634\u0647\u0631"))
+    }
+
+    @Test
+    fun hindiFoldFindsANameWithOrWithoutItsNukta() {
+        val bare = CityText.fold("\u0917\u093E\u091C\u093F\u092F\u093E\u092C\u093E\u0926", "hi")
+        assertEquals(bare, CityText.fold("\u0917\u093C\u093E\u091C\u093C\u093F\u092F\u093E\u092C\u093E\u0926", "hi"))
+        assertEquals(bare, CityText.fold("\u095A\u093E\u095B\u093F\u092F\u093E\u092C\u093E\u0926", "hi"))
+    }
+
+    @Test
+    fun everyOtherLanguageFoldsAsBefore() {
+        val names = listOf("İstanbul", "\u0634\u064A\u0631\u0627\u0632", "\u0631\u06CC\u200C\u0634\u0647\u0631", "\u09B0\u200C\u09CD\u09AF", "\u0917\u093C\u093E\u091C\u093C\u093F\u092F\u093E\u092C\u093E\u0926", "Zürich")
+        for (language in listOf("", "en", "ar", "fr", "tr", "id", "ur", "bn", "ms")) {
+            for (name in names) assertEquals(CityText.fold(name), CityText.fold(name, language), "$language $name")
+        }
     }
 }

@@ -71,12 +71,17 @@ html[lang="ar"] h1, html[lang="ar"] h2, html[lang="ar"] h3, html[lang="ar"] .lab
 html[lang="ar"] h1 { line-height: 1.3; }
 html[lang="ar"] .label { font-size: 12px; font-weight: 700; }
 html[lang="ar"] .brand, html[lang="ar"] [lang="en"] { font-family: var(--font); }
-/* Urdu and Bengali pages: the system face too — Manrope has neither script — and no tracking. */
-html[lang="ur"] body, html[lang="bn"] body { font-family: var(--font-ar); }
+/* Urdu, Persian, Bengali and Hindi pages: the system face too — Manrope has none of their scripts —
+   and no tracking, which breaks the Arabic script's joins and the headline that joins Devanagari's
+   letters. Urdu's Nastaliq alone takes the taller body line below. */
+html[lang="ur"] body, html[lang="fa"] body, html[lang="bn"] body, html[lang="hi"] body { font-family: var(--font-ar); }
 html[lang="ur"] h1, html[lang="ur"] h2, html[lang="ur"] h3, html[lang="ur"] .label,
-html[lang="bn"] h1, html[lang="bn"] h2, html[lang="bn"] h3, html[lang="bn"] .label { letter-spacing: 0; }
-html[lang="ur"] h1, html[lang="bn"] h1 { line-height: 1.35; }
-html[lang="ur"] .brand, html[lang="bn"] .brand, html[lang="ur"] [lang="en"], html[lang="bn"] [lang="en"] { font-family: var(--font); }
+html[lang="fa"] h1, html[lang="fa"] h2, html[lang="fa"] h3, html[lang="fa"] .label,
+html[lang="bn"] h1, html[lang="bn"] h2, html[lang="bn"] h3, html[lang="bn"] .label,
+html[lang="hi"] h1, html[lang="hi"] h2, html[lang="hi"] h3, html[lang="hi"] .label { letter-spacing: 0; }
+html[lang="ur"] h1, html[lang="fa"] h1, html[lang="bn"] h1, html[lang="hi"] h1 { line-height: 1.35; }
+html[lang="ur"] .brand, html[lang="fa"] .brand, html[lang="bn"] .brand, html[lang="hi"] .brand,
+html[lang="ur"] [lang="en"], html[lang="fa"] [lang="en"], html[lang="bn"] [lang="en"], html[lang="hi"] [lang="en"] { font-family: var(--font); }
 html[lang="ur"] body { line-height: 1.9; }
 
 /* The language picker under the header: every language in its own name and its own face, the
@@ -84,8 +89,8 @@ html[lang="ur"] body { line-height: 1.9; }
 .langs { display: flex; flex-wrap: wrap; gap: 4px 14px; padding-top: 0; padding-bottom: 8px; font-size: 14px; }
 .langs a, .langs span { padding: 2px 0; color: var(--t2); }
 .langs span[aria-current] { color: var(--t1); font-weight: 700; border-bottom: 2px solid var(--accent); }
-.langs [lang="ar"], .langs [lang="ur"] { font-family: var(--font-ar); }
-.langs [lang="bn"] { font-family: var(--font-ar); }
+.langs [lang="ar"], .langs [lang="ur"], .langs [lang="fa"] { font-family: var(--font-ar); }
+.langs [lang="bn"], .langs [lang="hi"] { font-family: var(--font-ar); }
 /* A Latin URL or address inside Arabic prose is one isolated run, so the sentence's own
    punctuation stays with the sentence instead of jumping to the URL's far end. */
 html[dir="rtl"] a, html[dir="rtl"] code { unicode-bidi: isolate; direction: ltr; display: inline-block; max-width: 100%; overflow-wrap: anywhere; }
@@ -162,7 +167,7 @@ html[dir="rtl"] .cities a { display: inline; }
 .section h2 { font-size: clamp(26px, 3.6vw, 34px); margin-bottom: 10px; }
 .section > .wrap > .lede { margin-bottom: 36px; font-size: 18px; }
 
-/* The features: nine cards in three rows of three, Your watch the eighth and Seven languages last.
+/* The features: nine cards in three rows of three, Your watch the eighth and Ten languages last.
    At the wrap's 992 px a column is 317 px, the same columns (and gap) as the phone screens'
    below. Three hold while a column keeps about 270 px, a text column of some 216 px: the wrap
    gives that from a 900 px window (852 px of content). Below it two to a row, and one under
@@ -280,12 +285,13 @@ html[dir="rtl"] .cities a { display: inline; }
 /* What each part needs, once, at the end. */
 .watch-foot { margin-top: 24px; padding-top: 20px; border-top: 1px solid var(--hair); font-size: 14px; line-height: 1.55; color: var(--t2); text-wrap: balance; }
 
-/* Arabic, Urdu and Bengali: no tracking (it breaks the joins), and the heading's two lines at the
-   line height the site gives its own h1 in these scripts. */
-html[lang="ar"] .watch h2, html[lang="ur"] .watch h2, html[lang="bn"] .watch h2,
-html[lang="ar"] .watch h3, html[lang="ur"] .watch h3, html[lang="bn"] .watch h3 { letter-spacing: 0; }
+/* Arabic, Urdu, Persian, Bengali and Hindi: no tracking (it breaks the joins), and the heading's two
+   lines at the line height the site gives its own h1 in these scripts. */
+html[lang="ar"] .watch h2, html[lang="ur"] .watch h2, html[lang="fa"] .watch h2, html[lang="bn"] .watch h2, html[lang="hi"] .watch h2,
+html[lang="ar"] .watch h3, html[lang="ur"] .watch h3, html[lang="fa"] .watch h3, html[lang="bn"] .watch h3, html[lang="hi"] .watch h3 { letter-spacing: 0; }
 html[lang="ar"] .watch .watch-top h2 { line-height: 1.3; }
-html[lang="ur"] .watch .watch-top h2, html[lang="bn"] .watch .watch-top h2 { line-height: 1.35; }
+html[lang="ur"] .watch .watch-top h2, html[lang="fa"] .watch .watch-top h2, html[lang="bn"] .watch .watch-top h2,
+html[lang="hi"] .watch .watch-top h2 { line-height: 1.35; }
 
 @media (max-width: 720px) {
   .watch-top { grid-template-columns: minmax(0, 1fr); gap: 28px; }
@@ -345,7 +351,7 @@ html[lang="ur"] .watch .watch-top h2, html[lang="bn"] .watch .watch-top h2 { lin
 /* Laid out as the app's Prayer screen is: the ring and the five prayers, then the month. */
 .sr { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 .tag { display: inline-block; font-size: 11px; font-weight: 700; color: var(--accent); border: 1px solid color-mix(in srgb, var(--accent) 40%, transparent); border-radius: 999px; padding: 0 8px; line-height: 18px; white-space: nowrap; }
-html[lang="ar"] .tag, html[lang="ur"] .tag, html[lang="bn"] .tag { font-size: 12px; }
+html[lang="ar"] .tag, html[lang="ur"] .tag, html[lang="fa"] .tag, html[lang="bn"] .tag, html[lang="hi"] .tag { font-size: 12px; }
 .tag[hidden] { display: none; }
 
 .city-hero { display: grid; grid-template-columns: minmax(0, 1.12fr) minmax(0, 0.88fr); gap: 48px; align-items: start; padding-block: 30px 52px; }
@@ -362,7 +368,7 @@ html[lang="ar"] .tag, html[lang="ur"] .tag, html[lang="bn"] .tag { font-size: 12
 html[dir="rtl"] .ring { transform: scaleX(-1); }
 .ring-text { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; text-align: center; padding-inline: 22px; }
 .ring-label { font-size: 11px; font-weight: 800; letter-spacing: 0.16em; text-transform: uppercase; color: var(--accent); line-height: 1.35; }
-html[lang="ar"] .ring-label, html[lang="ur"] .ring-label, html[lang="bn"] .ring-label { font-size: 13px; letter-spacing: 0; font-weight: 700; }
+html[lang="ar"] .ring-label, html[lang="ur"] .ring-label, html[lang="fa"] .ring-label, html[lang="bn"] .ring-label, html[lang="hi"] .ring-label { font-size: 13px; letter-spacing: 0; font-weight: 700; }
 .ring-count { font-size: 40px; font-weight: 300; line-height: 1.12; font-variant-numeric: tabular-nums; }
 .ring-at { font-size: 14px; color: var(--t2); font-variant-numeric: tabular-nums; }
 .tl { list-style: none; margin: 0; padding: 0; width: 100%; position: relative; }
@@ -390,7 +396,7 @@ html[lang="ar"] .ring-label, html[lang="ur"] .ring-label, html[lang="bn"] .ring-
 .tt { width: 100%; color: var(--t1); border-collapse: collapse; font-variant-numeric: tabular-nums; font-size: 15px; }
 .tt th, .tt td { text-align: start; white-space: nowrap; border-bottom: 1px solid var(--hair); }
 .tt thead th { font-size: 11px; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; color: var(--t3); padding: 12px 10px; }
-html[lang="ar"] .tt thead th, html[lang="ur"] .tt thead th, html[lang="bn"] .tt thead th { font-size: 12.5px; letter-spacing: 0; font-weight: 700; }
+html[lang="ar"] .tt thead th, html[lang="ur"] .tt thead th, html[lang="fa"] .tt thead th, html[lang="bn"] .tt thead th, html[lang="hi"] .tt thead th { font-size: 12.5px; letter-spacing: 0; font-weight: 700; }
 .tt td, .tt tbody th { padding: 7px 10px; font-weight: 400; }
 .tt thead th:first-child, .tt tbody th.d { padding-inline-start: 16px; }
 /* The six times get one width, wide enough for Friday's Dhuhr and its Jumuʿah pill, so the
@@ -473,7 +479,7 @@ html[dir="rtl"] .cities a[dir="ltr"] { direction: ltr; }
   .month { padding-block: 28px; }
   .tt { font-size: 13px; }
   .tt thead th { font-size: 9.5px; letter-spacing: 0.04em; padding: 10px 4px; text-align: center; white-space: normal; line-height: 1.25; }
-  html[lang="ar"] .tt thead th, html[lang="ur"] .tt thead th, html[lang="bn"] .tt thead th { font-size: 11px; }
+  html[lang="ar"] .tt thead th, html[lang="ur"] .tt thead th, html[lang="fa"] .tt thead th, html[lang="bn"] .tt thead th, html[lang="hi"] .tt thead th { font-size: 11px; }
   .tt thead th.d { text-align: start; padding-inline-start: 12px; }
   .tt td { padding: 6px 4px; text-align: center; }
   .tt tbody th.d { padding: 6px 4px 6px 0; padding-inline-start: 12px; line-height: 1.2; }
@@ -526,6 +532,15 @@ a { color: var(--accent-text); }
 /* Targets: the language row's links are 44 px tall (spec §3.1, §8). */
 .langs { gap: 0 14px; padding-bottom: 0; }
 .langs a, .langs span { padding-block: 10px; line-height: 24px; }
+/* On a phone Bahasa Indonesia and Bahasa Melayu go by their shorter own names, Indonesia and Melayu
+   (CLDR's names for the two, in the two languages), so the ten names take two lines at today's size,
+   gaps and 44 px targets. A wider screen keeps the full names. */
+.langs .long, .langs .short { padding: 0; color: inherit; }
+.langs .short { display: none; }
+@media screen and (max-width: 720px) {
+  .langs .long { display: none; }
+  .langs .short { display: inline; }
+}
 
 /* The city hero (spec §3.1–3.2): the copy, the Today card, the Qibla line and, on desktop, the
    pitch with the stores block under it; on phones the pitch is hidden (the app section carries
@@ -694,7 +709,7 @@ button.print[hidden] { display: none; }
    first line, so a cell with a second line grows down and the row stays aligned at the top. */
 .tt thead th { color: var(--t2); vertical-align: bottom; }
 .tt thead th small.dv { display: none; font-size: 10px; font-weight: 700; letter-spacing: 0; text-transform: none; line-height: 1.3; }
-html[lang="ar"] .tt thead th small.dv, html[lang="ur"] .tt thead th small.dv, html[lang="bn"] .tt thead th small.dv { font-size: 11px; }
+html[lang="ar"] .tt thead th small.dv, html[lang="ur"] .tt thead th small.dv, html[lang="fa"] .tt thead th small.dv, html[lang="bn"] .tt thead th small.dv, html[lang="hi"] .tt thead th small.dv { font-size: 11px; }
 main.dv .tt thead th small.dv { display: block; }
 .tt td.t, .tt td.h, .tt tbody th.d { vertical-align: top; line-height: 1.3; }
 .tt td.t small.dv { display: none; font-size: 11px; font-weight: 400; color: var(--t2); line-height: 1.3; margin-top: 1px; white-space: nowrap; }
@@ -771,7 +786,7 @@ html[dir="rtl"] .cautious-line { direction: rtl; }
 .checks-table { width: 100%; border-collapse: collapse; font-size: 14px; line-height: 1.4; color: var(--t1); font-variant-numeric: tabular-nums; }
 .checks-table th, .checks-table td { text-align: start; padding: 9px 10px; border-bottom: 1px solid var(--hair); vertical-align: top; }
 .checks-table thead th { font-size: 11px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: var(--t2); white-space: nowrap; }
-html[lang="ar"] .checks-table thead th, html[lang="ur"] .checks-table thead th, html[lang="bn"] .checks-table thead th { font-size: 12.5px; letter-spacing: 0; font-weight: 700; }
+html[lang="ar"] .checks-table thead th, html[lang="ur"] .checks-table thead th, html[lang="fa"] .checks-table thead th, html[lang="bn"] .checks-table thead th, html[lang="hi"] .checks-table thead th { font-size: 12.5px; letter-spacing: 0; font-weight: 700; }
 .checks-table thead th:first-child, .checks-table tbody th { padding-inline-start: 16px; }
 .checks-table tbody th { font-weight: 700; min-width: 11em; }
 .checks-table tbody th small, .checks-table tbody td small { display: block; margin-top: 2px; font-size: 12px; font-weight: 400; line-height: 1.4; color: var(--t2); }
@@ -909,7 +924,7 @@ html[dir="rtl"] .index-checks a { direction: rtl; }
     .month h2 { font-size: 18px; }
     .month-head { margin-bottom: 6px; }
     .tt, .tt td.h, .tt tbody th.d span { font-size: 11px; }
-    html[lang="ar"] .tt thead th, html[lang="ur"] .tt thead th, html[lang="bn"] .tt thead th { font-size: 11px; }
+    html[lang="ar"] .tt thead th, html[lang="ur"] .tt thead th, html[lang="fa"] .tt thead th, html[lang="bn"] .tt thead th, html[lang="hi"] .tt thead th { font-size: 11px; }
     .tt thead th { padding: 4px 5px; white-space: normal; }
     .tt td, .tt tbody th { padding: 1px 5px; }
     .tt td.t, .tt td.h, .tt tbody th.d { line-height: 1.15; }

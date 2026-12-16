@@ -2,14 +2,16 @@ package world.taqwa.timetables
 
 import java.io.File
 
-/** The seven languages the site and the app are written in. */
-val SITE_LANGUAGES = listOf("en", "ar", "fr", "tr", "id", "ur", "bn")
+/** The ten languages the site and the app are written in, in the app's order ([world.taqwa.app.i18n.UiLanguage]). */
+val SITE_LANGUAGES = listOf("en", "ar", "fr", "tr", "id", "ur", "bn", "fa", "ms", "hi")
 
 /**
  * One city of the curated list, resolved against the app's own city data: the coordinates, the
  * time zone, the country and its first-level region ([admin1]) always come from the app's
  * `cities.csv`, and the names from its `city-names-<lang>.csv`, unless the list overrides a name
- * it knows to be wrong. [region] is the site's own grouping of countries ([Regions]).
+ * it knows to be wrong. Malay has no such file in the app, so the list's own names are the only
+ * source of every city's name in Malay. [region] is the site's own grouping of countries
+ * ([Regions]).
  */
 data class City(
     val slug: String,
@@ -47,8 +49,10 @@ class CatalogError(problems: List<String>) :
  *     slug  id  languages  featured  names
  *
  * `languages` and `featured` are space-separated language codes; `names` is `lang=Name` pairs
- * separated by `;`, used only to correct a name the app's data has wrong. Lines starting with `#`
- * are comments.
+ * separated by `;`. Where the app names the city (English in `cities.csv`, eight languages in their
+ * `city-names-<lang>.csv`), a pair only corrects a name the app's data has wrong; in Malay, which has
+ * no city file in the app, the pairs are the only source of every city's name, and `CityLabelsTest`
+ * fails a city without its Persian, Malay or Hindi name. Lines starting with `#` are comments.
  *
  * There is no Asr or method column: a page shows what the app shows a user there who has changed
  * nothing, and the app's engine decides both from the place.

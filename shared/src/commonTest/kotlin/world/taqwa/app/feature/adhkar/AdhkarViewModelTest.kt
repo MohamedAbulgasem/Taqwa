@@ -37,6 +37,7 @@ import world.taqwa.app.i18n.EnglishPlatformFormat
 import world.taqwa.app.prayer.PrayerTimesEngine
 import world.taqwa.app.qibla.Haptics
 import world.taqwa.app.quran.Ayah
+import world.taqwa.app.quran.ReadingSettings
 import world.taqwa.app.settings.AdhkarStore
 import world.taqwa.app.settings.SettingsRepository
 import kotlin.test.Test
@@ -49,7 +50,7 @@ import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
 
-/** The store with nothing behind it but three flows: what the view model writes is what it reads. */
+/** The store with nothing behind it but flows: what the view model writes is what it reads. */
 private class MemoryAdhkarStore : AdhkarStore {
     val progress = mapOf(
         AdhkarSet.MORNING to MutableStateFlow<String?>(null),
@@ -84,6 +85,14 @@ private class MemoryAdhkarStore : AdhkarStore {
 
     override suspend fun setTranslation(on: Boolean) {
         translationOn.value = on
+    }
+
+    private val transliterationOn = MutableStateFlow(false)
+
+    override val transliteration: Flow<Boolean> = transliterationOn
+
+    override suspend fun setTransliteration(on: Boolean) {
+        transliterationOn.value = on
     }
 }
 
@@ -144,6 +153,8 @@ class AdhkarViewModelTest {
         val reopen: () -> AdhkarViewModel,
         /** Every set the view model reported finished, with its date, in order. */
         val completed: MutableList<Pair<AdhkarSet, LocalDate>>,
+        /** The real settings store the view model reads the reader's size from. */
+        val settings: SettingsRepository,
     )
 
     private class Clock(var now: Instant)
@@ -189,7 +200,7 @@ class AdhkarViewModelTest {
                 },
             )
         }
-        return Rig(build(), store, haptics, day, clock, build, completed)
+        return Rig(build(), store, haptics, day, clock, build, completed, settings)
     }
 
     /**
@@ -704,6 +715,29 @@ class AdhkarViewModelTest {
         runCurrent()
         assertFalse(rig.store.translation.first())
         assertFalse(rig.viewModel.state.value.showTranslation)
+    }
+
+    @Test fun `the transliteration switch is the adhkar's own`() = runTest {
+        val rig = rig("transliteration-own", ::tenPastFajr)
+        rig.viewModel.open(AdhkarSet.MORNING)
+        loaded(rig, AdhkarSet.MORNING)
+        assertFalse(rig.viewModel.state.value.transliteration)
+        rig.viewModel.setTransliteration(true)
+        runCurrent()
+        assertTrue(rig.store.transliteration.first())
+        assertTrue(rig.viewModel.state.value.transliteration)
+        // The Malaysia rule's split: the du'a lines' switch never switches the Quran's.
+        assertFalse(rig.settings.readingSettings("en").first().transliteration)
+    }
+
+    @Test fun `the reader's transliteration does not reach the du'a pages`() = runTest {
+        val rig = rig("transliteration-reader", ::tenPastFajr)
+        rig.viewModel.open(AdhkarSet.MORNING)
+        loaded(rig, AdhkarSet.MORNING)
+        rig.settings.setReadingSettings(ReadingSettings(arabicSizeSp = 34, transliteration = true))
+        // The size is the reader's and arrives; the reader's transliteration does not come with it.
+        val after = rig.viewModel.state.first { it.arabicSizeSp == 34 }
+        assertFalse(after.transliteration)
     }
 
     @Test fun `the translation toggle persists`() = runTest {

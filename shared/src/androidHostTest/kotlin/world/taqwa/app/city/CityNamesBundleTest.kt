@@ -8,10 +8,11 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * Guards the six bundled `city-names-<lang>.csv` files against `cities.csv` itself (design spec
+ * Guards the eight bundled `city-names-<lang>.csv` files against `cities.csv` itself (design spec
  * §7): every translated name must join onto a city that is actually in the bundle, no id may
  * appear twice, and the handful of cities the design was argued over must resolve to the names
- * it quotes.
+ * it quotes. The Persian and Hindi files come from Wikidata's labels (`tools/build-city-db.py`,
+ * `WIKIDATA_LANGS`), the other six from GeoNames' alternate names.
  *
  * Lives in `androidHostTest` — the module's JVM unit test source set, run by
  * `:shared:testAndroidHostTest` — because it reads the real resource files. Compose resources are
@@ -20,7 +21,7 @@ import kotlin.test.assertTrue
  */
 class CityNamesBundleTest {
 
-    private val languages = listOf("ar", "id", "ur", "bn", "tr", "fr")
+    private val languages = listOf("ar", "id", "ur", "bn", "tr", "fr", "fa", "hi")
 
     private fun resource(name: String): File {
         val moduleRelative = File("src/commonMain/composeResources/files/$name")
@@ -132,7 +133,9 @@ class CityNamesBundleTest {
      * special region, Indonesia's "Kota" for its cities), a name without its article or with a mark on every
      * letter, a state or country after the city's name, or no name at all. The site titles its city pages
      * with these names, city then country, and its indexes name other cities by them, so a rebuild that
-     * lost the table would title Algiers' Arabic page with the country's name twice.
+     * lost the table would title Algiers' Arabic page with the country's name twice. Its Persian and Hindi
+     * entries (5 Dec 2026) win over the Wikidata label those two files are built from: the website's names for
+     * its 73 cities, which are the fawiki or hiwiki title or the label less a qualifier, and Dushanbe's.
      */
     @Test
     fun theNamesFixedOverGeoNamesStayFixed() {
@@ -237,9 +240,43 @@ class CityNamesBundleTest {
                 6167865 to "টরন্টো",
                 7483813 to "নাটোর",
             ),
+            "fa" to mapOf(
+                250090 to "زرقا",
+                292223 to "دبی",
+                314830 to "غازی آنتپ",
+                1215502 to "باندا آچه",
+                1221874 to "دوشنبه",
+                1622786 to "ماکاسار",
+                1633070 to "پالمبانگ",
+                1650357 to "باندونگ",
+                1735106 to "جرج تاون",
+                1880252 to "سنگاپور",
+                2530335 to "طنجه",
+                2800866 to "بروکسل",
+                2803138 to "آنتورپ",
+            ),
             "fr" to mapOf(
                 359783 to "Assiout",
                 1736376 to "Kota Bharu",
+            ),
+            "hi" to mapOf(
+                101628 to "तबुक",
+                107304 to "बुरैदाह",
+                316541 to "दियारबाकिर",
+                360761 to "मंसूरा",
+                993800 to "जोहान्सबर्ग",
+                1007311 to "डरबन",
+                1214520 to "मेदान",
+                1221874 to "दुशान्बे",
+                1622786 to "मकास्सर",
+                1650357 to "बानदुंग",
+                1820906 to "बंदर सेरी बेगवान",
+                1880252 to "सिंगापुर",
+                2530335 to "टैंजियर",
+                2542997 to "मराकेश",
+                2800866 to "ब्रुसेल्स",
+                3369157 to "केपटाउन",
+                6167865 to "टोरोंटो",
             ),
             "id" to mapOf(
                 359783 to "Asyut",
@@ -303,6 +340,160 @@ class CityNamesBundleTest {
             for ((id, name) in names) {
                 assertEquals(name, file[id], "city-names-$language.csv, id $id")
             }
+        }
+    }
+
+    /**
+     * Thirty well-known cities in each, hand-checked on 5 Dec 2026 against the item's Wikidata label and its fawiki
+     * or hiwiki title: each name is the title, or the label where the title adds a qualifier or spells the name
+     * another accepted way (Kathmandu, Cairo), and Dushanbe's is its own item's label (NAME_FIXES).
+     */
+    @Test
+    fun theHandCheckedPersianAndHindiNamesStay() {
+        val expected = mapOf(
+            "fa" to mapOf(
+                112931 to "تهران", // Tehran
+                124665 to "مشهد", // Mashhad
+                418863 to "اصفهان", // Isfahan
+                115019 to "شیراز", // Shiraz
+                113646 to "تبریز", // Tabriz
+                128747 to "کرج", // Karaj
+                119208 to "قم", // Qom
+                144448 to "اهواز", // Ahvaz
+                1138958 to "کابل", // Kabul
+                1140026 to "هرات", // Herat
+                1133616 to "مزار شریف", // Mazār-e Sharīf
+                1221874 to "دوشنبه", // Dushanbe
+                98182 to "بغداد", // Baghdad
+                98860 to "نجف", // Najaf
+                94824 to "کربلا", // Karbala
+                104515 to "مکه", // Makkah
+                109223 to "مدینه", // Madinah
+                108410 to "ریاض", // Riyadh
+                360630 to "قاهره", // Cairo
+                745044 to "استانبول", // Istanbul
+                323786 to "آنکارا", // Ankara
+                170654 to "دمشق", // Damascus
+                2643743 to "لندن", // London
+                2988507 to "پاریس", // Paris
+                524901 to "مسکو", // Moscow
+                5128581 to "نیویورک", // New York City
+                1273294 to "دهلی", // Delhi
+                1174872 to "کراچی", // Karachi
+                1172451 to "لاهور", // Lahore
+                1816670 to "پکن", // Beijing
+            ),
+            "hi" to mapOf(
+                1273294 to "दिल्ली", // Delhi
+                1275339 to "मुम्बई", // Mumbai
+                1275004 to "कोलकाता", // Kolkata
+                1264527 to "चेन्नई", // Chennai
+                1277333 to "बेंगलुरु", // Bengaluru
+                1269843 to "हैदराबाद", // Hyderabad
+                1279233 to "अहमदाबाद", // Ahmedabad
+                1259229 to "पुणे", // Pune
+                1264733 to "लखनऊ", // Lucknow
+                1269515 to "जयपुर", // Jaipur
+                1267995 to "कानपुर", // Kanpur
+                1260086 to "पटना", // Patna
+                1275841 to "भोपाल", // Bhopal
+                1279259 to "आगरा", // Agra
+                1253405 to "वाराणसी", // Varanasi
+                1255634 to "श्रीनगर", // Srinagar
+                1174872 to "कराची", // Karachi
+                1172451 to "लाहौर", // Lahore
+                1185241 to "ढाका", // Dhaka
+                1283240 to "काठमांडू", // Kathmandu
+                104515 to "मक्का", // Makkah
+                109223 to "मदीना", // Madinah
+                292223 to "दुबई", // Dubai
+                2643743 to "लंदन", // London
+                5128581 to "न्यूयॉर्क नगर", // New York City
+                2988507 to "पेरिस", // Paris
+                524901 to "मास्को", // Moscow
+                1816670 to "बीजिंग", // Beijing
+                360630 to "क़ाहिरा", // Cairo
+                745044 to "इस्तांबुल", // Istanbul
+            ),
+        )
+        for ((language, names) in expected) {
+            val file = namePairs(language).toMap()
+            for ((id, name) in names) assertEquals(name, file[id], "city-names-$language.csv, id $id")
+        }
+    }
+
+    /**
+     * The second pass of 5 Dec 2026 over the Persian and Hindi names (`tools/build-city-db.py`): a label that adds a word
+     * for city, town or port the city's name does not have (`PLACE_WORDS`) or gives two forms is not the name, and the
+     * fawiki or hiwiki title is where it is bare; a name another city's label gave is corrected or dropped
+     * (`NAME_FIXES`, `NAME_DROPS`); and a big city or capital whose GeoNames id's items give no name takes its own item's
+     * (the snapshot's second match).
+     */
+    @Test
+    fun theSecondPassNamesStay() {
+        val expected = mapOf(
+            "fa" to mapOf(
+                1271987 to "اتاوه", // Etawah: fawiki's title; the label was Ottawa's name
+                6094817 to "اتاوا", // Ottawa
+                1271308 to "غازی‌آباد", // Ghaziabad: ghayn and the non-joiner
+                292223 to "دبی", // Dubai: the label adds city
+                139817 to "بوشهر", // Bushehr: the label adds port
+                1275339 to "بمبئی", // Mumbai: the label gives two forms
+                4990729 to "دیترویت", // Detroit: the label was Michigan
+                3117735 to "مادرید", // Madrid: its own item (second match)
+                1795565 to "شنژن", // Shenzhen: its own item (second match)
+                1819729 to "هنگ کنگ", // Hong Kong: its own item (second match)
+                587084 to "باکو", // Baku: its own item (second match)
+                1814906 to "چونگ‌چینگ", // Chongqing: fawiki's title over the label
+            ),
+            "hi" to mapOf(
+                3117735 to "मद्रिद", // Madrid: its own item; the GeoNames id's label was Madrid city
+                1795565 to "शेन्झेन", // Shenzhen: its own item (second match)
+                587084 to "बाकू", // Baku: its own item (second match)
+                1185099 to "सिलहट", // Sylhet: hiwiki's title; the label added city corporation
+                6690989 to "बेथनल ग्रीन", // Bethnal Green: the label named Globe Town
+                1265964 to "कोतमा", // Kotma: the label named Bijuri
+            ),
+        )
+        for ((language, names) in expected) {
+            val file = namePairs(language).toMap()
+            for ((id, name) in names) assertEquals(name, file[id], "city-names-$language.csv, id $id")
+        }
+        val none = listOf(
+            "hi" to 128747, // Karaj: the label misreads it
+            "hi" to 2036502, // Jilin: the label added city
+            "hi" to 214481, // Kananga: the label named Mwene-Ditu
+            "fa" to 1528249, // Manas: the label was its former name
+            "hi" to 1528249, // Manas
+            "hi" to 1566319, // Thai Nguyen: the label was Taiyuan's name
+            "fa" to 41428, // Padegan-e Manjil: the label named a training centre
+        )
+        for ((language, id) in none) {
+            assertTrue(namePairs(language).none { it.first == id }, "city-names-$language.csv should not name $id")
+        }
+    }
+
+    /**
+     * No Persian or Hindi name gives two forms (a slash or a hyphen between spaces), and none holds the word for city
+     * on its own («شهر», «शहर») unless the city's English name, less its marks, holds it too (Sadr City,
+     * Madīnat as Sādāt), as `PLACE_WORDS` keeps them; a city word inside one written word (Shahrekord, Bulandshahr)
+     * is part of the name.
+     */
+    @Test
+    fun persianAndHindiNamesCarryNoWordForCityTheirNameDoesNot() {
+        val english = resource("cities.csv").readText().lineSequence().drop(1).filter { it.isNotBlank() }
+            .associate { it.substringBefore(',').toInt() to it.split(",")[1] }
+        val latin = listOf("city", "shahr", "shahar", "nagar", "town", "madinat")
+        for ((language, word) in listOf("fa" to "شهر", "hi" to "शहर")) {
+            val pairs = namePairs(language)
+            val twoForms = pairs.filter { (_, name) -> '/' in name || " - " in name }
+            assertTrue(twoForms.isEmpty(), "city-names-$language.csv: $twoForms")
+            val withCity = pairs.filter { (id, name) ->
+                val key = Normalizer.normalize(english.getValue(id), Normalizer.Form.NFD)
+                    .replace(Regex("\\p{M}"), "").lowercase()
+                word in name.split(' ') && latin.none { it in key }
+            }
+            assertTrue(withCity.isEmpty(), "city-names-$language.csv: $withCity")
         }
     }
 
@@ -384,11 +575,33 @@ class CityNamesBundleTest {
         assertEquals("Cape Town", repo.search("cape town").first().displayName)
     }
 
+    /**
+     * The Persian names are in Persian letters, with the Persian yeh and keheh and never an Arabic keyboard's yeh, alef
+     * maksura or kaf, and the Hindi ones in Devanagari; neither carries a qualifier (brackets, a comma, a slash) or is
+     * the city's English name, as `tools/build-city-db.py` keeps them (`WIKIDATA_LANGS`).
+     */
+    @Test
+    fun persianNamesAreInPersianLettersAndHindiNamesInDevanagari() {
+        val persian = (0x0621..0x063A) + (0x0641..0x0648) - 0x0643 +
+            listOf(0x067E, 0x0686, 0x0698, 0x06A9, 0x06AF, 0x06CC, 0x06C0, 0x0654, 0x200C) + (0x064B..0x0652)
+        val hindi = (0x0900..0x0963) + (0x0971..0x097F) + listOf(0x200C, 0x200D)
+        val english = resource("cities.csv").readText().lineSequence().drop(1).filter { it.isNotBlank() }
+            .associate { it.substringBefore(',').toInt() to it.split(",")[1] }
+        for ((language, letters) in listOf("fa" to persian.toSet(), "hi" to hindi.toSet())) {
+            val pairs = namePairs(language)
+            assertTrue(pairs.size > 10_000, "city-names-$language.csv has ${pairs.size} names")
+            val bad = pairs.filter { (_, name) -> name.any { it != ' ' && it != '-' && it.code !in letters } }
+            assertTrue(bad.isEmpty(), "city-names-$language.csv: ${bad.take(5)}")
+            val sameAsEnglish = pairs.filter { (id, name) -> name.equals(english[id], ignoreCase = true) }
+            assertTrue(sameAsEnglish.isEmpty(), "city-names-$language.csv: ${sameAsEnglish.take(5)}")
+        }
+    }
+
     @Test
     fun everyNameIsInUnicodesComposedForm() {
         // The city build writes NFC (tools/build-city-db.py): GeoNames had Bengali nukta letters precomposed and Arabic
         // marks out of canonical order, so the same name could be two strings.
-        for (language in listOf("ar", "bn", "fr", "id", "tr", "ur")) {
+        for (language in languages) {
             val bad = namePairs(language).filterNot { (_, name) -> Normalizer.isNormalized(name, Normalizer.Form.NFC) }
             assertTrue(bad.isEmpty(), "city-names-$language.csv: $bad")
         }

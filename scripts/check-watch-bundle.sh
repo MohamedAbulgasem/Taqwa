@@ -38,7 +38,7 @@
 #      executable a stub, so the executable alone would prove nothing. The canary: each bundle's
 #      files must name open_taqwa_on_phone, a key both watch targets' own code names, or the scan
 #      missed the code and fails, naming the files it read;
-#   6. each watch bundle holds PrivacyInfo.xcprivacy and the seven .lproj folders;
+#   6. each watch bundle holds PrivacyInfo.xcprivacy and the ten .lproj folders;
 #   7. the watch's widgets are at most 5 MB and the watch app, widgets included, at most 15 MB;
 #   8. a Release bundle (CONFIGURATION=Release, a Release-* products folder or an .xcarchive)
 #      holds no sample-feed file. A Debug bundle may: its "Debug samples" phase copies them.
@@ -62,7 +62,7 @@ ROOT=$(cd "$(dirname "$0")/.." && pwd)
 WATCH="$APP/Watch/TaqwaWatch.app"
 WIDGETS="$WATCH/PlugIns/TaqwaWatchWidgets.appex"
 PHONE_WIDGET="$APP/PlugIns/TaqwaWidget.appex"
-LANGUAGES=(en ar fr tr id ur bn)
+LANGUAGES=(en ar fr tr id ur bn fa ms hi)
 WIDGETS_LIMIT_KB=$((5 * 1024))
 WATCH_LIMIT_KB=$((15 * 1024))
 CANARY=open_taqwa_on_phone
@@ -224,7 +224,7 @@ for bundle in "$WATCH" "$WIDGETS"; do
   $canary || broken 5 "the canary $CANARY is in none of $(name "$bundle")'s files read (${read_files[*]:-none}): the scan missed the code"
 done
 
-# --- 6. the privacy manifest and the seven languages --------------------------------------------
+# --- 6. the privacy manifest and the ten languages ----------------------------------------------
 
 for bundle in "$WATCH" "$WIDGETS"; do
   [ -f "$bundle/PrivacyInfo.xcprivacy" ] || broken 6 "$(name "$bundle") has no PrivacyInfo.xcprivacy"

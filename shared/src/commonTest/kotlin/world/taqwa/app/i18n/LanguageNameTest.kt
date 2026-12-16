@@ -5,8 +5,8 @@ import kotlin.test.assertEquals
 
 class LanguageNameTest {
 
-    /** The seven languages the app bundles a Quran translation in; the picker labels every row
-     * with one of these, so a gap here is a blank-looking row on the device. */
+    /** The languages the app bundles a Quran translation in; the picker labels every row with one
+     * of these, so a gap here is a blank-looking row on the device. */
     @Test
     fun englishNamesEveryBundledTranslationLanguage() {
         assertEquals("English", EnglishPlatformFormat.languageName("en"))
@@ -16,6 +16,9 @@ class LanguageNameTest {
         assertEquals("Bengali", EnglishPlatformFormat.languageName("bn"))
         assertEquals("Turkish", EnglishPlatformFormat.languageName("tr"))
         assertEquals("French", EnglishPlatformFormat.languageName("fr"))
+        assertEquals("Persian", EnglishPlatformFormat.languageName("fa"))
+        assertEquals("Malay", EnglishPlatformFormat.languageName("ms"))
+        assertEquals("Hindi", EnglishPlatformFormat.languageName("hi"))
     }
 
     // The database's language column is not ours to police, so an unknown code names the row after

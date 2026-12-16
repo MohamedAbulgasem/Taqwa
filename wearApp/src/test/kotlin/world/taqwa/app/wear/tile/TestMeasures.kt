@@ -6,19 +6,21 @@ package world.taqwa.app.wear.tile
  * A line's extent is its fonts', as the emulator's fonts set it (hhea ascent and descent, which
  * Android's text layout uses): Roboto's 0.928 and 0.244 of the em, and for Arabic script the
  * system's Naskh (NotoNaskhArabic, 1.069 and 0.634), which the renderer's fallback line spacing
- * makes the line's. Bengali is given the Naskh's too, so a test never asks less room of it than the
- * watch does. A text view is as tall as its line, its baseline its ascent below its top.
+ * makes the line's. Bengali and Devanagari are given the Naskh's too, so a test never asks less room
+ * of them than the watch does. A text view is as tall as its line, its baseline its ascent below its top.
  */
 internal object TestMeasures {
 
     private val LATIN_LINE = TextExtent(above = 0.928f, below = 0.244f, tall = 0.928f + 0.244f)
     private val NASKH_LINE = TextExtent(above = 1.069f, below = 0.634f, tall = 1.069f + 0.634f)
 
-    /** Whether [c] is drawn in a fallback font with a tall line: Arabic script or Bengali. */
+    /** Whether [c] is drawn in a fallback font with a tall line: Arabic script, Bengali or Devanagari. */
     fun isTall(c: Char): Boolean = c in '؀'..'ۿ' || c in 'ݐ'..'ݿ' || c in 'ࢠ'..'ࣿ' ||
-        c in 'ﭐ'..'﷿' || c in 'ﹰ'..'﻿' || isBengali(c)
+        c in 'ﭐ'..'﷿' || c in 'ﹰ'..'﻿' || isBengali(c) || isDevanagari(c)
 
     private fun isBengali(c: Char): Boolean = c in 'ঀ'..'৿'
+
+    private fun isDevanagari(c: Char): Boolean = c in 'ऀ'..'ॿ'
 
     /** The line of [text] at [units], in units. */
     fun extent(text: String, units: Float): TextExtent {
@@ -39,8 +41,9 @@ internal object TestMeasures {
      * (`hb-shape --variations=wght=...`, 30 October 2026). Summed without kerning, they come within
      * 0.1 unit of the whole line shaped ("MAGHRIB" and "in 2 h 54 min": 133.6 units to HarfBuzz's
      * 133.7). A weight under 800 takes the 700 table. A letter in Arabic script is 0.5 of the em
-     * and a Bengali one 0.6, wider than the Naskh's own (0.40 and 0.44 a letter in the Arabic and
-     * Urdu countdowns). Any other letter throws, so that a word the table has not been taught
+     * and a Bengali or Devanagari one 0.6, wider than the Naskh's own (0.40 and 0.44 a letter in the
+     * Arabic and Urdu countdowns) and than the watch's Noto Sans Devanagari UI's, a vowel sign or
+     * virama counted as a whole letter too. Any other letter throws, so that a word the table has not been taught
      * cannot pass by it. The figure space and the no-break space the countdown's static value is
      * held wide with (`heldClock`), and the two direction marks, which have no advance, were shaped
      * the same way on 9 November 2026, from the Roboto Android Studio's layoutlib ships, whose
@@ -51,7 +54,7 @@ internal object TestMeasures {
             val table = if (weight >= 800) HEAVY else BOLD
             return text.sumOf { c ->
                 val em = when {
-                    isBengali(c) -> 0.6f
+                    isBengali(c) || isDevanagari(c) -> 0.6f
                     isTall(c) -> 0.5f
                     else -> table[c] ?: throw IllegalArgumentException("no Roboto advance for '$c' (U+${"%04X".format(c.code)})")
                 }

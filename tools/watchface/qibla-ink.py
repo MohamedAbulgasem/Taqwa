@@ -7,8 +7,8 @@
 Ruling 66 item 4: the Qibla detail is sized against the turning letters' glyph ink, measured as
 glyph outlines. On the host, Java2D reads the app's own Manrope (`QiblaFitTest`); the letters and
 figures Manrope lacks are drawn by the watch's system fonts, Noto Naskh Arabic (Bold: the compact
-"UI" variant, and the elegant one emulator-5558 draws its Arabic in) and Noto Sans Bengali (its
-UI and its elegant variant, at the weights the page asks: 600 for the figures and the letters
+"UI" variant, and the elegant one emulator-5558 draws its Arabic in), Noto Sans Bengali and Noto
+Sans Devanagari (each in its UI and its elegant variant, at the weights the page asks: 600 for the figures and the letters
 `WatchFonts.weight(700)` gives, 800 for north). Java2D cannot set a variable font's weight, so
 those runs are shaped here once, by HarfBuzz (`hb-shape --show-extents`), in layoutlib's copies of
 the system fonts, and written to the model the tests read:
@@ -19,12 +19,12 @@ Each run is its glyphs' ink boxes, [left, right, top, bottom] in ems about its p
 baseline (y down), in the order they are drawn from the left, and its advance. Digits and marks are
 shaped one at a time (the tests set a number from them); the words and letters that join as
 wholes: the dial's unit in Arabic script or Bengali (كم), from `WatchWords.kt`'s short forms, and
-the dial's letters (ش ق ج غ, Urdu's مش and مغ, উ পূ দ প), from the phone's `qibla_cardinal_*`
-strings. The check below holds that a number set from its digits is the number shaped whole, to a
+the dial's letters (ش ق ج غ, Urdu's مش and مغ, উ পূ দ প, Hindi's उ पू द प), from the phone's
+`qibla_cardinal_*` strings. The check below holds that a number set from its digits is the number shaped whole, to a
 thousandth of an em.
 
-The captions the page draws over a detail in Arabic, Urdu and Bengali (Ruling 67 item 2: T6's gap
-between the caption and the detail, held in all seven languages) are read from the phone's strings
+The captions the page draws over a detail in Arabic, Urdu, Bengali and Hindi (Ruling 67 item 2: T6's
+gap between the caption and the detail, held in every language the sweep holds) are read from the phone's strings
 and `WatchWords.kt`, as the feed carries them: "Facing qibla", the two titles a given-up compass
 shows over its bearing and distance, and the tilt notice. They are set in ExtraBold, so in the Naskh
 fonts and Bengali's 800, and each of their words is shaped whole. On the watch the space between
@@ -78,6 +78,9 @@ NBSP = "\u00a0"
 STICKY = "!,-.:;?" + NBSP + "\u2010\u2011\u202f"
 NASKH_SINGLES = ARABIC_INDIC + EXTENDED + "٬ " + NBSP
 BENGALI_SINGLES = BENGALI + ", " + NBSP
+# Hindi writes Western digits, which Manrope draws; the Devanagari fonts hold only the marks and
+# spaces a Devanagari word may stand beside in one run.
+DEVANAGARI_SINGLES = ", " + NBSP
 FONTS = {
     "naskh-ui": ("NotoNaskhArabicUI-Bold.ttf", None, NASKH_SINGLES),
     "naskh-elegant": ("NotoNaskhArabic-Bold.ttf", None, NASKH_SINGLES),
@@ -85,12 +88,17 @@ FONTS = {
     "bengali-ui-800": ("NotoSansBengaliUI-VF.ttf", "wght=800", BENGALI_SINGLES),
     "bengali-elegant-600": ("NotoSansBengali-VF.ttf", "wght=600", BENGALI_SINGLES),
     "bengali-elegant-800": ("NotoSansBengali-VF.ttf", "wght=800", BENGALI_SINGLES),
+    "devanagari-ui-600": ("NotoSansDevanagariUI-VF.ttf", "wght=600", DEVANAGARI_SINGLES),
+    "devanagari-ui-800": ("NotoSansDevanagariUI-VF.ttf", "wght=800", DEVANAGARI_SINGLES),
+    "devanagari-elegant-600": ("NotoSansDevanagari-VF.ttf", "wght=600", DEVANAGARI_SINGLES),
+    "devanagari-elegant-800": ("NotoSansDevanagari-VF.ttf", "wght=800", DEVANAGARI_SINGLES),
 }
 # Numbers shaped whole and set from their digits, which must agree; a reviewer may group one with a
 # no-break space, which the bidirectional algorithm keeps in the digits' run (a common separator
 # between two numbers of one type).
 CHECKS = {"naskh": ["٢٠٬٠٠٠", "٦٬٦٠٠", "۱۹٬۰۰۰", "۷٬۹۰۰", "٣٥٩", "٦" + NBSP + "٦٠٠", "۷" + NBSP + "۹۰۰"],
-          "bengali": ["২০,০০০", "৬,৬০০", "৮,৬০০", "৩৫৯", "৬" + NBSP + "৬০০"]}
+          "bengali": ["২০,০০০", "৬,৬০০", "৮,৬০০", "৩৫৯", "৬" + NBSP + "৬০০"],
+          "devanagari": []}
 
 # Each script's languages, as the phone's string folders and WatchWords.SCREENS name them; the
 # dial's letters by key; and the captions drawn over a detail (T6), as the feed carries them: the
@@ -100,11 +108,12 @@ ROOT = os.path.join(os.path.dirname(__file__), "..", "..")
 STRINGS = os.path.join(ROOT, "shared", "src", "commonMain", "composeResources")
 WATCH_WORDS = os.path.join(ROOT, "shared", "src", "commonMain", "kotlin", "world", "taqwa", "app", "watchfeed", "WatchWords.kt")
 CAPTION_KEYS = ["qibla_facing_qibla", "qibla_best_effort_title", "qibla_no_sensor_title"]
-LANGUAGES = {"naskh": [("values-ar", "ARABIC"), ("values-ur", "URDU")], "bengali": [("values-bn", "BENGALI")]}
+LANGUAGES = {"naskh": [("values-ar", "ARABIC"), ("values-ur", "URDU")], "bengali": [("values-bn", "BENGALI")],
+             "devanagari": [("values-hi", "HINDI")]}
 CARDINAL_KEYS = ["qibla_cardinal_north", "qibla_cardinal_east", "qibla_cardinal_south", "qibla_cardinal_west"]
 SHORT_FORMS = ["distanceOnDial", "qiblaDetailOnDial"]
 PLACE = re.compile(r"%\d+\\?\$[sd]")
-CAPTION_FONTS = ["naskh-ui", "naskh-elegant", "bengali-ui-800", "bengali-elegant-800"]
+CAPTION_FONTS = ["naskh-ui", "naskh-elegant", "bengali-ui-800", "bengali-elegant-800", "devanagari-ui-800", "devanagari-elegant-800"]
 
 
 def phone_string(folder, key):
@@ -143,6 +152,8 @@ def captions(script):
 def in_script(word, script):
     if script == "naskh":
         return any(is_arabic_letter(c) for c in word)
+    if script == "devanagari":
+        return any(0x0900 <= ord(c) <= 0x097F for c in word)
     return any(0x0980 <= ord(c) <= 0x09FF for c in word)
 
 
@@ -158,7 +169,7 @@ def dial_words(script):
 
 
 def script_of(name):
-    return "naskh" if name.startswith("naskh") else "bengali"
+    return name.split("-")[0]
 
 
 def set_from(runs, phrase, space=" "):

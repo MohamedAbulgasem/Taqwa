@@ -181,7 +181,8 @@ class WatchFeedSampleTest {
 
     @Test
     fun aSetTheFaceWasNotBuiltForIsWesternThroughout() {
-        for (tag in listOf("mr-IN", "ne-NP", "my-MM", "fa-IR")) {
+        // Persian's and Hindi's own digits too: the watches take both languages in Western digits.
+        for (tag in listOf("mr-IN", "ne-NP", "my-MM", "fa-IR", "fa-AF", "hi-IN-u-nu-deva")) {
             val feed = build(format(tag), UiLanguage.of(tag))
             assertEquals('0', feed.ui.digitZero, tag)
             val json = WatchFeedJson.encode(feed)
@@ -199,6 +200,7 @@ class WatchFeedSampleTest {
             Triple("ar-SA", UiLanguage.ENGLISH, "6,600"),
             Triple("fa-IR", UiLanguage.ENGLISH, "6,600"),
             Triple("fa-AF", UiLanguage.ENGLISH, "6,600"),
+            Triple("fa-IR", UiLanguage.PERSIAN, "6,600"),
             Triple("ur-PK-u-nu-arabext", UiLanguage.ENGLISH, "6,600"),
             Triple("bn-BD", UiLanguage.ENGLISH, "6,600"),
             Triple("ar-SA", UiLanguage.FRENCH, "6${narrowSpace}600"),
@@ -215,9 +217,9 @@ class WatchFeedSampleTest {
     }
 
     @Test
-    fun aPhoneOutsideTheSevenGetsTheAppsOwnFallback() {
+    fun aPhoneOutsideTheTenGetsTheAppsOwnFallback() {
         val en = build(format("en"), UiLanguage.ENGLISH)
-        for (tag in listOf("hi-IN", "he-IL", "fa-IR", "mr-IN", "zh-CN", "az-AZ")) {
+        for (tag in listOf("ne-NP", "he-IL", "ps-AF", "mr-IN", "zh-CN", "az-AZ")) {
             val feed = build(format(tag), UiLanguage.ENGLISH)
             assertEquals(en.days.map { it.names }, feed.days.map { it.names }, tag)
             assertEquals(en.ui.countdown, feed.ui.countdown, tag)
@@ -234,20 +236,20 @@ class WatchFeedSampleTest {
     }
 
     /**
-     * On 12 hours, outside the seven, the words stay the app's fallback but each `clockTime` is
+     * On 12 hours, outside the ten, the words stay the app's fallback but each `clockTime` is
      * what the phone's Prayer screen writes, its own locale's day period and all (plan 3's call 9,
      * "as the app writes it", and plan 2's hand-off, "its own clockTime, marker included"). The
      * markers beside it, `ui.am` and `ui.pm`, stay the words locale's (plan 2), so the two differ
-     * here, as they do where a phone's locale is one of the seven's but not its interface's.
+     * here, as they do where a phone's locale is one of the ten's but not its interface's.
      */
     @Test
-    fun aTwelveHourPhoneOutsideTheSevenWritesItsTimesAsItsPrayerScreenDoes() {
+    fun aTwelveHourPhoneOutsideTheTenWritesItsTimesAsItsPrayerScreenDoes() {
         val twelve = ClockFormat.TWELVE_HOUR
         // Today's Asr and Sunrise, Western digits by the Lead's call 3, the marker after them.
         val cases = listOf(
-            Triple("hi-IN", "4:10${NBSP}pm", "6:01${NBSP}am"),
+            Triple("ne-NP", "4:10${NBSP}\u0905\u092A\u0930\u093E\u0939\u094D\u0928", "6:01${NBSP}\u092A\u0942\u0930\u094D\u0935\u093E\u0939\u094D\u0928"),
             Triple("he-IL", "4:10${NBSP}אחה״צ", "6:01${NBSP}לפנה״צ"),
-            Triple("fa-IR", "4:10${NBSP}بعدازظهر", "6:01${NBSP}قبل${ZWNJ}ازظهر"),
+            Triple("ps-AF", "4:10${NBSP}\u063A.\u0648.", "6:01${NBSP}\u063A.\u0645."),
             Triple("mr-IN", "4:10${NBSP}PM", "6:01${NBSP}AM"),
             Triple("zh-CN", "4:10${NBSP}下午", "6:01${NBSP}上午"),
             Triple("az-AZ", "4:10${NBSP}PM", "6:01${NBSP}AM"),
@@ -271,13 +273,20 @@ class WatchFeedSampleTest {
             }
         }
 
-        // Within the seven too: each clockTime is its Prayer screen's, whatever the interface.
+        // Within the ten too: each clockTime is its Prayer screen's, whatever the interface.
         val englishOnTurkish = build(format("tr-TR", twelve), UiLanguage.ENGLISH, twelve)
         assertEquals("AM" to "PM", englishOnTurkish.ui.am to englishOnTurkish.ui.pm)
         assertEquals("ÖS${NBSP}4:10", englishOnTurkish.days.single { it.date == TODAY }.clockTime?.asr)
         val englishOnSaudi = build(format("ar-SA", twelve), UiLanguage.ENGLISH, twelve)
         assertEquals("AM" to "PM", englishOnSaudi.ui.am to englishOnSaudi.ui.pm)
         assertEquals("4:10${NBSP}م", englishOnSaudi.days.single { it.date == TODAY }.clockTime?.asr)
+        // Persian on its own interface: its own day periods in each time, beside the Western
+        // figures the watches take for Persian, and CLDR's narrow ones for the face, whose 12-hour
+        // line the others overflow (WatchWords.faceDayPeriods).
+        val persian = build(format("fa-IR", twelve), UiLanguage.PERSIAN, twelve)
+        assertEquals("ق" to "ب", persian.ui.am to persian.ui.pm)
+        assertEquals("4:10${NBSP}بعدازظهر", persian.days.single { it.date == TODAY }.clockTime?.asr)
+        assertEquals("6:01${NBSP}قبل${ZWNJ}ازظهر", persian.days.single { it.date == TODAY }.clockTime?.sunrise)
         val turkishOnAmerican = build(format("en-US", twelve), UiLanguage.TURKISH, twelve)
         assertEquals("ÖÖ" to "ÖS", turkishOnAmerican.ui.am to turkishOnAmerican.ui.pm)
         assertEquals("4:10${NBSP}PM", turkishOnAmerican.days.single { it.date == TODAY }.clockTime?.asr)

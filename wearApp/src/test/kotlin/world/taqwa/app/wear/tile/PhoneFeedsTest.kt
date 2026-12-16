@@ -22,7 +22,7 @@ class PhoneFeedsTest {
 
     @Test
     fun everyLanguageIsOnBothClocks() {
-        assertEquals(14, PhoneFeeds.ALL.size)
+        assertEquals(20, PhoneFeeds.ALL.size)
         val tromso = TestFeeds.phone("tromso-may-en")
         for (phone in PhoneFeeds.ALL) {
             val feed = PhoneFeeds.localised(tromso, phone)

@@ -19,7 +19,7 @@ class WatchWordsResourcesTest {
 
     /** Each `values*` directory of the Compose resources, with the interface language it holds. */
     private val directories: List<Pair<String, UiLanguage>> =
-        listOf("", "-ar", "-fr", "-tr", "-id", "-in", "-ur", "-bn").map { suffix ->
+        listOf("", "-ar", "-fr", "-tr", "-id", "-in", "-ur", "-bn", "-fa", "-ms", "-hi").map { suffix ->
             "values$suffix" to UiLanguage.of(suffix.removePrefix("-").ifEmpty { "en" })
         }
 
@@ -75,7 +75,8 @@ class WatchWordsResourcesTest {
         val or = mapOf(
             UiLanguage.ENGLISH to " or ", UiLanguage.ARABIC to " أو ", UiLanguage.FRENCH to " ou ",
             UiLanguage.TURKISH to " veya ", UiLanguage.INDONESIAN to " atau ", UiLanguage.URDU to " یا ",
-            UiLanguage.BENGALI to " বা ",
+            UiLanguage.BENGALI to " বা ", UiLanguage.PERSIAN to " یا ", UiLanguage.MALAY to " atau ",
+            UiLanguage.HINDI to " या ",
         )
         for ((directory, language) in directories) {
             val words = WatchWords.screens(language)
@@ -140,8 +141,8 @@ class WatchWordsResourcesTest {
 
     /**
      * CLDR's cardinal category for a turn's [degrees], 15 to 180: Arabic's many for 11–99 (mod 100)
-     * and few for 3–10, so 105 alone is few; Indonesian has only other; and every other language
-     * the app ships says other for any number above 1.
+     * and few for 3–10, so 105 alone is few; Indonesian and Malay have only other; and every other
+     * language the app ships says other for any number above 1.
      */
     private fun stepCategory(language: UiLanguage, degrees: Int): String = when (language) {
         UiLanguage.ARABIC -> when (degrees % 100) {

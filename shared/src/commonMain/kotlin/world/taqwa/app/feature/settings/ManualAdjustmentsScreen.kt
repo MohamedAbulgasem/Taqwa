@@ -48,8 +48,10 @@ import world.taqwa.app.domain.PrayerSettings
 import world.taqwa.app.feature.common.authorityShortName
 import world.taqwa.app.feature.prayer.formatClock
 import world.taqwa.app.i18n.LocalPlatformFormat
+import world.taqwa.app.i18n.clockLine
 import world.taqwa.app.i18n.isRtlLocale
 import world.taqwa.app.i18n.localizedPrayerName
+import world.taqwa.app.i18n.separated
 import world.taqwa.app.prayer.engine.EngineDay
 import world.taqwa.app.prayer.engine.registry.Registry
 import world.taqwa.app.resources.Res
@@ -167,9 +169,9 @@ fun ManualAdjustmentsScreen(
                     val setFor = state.confirmedNameKeys[prayer]
                     PausedLine(
                         text = if (setFor != null) {
-                            stringResource(Res.string.adjust_paused_for, formatOffset(minutes), authorityShortName(setFor))
+                            separated(stringResource(Res.string.adjust_paused_for, formatOffset(minutes), authorityShortName(setFor)))
                         } else {
-                            stringResource(Res.string.prayer_times_paused_value, formatOffset(minutes))
+                            separated(stringResource(Res.string.prayer_times_paused_value, formatOffset(minutes)))
                         },
                         onClick = {
                             if (state.timetablePaused || state.effectiveId == null) {
@@ -302,7 +304,7 @@ internal fun AdjustmentRow(
         ) {
             Text(label, style = TaqwaText.rowLabel, color = colors.textPrimary)
             if (clock != null) {
-                Text(clock, style = TaqwaText.caption, color = colors.textSecondary)
+                Text(clockLine(clock), style = TaqwaText.caption, color = colors.textSecondary)
             }
         }
         StepperButton("−", enabled = minutes > -ADJUSTMENT_LIMIT) {

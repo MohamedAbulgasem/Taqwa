@@ -2,10 +2,13 @@ package world.taqwa.app.notifications
 
 import world.taqwa.app.domain.Prayer
 import world.taqwa.app.domain.PrayerSound
+import world.taqwa.app.i18n.LineSeparator
 import world.taqwa.app.i18n.PlatformFormat
 import world.taqwa.app.i18n.PrayerNaming
 import world.taqwa.app.i18n.UiLanguage
+import world.taqwa.app.i18n.isolated
 import world.taqwa.app.i18n.isolatedClock
+import world.taqwa.app.i18n.lineSeparator
 
 /**
  * The localised replacement for [EnglishNotificationCopy]. No platform code ever localises a
@@ -58,8 +61,24 @@ class LocalizedNotificationCopy(private val format: PlatformFormat) : Notificati
 
     private val words: Words = WORDS.getValue(language)
 
+    /**
+     * The mark between a body's parts, written into the templates' dots ([LineSeparator]): the bar
+     * under Persian, and under Arabic and Urdu where the phone draws Eastern Arabic digits.
+     */
+    private val separator: String = format.lineSeparator()
+
     private fun name(prayer: Prayer) =
         PrayerNaming.display(prayer, format.languageTag(), PrayerNaming.name(prayer, format.languageTag()))
+
+    /**
+     * The name as a body splices it. A paired name («Maghrib · المغرب») ends on an Arabic word,
+     * and a 24-hour time set bare after it, past the separator, takes that word's right-to-left
+     * direction: the screen draws the time between the Latin name and the Arabic one. Wrapped by
+     * [isolated], the pair is one unit and the time keeps its place after it. A name in Arabic script, inside a sentence in the same
+     * script, needs no isolate and is spliced as it always was.
+     */
+    private fun spliced(prayer: Prayer): String =
+        if (language.arabicScript) name(prayer) else isolated(name(prayer))
 
     override fun title(prayer: Prayer, kind: NotificationKind): String = when (kind) {
         NotificationKind.TAHAJJUD -> words.tahajjud
@@ -75,8 +94,10 @@ class LocalizedNotificationCopy(private val format: PlatformFormat) : Notificati
         kind: NotificationKind,
         clockTime: String,
         minutesBefore: Int,
-    ): String {
-        val n = name(prayer)
+    ): String = LineSeparator.apply(bodyText(prayer, kind, clockTime, minutesBefore), separator)
+
+    private fun bodyText(prayer: Prayer, kind: NotificationKind, clockTime: String, minutesBefore: Int): String {
+        val n = spliced(prayer)
         return when (kind) {
             NotificationKind.PRAYER -> words.prayerBody
                 .replace("{prayer}", n)
@@ -149,7 +170,7 @@ class LocalizedNotificationCopy(private val format: PlatformFormat) : Notificati
             kind == NotificationKind.IQAMA -> words.iqamaChannel
             else -> title(prayer, kind)
         }
-        return "$channel · $soundName"
+        return "$channel$separator$soundName"
     }
 
     private companion object {
@@ -278,6 +299,57 @@ class LocalizedNotificationCopy(private val format: PlatformFormat) : Notificati
                 iqamaBody = "ইকামতের রিমাইন্ডার · আযানের {minutes} মিনিট পর",
                 iqamaChannel = "ইকামতের রিমাইন্ডার",
                 silent = "নীরব", notification = "নোটিফিকেশন সুর", takbir = "তাকবীর", adhan = "আযান",
+            ),
+            UiLanguage.PERSIAN to Words(
+                prayerBody = "وقت نماز {prayer} فرارسید · {time}",
+                reminderBody = "{minutes} دقیقه تا نماز {prayer} · {time}",
+                tahajjud = "تهجد",
+                tahajjudBody = "ثلث آخر شب آغاز شد · اذان {prayer} ساعت {time}",
+                adhkarMorning = "اذکار صبح",
+                adhkarEvening = "اذکار شام",
+                adhkarMorningBody = "تا طلوع آفتاب · {time}",
+                adhkarEveningBody = "تا مغرب · {time}",
+                adhkarChannel = "اذکار صبح و شام",
+                duha = "چاشت",
+                duhaBestBody = "بهترین وقت نماز چاشت · تا {time}",
+                duhaStartBody = "وقت نماز چاشت فرارسید · تا {time}",
+                iqamaBody = "یادآوری اقامه · {minutes} دقیقه پس از اذان",
+                iqamaChannel = "یادآوری اقامه",
+                silent = "بی‌صدا", notification = "آهنگ اعلان", takbir = "تکبیر", adhan = "اذان",
+            ),
+            UiLanguage.MALAY to Words(
+                prayerBody = "Telah masuk waktu {prayer} · {time}",
+                reminderBody = "{prayer} dalam {minutes} minit · {time}",
+                tahajjud = "Tahajud",
+                tahajjudBody = "Sepertiga malam terakhir telah bermula · {prayer} pukul {time}",
+                adhkarMorning = "Zikir pagi",
+                adhkarEvening = "Zikir petang",
+                adhkarMorningBody = "Sehingga Syuruk · {time}",
+                adhkarEveningBody = "Sehingga Maghrib · {time}",
+                adhkarChannel = "Zikir pagi dan petang",
+                duha = "Duha",
+                duhaBestBody = "Waktu terbaik untuk solat Duha · sehingga pukul {time}",
+                duhaStartBody = "Telah masuk waktu Duha · sehingga pukul {time}",
+                iqamaBody = "Peringatan iqamah · {minutes} minit selepas azan",
+                iqamaChannel = "Peringatan iqamah",
+                silent = "Senyap", notification = "Nada pemberitahuan", takbir = "Takbir", adhan = "Azan",
+            ),
+            UiLanguage.HINDI to Words(
+                prayerBody = "{prayer} का समय हो गया · {time}",
+                reminderBody = "{prayer} में {minutes} मिनट बाक़ी · {time}",
+                tahajjud = "तहज्जुद",
+                tahajjudBody = "रात का आख़िरी तिहाई हिस्सा शुरू हो गया · {prayer} {time}",
+                adhkarMorning = "सुबह के अज़कार",
+                adhkarEvening = "शाम के अज़कार",
+                adhkarMorningBody = "सूर्योदय तक · {time}",
+                adhkarEveningBody = "मग़रिब तक · {time}",
+                adhkarChannel = "सुबह और शाम के अज़कार",
+                duha = "चाश्त",
+                duhaBestBody = "चाश्त की नमाज़ का सबसे अच्छा समय · {time} तक",
+                duhaStartBody = "चाश्त का समय शुरू हो गया · {time} तक",
+                iqamaBody = "इक़ामत का रिमाइंडर · अज़ान के {minutes} मिनट बाद",
+                iqamaChannel = "इक़ामत का रिमाइंडर",
+                silent = "साइलेंट", notification = "सूचना टोन", takbir = "तकबीर", adhan = "अज़ान",
             ),
         )
     }

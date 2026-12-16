@@ -32,7 +32,7 @@ class AppStringsTest {
     @Test
     fun everyOtherMethodAndSchoolAndPrayerHasANameInEveryLanguage() {
         val others = Registry.otherMethods.filter { it.id.startsWith("other.") }
-        for (language in listOf("en", "ar", "fr", "tr", "id", "ur", "bn")) {
+        for (language in SITE_LANGUAGES) {
             others.forEach { assertTrue(strings.timetable(language, it)?.isNotBlank() == true, "${it.id} in $language") }
             AsrSchool.entries.forEach { assertTrue(strings.school(language, it).isNotBlank()) }
             Prayer.entries.forEach { assertTrue(strings.prayer(language, it).isNotBlank()) }

@@ -65,13 +65,16 @@ class CountdownFormatterTest {
     }
 
     @Test
-    fun defaultsToArabicIndicDigitsIsTheSpecsTwoLocalesAndBengali() {
+    fun defaultsToArabicIndicDigitsIsTheSpecsTwoLocalesBengaliAndPersian() {
         assertEquals(true, CountdownFormatter.defaultsToArabicIndicDigits("ar-EG"))
         assertEquals(true, CountdownFormatter.defaultsToArabicIndicDigits("ar-SA"))
         // Bengali defaults to its own digits in every region, and the tabular question is the same.
         assertEquals(true, CountdownFormatter.defaultsToArabicIndicDigits("bn-BD"))
         assertEquals(true, CountdownFormatter.defaultsToArabicIndicDigits("bn"))
-        listOf("ar-LY", "ar-MA", "ar-TN", "ar-DZ", "ar", "en", "ur-PK", "tr", "id", "fr").forEach {
+        // So does Persian, in Iran and Afghanistan alike (the three-languages design).
+        assertEquals(true, CountdownFormatter.defaultsToArabicIndicDigits("fa-IR"))
+        assertEquals(true, CountdownFormatter.defaultsToArabicIndicDigits("fa-AF"))
+        listOf("ar-LY", "ar-MA", "ar-TN", "ar-DZ", "ar", "en", "ur-PK", "tr", "id", "fr", "ms-MY", "hi-IN").forEach {
             assertEquals(false, CountdownFormatter.defaultsToArabicIndicDigits(it), it)
         }
     }

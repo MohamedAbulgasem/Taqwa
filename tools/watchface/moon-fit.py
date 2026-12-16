@@ -6,13 +6,14 @@ which writes them into the face. Each form is measured in the face's fonts as An
 (Pillow with Raqm), turned into degrees along its curve as the runtime lays it out (the calibration
 below), and the run fails if one does not fit:
 
-- the Hijri date: every day (1 to 30) of every month in the seven languages, in each digit set the
-  phone draws, as day and month (Ruling 24's form). It must stay inside its path (104 degrees with
+- the Hijri date: every day (1 to 30) of every month in each language whose own months the face is
+  sent, in each digit set the phone draws, as day and month (Ruling 24's form). It must stay inside its path (104 degrees with
   the slots empty, 120 with one filled) by min= px at each end: the runtime cuts a curved text at
   its path's ends, and this one has no ellipsis;
 - the countdown: each of its four phrases, filled with every hour (1 to 99) and minute (1 to 59) in
   each phone's digits, inside its 124-degree path by min= px at each end;
-- the prayer line: each prayer's name, Jumuʿah's too, in the seven languages, beside the widest time
+- the prayer line: each prayer's name, Jumuʿah's too, in each language whose own names the face is
+  sent, beside the widest time
   of each clock in each digit set, centred on twelve as the runtime centres it (one TextCircular of
   runs), min= px clear of the date window at three (nine is a plain index since option (d));
 - with a slot filled, the Hijri date's ink stays out of the wearer's slots' boxes (face-centre.py
@@ -22,29 +23,40 @@ below), and the run fails if one does not fit:
   than its PAD has joiners (face-moon.py PADDED, Ruling 37), and a run without PAD none: each
   prayer's name and each clock time, each Hijri date (right to left its month and its day), each
   countdown, as the watch's fonts shape them (HarfBuzz's hb-shape, Homebrew's harfbuzz): Noto Sans
-  Arabic, Manrope, and Noto Sans Bengali UI, whose o-kar is two signs (যোহর, 4 characters and 5
-  glyphs). The run fails without hb-shape, as it does without the Bengali font. The wearer's
+  Arabic, Manrope, Noto Sans Bengali UI, whose o-kar is two signs (যোহর, 4 characters and 5
+  glyphs), and Noto Sans Devanagari UI, whose conjuncts, reph, nukta letters and matras shape into
+  as many glyphs as their characters or fewer, never more (the same rule holds them). The run fails
+  without hb-shape, as it does without the watch's own fonts. The wearer's
   curved values are the watch's own text in any language, which no list holds, so they always end
   with PAD (face-moon.py moon_slot()).
 
     python3 -I tools/watchface/moon-fit.py                       # every form; fails if one does not fit
     python3 -I tools/watchface/moon-fit.py min=4                 # another margin (px, 3 by default)
     python3 -I tools/watchface/moon-fit.py forms=<file>          # the countdowns of another phone-forms.json
-    python3 -I tools/watchface/moon-fit.py fonts=<dir>           # the watch's Bengali font from <dir>
+    python3 -I tools/watchface/moon-fit.py fonts=<dir>           # the watch's Bengali and Devanagari fonts from <dir>
     python3 -I tools/watchface/moon-fit.py show='29 Jumada al-Akhirah'   # one Hijri form, in degrees
 
 Where the words come from. The Hijri months are the phone's own (shared HijriMonthNames.kt), and
 the prayers' names are the phone's strings (shared composeResources, prayer_*), in capitals with
-the language's own rules where Latin has them, as the watch makes its label. The countdown's
+the language's own rules where Latin has them, as the watch makes its label. A language whose face
+words the phone writes in English (shared FaceScript.IN_ENGLISH, empty today) sends English's
+names and months, which are measured as English's; a language in HijriMonthNames.kt that is
+neither in LANGS nor in that list fails the run, so no language is passed over unsaid. The countdown's
 phrases are the feed's: tools/watchface/phone-forms.json (shared's FaceFormsTest writes it from the
 phone's own code) holds every language's, and each tag's digit sets; its "countdown" and
 "digitSets" per tag are read by default, another file's with forms=, and without the file the
 committed samples' (watchcore/vectors: English and Arabic, in Western and Saudi Arabia's digits).
 
 Fonts: Latin in the face's Manrope (SemiBold for the countdown and the Hijri date, ExtraBold for the
-prayer line), Arabic and Urdu in its Noto Sans Arabic (SemiBold, Bold), and Bengali, which Manrope
-lacks and the watch draws in its own Noto Sans Bengali UI, from emulator-5558's /system/fonts when
-no fonts= is given. Without that font the run fails, as hijri-fit.py's does.
+prayer line), Arabic, Urdu and Persian in its Noto Sans Arabic (SemiBold, Bold), and Bengali and
+Hindi, which Manrope lacks and the watch draws in its own Noto Sans Bengali UI and Noto Sans
+Devanagari UI (hijri-fit.py SYSTEM_SCRIPTS), at the weight of the run they fall back from, with that
+run's spacing as Bengali has had since the calibration; from fonts= (the pinned cache), or from
+emulator-5558's /system/fonts when no fonts= is given. Without them the run fails, as hijri-fit.py's
+does. No form of Hindi's is among CALIBRATION, so its runs take each curve's least radius below,
+the widest reading: Hindi Hijri dates (Jumada al-Ula, Jumada al-Akhirah, and Dhu al-Hijjah in the
+face's half form) were drawn on a Wear OS 6 emulator of the same image (an AVD of the Lead's, never
+emulator-5558) on 7 December 2026 and looked at, but their angles were not measured.
 
 The calibration. A TextCircular lays its letters out along the circle it is given, and the ink's
 width along that circle is what Pillow measures, so a form's angle is its ink width over a radius
@@ -72,7 +84,6 @@ FONT_DIR = os.path.join(REPO, "watchface", "src", "main", "res", "font")
 STRINGS = os.path.join(REPO, "shared", "src", "commonMain", "composeResources")
 VECTORS = os.path.join(REPO, "watchcore", "vectors")
 FORMS = os.path.join(REPO, "tools", "watchface", "phone-forms.json")
-SERIAL = "emulator-5558"
 SS = 8
 
 _spec = importlib.util.spec_from_file_location("face_moon", os.path.join(REPO, "tools", "face-moon.py"))
@@ -171,12 +182,22 @@ CALIBRATION = [
 WINDOW_BOX = {False: (126 - 100, 91 - 100, 44, 18), True: (120 - 100, 91 - 100, 52, 18)}
 
 LANGS = {"ENGLISH": "values", "FRENCH": "values-fr", "TURKISH": "values-tr", "INDONESIAN": "values-id",
-         "ARABIC": "values-ar", "URDU": "values-ur", "BENGALI": "values-bn"}
-RTL_LANGS = ("ARABIC", "URDU")
-TAG = {"ENGLISH": "en", "FRENCH": "fr", "TURKISH": "tr", "INDONESIAN": "id", "ARABIC": "ar", "URDU": "ur", "BENGALI": "bn"}
+         "ARABIC": "values-ar", "URDU": "values-ur", "BENGALI": "values-bn", "PERSIAN": "values-fa",
+         "MALAY": "values-ms", "HINDI": "values-hi"}
+RTL_LANGS = ("ARABIC", "URDU", "PERSIAN")
+TAG = {"ENGLISH": "en", "FRENCH": "fr", "TURKISH": "tr", "INDONESIAN": "id", "ARABIC": "ar", "URDU": "ur", "BENGALI": "bn",
+       "PERSIAN": "fa", "MALAY": "ms", "HINDI": "hi"}
+
+
+def sent_langs():
+    """LANGS but those whose face words the phone writes in English (FaceScript.IN_ENGLISH): their
+    names reach the face as English's, which are measured as English's."""
+    english = H.face_english()
+    return [lang for lang in LANGS if lang not in english]
 
 
 def font_files(sysdir):
+    deva = H.system_font(sysdir, "deva")
     return {
         "manrope_semibold": (os.path.join(FONT_DIR, "manrope_semibold.ttf"), None),
         "manrope_extrabold": (os.path.join(FONT_DIR, "manrope_extrabold.ttf"), None),
@@ -184,6 +205,8 @@ def font_files(sysdir):
         "noto_bold": (os.path.join(FONT_DIR, "noto_sans_arabic_subset_v2_bold.ttf"), None),
         "bengali_semibold": (os.path.join(sysdir, "NotoSansBengaliUI-VF.ttf"), 600),
         "bengali_extrabold": (os.path.join(sysdir, "NotoSansBengaliUI-VF.ttf"), 800),
+        "devanagari_semibold": (deva, 600),
+        "devanagari_extrabold": (deva, 800),
     }
 
 
@@ -223,12 +246,20 @@ def degrees(px, curve):
 
 # ---- The three curves, as the face draws them
 
-def is_bengali(text):
-    return any("\u0980" <= ch <= "\u09ff" for ch in text)
+def system_face(text, weight):
+    """The key in font_files() of the watch's own font a left-to-right run of text falls back to,
+    at weight ("semibold" or "extrabold"), or None for a run Manrope draws."""
+    scr = H.system_script(text)
+    return None if scr is None else {"beng": "bengali_", "deva": "devanagari_"}[scr] + weight
+
+
+def ltr_face(text, weight, fonts):
+    """The face (font_files() entry) a left-to-right run of text is drawn in at weight."""
+    return fonts[system_face(text, weight) or "manrope_" + weight]
 
 
 def script(text, rtl):
-    return "arab" if rtl else ("beng" if is_bengali(text) else "latn")
+    return "arab" if rtl else (H.system_script(text) or "latn")
 
 
 def radius(curve, scr):
@@ -239,16 +270,14 @@ def hijri_face(text, rtl, fonts, curve="hijri"):
     """The Hijri curve's font for text: (face, size, letterSpacing), as face-moon.py's slot 2."""
     if rtl:
         return fonts["noto_semibold"], 12 * K, 0.0
-    return ((fonts["bengali_semibold"] if is_bengali(text) else fonts["manrope_semibold"]), 11 * K,
-            M.ccw_spacing(HIJRI_PATHS[curve][1], 11 * K))
+    return ltr_face(text, "semibold", fonts), 11 * K, M.ccw_spacing(HIJRI_PATHS[curve][1], 11 * K)
 
 
 def count_face(text, rtl, fonts):
     """The countdown's font for text, as face-moon.py's slot 6."""
     if rtl:
         return fonts["noto_semibold"], 12 * K, 0.0
-    return ((fonts["bengali_semibold"] if is_bengali(text) else fonts["manrope_semibold"]), 11 * K,
-            M.track(M.R_COUNT, 11 * K, 0, M.TRACK_COUNT))
+    return ltr_face(text, "semibold", fonts), 11 * K, M.track(M.R_COUNT, 11 * K, 0, M.TRACK_COUNT)
 
 
 def along(text, curve, rtl, fonts):
@@ -270,10 +299,8 @@ def prayer_line(label, time, rtl, arab, fonts):
     if rtl:
         lab = (fonts["noto_bold"], 13 * K, 0.0)
     else:
-        lab = (fonts["bengali_extrabold"] if is_bengali(label) else fonts["manrope_extrabold"], 11.5 * K,
-               M.track(M.R_PRAYER, 11.5 * K, 1.4 / 11.5, M.TRACK_LABEL))
-    tim = (fonts["noto_bold"] if arab else (fonts["bengali_extrabold"] if is_bengali(time) else fonts["manrope_extrabold"]),
-           13 * K, M.track(M.R_PRAYER, 13 * K, 0, M.TRACK_TIME))
+        lab = (ltr_face(label, "extrabold", fonts), 11.5 * K, M.track(M.R_PRAYER, 11.5 * K, 1.4 / 11.5, M.TRACK_LABEL))
+    tim = (fonts["noto_bold"] if arab else ltr_face(time, "extrabold", fonts), 13 * K, M.track(M.R_PRAYER, 13 * K, 0, M.TRACK_TIME))
     runs = [(time, tim, False), None, (label, lab, True)] if rtl else [(label, lab, False), None, (time, tim, False)]
     x, first, last, top, bottom = 0.0, None, None, 0.0, 0.0
     for r in runs:
@@ -298,7 +325,7 @@ def prayer_line(label, time, rtl, arab, fonts):
 def prayer_span(label, time, rtl, arab, fonts):
     """(first degree, last degree, inner radius, outer radius) of the prayer line's ink, px."""
     w, off, top, bottom = prayer_line(label, time, rtl, arab, fonts)
-    r = radius("prayer", "arab" if rtl else ("beng" if is_bengali(label + time) else "latn"))
+    r = radius("prayer", script(label + time, rtl))
     mid = M.PRAYER_TURN[rtl] + math.degrees(off / r)
     half = math.degrees(w / 2 / r)
     return mid - half, mid + half, M.R_PRAYER - bottom, M.R_PRAYER + top
@@ -394,7 +421,12 @@ def countdown_forms(phrases, ds):
 # phone's words is counted, in the font the watch draws it in: the face's Noto Sans Arabic for its
 # Arabic-script runs and for a time in Arabic-Indic digits, Manrope for Latin, and the watch's Noto
 # Sans Bengali UI for Bengali, which a Manrope run falls back to (the o-kar of যোহর is two signs, 4
-# characters and 5 glyphs). A run that carries PAD at the end those glyphs are drawn at
+# characters and 5 glyphs), and its Noto Sans Devanagari UI for Hindi, the same way. A glyph whose
+# index is within its run's characters is placed by the layout's own position for it, and only the
+# point it is turned about along the curve is its character's half advance, so a run whose glyphs
+# are as many as its characters or fewer (Devanagari's conjuncts, reph and nukta letters, which
+# shape into fewer, and its matras, one glyph a sign, reordered in place) is drawn whole; the
+# glyphs past the characters are what is lost. A run that carries PAD at the end those glyphs are drawn at
 # (face-moon.py PADDED) may hold as many past its characters as PAD has joiners; a run without it,
 # none. A run in two fonts (a Bengali month after a Western day) is shaped in the Bengali one, which
 # draws what it lacks one glyph a character, as the fallback does.
@@ -428,18 +460,18 @@ def curved_runs(fonts, locales):
     def add(run, rtl, face, text):
         runs.setdefault((run, rtl, face), set()).add(text)
 
-    def ltr_face(text, weight):
-        return ("bengali_" if is_bengali(text) else "manrope_") + weight
+    def ltr_key(text, weight):
+        return system_face(text, weight) or "manrope_" + weight
 
-    for lang in LANGS:
+    for lang in sent_langs():
         rtl = lang in RTL_LANGS
         for label in names(lang):
-            add("label", rtl, "noto_bold" if rtl else ltr_face(label, "extrabold"), label)
+            add("label", rtl, "noto_bold" if rtl else ltr_key(label, "extrabold"), label)
         for ds in H.LANG_DIGITS[lang]:
             arab = ds in ("arab", "arabext")
             for twelve in (False, True):
                 for time in clock_times(ds, twelve):
-                    add("time", rtl, "noto_bold" if arab else ltr_face(time, "extrabold"), time)
+                    add("time", rtl, "noto_bold" if arab else ltr_key(time, "extrabold"), time)
             for name in H.months()[lang]:
                 if rtl:
                     add("hijri_month", True, "noto_semibold", name)
@@ -448,11 +480,11 @@ def curved_runs(fonts, locales):
                         add("hijri_day", True, "noto_semibold", digits(ds)(day))
                     else:
                         text = digits(ds)(day) + " " + name
-                        add("hijri", False, ltr_face(text, "semibold"), text)
+                        add("hijri", False, ltr_key(text, "semibold"), text)
     for tag, rtl, sets, phrases in locales:
         for ds in sets:
             for text in countdown_forms(phrases, ds):
-                add("countdown", rtl, "noto_semibold" if rtl else ltr_face(text, "semibold"), text)
+                add("countdown", rtl, "noto_semibold" if rtl else ltr_key(text, "semibold"), text)
     return runs
 
 
@@ -479,26 +511,16 @@ def glyph_excess(fonts, locales):
 
 # ---- The run
 
-def system_fonts(arg, out):
-    if arg:
-        return arg
-    try:
-        subprocess.run(["adb", "-s", SERIAL, "pull", "/system/fonts/NotoSansBengaliUI-VF.ttf", out],
-                       check=True, capture_output=True, timeout=30)
-    except (OSError, subprocess.SubprocessError):
-        pass
-    return out
-
-
 def main(argv):
     opts = dict(a.split("=", 1) for a in argv if "=" in a)
     if not features.check("raqm"):
         sys.exit("Pillow has no Raqm here, so Arabic and Bengali cannot be shaped")
     with tempfile.TemporaryDirectory(prefix="taqwa-moon-fit.") as scratch:
-        sysdir = system_fonts(opts.get("fonts"), scratch)
-        if not os.path.exists(os.path.join(sysdir, "NotoSansBengaliUI-VF.ttf")):
-            print("no Bengali font (fonts=<dir> holding NotoSansBengaliUI-VF.ttf, or start emulator-5558):"
-                  " Bengali's are among the widest forms, so the run cannot pass without it")
+        sysdir = H.system_fonts(opts.get("fonts"), scratch)
+        missing = H.missing_system_fonts(sysdir)
+        if missing:
+            print("no %s (fonts=<dir> holding the watch's own fonts, tools/watchface/get-system-fonts.sh, or start"
+                  " emulator-5558): Bengali's are among the widest forms, so the run cannot pass without them" % ", ".join(missing))
             return 1
         fonts = font_files(sysdir)
         if "show" in opts:
@@ -513,6 +535,15 @@ def main(argv):
 
 def run(opts, fonts, least):
     failures = []
+    english = H.face_english()
+    unknown = [lang for lang in H.months() if lang not in LANGS and lang not in english]
+    if unknown:
+        print("no rule for %s: list it in LANGS (and RTL_LANGS, hijri-fit.py's LANG_DIGITS), or in shared's"
+              " FaceScript.IN_ENGLISH" % ", ".join(unknown))
+        return 1
+    for lang in english:
+        print("%s: the phone writes its face words in English (FaceScript.IN_ENGLISH), so its names and months"
+              " are ENGLISH's, measured as those" % lang)
     print("calibration (emulator-5558's angles, the model's, degrees):")
     worst_cal = 0.0
     for curve, lang, text, emu in CALIBRATION:
@@ -535,7 +566,7 @@ def run(opts, fonts, least):
         room = path - 2 * math.degrees(least / base)
         worst, count, deepest = None, 0, (0.0, None)
         for lang, months in H.months().items():
-            if lang not in LANGS:
+            if lang in english:
                 continue
             rtl = lang in RTL_LANGS
             for ds in H.LANG_DIGITS[lang]:
@@ -580,13 +611,13 @@ def run(opts, fonts, least):
 
     # the prayer line
     worst, count = None, 0
-    for lang in LANGS:
+    for lang in sent_langs():
         rtl = lang in RTL_LANGS
         for ds in H.LANG_DIGITS[lang]:
             arab = ds in ("arab", "arabext")
             for twelve in (False, True):
                 times = clock_times(ds, twelve)
-                face = (fonts["noto_bold"] if arab else (fonts["bengali_extrabold"] if ds == "beng" else fonts["manrope_extrabold"]))
+                face = (fonts["noto_bold"] if arab else ltr_face(H.DIGITS[ds], "extrabold", fonts))
                 f = pil_font(face[0], face[1], 13 * K)
                 time = max(times, key=lambda t: f.getlength(t))
                 for label in names(lang):

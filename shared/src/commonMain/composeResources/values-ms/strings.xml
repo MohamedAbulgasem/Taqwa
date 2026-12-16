@@ -1,0 +1,858 @@
+<resources>
+    <string name="app_name">Taqwa</string>
+    <string name="ui_language">ms</string>
+
+    <string name="language_name">Bahasa Melayu</string>
+
+    <!-- Navigation: what a screen reader calls the drawn back chevron. -->
+    <string name="nav_a11y_back">Kembali</string>
+    <!-- The sound and adhan-voice sheets' preview buttons; %1$s is the option's own name. -->
+    <string name="sound_a11y_preview">Dengar %1$s</string>
+    <string name="sheet_a11y_drag_handle">Pemegang seret</string>
+
+    <!-- Onboarding -->
+    <string name="onboarding_welcome_title">Taqwa</string>
+    <string name="onboarding_welcome_body">Waktu solat, kiblat dan al-Quran. Percuma selamanya. Tiada iklan, tiada akaun, berfungsi di luar talian.</string>
+    <string name="onboarding_welcome_cta">Mulakan</string>
+    <string name="onboarding_location_title">Di manakah anda?</string>
+    <string name="onboarding_location_body">Waktu solat bergantung pada lokasi anda. Semuanya dikira pada peranti anda. Hanya peranti anda sendiri yang boleh melihat lokasi anda.</string>
+    <string name="onboarding_continue">Teruskan</string>
+    <string name="onboarding_notifications_title">Pemberitahuan solat</string>
+    <string name="onboarding_notifications_body">Satu pemberitahuan bagi setiap solat. Anda boleh memilih bunyi bagi setiap solat secara berasingan dan menukarnya pada bila-bila masa.</string>
+    <string name="onboarding_notifications_secondary">Bukan sekarang</string>
+    <string name="onboarding_exact_title">Penggera &amp; peringatan</string>
+    <string name="onboarding_exact_body">Android hanya boleh berbunyi tepat pada waktu solat jika “Penggera &amp; peringatan” dibenarkan untuk Taqwa. Tanpanya, pemberitahuan boleh tiba sehingga sejam lewat.</string>
+    <string name="onboarding_widget_title">Pada skrin utama anda</string>
+    <string name="onboarding_widget_body">Widget Taqwa memaparkan solat seterusnya dan kiraan detik langsung, tanpa membuka aplikasi.</string>
+    <string name="onboarding_widget_body_ios">Widget Taqwa memaparkan solat seterusnya dan kiraan detik langsung, tanpa membuka aplikasi. Untuk menambahnya, sentuh dan tahan ikon Taqwa pada skrin utama anda dan pilih saiz widget.</string>
+    <string name="onboarding_widget_body_ios_legacy">Widget Taqwa memaparkan solat seterusnya dan kiraan detik langsung, tanpa membuka aplikasi. Untuk menambahnya, sentuh dan tahan skrin utama anda, ketik tanda tambah di penjuru atas, kemudian cari Taqwa.</string>
+    <string name="onboarding_widget_cta_add">Tambah widget</string>
+    <string name="onboarding_widget_cta_done">Selesai</string>
+    <string name="onboarding_widget_secondary">Mungkin kemudian</string>
+    <string name="onboarding_widget_steps_android">Skrin utama anda tidak membenarkan aplikasi menambah widget, jadi tambahkannya sendiri: sentuh dan tahan ruang kosong pada skrin utama anda (atau cubit skrin), ketik Widget, cari Taqwa dan seret widget ke tempatnya.</string>
+
+    <!-- Prayer names, as JAKIM writes them. PrayerNaming holds the same six, byte for byte; the
+         Arabic name that sits beside them lives there too. -->
+    <string name="prayer_fajr">Subuh</string>
+    <string name="prayer_sunrise">Syuruk</string>
+    <string name="prayer_dhuhr">Zohor</string>
+    <string name="prayer_asr">Asar</string>
+    <string name="prayer_maghrib">Maghrib</string>
+    <string name="prayer_isha">Isyak</string>
+
+    <!-- Prayer screen -->
+    <string name="prayer_current_location">Lokasi semasa</string>
+    <string name="prayer_next_in">%1$s dalam</string>
+    <string name="prayer_a11y_prayer_next">Solat seterusnya</string>
+    <string name="prayer_a11y_prayer_current">Solat semasa</string>
+    <string name="prayer_a11y_prayer_passed">Sudah berlalu</string>
+    <string name="prayer_a11y_countdown">%1$s dalam %2$s, pada %3$s</string>
+    <string name="prayer_a11y_countdown_soon">%1$s dalam masa kurang daripada seminit, pada %2$s</string>
+    <string name="duration_hours_minutes">%1$s %2$s</string>
+    <plurals name="a11y_hours">
+        <item quantity="other">%1$s jam</item>
+    </plurals>
+    <plurals name="a11y_minutes">
+        <item quantity="other">%1$s minit</item>
+    </plurals>
+    <string name="prayer_exact_alarms_label">PENGGERA TEPAT DIMATIKAN</string>
+    <string name="prayer_exact_alarms_body">Android boleh berbunyi sehingga sejam lewat selagi “Penggera &amp; peringatan” tidak dibenarkan untuk Taqwa.</string>
+    <string name="prayer_no_location_title">Belum ada lokasi</string>
+    <string name="prayer_choose_city">Pilih bandar</string>
+    <string name="prayer_location_settings">Hidupkan lokasi dalam Tetapan</string>
+    <string name="prayer_location_settings_ios">Hidupkan lokasi dalam Seting</string>
+    <string name="prayer_jumuah">Jumaat</string>
+
+    <!-- Prayer engine: the Prayer screen (Task 10) -->
+    <string name="prayer_whose_checked_title">Jadual %1$s</string>
+    <string name="prayer_whose_checked_body">Waktu %1$s untuk %2$s, dihasilkan semula oleh Taqwa dan disemak dengan jadual terbitannya.</string>
+    <string name="prayer_whose_checked_copy_body">Waktu %1$s untuk %2$s, dihasilkan semula oleh Taqwa dan disemak dengan salinan jadual terbitannya daripada %3$s.</string>
+    <string name="prayer_whose_checked_part_body">Waktu %1$s untuk %2$s, dihasilkan semula oleh Taqwa dan disemak dengan jadual terbitannya, sebahagiannya dalam salinan daripada %3$s.</string>
+    <string name="prayer_whose_unchecked_title">Kaedah %1$s, belum disemak sepenuhnya</string>
+    <string name="prayer_whose_unchecked_body">Taqwa mengira waktu untuk %2$s mengikut kaedah %1$s, dengan margin keselamatan.</string>
+    <string name="prayer_whose_cautious_body">Masjid di sini mengikut jadual yang berbeza, jadi Taqwa memaparkan setiap solat apabila waktunya telah masuk dalam semua jadual itu.</string>
+    <string name="prayer_whose_border_body">Tempat ini mungkin berada di mana-mana sebelah sempadan, jadi Taqwa memaparkan setiap solat apabila waktunya telah masuk dalam jadual kedua-dua negara.</string>
+    <string name="prayer_whose_calculated_body">Tiada jadual tempatan yang diketahui di sini, jadi Taqwa mengira waktu ini dengan memilih yang lebih selamat.</string>
+    <string name="prayer_whose_calculated_beside_body">Taqwa hanya mempunyai sebahagian jadual yang diterbitkan oleh %1$s, jadi ia mengira waktu ini dengan memilih yang lebih selamat berdasarkan bahagian itu.</string>
+    <string name="prayer_about_these_times">Perihal waktu ini</string>
+    <string name="prayer_times_by">Waktu menurut %1$s</string>
+    <string name="prayer_whose_a11y">%1$s, %2$s. Membuka sumber waktu ini</string>
+    <string name="prayer_about_a11y">%1$s, %2$s. Membuka Perihal waktu ini</string>
+    <string name="prayer_set_by_rule">Ikut peraturan</string>
+    <string name="prayer_source_published_method">Kaedah yang diterbitkan</string>
+    <string name="prayer_polar_line">Matahari tidak terbit atau terbenam di sini hari ini, jadi sesetengah waktu mengikut latitud terdekat yang masih mengalami matahari terbit dan terbenam.</string>
+    <string name="prayer_card_cautious_title">Masjid di sini mengikut jadual yang berbeza</string>
+    <string name="prayer_card_cautious_body">Taqwa memaparkan setiap solat apabila waktunya telah masuk dalam semua jadual itu.</string>
+    <string name="prayer_card_sunni_title">Ini ialah waktu solat Sunni</string>
+    <string name="prayer_card_sunni_body">Dalam amalan Syiah (Ja’fari), Maghrib dan waktu berbuka lebih lewat.</string>
+    <string name="prayer_match_my_mosque">Padankan dengan masjid saya</string>
+    <string name="prayer_card_ok">OK</string>
+    <string name="prayer_watch_title_install">Taqwa untuk jam tangan anda</string>
+    <string name="prayer_watch_install_on">Pasang pada %1$s</string>
+    <string name="prayer_watch_title_face">Taqwa ada pada jam tangan anda</string>
+    <string name="prayer_watch_try_again">Cuba lagi</string>
+    <string name="prayer_watch_about">Solat seterusnya dan kiraan detiknya pada muka jam anda.</string>
+    <string name="prayer_watch_dismiss">Ketepikan</string>
+    <string name="prayer_watch_dismissed">Sediakan jam tangan anda pada bila-bila masa dalam Tetapan.</string>
+    <string name="prayer_watch_undo">Buat asal</string>
+    <string name="prayer_clock_line">Waktu solat mungkin berbeza sejam</string>
+    <string name="prayer_clock_stale_early">%1$s mengubah waktu rasminya pada %2$s dan telefon anda belum mengikutinya, jadi waktu solat mungkin awal sejam. Pasang kemas kini sistem yang terkini, jika ada, dan kekalkan tarikh dan masa automatik: pemberitahuan hanya tepat apabila jam ditetapkan secara automatik.</string>
+    <string name="prayer_clock_stale_late">%1$s mengubah waktu rasminya pada %2$s dan telefon anda belum mengikutinya, jadi waktu solat mungkin lewat sejam. Pasang kemas kini sistem yang terkini, jika ada, dan kekalkan tarikh dan masa automatik: pemberitahuan hanya tepat apabila jam ditetapkan secara automatik.</string>
+    <string name="prayer_clock_manual_early">%1$s mengubah waktu rasminya pada %2$s. Jika anda menetapkan jam secara manual, waktu solat mungkin awal sejam. Hidupkan tarikh dan masa automatik: pemberitahuan hanya tepat apabila jam ditetapkan secara automatik.</string>
+    <string name="prayer_clock_manual_late">%1$s mengubah waktu rasminya pada %2$s. Jika anda menetapkan jam secara manual, waktu solat mungkin lewat sejam. Hidupkan tarikh dan masa automatik: pemberitahuan hanya tepat apabila jam ditetapkan secara automatik.</string>
+    <string name="prayer_clock_kept_stale_early">%1$s menggunakan satu waktu sepanjang tahun sejak %2$s dan telefon anda belum mengikutinya, jadi waktu solat mungkin awal sejam. Pasang kemas kini sistem yang terkini, jika ada, dan kekalkan tarikh dan masa automatik: pemberitahuan hanya tepat apabila jam ditetapkan secara automatik.</string>
+    <string name="prayer_clock_kept_stale_late">%1$s menggunakan satu waktu sepanjang tahun sejak %2$s dan telefon anda belum mengikutinya, jadi waktu solat mungkin lewat sejam. Pasang kemas kini sistem yang terkini, jika ada, dan kekalkan tarikh dan masa automatik: pemberitahuan hanya tepat apabila jam ditetapkan secara automatik.</string>
+    <string name="prayer_clock_kept_manual_early">%1$s menggunakan satu waktu sepanjang tahun sejak %2$s. Jika anda menetapkan jam secara manual, waktu solat mungkin awal sejam. Hidupkan tarikh dan masa automatik: pemberitahuan hanya tepat apabila jam ditetapkan secara automatik.</string>
+    <string name="prayer_clock_kept_manual_late">%1$s menggunakan satu waktu sepanjang tahun sejak %2$s. Jika anda menetapkan jam secara manual, waktu solat mungkin lewat sejam. Hidupkan tarikh dan masa automatik: pemberitahuan hanya tepat apabila jam ditetapkan secara automatik.</string>
+    <string name="prayer_clock_region_morocco">Maghribi</string>
+    <string name="prayer_clock_region_british_columbia">British Columbia</string>
+    <string name="prayer_clock_region_alberta">Alberta</string>
+    <string name="prayer_clock_region_manitoba">Manitoba</string>
+    <string name="prayer_clock_region_kazakhstan">Kazakhstan</string>
+    <string name="prayer_clock_region_yukon">Yukon</string>
+    <string name="prayer_clock_region_syria">Syria</string>
+    <string name="prayer_clock_region_jordan">Jordan</string>
+    <string name="prayer_clock_region_chihuahua">Chihuahua</string>
+    <string name="prayer_clock_region_paraguay">Paraguay</string>
+    <string name="prayer_differ_before">%2$s menurut %1$s bermula pada %3$s</string>
+    <string name="prayer_differ_after">%2$s menurut %1$s telah masuk · Taqwa memaparkannya mulai %3$s</string>
+    <string name="prayer_other_asr">%1$s %2$s</string>
+
+    <!-- Settings root -->
+    <string name="settings_title">Tetapan</string>
+    <string name="settings_group_prayer">SOLAT</string>
+    <string name="settings_group_app">APLIKASI</string>
+    <string name="settings_group_about">PERIHAL</string>
+    <string name="settings_location">Lokasi</string>
+    <string name="settings_prayer_times">Waktu solat</string>
+    <string name="settings_notifications">Pemberitahuan</string>
+    <string name="settings_appearance">Penampilan</string>
+    <string name="settings_appearance_value">%1$s · %2$s</string>
+    <string name="settings_language">Bahasa</string>
+    <!-- Settings › App, after Language (plan 4 Task 10): the iPhone’s "Add to Apple Watch", shown
+         while a watch is paired and the Taqwa face is bundled, and the line under it when the
+         face was not added. "Apple Watch" and "Watch" (Apple’s app) are Apple’s names, never
+         translated; "Tambah ke Apple Watch" is iOS’s own Malay for the button. -->
+    <string name="settings_add_to_apple_watch">Tambah ke Apple Watch</string>
+    <string name="settings_add_to_apple_watch_failed">Muka jam tidak dapat ditambah. Cuba lagi dalam aplikasi Watch.</string>
+    <!-- Settings › Watch, between App and About (plan 5 Task 6): on Android, "Install on your
+         watch" (its value the watch’s name, as the system gives it) opens Taqwa’s Play page on a
+         watch without Taqwa, and "Add the Taqwa face" (the watch’s own face_add) opens the watch’s
+         face screen; a tap says "Continue on your watch" or "Couldn’t reach your watch" as the
+         row’s value. On the iPhone the section holds "Add to Apple Watch" alone. -->
+    <string name="settings_group_watch">JAM TANGAN</string>
+    <string name="settings_watch_install">Pasang pada jam tangan anda</string>
+    <string name="settings_watch_face">Tambah muka jam Taqwa</string>
+    <string name="settings_watch_continue">Teruskan pada jam tangan anda</string>
+    <string name="settings_watch_unreachable">Tidak dapat menghubungi jam tangan anda</string>
+    <string name="settings_about">Perihal Taqwa</string>
+    <string name="settings_attribution">Atribusi &amp; lesen</string>
+    <string name="settings_rate">Nilaikan Taqwa</string>
+    <string name="settings_share">Kongsi Taqwa</string>
+    <string name="settings_share_message">Taqwa: waktu solat, al-Quran dan kiblat. Percuma, tanpa iklan dan tanpa akaun.</string>
+    <string name="settings_not_set">Belum ditetapkan</string>
+    <string name="settings_notifications_off">Mati</string>
+    <string name="settings_notifications_on_count">%1$s dihidupkan</string>
+    <string name="settings_version_value">1.9.0</string>
+
+    <!-- About screen (privacy spec §6). The product name stays Taqwa, in Latin letters, as on the icon. -->
+    <string name="about_tagline">Percuma, untuk semua, selamanya.</string>
+    <string name="about_privacy_label">PRIVASI</string>
+    <string name="about_stays_title">Kekal pada peranti anda</string>
+    <string name="about_stays_body">Hanya peranti anda sendiri yang boleh melihat lokasi, tetapan, penanda dan kiraan anda.</string>
+    <string name="about_online_title">Dalam talian hanya untuk apa yang anda pilih</string>
+    <string name="about_online_body_android">Internet digunakan untuk tilawah yang anda pilih untuk dimuat turun, daripada repositori awam Taqwa di GitHub. Jika anda menambah Taqwa pada jam tangan anda, Google mungkin menghantar datanya melalui internet, disulitkan supaya hanya telefon dan jam tangan anda yang boleh membacanya.</string>
+    <string name="about_online_body_ios">Internet digunakan untuk tilawah yang anda pilih untuk dimuat turun, daripada repositori awam Taqwa di GitHub. Jika anda menambah Taqwa pada jam tangan anda, Apple mungkin menghantar datanya melalui internet, disulitkan supaya hanya telefon dan jam tangan anda yang boleh membacanya.</string>
+    <string name="about_nothing_title">Tiada akaun, tiada iklan, tiada analitik</string>
+    <string name="about_nothing_body">Tiada apa-apa untuk log masuk, tiada apa-apa untuk dijual.</string>
+    <string name="about_privacy_policy">Dasar privasi</string>
+    <string name="about_source">Kod sumber</string>
+    <string name="about_source_value">GitHub</string>
+    <string name="about_licence">Lesen</string>
+    <string name="about_licence_value">GPL-3.0</string>
+    <string name="about_website">Laman web</string>
+    <string name="about_website_value">taqwa.world</string>
+    <string name="about_icon_open_website">Buka taqwa.world</string>
+    <string name="about_report_problem">Laporkan masalah</string>
+
+    <!-- Settings › Widgets and About Taqwa (settings redesign spec, approved 30 Oct 2026). The
+         Widgets row's value counts the widgets on a home screen: %1$s how many are, %2$s how many
+         there are. -->
+    <string name="settings_widgets">Widget</string>
+    <string name="settings_widgets_all">Semua ditambah</string>
+    <string name="settings_widgets_none">Belum ditambah</string>
+    <string name="settings_widgets_count">%1$s daripada %2$s ditambah</string>
+    <!-- The Widgets screen. Android says "skrin utama" in lower case, as its launchers do; the
+         _ios twins use the iPhone's own Malay names, as SpringBoard and PosterBoard write them
+         (read from the iOS 26.2 and 27.0 simulator runtimes, 3 December 2026): "Skrin Utama",
+         "Skrin Kunci", "Sesuaikan", "Edit" and "Tambah Widget". In the steps, %1$s is the
+         widget's name as its card gives it (widgets_prayer_name, widgets_ayah_name), which is also
+         how the Android picker and the iPhone's gallery list it (home_widget_name and
+         ayah_widget_name in iosApp/TaqwaWidget). Words between ** and ** are the ones the reader
+         will look for on the phone, and show in bold without the stars. widgets_lock_then is the
+         Lock Screen picture's second line, worded as the accessory's own lock_widget_then. -->
+    <string name="widgets_intro">Solat seterusnya dan ayat hari ini pada skrin utama anda, tanpa membuka Taqwa.</string>
+    <string name="widgets_intro_ios">Solat seterusnya dan ayat hari ini pada Skrin Utama dan Skrin Kunci anda, tanpa membuka Taqwa.</string>
+    <string name="widgets_background_note">Untuk setiap widget Taqwa. Sistem mengikut tetapan cerah dan gelap telefon anda.</string>
+    <string name="widgets_prayer_label">WAKTU SOLAT</string>
+    <string name="widgets_prayer_name">Waktu solat</string>
+    <string name="widgets_prayer_body">Solat seterusnya dengan kiraan detik langsung, dan waktu hari ini. Kecil atau lebar.</string>
+    <string name="widgets_prayer_body_ios">Solat seterusnya dengan kiraan detik langsung, dan waktu hari ini. Kecil atau sederhana.</string>
+    <string name="widgets_ayah_label">AYAT HARI INI</string>
+    <string name="widgets_ayah_name">Ayat hari ini</string>
+    <string name="widgets_ayah_body">Ayat baharu setiap hari, bersama terjemahannya. Lebar atau besar.</string>
+    <string name="widgets_ayah_body_ios">Ayat baharu setiap hari, bersama terjemahannya. Sederhana atau besar.</string>
+    <string name="widgets_on_home">Pada skrin utama anda</string>
+    <string name="widgets_on_home_ios">Pada Skrin Utama anda</string>
+    <string name="widgets_on_lock_ios">Pada Skrin Kunci anda</string>
+    <string name="widgets_refused_title">Skrin utama anda tidak membenarkan aplikasi menambah widget.</string>
+    <string name="widgets_refused_body">Anda boleh menambahnya sendiri dengan cepat:</string>
+    <string name="widgets_step_android_1">Sentuh dan tahan ruang kosong pada skrin utama anda (atau cubit skrin).</string>
+    <string name="widgets_step_android_2">Ketik **Widget**.</string>
+    <string name="widgets_step_android_3">Cari **Taqwa**, kemudian seret widget %1$s ke tempatnya.</string>
+    <string name="widgets_how_label">CARA MENAMBAHNYA</string>
+    <string name="widgets_step_ios_hold_1">Sentuh dan tahan ikon **Taqwa** pada Skrin Utama anda.</string>
+    <string name="widgets_step_ios_hold_2">Pilih %1$s dan saiznya.</string>
+    <string name="widgets_step_ios_hold_3">Widget itu muncul pada Skrin Utama anda. Seret ke mana-mana yang anda suka.</string>
+    <string name="widgets_ios_fallback">Tiada widget apabila anda menahan ikon? Sentuh dan tahan ruang kosong pada Skrin Utama, ketik **Edit** di bahagian atas (pada iOS 27 dan versi lebih baharu, ikon berus), kemudian **Tambah Widget**, dan cari Taqwa.</string>
+    <string name="widgets_step_ios_plus_1">Sentuh dan tahan ruang kosong pada Skrin Utama anda.</string>
+    <string name="widgets_step_ios_plus_2">Ketik **+** di penjuru atas.</string>
+    <string name="widgets_step_ios_plus_3">Cari Taqwa dan pilih %1$s.</string>
+    <string name="widgets_show_how">Tunjukkan caranya</string>
+    <string name="widgets_lock_label">SKRIN KUNCI</string>
+    <string name="widgets_lock_name">Solat seterusnya, sekilas pandang</string>
+    <string name="widgets_lock_body">Di bawah jam pada Skrin Kunci anda, bulat atau lebar.</string>
+    <string name="widgets_lock_then">kemudian %1$s</string>
+    <string name="widgets_step_lock_1">Sentuh dan tahan Skrin Kunci anda, kemudian ketik **Sesuaikan**.</string>
+    <string name="widgets_step_lock_2">Pilih Skrin Kunci anda, kemudian ketik ruang di bawah jam.</string>
+    <string name="widgets_step_lock_3">Pilih **Taqwa**, kemudian widget bulat atau lebar.</string>
+    <!-- About Taqwa as the app's profile page: the chip under the tagline (%1$s is the version,
+         settings_version_value) and the labels of its last two cards. Rate and Share there reuse
+         settings_rate, settings_share and settings_share_message. -->
+    <string name="about_version_chip">Versi %1$s</string>
+    <string name="about_open_source_label">SUMBER TERBUKA</string>
+    <string name="about_help_label">BANTUAN</string>
+
+    <!-- Crash report (crash spec §3): the sheet on the launch after a crash, and the email's
+         line when there is no report to send. -->
+    <string name="crash_sheet_title">Taqwa tertutup secara tiba-tiba</string>
+    <string name="crash_sheet_body">Laporan teknikal telah disimpan pada telefon anda. Menghantarnya ke support@taqwa.world dapat membantu membaiki masalah ini. Laporan itu hanya mengandungi versi aplikasi, model telefon anda dan ralat tersebut.</string>
+    <string name="crash_send">Hantar laporan</string>
+    <string name="crash_not_now">Bukan sekarang</string>
+    <string name="crash_mail_no_report">Tiada laporan ranap yang disimpan pada telefon ini.</string>
+
+    <!-- Appearance -->
+    <string name="appearance_theme_label">TEMA</string>
+    <string name="appearance_language_label">BAHASA</string>
+    <string name="theme_system">Sistem</string>
+    <string name="theme_light">Cerah</string>
+    <string name="theme_dark">Gelap</string>
+    <string name="appearance_note">Sistem mengikut tetapan cerah dan gelap peranti anda.</string>
+
+    <!-- Location settings -->
+    <string name="location_use_my_location">Guna lokasi saya</string>
+    <string name="location_in_use">SEDANG DIGUNAKAN</string>
+    <string name="location_city">Bandar</string>
+    <string name="location_country">Negara</string>
+    <string name="location_timezone">Zon waktu</string>
+    <string name="location_choose_city_instead">Pilih bandar sebaliknya</string>
+    <string name="location_privacy_note">Koordinat disimpan pada peranti anda dan hanya digunakan untuk mengira waktu. Hanya peranti anda sendiri yang boleh melihat lokasi anda.</string>
+    <string name="location_denied_note">Akses lokasi kini ditolak. Anda boleh membenarkannya dalam tetapan peranti anda, atau pilih bandar sebaliknya.</string>
+    <string name="location_denied_note_ios">Akses lokasi kini ditolak. Anda boleh membenarkannya dalam seting peranti anda, atau pilih bandar sebaliknya.</string>
+
+    <!-- City search -->
+    <string name="city_search_title">Pilih bandar</string>
+    <string name="city_search_placeholder">Cari bandar</string>
+    <string name="city_search_hint">Mula taip nama bandar. Pangkalan data disertakan bersama aplikasi, jadi carian berfungsi di luar talian.</string>
+    <string name="city_search_no_results">Tiada bandar yang sepadan dengan “%1$s”.</string>
+
+    <!-- Notification settings -->
+    <string name="notifications_master_toggle">Pemberitahuan solat</string>
+    <string name="notifications_remind_before">Ingatkan saya sebelum</string>
+    <string name="notifications_prayers_label">SOLAT</string>
+    <string name="notifications_tahajjud">Tahajud</string>
+    <string name="notifications_tahajjud_subtitle">Apabila sepertiga malam terakhir bermula</string>
+    <string name="notifications_tahajjud_sound">Bunyi</string>
+    <string name="notifications_remind_never">Tiada</string>
+    <!-- Malay counts with one form (CLDR "other"); it keeps %1$s, the caller's localized digits. -->
+    <plurals name="minutes_count">
+        <item quantity="other">%1$s min</item>
+    </plurals>
+
+    <!-- Sound sheet -->
+    <string name="sound_sheet_title">Bunyi pemberitahuan</string>
+    <string name="sound_silent">Senyap</string>
+    <string name="sound_notification">Nada pemberitahuan</string>
+    <string name="sound_takbir">Takbir</string>
+    <string name="sound_adhan">Azan</string>
+    <string name="sound_silent_detail">Paparan sahaja, tanpa bunyi</string>
+    <string name="sound_notification_detail">Nada pengumuman yang jelas, %1$s saat</string>
+    <string name="sound_takbir_detail">Allahu akbar, Allahu akbar, kira-kira %1$s saat</string>
+    <string name="sound_adhan_detail">Azan, %1$s saat pertama</string>
+    <string name="sound_sheet_footnote">Pemberitahuan solat memainkan %1$s saat pertama bunyinya. Azan penuh boleh dimainkan di dalam aplikasi.</string>
+    <string name="sound_adhan_detail_full">Azan penuh</string>
+    <string name="sound_sheet_muted_hint">Telefon anda dalam mod senyap atau Jangan Ganggu, jadi pratonton dan pemberitahuan solat tidak berbunyi.</string>
+
+    <!-- Adhan voice -->
+    <string name="adhan_voice_row">Azan</string>
+    <string name="adhan_voice_sheet_title">Azan</string>
+    <string name="adhan_voice_original">Asal</string>
+    <string name="adhan_voice_azeez">Aaqib Azeez</string>
+    <string name="adhan_voice_azemi">Besim Azemi</string>
+    <string name="adhan_voice_original_detail">Berlagu, %1$s</string>
+    <string name="adhan_voice_azeez_detail">Bersahaja dan pantas, %1$s</string>
+    <string name="adhan_voice_azemi_detail">Rakaman langsung di Masjid Malmö, %1$s</string>
+    <string name="adhan_voice_makkah">Makkah</string>
+    <string name="adhan_voice_madinah">Madinah</string>
+    <string name="adhan_voice_makkah_detail">Masjidil Haram, %1$s</string>
+    <string name="adhan_voice_madinah_detail">Masjid Nabawi, %1$s</string>
+    <string name="adhan_voice_taqwa_label">AZAN TAQWA</string>
+    <string name="adhan_voice_phone_label">DARI TELEFON ANDA</string>
+    <string name="adhan_voice_choose">Pilih rakaman</string>
+    <string name="adhan_voice_choose_detail">Azan yang disimpan pada telefon ini. Ia kekal di sini.</string>
+    <string name="adhan_voice_custom">Rakaman anda</string>
+    <string name="adhan_voice_choose_another">Pilih yang lain</string>
+    <string name="adhan_voice_remove">Alih keluar</string>
+    <string name="adhan_voice_pick_failed">Fail itu tidak dapat dibaca sebagai audio.</string>
+    <string name="adhan_voice_custom_detail">%1$s · %2$s</string>
+
+    <!-- Prayer time settings -->
+    <!-- Prayer engine: Settings (Task 12) -->
+    <string name="prayer_times_timetable">Jadual waktu</string>
+    <string name="timetable_automatic">Automatik</string>
+    <string name="timetable_automatic_named">Automatik · %1$s</string>
+    <string name="prayer_times_paused_value">%1$s · dijeda</string>
+    <string name="timetable_out_of_scope">%1$s tidak digunakan di sini, jadi Automatik digunakan sehingga anda kembali.</string>
+    <string name="timetable_paused_note">%1$s dijeda: tiada solat dipaparkan lebih awal daripada waktu Automatik sehingga anda mengesahkannya dalam Jadual waktu.</string>
+    <string name="saudi_fajr_later">Solat Subuh 5 minit lebih lewat</string>
+    <string name="saudi_fajr_later_detail">Sesetengah ulama menasihatkan agar menunggu beberapa minit selepas Subuh Umm al-Qura. Subuh yang dipaparkan dan pemberitahuannya turut beralih; berhenti makan pada Subuh Umm al-Qura, 5 minit sebelumnya.</string>
+    <string name="prayer_times_asr_label">ASAR</string>
+    <string name="asr_automatic">Automatik</string>
+    <string name="asr_shadow_standard">bayang-bayang sama panjang dengan bendanya</string>
+    <string name="asr_shadow_hanafi">bayang-bayang dua kali panjang bendanya</string>
+    <string name="asr_note_automatic_authority">Automatik: %1$s, mengikut %2$s.</string>
+    <string name="asr_note_automatic_majority">Automatik: %1$s, seperti kebanyakan masjid di sini.</string>
+    <string name="asr_note_automatic_unknown">Automatik: %1$s, waktu yang lebih lewat, kerana mazhab majoriti di %2$s tidak diketahui.</string>
+    <string name="asr_note_automatic_unknown_here">Automatik: %1$s, waktu yang lebih lewat, kerana mazhab majoriti di sini tidak diketahui.</string>
+    <string name="asr_note_standard">Standard: %1$s.</string>
+    <string name="asr_note_hanafi">Hanafi: %1$s.</string>
+    <string name="show_both_asr">Tunjukkan kedua-dua waktu Asar</string>
+    <string name="show_where_differ">Tunjukkan perbezaan jadual</string>
+    <string name="show_where_differ_detail">Apabila waktu masuk solat berbeza antara jadual di %1$s</string>
+    <string name="show_where_differ_detail_here">Apabila waktu masuk solat berbeza antara jadual di sini</string>
+    <string name="prayer_times_about_row">Perihal waktu ini</string>
+    <string name="timetable_auto_authority">Jadual yang diterbitkan oleh %1$s untuk tempat ini</string>
+    <string name="timetable_auto_majority">%1$s, diikuti oleh kebanyakan masjid di sini</string>
+    <string name="timetable_auto_cautious">Waktu berhati-hati: setiap solat apabila waktunya telah masuk dalam semua jadual tempat ini</string>
+    <string name="timetable_auto_calculated">Dikira oleh Taqwa: tiada jadual yang diketahui untuk tempat ini</string>
+    <string name="timetable_times_today">Hari ini Subuh %1$s, Maghrib %2$s, Isyak %3$s</string>
+    <string name="timetable_nearby_label">JUGA DIGUNAKAN BERHAMPIRAN</string>
+    <string name="timetable_other_methods">Kaedah lain</string>
+    <string name="timetable_other_examples">%1$s, %2$s, %3$s…</string>
+    <string name="timetable_match_mosque">Padankan dengan masjid saya</string>
+    <string name="timetable_checking">Menyemak 12 bulan akan datang…</string>
+    <string name="timetable_paused_row">Dijeda: tidak dipaparkan lebih awal daripada Automatik sehingga anda mengesahkannya</string>
+    <string name="timetable_earlier_start">Pada sesetengah hari, %1$s jadual ini bermula %2$s lebih awal daripada %3$s. Ikut jadual ini hanya jika masjid anda mengikutnya.</string>
+    <string name="timetable_earlier_asr_other">Pada sesetengah hari, Asar %1$s jadual ini bermula %2$s lebih awal daripada %3$s. Ikut jadual ini hanya jika masjid anda mengikutnya.</string>
+    <string name="timetable_later_sunrise">Pada sesetengah hari, Syuruk jadual ini %1$s lebih lewat daripada %2$s. Ikut jadual ini hanya jika masjid anda mengikutnya.</string>
+    <string name="timetable_later_fast">Pada sesetengah hari, puasa menurut jadual ini bermula %1$s lebih lewat daripada %2$s. Ikut jadual ini hanya jika masjid anda mengikutnya.</string>
+    <string name="timetable_of_authority">waktu %1$s</string>
+    <string name="timetable_of_cautious">waktu berhati-hati</string>
+    <string name="timetable_of_taqwa">waktu Taqwa</string>
+    <plurals name="timetable_minutes">
+        <item quantity="other">%1$s minit</item>
+    </plurals>
+    <string name="timetable_keep_automatic">Kekalkan Automatik</string>
+    <string name="timetable_keep_current">Kekalkan %1$s</string>
+    <string name="timetable_follow_it">Ikut jadual ini</string>
+    <string name="match_note">Daripada papan waktu masjid anda, untuk hari ini, %1$s. Masukkan waktu setiap solat bermula (waktu azan), bukan waktu solat berjemaah.</string>
+    <string name="match_fajr_begins">Subuh bermula</string>
+    <string name="match_isha_begins">Isyak bermula</string>
+    <string name="match_both">Kedua-dua waktu sepadan. Semak waktu yang lain dengan papan itu: Zohor %1$s, Asar %2$s, Maghrib %3$s.</string>
+    <string name="match_hour_apart">Kedua-dua waktu berbeza tepat sejam: papan anda mungkin menggunakan waktu musim panas atau musim sejuk. Subuhnya bermula pada %1$s dan Isyaknya pada %2$s.</string>
+    <string name="match_one_fajr">Subuhnya sepadan, tetapi Isyaknya bermula pada %1$s.</string>
+    <string name="match_one_isha">Isyaknya sepadan, tetapi Subuhnya bermula pada %1$s.</string>
+    <string name="match_none">Tiada jadual yang diketahui Taqwa sepadan dengan kedua-dua waktu.</string>
+    <string name="match_fajr_isha">Subuh %1$s, Isyak %2$s</string>
+    <string name="match_use">Guna jadual ini</string>
+    <string name="match_in_use">Taqwa sudah mengikut jadual ini.</string>
+    <string name="timetable_source_authority">waktu %1$s</string>
+    <string name="timetable_source_cautious">waktu berhati-hati</string>
+    <string name="timetable_source_taqwa">waktu Taqwa</string>
+    <string name="timetable_source_latest">jadual tempatan yang paling lewat</string>
+    <string name="adjust_paused_for">%1$s · dijeda (ditetapkan untuk %2$s)</string>
+    <string name="adjust_timetable_paused_note">Pelarasan yang mengawalkan waktu menunggu sehingga %1$s disahkan dalam Jadual waktu.</string>
+    <string name="adjust_confirm_title">Paparkan %1$s sebelum %2$s?</string>
+    <string name="adjust_confirm_body">Solat yang dikerjakan sebelum masuk waktunya mesti diulang. Lakukan ini hanya jika jadual masjid anda lebih awal.</string>
+    <string name="adjust_confirm_body_maghrib">Solat yang dikerjakan sebelum masuk waktunya mesti diulang, dan puasa yang dibuka sebelum waktunya mesti diganti. Lakukan ini hanya jika jadual masjid anda lebih awal.</string>
+    <string name="adjust_strong_body">%1$s Taqwa boleh jadi sangat hampir dengan %2$s, jadi %3$s mungkin menjadikannya lebih awal daripada waktu itu. Solat yang dikerjakan sebelum masuk waktunya mesti diulang. Lakukan ini hanya jika jadual masjid anda memang lebih awal sebanyak itu.</string>
+    <string name="adjust_strong_body_maghrib">%1$s Taqwa boleh jadi sangat hampir dengan %2$s, jadi %3$s mungkin menjadikannya lebih awal daripada waktu itu. Solat yang dikerjakan sebelum masuk waktunya mesti diulang, dan puasa yang dibuka sebelum waktunya mesti diganti. Lakukan ini hanya jika jadual masjid anda memang lebih awal sebanyak itu.</string>
+    <string name="adjust_keep">Kekalkan %1$s</string>
+    <string name="adjust_use">Guna %1$s</string>
+    <string name="adjust_note">Mengalihkan waktu sehingga sejam daripada waktu jadual. Gunakannya hanya apabila papan masjid anda berbeza.</string>
+    <!-- /Prayer engine: Settings (Task 12) -->
+    <string name="prayer_times_high_latitude">Peraturan latitud tinggi</string>
+    <string name="prayer_times_manual">Pelarasan manual</string>
+    <string name="madhab_standard">Standard</string>
+    <string name="madhab_hanafi">Hanafi</string>
+    <string name="prayer_times_hijri_label">TARIKH HIJRAH</string>
+    <string name="hijri_day_before">Awal sehari</string>
+    <string name="hijri_day_after">Lewat sehari</string>
+    <string name="hijri_method_note">Kalendar hisab, bukan rukyah. Ia boleh berbeza sehari daripada Umm al-Qura dan daripada rukyah tempatan anda; gunakan pelarasan untuk menyamakannya dengan komuniti anda.</string>
+    <string name="prayer_times_show_sunrise">Tunjukkan Syuruk</string>
+    <string name="adjustments_none">Tiada</string>
+    <string name="adjustments_one">1 solat</string>
+    <string name="adjustments_many">%1$s solat</string>
+
+    <string name="method_muslim_world_league">Liga Muslim Sedunia</string>
+    <string name="method_isna">ISNA (Amerika Utara)</string>
+    <string name="method_egyptian">Pihak Berkuasa Am Mesir</string>
+    <string name="method_umm_al_qura">Umm al-Qura (Makkah)</string>
+    <string name="method_karachi">Universiti Sains Islam, Karachi</string>
+    <string name="method_dubai">Dubai</string>
+    <string name="method_kuwait">Kuwait</string>
+    <string name="method_qatar">Qatar</string>
+    <string name="method_singapore">Singapura</string>
+    <string name="method_turkey">Diyanet (Turkiye)</string>
+    <string name="method_moonsighting">Jawatankuasa Rukyah Hilal</string>
+    <string name="method_picker_note">Pihak berkuasa berbeza pendapat tentang sejauh mana matahari mesti berada di bawah ufuk untuk Subuh dan Isyak. Pilih yang diikuti oleh masjid tempatan anda.</string>
+
+    <string name="high_lat_automatic">Automatik</string>
+    <string name="high_lat_middle">Pertengahan malam</string>
+    <string name="high_lat_seventh">Sepertujuh malam</string>
+    <string name="high_lat_twilight">Sudut senja</string>
+    <string name="high_lat_picker_note">Di latitud melebihi kira-kira %1$s darjah, matahari tidak lagi turun cukup jauh di bawah ufuk untuk Subuh dan Isyak yang sebenar, jadi peraturan gantian digunakan.</string>
+
+    <!-- Prayer engine: About these times (Task 11) -->
+    <string name="about_times_title">Perihal waktu ini</string>
+    <string name="about_prayer_times_settings">Tetapan waktu solat</string>
+    <string name="timetable_cautious">Waktu berhati-hati</string>
+    <string name="timetable_calculated">Dikira oleh Taqwa</string>
+    <string name="about_who_publishes">Siapa yang menerbitkannya</string>
+    <string name="about_who_publishes_body">%1$s menerbitkan waktu solat yang digunakan di %2$s.</string>
+    <string name="about_not_affiliated">Taqwa tidak mempunyai kaitan rasmi dengan %1$s.</string>
+    <string name="about_how_reproduces">Cara Taqwa menghasilkannya semula</string>
+    <string name="about_method_intro">Cara %1$s mengira: %2$s.</string>
+    <string name="about_method_fajr_angle">Subuh pada %1$s° di bawah ufuk</string>
+    <string name="about_method_isha_angle">Isyak pada %1$s° di bawah ufuk</string>
+    <string name="about_method_fajr_curve">Subuh pada sudut fajar yang berubah sepanjang tahun, antara %1$s° dan %2$s° di bawah ufuk</string>
+    <string name="about_method_isha_curve">Isyak pada sudut senja yang berubah sepanjang tahun, antara %1$s° dan %2$s° di bawah ufuk</string>
+    <string name="about_method_isha_after_maghrib">Isyak %1$s minit selepas Maghrib</string>
+    <string name="about_method_isha_floor">Isyak sekurang-kurangnya %1$s minit selepas Maghrib</string>
+    <string name="about_method_dhuhr_floor">Zohor tidak lebih awal daripada %1$s</string>
+    <string name="about_method_asr_floor">Asar tidak lebih awal daripada %1$s</string>
+    <string name="about_method_eating_before_fajr">imsak sekurang-kurangnya %1$s minit sebelum Subuh</string>
+    <string name="about_method_eating_angle">imsak pada %1$s° di bawah ufuk</string>
+    <string name="about_method_eating_angle_beside">imsak pada %1$s° di bawah ufuk atau pada waktu %2$s bagi bandar itu, mana-mana yang lebih awal, dan Syuruk tidak lebih lewat daripada Syuruk %2$s</string>
+    <string name="about_method_minutes_note">minit tambahannya sendiri (%1$s)</string>
+    <string name="about_method_rounding_note">dan setiap waktu mula dibundarkan ke minit berikutnya (Syuruk dan imsak ke minit sebelumnya)</string>
+    <string name="about_method_daily_sun">kedudukan matahari diambil sekali sehari</string>
+    <string name="about_method_horizon_dip">ufuknya sendiri, direndahkan kerana ketinggian dan jerebu</string>
+    <string name="about_how_checked">Cara ia disemak</string>
+    <string name="about_stat_days_at_places">hari di %1$s tempat</string>
+    <string name="about_stat_days_at_one_place">hari di satu tempat</string>
+    <string name="about_stat_never_before">kali bermula sebelum waktu %1$s</string>
+    <string name="about_stat_never_before_copy">kali bermula sebelum waktu %1$s dalam salinan daripada %2$s</string>
+    <string name="about_stat_never_before_part">kali bermula sebelum waktu %1$s, sebahagiannya dalam salinan daripada %2$s</string>
+    <string name="about_stat_minutes_value">%1$s minit</string>
+    <string name="about_stat_at_most_after">kelewatan maksimum</string>
+    <string name="about_checked_through">Disemak dengan jadual terbitan %1$s hingga %2$s.</string>
+    <string name="about_checked_through_copy">Disemak dengan salinan jadual terbitan %1$s daripada %3$s, bukan halaman %1$s sendiri, hingga %2$s.</string>
+    <string name="about_checked_through_part">Disemak dengan jadual terbitan %1$s hingga %2$s, sebahagiannya dalam salinan daripada %3$s, bukan halaman %1$s sendiri.</string>
+    <string name="about_not_compared_after">Hari-hari selepasnya belum dibandingkan, jadi Taqwa memaparkannya sebagai kaedah yang diterbitkan.</string>
+    <string name="about_not_measured_unit">Belum diukur untuk %1$s.</string>
+    <string name="about_checked_so_far_with_data">Setakat ini disemak pada %1$s hari: tidak pernah lebih awal daripada waktu %2$s, paling lewat %3$s minit selepasnya.</string>
+    <string name="about_checked_so_far_with_data_copy">Setakat ini disemak pada %1$s hari dengan salinan jadual %2$s daripada %4$s: tidak pernah lebih awal daripadanya, paling lewat %3$s minit selepasnya.</string>
+    <string name="about_checked_so_far_with_data_part">Setakat ini disemak pada %1$s hari dengan jadual %2$s, sebahagiannya dalam salinan daripada %4$s: tidak pernah lebih awal daripadanya, paling lewat %3$s minit selepasnya.</string>
+    <string name="about_checked_so_far_without_data">Taqwa belum membandingkannya dengan jadual %1$s sendiri.</string>
+    <string name="about_not_followed_irn_tromso">Subuh %1$s menurut waktu Makkah tidak diikuti dari akhir April hingga pertengahan Mei dan dari akhir Julai hingga pertengahan Ogos, apabila ia jatuh selepas matahari terbit, begitu juga Syuruknya semasa matahari tengah malam; Maghrib tidak pernah tiba sebelum matahari terbenam yang sebenar. Pada beberapa malam sekitar musim matahari tengah malam, apabila matahari terbenam hanya beberapa minit, Maghrib dan Isyak tiba sebelum Subuh berikutnya pada kebanyakan malam itu, dengan pemberitahuannya; pada malam yang paling pendek, Isyak dipaparkan pada waktu Subuh berikutnya, tanpa pemberitahuan, dan pada malam yang terpendek sekali, Maghrib dan Isyak tiba sejurus selepas matahari terbit berikutnya, tanpa pemberitahuan.</string>
+    <string name="about_authority_method_title">Kaedah %1$s</string>
+    <string name="about_authority_unchecked_body">%1$s menerbitkan waktu solat untuk %2$s. Taqwa mengiranya dengan cara yang sama seperti %1$s, dengan margin keselamatan.</string>
+    <string name="about_majority_unchecked_body">Kebanyakan masjid di %2$s mengikut kaedah %1$s. Taqwa mengira waktunya mengikut kaedah itu, dengan margin keselamatan.</string>
+    <string name="about_nearby_heading">Jadual lain yang diikuti sesetengah masjid tempatan</string>
+    <string name="about_cautious_body">Masjid-masjid di %1$s mengikut jadual yang berbeza dengan niat yang baik, dan tiada satu pun diikuti oleh majoriti. Taqwa menggabungkan %2$s: setiap solat dipaparkan apabila waktunya telah masuk dalam kesemuanya.</string>
+    <string name="about_border_body">%1$s berhampiran sempadan, dan lokasi serta zon waktu telefon ini menunjukkan negara yang berbeza. Taqwa menggabungkan %2$s: setiap solat dipaparkan apabila waktunya telah masuk dalam kesemuanya. Jika anda tahu di sebelah mana anda berada, pilih jadual negara itu dalam Tetapan.</string>
+    <string name="about_cautious_maghrib_guard">Maghrib menjadi pengecualian hari ini: ia mengikut matahari, sebagaimana dikira oleh %1$s, dan bukan Maghrib %2$s yang lebih lewat, yang ditetapkan oleh peraturan latitud tinggi.</string>
+    <string name="about_cautious_maghrib_no_sunset">Maghrib menjadi pengecualian hari ini kerana tiada matahari terbenam di sini: ia mengikut %1$s, jadual yang paling ramai diikuti, dan bukan Maghrib %2$s yang lebih lewat.</string>
+    <string name="about_cautious_short_nights">Pada beberapa malam sekitar musim matahari tengah malam, apabila matahari terbenam hanya beberapa minit, Maghrib dan Isyak tiba sebelum Subuh berikutnya pada kebanyakan malam itu, dengan pemberitahuannya; pada malam yang paling pendek, Isyak, atau Maghrib dan Isyak, mungkin tiba pada atau selepas Subuh berikutnya, tanpa pemberitahuan.</string>
+    <string name="about_which_decides">Jadual yang menentukan setiap waktu hari ini</string>
+    <string name="about_stat_never_before_decider">kali bermula sebelum jadual yang menentukannya</string>
+    <string name="about_cautious_checked">Disemak dengan jadual-jadual yang diikuti di sini.</string>
+    <string name="about_calculated_body">Taqwa tidak menemui jadual Sunni rasmi untuk %1$s, jadi ia mengira jadual sendiri dengan memilih waktu yang lebih selamat: %2$s.</string>
+    <string name="about_calculated_beside_body">Taqwa hanya mempunyai sebahagian jadual yang diterbitkan oleh %1$s, terlalu sedikit untuk dipaparkan sebagai sudah disemak. Jadi untuk %2$s, ia mengira waktunya dengan memilih yang lebih selamat berdasarkan apa yang ada padanya: %3$s.</string>
+    <string name="about_asr_heading">Asar</string>
+    <string name="about_asr_known">%1$s: %3$s, kerana kebanyakan masjid di %2$s mengikutnya.</string>
+    <string name="about_asr_unknown">%1$s: %3$s, waktu yang lebih lewat, kerana mazhab majoriti di %2$s tidak diketahui. Anda boleh mengubahnya dalam Tetapan.</string>
+    <string name="about_sunni_heading">Waktu Sunni</string>
+    <string name="about_sunni_body">Ini ialah waktu solat Sunni. Dalam amalan Syiah (Ja’fari), Maghrib dan waktu berbuka lebih lewat.</string>
+    <string name="about_check_mosque_heading">Semak masjid anda</string>
+    <string name="about_check_mosque_body">Waktu yang dikira boleh berbeza beberapa minit daripada waktu masjid. Jika masjid anda berbeza, pilih jadualnya atau laraskan waktu solat dalam Tetapan.</string>
+    <string name="about_if_fasting">Jika anda berpuasa</string>
+    <string name="about_stop_eating">Berhenti makan selewat-lewatnya pada %1$s hari ini.</string>
+
+    <!-- Attribution -->
+    <string name="attribution_intro">Taqwa dibina atas hasil kerja yang diberikan secara percuma oleh orang lain. Lesen mereka memerlukan penghargaan, dan ia memang hak mereka.</string>
+    <string name="credit_calculation">Pengiraan waktu solat</string>
+    <string name="credit_calculation_detail">Enjin Taqwa sendiri. Arah kiblat menggunakan Adhan oleh Batoul Apps, lesen MIT.</string>
+    <string name="credit_cities">Pangkalan data bandar</string>
+    <string name="credit_cities_detail">GeoNames cities15000, lesen CC BY 4.0.</string>
+    <string name="credit_typeface">Muka taip Manrope</string>
+    <string name="credit_typeface_detail">Lesen SIL Open Font 1.1.</string>
+    <string name="credit_audio">Audio azan dan takbir</string>
+    <string name="credit_audio_detail">“Beautiful adhan” oleh Adam-synagda, CC0 1.0, melalui Wikimedia Commons. “The Adhan – Muslim Call to Prayer – Aaqib Azeez”, CC BY-SA 4.0, melalui Wikimedia Commons. “Eid al-Fitr Fajr azan at Malmö Mosque” oleh Islamic Center Malmö, CC BY 3.0, melalui Wikimedia Commons. “Adhan, Great Mosque of Mecca” oleh Seyfula Islam, CC BY 3.0, melalui Wikimedia Commons. “Call to prayer from the Prophet’s Mosque” oleh ejaz215, CC BY 3.0, melalui Wikimedia Commons.</string>
+    <string name="credit_chime">Nada pemberitahuan</string>
+    <string name="credit_chime_detail">“Clear announce tones” daripada Mixkit, di bawah Mixkit Sound Effects Free Licence.</string>
+    <string name="credit_quran_text">Teks al-Quran</string>
+    <string name="credit_quran_text_detail">Tanzil Quran Text v1.1, Creative Commons Attribution 3.0. Dikekalkan sebagaimana diterbitkan oleh Tanzil, kecuali basmalah diletakkan di atas surahnya dan bukan dalam ayat pertama (dalam al-Fatihah ia tetap ayat pertama); butang Salin dan Kongsi memberikan teks ini. Pada skrin sahaja, tanda-tandanya dilukis dalam bentuk Mushaf Madinah, yang ditulis untuk muka taip Hafs Kompleks Raja Fahd: sukun, tanda huruf yang tidak dibaca, tanwin dan iqlab mengambil bentuk Mushaf; garis penyambung (tatwil) sebelum alif kecil ditinggalkan; lam alif membawa hamzah dan maddnya; hamzah berdiri sendiri pada baris dalam 2:72 dan di bawah huruf pembawanya dalam 14 perkataan; 2:97 mendapat garis penyambung; sin kecil tanda saktah terletak pada perkataannya; 12:11 dan 52:37 menggunakan tanda Kompleks itu; dan perkataan setiap ayat sajdah bergaris di atasnya.</string>
+    <string name="credit_quran_font">Muka taip al-Quran</string>
+    <string name="credit_quran_font_detail">KFGQPC Uthmanic Script Hafs oleh Kompleks Percetakan al-Quran Raja Fahd. Bebas digunakan dan diedarkan tanpa diubah suai.</string>
+    <string name="credit_quran_layout">Susun atur halaman</string>
+    <string name="credit_quran_layout_detail">Pembahagian halaman dan baris Mushaf Madinah daripada data Quranic Universal Library.</string>
+    <string name="credit_translations">Terjemahan</string>
+    <string name="credit_translations_detail">Disertakan daripada Tanzil Project untuk kegunaan bukan komersial. Setiap penterjemah dinyatakan di bawah.</string>
+
+    <!-- Prayer engine: authority names (Task 10) -->
+    <string name="authority_awqaf_jordan">Awqaf Jordan</string>
+    <string name="authority_awqaf_kuwait">Awqaf Kuwait</string>
+    <string name="authority_awqaf_libya">Awqaf Libya</string>
+    <string name="authority_awqaf_syria">Awqaf Syria</string>
+    <string name="authority_awqaf_uae">Awqaf UAE</string>
+    <string name="authority_bahrain_council">Majlis Tertinggi Bahrain</string>
+    <string name="authority_bik">BIK Kosovo</string>
+    <string name="authority_cape_calendar">Kalendar komuniti Cape Town</string>
+    <string name="authority_chicago">Chicago 18°/15°</string>
+    <string name="authority_cosim">COSIM</string>
+    <string name="authority_council_ulama_tj">Majlis Ulama Tajikistan</string>
+    <string name="authority_dar_al_fatwa">Dar al-Fatwa</string>
+    <string name="authority_diyanet">Diyanet</string>
+    <string name="authority_diyanet_europe">Diyanet Eropah</string>
+    <string name="authority_dum_rd">Jabatan Mufti Dagestan</string>
+    <string name="authority_dum_rf">DUM RF</string>
+    <string name="authority_dum_rt">Jabatan Mufti Tatarstan</string>
+    <string name="authority_emb">EMB Belgium</string>
+    <string name="authority_esa">Pihak Berkuasa Ukur Mesir</string>
+    <string name="authority_fazilet">Fazilet</string>
+    <string name="authority_fianz">FIANZ</string>
+    <string name="authority_fids">FIDS</string>
+    <string name="authority_gaza_awqaf">Awqaf Gaza</string>
+    <string name="authority_grande_mosquee_paris">Masjid Besar Paris</string>
+    <string name="authority_habous">Kementerian Habous</string>
+    <string name="authority_iacad">IACAD Dubai</string>
+    <string name="authority_icci">ICCI Dublin</string>
+    <string name="authority_ifb">Yayasan Islam Bangladesh</string>
+    <string name="authority_ifi">IFI Ireland</string>
+    <string name="authority_ift">Islamic Foundation Toronto</string>
+    <string name="authority_iggo">IGGÖ</string>
+    <string name="authority_iit">Islamic Institute</string>
+    <string name="authority_inm">INM Tunisia</string>
+    <string name="authority_irn">IRN Norway</string>
+    <string name="authority_isna">ISNA</string>
+    <string name="authority_iz_bih">IZ BiH</string>
+    <string name="authority_izcg">IZ Montenegro</string>
+    <string name="authority_jakim">JAKIM</string>
+    <string name="authority_jamiat">Jamiatul Ulama</string>
+    <string name="authority_karachi">Karachi</string>
+    <string name="authority_kemenag">Kemenag</string>
+    <string name="authority_kmsh">KMSH Albania</string>
+    <string name="authority_kyrgyz_muftiate">Jabatan Mufti Kyrgyzstan</string>
+    <string name="authority_lakemba">Masjid Lakemba</string>
+    <string name="authority_london_unified">London Unified</string>
+    <string name="authority_mac_toronto">MAC Masjid</string>
+    <string name="authority_marw">Kementerian Hal Ehwal Agama</string>
+    <string name="authority_mauritania">Kementerian Hal Ehwal Islam</string>
+    <string name="authority_mjc">MJC</string>
+    <string name="authority_mora_brunei">MORA Brunei</string>
+    <string name="authority_muhammadiyah">Muhammadiyah</string>
+    <string name="authority_muis">MUIS</string>
+    <string name="authority_oman_awqaf">Awqaf Oman</string>
+    <string name="authority_pa_iftaa">Dar al-Iftaa Palestin</string>
+    <string name="authority_qatar_calendar">Rumah Kalendar Qatar</string>
+    <string name="authority_qmdb">Jabatan Mufti Kazakhstan</string>
+    <string name="authority_sudan_fiqh">Akademi Fiqh Sudan</string>
+    <string name="authority_sunni_endowment">Wakaf Sunni</string>
+    <string name="authority_umm_al_qura">Umm al-Qura</string>
+    <string name="authority_uzbek_board">Lembaga Muslim Uzbekistan</string>
+    <string name="authority_wifaqul_ulama">Wifaqul Ulama</string>
+    <string name="timetable_twelve_degrees">Jadual 12°</string>
+    <string name="timetable_late_dawn">Jadual Subuh lewat</string>
+    <string name="timetable_moroccan_calendar">Kalendar Maghribi</string>
+    <string name="timetable_isha_ninety">Jadual Isyak 90 minit</string>
+    <string name="timetable_fifteen_degrees">Jadual 15°</string>
+    <string name="timetable_eighteen_degrees">Jadual 18°</string>
+    <string name="timetable_chicago_eighteen">Jadual Chicago 18°</string>
+    <string name="timetable_rabita">Rabita Helsinki</string>
+
+    <!-- Qibla (plan 2) -->
+    <string name="qibla_no_sensor_title">Tiada penderia kompas</string>
+    <string name="qibla_no_sensor_body">Peranti ini tidak mempunyai magnetometer. Gunakan kompas fizikal bersama arah di bawah.</string>
+
+    <!-- Widget background (Settings › Widgets, which took it over from Appearance; the keys keep
+         their names) -->
+    <string name="appearance_widget_background_label">LATAR BELAKANG WIDGET</string>
+
+    <!-- Offering a widget that is not on the home screen (Settings › Widgets) -->
+    <string name="appearance_widget_add">Tambah ke skrin utama</string>
+    <string name="widget_background_follow_theme">Sistem</string>
+    <string name="widget_background_light">Cerah</string>
+    <string name="widget_background_dark">Gelap</string>
+    <string name="widget_background_translucent_title">Lut sinar</string>
+    <string name="widget_background_translucent_subtitle">Sebati dengan kertas dinding anda.</string>
+    <string name="widget_background_frosted_title">Kabur</string>
+    <string name="widget_background_frosted_subtitle">Menggunakan latar widget bawaan sistem.</string>
+    <!-- Qibla screen -->
+    <string name="qibla_title">Kiblat</string>
+    <string name="qibla_back">Hari ini</string>
+    <string name="qibla_hold_flat">Pegang telefon secara mendatar</string>
+    <string name="qibla_facing_qibla">Menghadap kiblat</string>
+    <string name="qibla_needs_calibrating">Kompas perlu ditentukur</string>
+    <string name="qibla_calibration_help">Gerakkan telefon anda dalam bentuk angka lapan beberapa kali. Gangguan magnet daripada logam, sarung dan pembesar suara boleh menjejaskan bacaan.</string>
+    <string name="qibla_interference_title">Gangguan magnet</string>
+    <string name="qibla_interference_help">Jauhkan diri daripada logam, magnet, sarung dan kabel. Kompas tidak dapat membaca medan Bumi selagi ada sesuatu yang lebih kuat berhampiran.</string>
+    <string name="qibla_best_effort_title">Kompas tidak tersedia</string>
+    <string name="qibla_best_effort_calibration">Kompas telefon ini tidak dapat ditentukur. Arah dan jarak yang dipaparkan itu betul — gunakannya bersama kompas yang berasingan.</string>
+    <string name="qibla_best_effort_interference">Gangguan magnet di sini terlalu kuat untuk kompas telefon ini. Arah dan jarak yang dipaparkan itu betul — gunakannya bersama kompas yang berasingan.</string>
+    <string name="qibla_distance">Makkah · %1$s km dari sini</string>
+    <string name="qibla_bearing">%1$s°</string>
+    <string name="qibla_cardinal_north">U</string>
+    <string name="qibla_cardinal_east">T</string>
+    <string name="qibla_cardinal_south">S</string>
+    <string name="qibla_cardinal_west">B</string>
+    <plurals name="qibla_a11y_turn_right">
+        <item quantity="other">Pusing ke kanan kira-kira %1$s darjah</item>
+    </plurals>
+    <plurals name="qibla_a11y_turn_left">
+        <item quantity="other">Pusing ke kiri kira-kira %1$s darjah</item>
+    </plurals>
+    <string name="notifications_exact_alarms_off">Penggera tepat dimatikan untuk Taqwa, jadi pemberitahuan boleh tiba sehingga sejam lewat. Benarkan “Penggera &amp; peringatan” supaya ia boleh berbunyi tepat pada minitnya.</string>
+    <string name="notifications_allow_exact_alarms">Benarkan penggera tepat</string>
+    <string name="notifications_blocked">Pemberitahuan dimatikan untuk Taqwa dalam tetapan sistem, jadi tiada pemberitahuan solat boleh dipaparkan sehingga ia dibenarkan semula.</string>
+    <string name="notifications_blocked_ios">Pemberitahuan dimatikan untuk Taqwa dalam seting sistem, jadi tiada pemberitahuan solat boleh dipaparkan sehingga ia dibenarkan semula.</string>
+    <string name="notifications_open_settings">Buka tetapan pemberitahuan</string>
+    <string name="notifications_open_settings_ios">Buka seting pemberitahuan</string>
+    <string name="hijri_tabular">Hisab</string>
+    <!-- Bottom tab bar -->
+    <string name="tab_prayer">Solat</string>
+    <string name="tab_quran">Al-Quran</string>
+    <string name="tab_settings">Tetapan</string>
+    <!-- Prayer screen's Qibla card: bearing from north, then the great-circle distance. -->
+    <string name="prayer_qibla_detail">%1$s° · %2$s km ke Makkah</string>
+    <!-- Quran tab root (slice 2a task 5) -->
+    <string name="quran_title">Al-Quran</string>
+    <string name="quran_search_hint">Cari dalam al-Quran</string>
+    <string name="quran_continue">TERUSKAN MEMBACA</string>
+    <string name="quran_continue_detail">Ayat %1$s daripada %2$s · Juzuk %3$s</string>
+    <string name="quran_tab_surah">Surah</string>
+    <string name="quran_tab_juz">Juzuk</string>
+    <string name="quran_surah_subtitle">%1$s · %2$s ayat · %3$s</string>
+    <string name="quran_surah_subtitle_arabic_ui">%1$s ayat · %2$s</string>
+    <string name="quran_makki">Makkiyah</string>
+    <string name="quran_madani">Madaniyah</string>
+    <string name="quran_juz_n">Juzuk %1$s</string>
+    <string name="quran_juz_range">%1$s %2$s hingga %3$s %4$s</string>
+    <string name="quran_next_surah">Seterusnya: %1$s</string>
+    <string name="quran_juz_page">Juzuk %1$s · Halaman %2$s</string>
+    <string name="quran_reader_aa">Tetapan bacaan</string>
+    <string name="quran_reader_mushaf">Mushaf</string>
+    <string name="quran_sheet_size">Saiz teks Arab</string>
+    <!-- Route B (Malaysian law on Quran apps): a Malay interface never offers the Quran in Latin
+         letters and no Malay text names that line; this label is kept for key parity and words
+         only the du'a line's switch. -->
+    <string name="quran_sheet_transliteration">Sebutan Latin</string>
+    <string name="quran_sheet_translation">Terjemahan</string>
+    <string name="quran_translation_off">Tiada</string>
+    <string name="quran_translation_off_detail">Teks Arab sahaja, satu ayat setiap kad</string>
+    <string name="quran_sheet_read_aloud">Bacakannya selepas setiap ayat</string>
+    <string name="quran_sheet_read_aloud_missing">Memerlukan suara bahasa %1$s percuma pada telefon anda.</string>
+    <string name="quran_sheet_mode">Mod bacaan</string>
+    <string name="quran_mode_translation">Terjemahan</string>
+    <string name="quran_mode_mushaf">Mushaf</string>
+    <string name="quran_size_mushaf_note">Saiz halaman mengikut lebar skrin dalam mod Mushaf.</string>
+    <!-- Quran search results and bookmarks (slice 2b) -->
+    <string name="quran_section_surahs">Surah</string>
+    <string name="quran_section_ayahs">Ayat · %1$s</string>
+    <string name="quran_search_empty">Tiada ayat yang sepadan</string>
+    <string name="quran_tab_bookmarks">Penanda</string>
+    <string name="quran_bookmarks_empty">Belum ada penanda. Buka satu ayat dan ketik ikon penanda.</string>
+    <string name="quran_remove_bookmark">Alih keluar penanda</string>
+    <string name="quran_ayah_n">Ayat %1$s</string>
+    <string name="quran_action_bookmark">Tandakan</string>
+    <string name="quran_action_bookmarked">Ditandakan</string>
+    <string name="quran_action_copy">Salin</string>
+    <string name="quran_action_copied">Disalin</string>
+    <string name="quran_action_share">Kongsi</string>
+    <string name="quran_a11y_read_aloud">Sedang dibacakan</string>
+    <string name="quran_a11y_selected">Dipilih</string>
+    <string name="quran_a11y_page_n">Halaman %1$s</string>
+    <plurals name="quran_a11y_ayah_count">
+        <item quantity="other">%1$s ayat</item>
+    </plurals>
+    <!-- Tasbeeh (spec Tasbeeh §2 and §4) -->
+    <string name="tasbeeh_title">Tasbih</string>
+    <string name="prayer_open_tasbeeh">Tasbih</string>
+    <string name="tasbeeh_add_custom">Tambah zikir</string>
+    <string name="tasbeeh_round">PUSINGAN %1$s</string>
+    <string name="tasbeeh_of">daripada %1$s</string>
+    <string name="tasbeeh_hint">Ketik di mana-mana untuk mengira</string>
+    <string name="dhikr_meaning_subhanallah">Maha Suci Allah</string>
+    <string name="dhikr_meaning_alhamdulillah">Segala puji bagi Allah</string>
+    <string name="dhikr_meaning_allahu_akbar">Allah Maha Besar</string>
+    <string name="dhikr_meaning_astaghfirullah">Aku memohon ampun kepada Allah</string>
+    <string name="dhikr_meaning_la_ilaha_illallah">Tiada Tuhan melainkan Allah</string>
+    <string name="dhikr_meaning_subhanallahi_wa_bihamdihi">Maha Suci Allah dan segala puji bagi-Nya</string>
+    <string name="tasbeeh_preset_after_prayer">Selepas solat</string>
+    <string name="tasbeeh_preset_subhanallah">Subhanallah</string>
+    <string name="tasbeeh_preset_alhamdulillah">Alhamdulillah</string>
+    <string name="tasbeeh_preset_allahu_akbar">Allahu Akbar</string>
+    <string name="tasbeeh_preset_astaghfirullah">Astaghfirullah</string>
+    <string name="tasbeeh_preset_la_ilaha_illallah">La ilaha illallah</string>
+    <string name="tasbeeh_preset_subhanallahi_wa_bihamdihi">Subhanallahi wa bihamdihi</string>
+    <string name="tasbeeh_reset">Tetapkan semula</string>
+    <string name="tasbeeh_reset_confirm">Tetapkan semula kiraan untuk zikir ini?</string>
+    <string name="tasbeeh_custom_title">Zikir tersuai</string>
+    <string name="tasbeeh_custom_edit_title">Edit zikir</string>
+    <string name="tasbeeh_custom_phrase">Lafaz</string>
+    <string name="tasbeeh_custom_target">Sasaran</string>
+    <string name="tasbeeh_custom_add">Tambah</string>
+    <string name="tasbeeh_custom_save">Simpan</string>
+    <string name="tasbeeh_custom_delete">Padam</string>
+    <string name="tasbeeh_a11y_count">%1$s daripada %2$s</string>
+    <string name="tasbeeh_a11y_next">%1$s. Seterusnya, %2$s</string>
+    <string name="tasbeeh_a11y_set_complete">%1$s. Pusingan selesai</string>
+    <string name="tasbeeh_a11y_round">Pusingan selesai. %1$s, pusingan %2$s</string>
+    <string name="tasbeeh_a11y_count_action">Kira</string>
+    <string name="tasbeeh_a11y_name_round">%1$s, pusingan %2$s</string>
+    <!-- Quran recitation (spec 3a §5) -->
+    <string name="recitation_play">Main</string>
+    <string name="recitation_reciter">Qari</string>
+    <string name="recitation_style_murattal">Murattal</string>
+    <string name="recitation_kbps">%1$s kbps</string>
+    <string name="recitation_megabytes">%1$s MB</string>
+    <string name="recitation_on_phone">%1$s daripada %2$s surah pada telefon ini</string>
+    <string name="recitation_download">Muat turun · %1$s</string>
+    <string name="recitation_downloading">%1$s daripada %2$s</string>
+    <string name="recitation_over_wifi">Melalui Wi-Fi.</string>
+    <string name="recitation_use_mobile_once">Guna data mudah alih kali ini sahaja</string>
+    <string name="recitation_keep_reading">Anda boleh terus membaca. Main balik bermula dari ayat yang anda pilih sebaik sahaja tilawah itu tiba.</string>
+    <string name="recitation_waiting_connection">Menunggu sambungan. Muat turun akan bermula dengan sendirinya sebaik sahaja ada sambungan.</string>
+    <string name="recitation_switch_ready">Bacaan %1$s terus dimainkan sehingga suara baharu tiba.</string>
+    <string name="recitation_switch_running">Bacaan %1$s terus dimainkan. Suara bertukar kepada %2$s sebaik sahaja ia tiba.</string>
+    <string name="recitation_cancel">Batal</string>
+    <string name="recitation_retry">Cuba lagi</string>
+    <string name="recitation_back_to_ayah">Kembali ke ayat %1$s</string>
+    <string name="recitation_fail_no_network">Tiada sambungan buat masa ini.</string>
+    <string name="recitation_fail_needs_wifi">Muat turun ini ditetapkan untuk Wi-Fi sahaja.</string>
+    <string name="recitation_fail_no_space">Ruang pada telefon ini tidak mencukupi.</string>
+    <string name="recitation_fail_server">Muat turun tidak selesai. Ia boleh dimulakan semula.</string>
+    <string name="recitation_fail_checksum">Fail yang diterima bukan fail yang betul. Ia boleh diambil semula.</string>
+    <string name="recitation_fail_cancelled">Muat turun terhenti sebelum selesai.</string>
+    <string name="recitation_a11y_recitation">Tilawah</string>
+    <string name="recitation_a11y_pause">Jeda</string>
+    <string name="recitation_a11y_downloading">Memuat turun tilawah</string>
+    <string name="recitation_a11y_next">Surah seterusnya</string>
+    <string name="recitation_a11y_previous">Surah sebelumnya</string>
+    <string name="recitation_a11y_next_ayah">Ayat seterusnya</string>
+    <string name="recitation_a11y_previous_ayah">Ayat sebelumnya</string>
+    <string name="recitation_auto_download">Muat turun surah seterusnya tanpa bertanya</string>
+    <string name="recitation_arriving_next">Seterusnya: %1$s · %2$s</string>
+    <string name="recitation_arriving_voice">%1$s · %2$s</string>
+    <string name="recitation_percent">%1$s%</string>
+    <string name="recitation_a11y_close">Tutup pemain</string>
+    <string name="recitation_a11y_change_reciter">Tukar qari</string>
+    <string name="recitation_a11y_go_to_playing">Pergi ke ayat yang sedang dimainkan</string>
+    <string name="recitation_a11y_preview">Dengar qari ini</string>
+    <string name="recitation_a11y_position">Kedudukan</string>
+    <string name="recitation_a11y_position_state">%1$s daripada %2$s</string>
+    <string name="recitation_bar_translation">Terjemahan</string>
+    <string name="recitation_bar_tafsir">Tafsir</string>
+    <!-- Settings > Quran > Recitation, and its Downloads screen (spec 3a §5.6) -->
+    <string name="settings_group_quran">AL-QURAN</string>
+    <string name="settings_recitation">Tilawah</string>
+    <string name="recitation_settings_mobile_data">Muat turun melalui data mudah alih</string>
+    <string name="recitation_settings_auto_download">Muat turun tanpa bertanya</string>
+    <string name="recitation_read_aloud_heading">SELEPAS SETIAP AYAT</string>
+    <string name="recitation_read_aloud_translation">Bacakan terjemahan</string>
+    <string name="recitation_read_aloud_tafsir">Bacakan tafsir</string>
+    <string name="recitation_read_aloud_detail">%1$s, dalam bahasa %2$s. Suara pada telefon ini yang membacanya, jadi ia berfungsi di luar talian.</string>
+    <string name="recitation_read_aloud_missing">Telefon anda memerlukan suara bahasa %1$s yang percuma. Muat turunnya kecil dan hanya sekali.</string>
+    <string name="recitation_read_aloud_get_voice">Dapatkan suara</string>
+    <string name="recitation_settings_downloads">MUAT TURUN · %1$s</string>
+    <string name="recitation_settings_surahs_one">%1$s surah · %2$s</string>
+    <string name="recitation_settings_surahs">%1$s surah · %2$s</string>
+    <string name="recitation_settings_whole_quran">Muat turun seluruh al-Quran · %1$s</string>
+    <string name="recitation_settings_batch">Memuat turun · %1$s daripada %2$s</string>
+    <string name="recitation_settings_credit">Tilawah dilesenkan oleh para qari untuk pengedaran percuma dan bukan komersial melalui Islamic Network. Penghargaan ada dalam Atribusi &amp; lesen.</string>
+    <string name="recitation_downloads_delete">Padam</string>
+    <string name="recitation_downloads_delete_all">Padam semua bagi qari ini</string>
+    <string name="recitation_downloads_confirm">Padam %1$s?</string>
+    <string name="recitation_downloads_empty">Tiada tilawah qari ini pada telefon.</string>
+    <string name="recitation_downloads_a11y_delete">Padam %1$s, %2$s</string>
+    <string name="recitation_gigabytes">%1$s GB</string>
+    <string name="credit_recitations">Tilawah</string>
+    <string name="credit_recitations_detail">Tilawah setiap ayat daripada Islamic Network (alquran.cloud), dilesenkan kepada mereka oleh para qari untuk pengedaran semula yang percuma dan bukan komersial pada kadar bit yang mereka terbitkan. Disalin tanpa diubah suai, pada kadar bit yang sama.</string>
+    <string name="prayer_times_time_format">Format masa</string>
+    <string name="time_format_24">24 jam</string>
+    <string name="time_format_12">12 jam</string>
+    <string name="prayer_open_adhkar">Zikir</string>
+    <string name="adhkar_morning">Zikir pagi</string>
+    <string name="adhkar_evening">Zikir petang</string>
+    <string name="adhkar_segment_morning">Pagi</string>
+    <string name="adhkar_segment_evening">Petang</string>
+    <string name="adhkar_progress">%1$s daripada %2$s</string>
+    <string name="adhkar_once">SEKALI</string>
+    <plurals name="adhkar_times">
+        <item quantity="other">%1$s KALI</item>
+    </plurals>
+    <string name="adhkar_times_today">%1$s KALI HARI INI</string>
+    <string name="adhkar_of">daripada %1$s</string>
+    <string name="adhkar_until_sunrise">Sehingga Syuruk · %1$s</string>
+    <string name="adhkar_after_sunrise">Selepas Syuruk · sehingga %1$s</string>
+    <string name="adhkar_until_maghrib">Sehingga Maghrib · %1$s</string>
+    <string name="adhkar_after_maghrib">Selepas Maghrib · sehingga %1$s</string>
+    <string name="adhkar_window_morning">Subuh hingga Syuruk</string>
+    <string name="adhkar_window_evening">Asar hingga Maghrib</string>
+    <string name="adhkar_a11y_count">Kira</string>
+    <string name="adhkar_a11y_previous">Sebelumnya</string>
+    <string name="adhkar_a11y_next">Seterusnya</string>
+    <string name="source_quran">Al-Quran</string>
+    <string name="source_bukhari">Bukhari</string>
+    <string name="source_muslim">Muslim</string>
+    <string name="source_abu_dawud">Abu Daud</string>
+    <string name="source_tirmidhi">Tirmizi</string>
+    <string name="source_ibn_majah">Ibnu Majah</string>
+    <string name="source_nasai">an-Nasa’i</string>
+    <!-- an-Nasa’i’s as-Sunan al-Kubra and ʿAmal al-Yawm wa-l-Layla, each numbered on its own: the book is part of the name, so the reference line’s number is digits only (“an-Nasa’i dalam al-Kubra 10731”). -->
+    <string name="source_nasai_kubra">an-Nasa’i dalam al-Kubra</string>
+    <string name="source_nasai_amal">an-Nasa’i dalam ʿAmal al-Yawm</string>
+    <string name="source_hakim">al-Hakim</string>
+    <string name="source_ahmad">Ahmad</string>
+    <string name="adhkar_done_morning">Zikir pagi · selesai</string>
+    <string name="adhkar_done_evening">Zikir petang · selesai</string>
+    <string name="adhkar_next_evening">Zikir petang dibuka selepas Asar</string>
+    <string name="adhkar_next_morning">Zikir pagi dibuka selepas Subuh</string>
+    <string name="adhkar_back">Kembali ke waktu solat</string>
+    <string name="adhkar_reading">Bacaan</string>
+    <string name="adhkar_translation">Terjemahan</string>
+    <string name="notifications_adhkar">Zikir pagi dan petang</string>
+    <string name="notifications_adhkar_subtitle">Setengah jam selepas Subuh dan Asar</string>
+    <string name="credit_adhkar">Zikir</string>
+    <string name="credit_adhkar_detail">Zikir pagi dan petang daripada Hisnul Muslim karya Sa‘id bin ‘Ali bin Wahf al-Qahtani; teks Arab dan susunannya, terjemahan bahasa Inggeris dan sebutan Latin daripada set data OpenDua (Human Development Fund), CC BY 4.0, dengan sedikit suntingan yang direkodkan dalam repositori.</string>
+    <string name="adhkar_opens_at">Mulai Asar · %1$s</string>
+    <string name="notifications_duha">Duha</string>
+    <string name="notifications_duha_when">Masa</string>
+    <string name="notifications_section_when">MASA</string>
+    <string name="notifications_duha_best">Pada waktu terbaiknya</string>
+    <string name="notifications_duha_best_detail">Pertengahan antara Syuruk dan Zohor</string>
+    <string name="notifications_duha_start">Sebaik sahaja masuk waktunya</string>
+    <string name="notifications_duha_start_detail">%1$s minit atau lebih selepas Syuruk</string>
+    <string name="notifications_iqama">Peringatan iqamah</string>
+    <string name="notifications_iqama_subtitle">Beberapa minit selepas azan, bukan waktu masjid anda sendiri</string>
+    <string name="notifications_iqama_note">Tetapkan minit bagi setiap solat pada barisnya di bawah Solat.</string>
+    <plurals name="notifications_iqama_after">
+        <item quantity="other">Iqamah %1$s min selepas azan</item>
+    </plurals>
+    <string name="notifications_iqama_off">Mati</string>
+    <string name="notifications_section_sound">BUNYI</string>
+    <string name="notifications_section_iqama">PERINGATAN IQAMAH</string>
+    <string name="notifications_iqama_not_friday">Tiada peringatan iqamah pada hari Jumaat: khutbah didahulukan.</string>
+    <string name="notifications_voluntary_label">IBADAH SUNAT</string>
+</resources>

@@ -128,11 +128,29 @@ class QuranRepositoryDbTest {
         assertEquals(null, repo.page(604).followedBy)
     }
 
-    @Test fun eightBundledTextsWithLicences() = runTest {
+    @Test fun elevenBundledTextsWithLicences() = runTest {
         val t = repo.translations()
-        assertEquals(8, t.size)
+        assertEquals(11, t.size)
         assertTrue(t.all { it.licence.isNotBlank() })
         assertEquals(TextKind.TRANSLITERATION, t.first { it.id == "en.transliteration" }.kind)
+    }
+
+    // Persian, Malay and Hindi each carry one whole translation, under the language code the reader
+    // takes its direction and its voice from.
+    @Test fun persianMalayAndHindiEachCarryAWholeTranslation() = runTest {
+        val byId = repo.translations().associateBy { it.id }
+        for ((id, language) in listOf("fa.khorramdel" to "fa", "ms.basmeih" to "ms", "hi.farooq" to "hi")) {
+            val text = byId.getValue(id)
+            assertEquals(language, text.language, id)
+            assertEquals(TextKind.TRANSLATION, text.kind, id)
+            assertEquals("https://tanzil.net/trans/$id", text.sourceUrl, id)
+            assertEquals(6236, (1..114).sumOf { repo.translationTexts(id, it).size }, id)
+        }
+    }
+
+    /** The one text the Malaysia rule hides and the stored-id guard refuses is the database's one transliteration. */
+    @Test fun theOneTransliterationIsTheOneTheRuleNames() = runTest {
+        assertEquals(listOf(QuranTransliteration.ID), repo.translations().filter { it.kind == TextKind.TRANSLITERATION }.map { it.id })
     }
 
     @Test fun saheehFatihaHasSevenLines() = runTest {

@@ -88,6 +88,7 @@ import world.taqwa.app.feature.settings.BackChevron
 import world.taqwa.app.i18n.LocalPlatformFormat
 import world.taqwa.app.i18n.isRtlLocale
 import world.taqwa.app.i18n.isolatedClock
+import world.taqwa.app.i18n.separated
 import world.taqwa.app.resources.Res
 import world.taqwa.app.resources.adhkar_a11y_next
 import world.taqwa.app.resources.adhkar_a11y_previous
@@ -343,7 +344,7 @@ private fun DonePage(set: AdhkarSet, opensAt: String?, onBack: () -> Unit) {
                 if (opensAt != null) {
                     opensAtCaption(opensAt)
                 } else {
-                    stringResource(if (morning) Res.string.adhkar_done_morning else Res.string.adhkar_done_evening)
+                    separated(stringResource(if (morning) Res.string.adhkar_done_morning else Res.string.adhkar_done_evening))
                 },
                 style = TaqwaText.rowLabel,
                 color = colors.textPrimary,
@@ -466,9 +467,9 @@ private fun phaseCaption(state: AdhkarUiState): String {
     val until = state.until?.let(::isolatedClock)
     return when {
         state.phase == AdhkarPhase.BEST && until != null ->
-            stringResource(if (morning) Res.string.adhkar_until_sunrise else Res.string.adhkar_until_maghrib, until)
+            separated(stringResource(if (morning) Res.string.adhkar_until_sunrise else Res.string.adhkar_until_maghrib, until))
         state.phase == AdhkarPhase.MAKEUP && until != null ->
-            stringResource(if (morning) Res.string.adhkar_after_sunrise else Res.string.adhkar_after_maghrib, until)
+            separated(stringResource(if (morning) Res.string.adhkar_after_sunrise else Res.string.adhkar_after_maghrib, until))
         else -> stringResource(if (morning) Res.string.adhkar_window_morning else Res.string.adhkar_window_evening)
     }
 }
@@ -479,7 +480,7 @@ private fun phaseCaption(state: AdhkarUiState): String {
  */
 @Composable
 private fun opensAtCaption(clockTime: String): String =
-    stringResource(Res.string.adhkar_opens_at, isolatedClock(clockTime))
+    separated(stringResource(Res.string.adhkar_opens_at, isolatedClock(clockTime)))
 
 /** "4 of 18" and the continue-reading card's 3 dp bar: pages counted over pages. */
 @Composable

@@ -69,6 +69,7 @@ import world.taqwa.app.feature.recitation.rememberFollowing
 import world.taqwa.app.design.mushafFamily
 import world.taqwa.app.i18n.LocalPlatformFormat
 import world.taqwa.app.i18n.isRtlLocale
+import world.taqwa.app.i18n.separated
 import world.taqwa.app.quran.ReadingMode
 import world.taqwa.app.quran.ReadingSettings
 import world.taqwa.app.quran.displayName
@@ -164,11 +165,11 @@ fun ReaderScreen(
         ReaderHeader(
             title = ready?.let { if (arabic) it.surah.nameArabic else it.surah.nameLatin } ?: "",
             caption = ready?.let {
-                stringResource(
+                separated(stringResource(
                     Res.string.quran_juz_page,
                     format.localizedDigits(it.caption.first),
                     format.localizedDigits(it.caption.second),
-                )
+                ))
             } ?: "",
             mushafSelected = false,
             onBack = onBack,
@@ -453,6 +454,7 @@ fun ReaderScreen(
                     previewAyah = ready.previewAyah,
                     previewFollowedBy = ready.previewFollowedBy,
                     mushafMode = false,
+                    transliterationOffered = ready.transliterationOffered,
                     onChange = { newSettings ->
                         if (newSettings.mode == ReadingMode.MUSHAF) {
                             // The reader's own mode-toggle path already persists mode = MUSHAF and

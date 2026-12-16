@@ -241,6 +241,24 @@ final class TodayTests: XCTestCase {
         XCTAssertEqual(try ready(urdu, capeTown(14, 58)).rows[3].spoken, "عصر، ۱۶:۱۰")
     }
 
+    /// A Hindi phone sends both watches its own words (the owner's call for 1.9.0): Today's ring
+    /// reads the Hindi heading with the Hindi name inside it, VoiceOver speaks the line in Hindi,
+    /// and the rows and the city are in Devanagari, with no transliteration (not a Latin script).
+    func testAHindiPhonesTodayIsHindi() throws {
+        guard case let .feed(hindi) = FeedDecoder.decode(try Vectors.data("phone/phone-capetown-hi12.json")) else {
+            throw VectorError("phone-capetown-hi12.json is no feed")
+        }
+        let today = try ready(hindi, capeTown(16, 30))
+
+        XCTAssertEqual(today.ringLabel, "मग़रिब में बाक़ी")
+        XCTAssertEqual(today.spoken, "मग़रिब में 2 घंटे 36 मिनट बाक़ी, \u{2068}7:06\u{00A0}pm\u{2069} पर")
+        XCTAssertEqual(today.rows.map(\.name), ["फ़ज्र", "सूर्योदय", "ज़ुहर", "अस्र", "मग़रिब", "इशा"])
+        XCTAssertEqual(today.language, "hi-IN")
+        XCTAssertFalse(today.latinScript)
+        XCTAssertEqual(hindi.words.appName, "तक़वा")
+        XCTAssertEqual(hindi.place.city, "केपटाउन")
+    }
+
     func testBeforeFajrNothingIsLit() throws {
         // 04:10 on Monday: yesterday's Isha is the last start, and it lights no row of today's.
         let today = try ready(try sample, capeTown(4, 10, day: 2))

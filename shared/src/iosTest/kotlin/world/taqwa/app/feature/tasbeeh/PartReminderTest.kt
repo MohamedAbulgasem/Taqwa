@@ -35,7 +35,7 @@ class PartReminderTest {
 
     @Test
     fun everyPartIsWholeAndOnTheScreen() {
-        for (tag in listOf("en", "fr", "tr", "id")) inLanguage(tag) {
+        for (tag in listOf("en", "fr", "tr", "id", "ms")) inLanguage(tag) {
             for (fontScale in listOf(1f, 1.3f, 2f)) runComposeUiTest {
                 val state = TasbeehUiState()
                 lateinit var labels: List<String>

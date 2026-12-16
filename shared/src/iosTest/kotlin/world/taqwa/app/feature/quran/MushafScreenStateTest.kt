@@ -59,6 +59,7 @@ class MushafScreenStateTest {
         basmala = "بِسْمِ ٱللَّهِ ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ",
         surahsByNumber = mapOf(1 to fatiha, 2 to baqarah, 17 to isra, 18 to kahf),
         bookmarked = emptySet(),
+        transliterationOffered = true,
     )
 
     /** Not TaqwaTheme: its system-bar and keep-screen-on effects crash the simulator test process. */

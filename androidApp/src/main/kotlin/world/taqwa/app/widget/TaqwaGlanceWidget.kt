@@ -158,7 +158,7 @@ private fun widgetTextScale(context: Context): WidgetTextScale {
  * on Sunrise after Fajr where the six fit, drawn as a row that is not current (widget sunrise, D2).
  */
 @Composable
-private fun TwoColumnCard(render: WidgetRender, fit: TwoColumnFit, rows: List<WidgetPrayerRow>?) {
+internal fun TwoColumnCard(render: WidgetRender, fit: TwoColumnFit, rows: List<WidgetPrayerRow>?) {
     val colors = render.colors
     val padH = 16.dp
     val padV = fit.padVDp.dp
@@ -175,7 +175,10 @@ private fun TwoColumnCard(render: WidgetRender, fit: TwoColumnFit, rows: List<Wi
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(modifier = GlanceModifier.width(leftWidth).fillMaxHeight(), contentAlignment = Alignment.CenterStart) {
-            NextPrayerBlock(render, label, countdown, clock, labelGap = 2.dp, clockGap = 2.dp, centered = false, drawsClock = fit.drawsClock)
+            NextPrayerBlock(
+                render, label, countdown, clock, labelGap = 2.dp, clockGap = 2.dp, centered = false, drawsClock = fit.drawsClock,
+                numberHeight = fit.numberHeight, clockHeight = fit.clockHeight,
+            )
         }
         Spacer(GlanceModifier.width(columnGap))
         Column(modifier = GlanceModifier.defaultWeight().fillMaxHeight().padding(vertical = listInset)) {
@@ -210,13 +213,14 @@ private fun TwoColumnCard(render: WidgetRender, fit: TwoColumnFit, rows: List<Wi
 
 /** The 2x2 and everything square-ish: label, countdown, clock time, stacked and centred. */
 @Composable
-private fun StackedCard(render: WidgetRender, fit: StackedFit) {
+internal fun StackedCard(render: WidgetRender, fit: StackedFit) {
     val pad = 10.dp
     val gap = fit.gapDp.dp
     Box(modifier = GlanceModifier.fillMaxSize().padding(pad), contentAlignment = Alignment.Center) {
         NextPrayerBlock(
             render, fit.labelSp.sp, fit.countdownSp.sp, fit.clockSp.sp,
             labelGap = gap, clockGap = gap * 0.6f, centered = true, drawsClock = fit.drawsClock,
+            numberHeight = fit.numberHeight, clockHeight = fit.clockHeight,
         )
     }
 }
@@ -308,7 +312,11 @@ private fun countdownText(remainingMinutes: Long, nativeDigits: Boolean, languag
 /**
  * The heading, the countdown and the clock time, stacked. [drawsClock] false leaves the clock line out,
  * which the fit does above the default text size where it would not fit whole ([PrayerWidgetFit.choose]);
- * the card's sentence still says the time.
+ * the card's sentence still says the time. [numberHeight] and [clockHeight], where a box, are the number's
+ * and the clock line's heights, shorter than their lines: a TextView draws its text from its top, so the box
+ * ends under the digits' ink and the empty foot of a tall line (Noto Naskh Arabic's, 1.70 of its size) no
+ * longer pushes the time away from the number ([PrayerWidgetFit.keptWhole]). Each is drawn by [BlockLine], so a
+ * box is a view of its own and never a height on a launcher's TextView ([LineHeight]).
  */
 @Composable
 private fun NextPrayerBlock(
@@ -320,6 +328,8 @@ private fun NextPrayerBlock(
     clockGap: Dp,
     centered: Boolean,
     drawsClock: Boolean,
+    numberHeight: LineHeight = LineHeight.OwnLine,
+    clockHeight: LineHeight = LineHeight.OwnLine,
 ) {
     val colors = render.colors
     val align = if (centered) TextAlign.Center else TextAlign.Start
@@ -334,19 +344,47 @@ private fun NextPrayerBlock(
         // shown as a number that was true hours ago (I8).
         render.remainingMinutes?.let {
             Spacer(GlanceModifier.height(labelGap))
-            Text(
+            BlockLine(
                 text = countdownText(it, render.arabicIndicDigits, render.languageTag),
+                height = numberHeight,
                 style = TextStyle(color = ColorProvider(colors.primaryText()), fontWeight = FontWeight.Medium, fontSize = countdown, textAlign = align),
-                maxLines = 1,
+                centered = centered,
             )
         }
         if (!drawsClock) return@Column
         Spacer(GlanceModifier.height(clockGap))
-        Text(
+        BlockLine(
             text = content.nextClockTime,
+            height = clockHeight,
             style = TextStyle(color = ColorProvider(colors.secondaryText()), fontWeight = FontWeight.Normal, fontSize = clock, textAlign = align),
-            maxLines = 1,
+            centered = centered,
         )
+    }
+}
+
+/**
+ * The number or the clock line of a countdown block at its [height] ([LineHeight]): a line at its own height is a
+ * bare one-line Text, as 1.8.0 drew it, and a boxed line is that Text at its own height inside a Box [height] tall.
+ *
+ * The box is a view of its own, never a height on the TextView. A launcher applies a widget's new draw onto the
+ * views it already has wherever a view's layout is the same, and a view keeps every layout setting the draw does not
+ * state. Glance states a wrapped height on Android 13 and later only: on Android 12 and 12L it sends nothing for it,
+ * and it inflates a boxed and an unboxed Text from the same layout, so a Latin card drawn after a Persian, Arabic or
+ * Urdu one kept that card's boxed TextViews (build 7 on Android 16; Android 12 by Glance 1.1.1's code). A Box in
+ * the place of a Text is a different layout, so the launcher inflates the view again on every version, and the
+ * Text, never given a height, cannot keep one. Inside the Box the TextView is the box's height where its line is
+ * taller, and draws from its top, as the boxed TextView did (BlockLineLauncherTest).
+ */
+@Composable
+private fun BlockLine(text: String, height: LineHeight, style: TextStyle, centered: Boolean) {
+    when (height) {
+        LineHeight.OwnLine -> Text(text = text, style = style, maxLines = 1)
+        is LineHeight.Box -> Box(
+            modifier = GlanceModifier.height(height.dp.dp),
+            contentAlignment = if (centered) Alignment.TopCenter else Alignment.TopStart,
+        ) {
+            Text(text = text, style = style, maxLines = 1)
+        }
     }
 }
 
@@ -405,11 +443,21 @@ internal fun WidgetCard(
  * content carries no sunrise, nothing is measured, and the card is the one [PrayerWidgetFit.choose]
  * picks.
  *
- * Above the default text size the countdown block's lines are measured as this phone draws them
- * ([WidgetCountdownFaces.lines]), the heading's width and its two lines too, so a clock line that would
- * not fit whole, under a heading on one line or on two, is left out; at the default size and below
- * nothing is measured. Below Android 10, where Glance draws the countdown bold, its
- * width there sizes it ([WidgetCountdownFaces.widthEm]), so it is never cut to "3:…".
+ * The countdown block's lines are measured as this phone draws them ([WidgetCountdownFaces.lines]), the
+ * heading's width and its two lines too. Above the default text size a clock line that would not fit
+ * whole, under a heading on one line or on two, is left out; at the default size and below the card is
+ * the one sized by the line model, except where a line taller than the model or a heading on two lines
+ * would push the clock line out of the block (Persian's lines, and any heading that wraps, as French,
+ * Indonesian, Turkish and Malay ones do in a one-row cell, 4 December 2026): there the number's and the
+ * time's boxes end under their digits' ink, so the time sits right under the number as on a Latin card,
+ * the number shrinking only where even that would cut the time, or the clock line is left out
+ * ([PrayerWidgetFit.keptWhole]); and where a Latin block whose heading keeps its line, laid out by Roboto's own
+ * lines, would show its time only in part (a 3x2 of 214 x 167 dp, 5 December 2026), it is kept whole the same
+ * way. Every other Latin block
+ * whose heading keeps its line is the line model's card. Below Android 10, where Glance draws the countdown bold, its
+ * width there sizes it ([WidgetCountdownFaces.widthEm]), so it is never cut to "3:…". On every version a stacked card
+ * whose number the TextView would draw ellipsized, measured at its size in this process ([WidgetCountdownFaces.width]),
+ * draws it as large as it is whole.
  */
 @Composable
 internal fun TaqwaWidgetContent(render: WidgetRender) {
@@ -434,16 +482,15 @@ internal fun TaqwaWidgetContent(render: WidgetRender) {
  */
 internal fun prayerCardChoice(context: Context, render: WidgetRender, widthDp: Float, heightDp: Float): PrayerCardChoice {
     val countdown = render.remainingMinutes?.let { countdownText(it, render.arabicIndicDigits, render.languageTag) }
-    val lines = if (context.resources.configuration.fontScale > 1f) {
-        WidgetCountdownFaces.lines(labelText(render), countdown, render.content?.nextClockTime.orEmpty())
-    } else {
-        CountdownLines.LineModel
-    }
-    return PrayerWidgetFit.card(
-        widthDp, heightDp, render.twelveHour, countdown, widgetTextScale(context),
+    val lines = WidgetCountdownFaces.lines(labelText(render), countdown, render.content?.nextClockTime.orEmpty())
+    val scale = widgetTextScale(context)
+    val choice = PrayerWidgetFit.card(
+        widthDp, heightDp, render.twelveHour, countdown, scale,
         render.content, lines = lines, countdownWidthEm = countdown?.let(WidgetCountdownFaces::widthEm),
+        countdownWidth = countdown?.let { WidgetCountdownFaces.width(it, context.resources.displayMetrics.density) },
         measure = WidgetListWidths::sixRows,
     )
+    return PrayerWidgetFit.keptWhole(choice, widthDp, heightDp, countdown, scale, lines)
 }
 
 /**

@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- the phone's own words: androidApp's app_name and widget_small_label -->
+    <string name="watch_face_name">تقوا</string>
+    <string name="slot_next_prayer">نماز بعدی</string>
+    <!-- the styles and colours as the Persian website names them (site/pages/fa/home.html),
+         with its words for style and colour -->
+    <string name="style">سبک</string>
+    <string name="style_arch">محراب</string>
+    <string name="style_ring">حلقه</string>
+    <string name="style_sun">خورشید</string>
+    <string name="style_moon">ماه</string>
+    <string name="accent">رنگ</string>
+    <string name="accent_amber">کهربایی</string>
+    <string name="accent_pearl">مرواریدی</string>
+    <string name="accent_sage">مریم‌گلی</string>
+    <string name="accent_night">شب</string>
+    <!-- the watch's own words: the sources the pickers list, as the watch app names them, and the face's
+         other slots in words the watch app, the phone and the website already have, but for «فاز», a
+         moon's phase, which no Persian text of the app had: «ماه» alone also reads as month -->
+    <string name="slot_day">نمازهای روز</string>
+    <string name="slot_dates">تاریخ‌ها</string>
+    <string name="slot_dates_short">تاریخ و فاز ماه</string>
+    <string name="slot_countdown">زمان مانده تا نماز بعدی</string>
+    <string name="slot_day_dial">حلقهٔ نمازهای روز</string>
+    <string name="slot_left">کامپلیکیشن چپ</string>
+    <string name="slot_right">کامپلیکیشن راست</string>
+</resources>

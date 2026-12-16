@@ -56,6 +56,9 @@ object VoicePick {
             "tur" -> "tr"
             "urd" -> "ur"
             "ben" -> "bn"
+            "fas", "per" -> "fa"
+            "msa", "may", "zsm" -> "ms"
+            "hin" -> "hi"
             else -> code
         }
 
@@ -70,5 +73,8 @@ object VoicePick {
         "ur" to listOf("PK", "IN"),
         "tr" to listOf("TR"),
         "id" to listOf("ID"),
+        "fa" to listOf("IR", "AF"),
+        "ms" to listOf("MY", "BN", "SG"),
+        "hi" to listOf("IN"),
     )
 }

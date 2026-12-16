@@ -37,6 +37,7 @@ import world.taqwa.app.domain.Prayer
 import world.taqwa.app.domain.PrayerSettings
 import world.taqwa.app.feature.prayer.formatClock
 import world.taqwa.app.i18n.PlatformFormat
+import world.taqwa.app.i18n.lineSeparator
 import world.taqwa.app.prayer.PrayerTimesEngine
 import world.taqwa.app.qibla.Haptics
 import world.taqwa.app.quran.QuranSource
@@ -88,7 +89,8 @@ data class RecitedPassage(val surah: Int, val ayahs: List<Int>, val wholeSurah: 
     /**
      * The lock screen's second line: "Al-Baqarah · 2:255", "Al-Ikhlas · 112" — the surah as the
      * reader names it ([surahName], empty until it has been read, when the reference stands alone)
-     * and the numbers in the interface's digits.
+     * and the numbers in the interface's digits, with the format's separator between them
+     * ([lineSeparator]: the bar beside Eastern Arabic digits).
      */
     fun subtitle(surahName: String, format: PlatformFormat): String {
         val number = format.localizedDigits(surah)
@@ -97,7 +99,7 @@ data class RecitedPassage(val surah: Int, val ayahs: List<Int>, val wholeSurah: 
             ayahs.size == 1 -> "$number:${format.localizedDigits(ayahs.single())}"
             else -> "$number:${format.localizedDigits(ayahs.first())}–${format.localizedDigits(ayahs.last())}"
         }
-        return if (surahName.isEmpty()) reference else "$surahName · $reference"
+        return if (surahName.isEmpty()) reference else "$surahName${format.lineSeparator()}$reference"
     }
 }
 
@@ -146,6 +148,8 @@ data class AdhkarPageUi(
  * opening prayer (spec §3.3), and no tap since that prayer has made them the day's — the clock time
  * the set opens at, in the same form as [until]; null otherwise. The header says it in place of the
  * phase, and the done page in place of "done".
+ * @property transliteration whether the du'a lines show their transliteration (under a Latin
+ * interface): the adhkar's own switch, [AdhkarStore.transliteration], never the reader's.
  */
 data class AdhkarUiState(
     val set: AdhkarSet = AdhkarSet.MORNING,
@@ -360,6 +364,14 @@ class AdhkarViewModel(
     }
 
     /**
+     * The du'a lines' transliteration switch, the adhkar's own since the Malaysia rule split it from
+     * the reader's ([AdhkarStore.transliteration]); the state follows the store.
+     */
+    fun setTransliteration(on: Boolean) {
+        work.launch { store.setTransliteration(on) }
+    }
+
+    /**
      * Once a minute while the screen is in front: the phase and its time move with the clock. The
      * set on screen stays the one that was opened. When the day the set is kept under has moved on
      * — the screen left open across Fajr, the one boundary the sets and the istighfar share;
@@ -506,14 +518,19 @@ class AdhkarViewModel(
 
     /**
      * The reading settings the page is drawn with, followed for as long as the screen lives: the
-     * size and the transliteration are the reader's own (one knob for the whole app), the
-     * translation switch is the adhkar's.
+     * size is the reader's own (one knob for the whole app); the transliteration and translation
+     * switches are the adhkar's ([AdhkarStore.transliteration], split from the reader's by the
+     * Malaysia rule, and [AdhkarStore.translation]).
      */
     private fun watchReading() {
         if (watchJob != null) return
         watchJob = work.launch {
-            combine(settings.readingSettings(format.languageTag()), store.translation) { reading, translation ->
-                Triple(reading.arabicSizeSp, reading.transliteration, translation)
+            combine(
+                settings.readingSettings(format.languageTag()),
+                store.transliteration,
+                store.translation,
+            ) { reading, transliteration, translation ->
+                Triple(reading.arabicSizeSp, transliteration, translation)
             }.distinctUntilChanged().collect { (size, transliteration, translation) ->
                 _state.update { it.copy(arabicSizeSp = size, transliteration = transliteration, showTranslation = translation) }
             }

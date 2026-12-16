@@ -23,14 +23,16 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 CACHE = ROOT / "tools" / "cache"
 OUT = ROOT / "shared" / "src" / "commonMain" / "composeResources" / "files" / "quran.db"
-USER_VERSION = 6
+USER_VERSION = 7
 
 TANZIL_TEXT = "https://tanzil.net/pub/download/index.php?quranType={kind}&marks=true&sajdah=true&rub=true&tatweel=false&outType=txt-2&agree=true"
 TANZIL_TRANS = "https://tanzil.net/trans/?transID={id}&type=txt"
 TANZIL_META = "https://tanzil.net/res/text/metadata/quran-data.xml"
 LAYOUT = "https://raw.githubusercontent.com/zonetecde/mushaf-layout/refs/heads/main/mushaf/page-{n:03d}.json"
 
-# id, language, name, translator, kind, licence
+# id, language, name, translator, kind. A translation's name is its own title in its own language
+# or its translator's name in the language's script; Malay's is the translator's, since Tanzil names
+# no edition of Tafsir Pimpinan Ar-Rahman and the repaired text below is not JAKIM's.
 TRANSLATIONS = [
     ("en.sahih", "en", "Saheeh International", "Saheeh International", "translation"),
     ("ar.muyassar", "ar", "التفسير الميسر", "مجمع الملك فهد لطباعة المصحف الشريف", "tafsir"),
@@ -39,15 +41,26 @@ TRANSLATIONS = [
     ("bn.bengali", "bn", "মুহিউদ্দীন খান", "মুহিউদ্দীন খান", "translation"),
     ("tr.diyanet", "tr", "Diyanet İşleri", "Diyanet İşleri Başkanlığı", "translation"),
     ("fr.hamidullah", "fr", "Muhammad Hamidullah", "Muhammad Hamidullah", "translation"),
+    ("fa.khorramdel", "fa", "مصطفی خرمدل", "مصطفی خرمدل", "translation"),
+    ("ms.basmeih", "ms", "Abdullah Muhammad Basmeih", "Abdullah Muhammad Basmeih", "translation"),
+    ("hi.farooq", "hi", "फ़ारूक़ ख़ान और अहमद", "मुहम्मद फ़ारूक़ ख़ान और मुहम्मद अहमद", "translation"),
     ("en.transliteration", "en", "Transliteration", "Tanzil Project", "transliteration"),
 ]
 TANZIL_LICENCE = "Tanzil Project, non-commercial use, verbatim, credit the translator. tanzil.net/trans"
+# The three texts user_version 7 adds are not stored verbatim (the Persian without its notes, the
+# Malay and Hindi repaired, the Hindi in NFC), and their rows say so. The eight older rows keep the
+# words they shipped with, so every row 1.8.0 had stays byte for byte, although the Bengali and
+# Indonesian texts have been repaired since user_version 5 (docs/ATTRIBUTION.md lists both).
+TANZIL_LICENCE_CHANGED = ("Tanzil Project, non-commercial use, verbatim except the changes listed in "
+                          "docs/ATTRIBUTION.md, credit the translator. tanzil.net/trans")
+CHANGED_LICENCE = {"fa.khorramdel", "ms.basmeih", "hi.farooq"}
 
-# Tanzil's own files for two translations carry damage a reader sees under the ayah (27 Sep 2026).
-# Each entry is (surah, ayah, the damaged text exactly as Tanzil has it, what replaces it); the build
-# stops if an entry does not match its row exactly once, so a changed download is never patched
-# blindly. A \uXXXX escape is the stray character: Python reads exactly four hex digits, so the
-# digits after it are what is left of the reference.
+# Tanzil's own files for four translations carry damage a reader sees under the ayah (Bengali and
+# Indonesian found 27 Sep 2026, Malay and Hindi 3 Dec 2026). Each entry is (surah, ayah, the damaged
+# text exactly as Tanzil has it, what replaces it); the build stops if an entry does not match its
+# row exactly once, so a changed download is never patched blindly. A \uXXXX escape is the
+# stray character: Python reads exactly four hex digits, so the digits after it are what is left
+# of the reference.
 #
 # bn.bengali went through a legacy-font conversion that could not map some glyphs (a reph, a
 # ya/ba/na-phala, the ন্ত conjunct). Each lost glyph left a byte behind that fused with what came
@@ -125,7 +138,377 @@ TRANSLATION_REPAIRS: dict[str, list[tuple[int, int, str, str]]] = {
         (20, 53, "ja]an", "jalan"),
         (37, 1, "benarnya],", "benarnya,"),
     ],
+    # ms.basmeih (Abdullah Muhammad Basmeih's Tafsir Pimpinan Ar-Rahman; Tanzil's last update 7 Sep
+    # 2012, no edition named) differs in words from QuranEnc's copy of the same translation
+    # (malay_basumayyah, read 3 Dec 2026) in 56 rows. Where Tanzil's file lost words, carries words the
+    # translation does not, or has a slip no Malay word explains, the entry takes QuranEnc's reading,
+    # with two exceptions: 6:93's "wahyupunr" takes the translation's own "wahyu" (44 times), where
+    # QuranEnc writes "wahipun", and 12:50's "tatkata", which QuranEnc keeps, the reading QuranEnc gives
+    # the same slip in 29:28. 92:11's "apabiha", which QuranEnc shares, takes Quran.com's (resource 39,
+    # the only copy that differs there). The other 32 rows stay as Tanzil has them: the translation
+    # writes those words both ways ("tinggalah", "pukulah", "batalah", "Beramalah" and "hamilah" here,
+    # where QuranEnc doubles the l, yet both copies write "kekalah" 11 times; "matair" beside "mata
+    # air"; "Tuhanmu lah", "jahannam" and 4:37's "kurnianya" in both), the two readings are one
+    # ("sakratul-maut"; 35:19's "melihat" where QuranEnc has "celek", as both copies write "melihat" for
+    # the seeing in 40:58), or QuranEnc slipped (35:33's "And" for 'Adn). Quran.com's copy is Tanzil's
+    # but for five words.
+    #
+    # 3:183 lost words that no copy keeps in place: QuranEnc's and Quran.com's read "dengan (korban)
+    # yang kamu membunuh mereka ... (dalam yang kamu dakwakan itu)", without the Arabic's "wa
+    # bi-lladhi qultum fa-lima qataltumuhum" (that of which you speak; so why did you kill them).
+    # Tanzil's 3:180 (and Quran.com's) carries them after its own last sentence, in a fragment of 3:183
+    # that drops other words: "(korban) yang katakan, maka membunuh mereka ... (dalam apa yang kamu
+    # dakwakan itu)". The 3:180 entry cuts that fragment and the two 3:183 entries put its words back
+    # where 3:183 lost them, "katakan, maka" and "apa". Neither copy has the "why" (mengapa); the print
+    # probably reads "maka mengapa kamu membunuh mereka", for the Malay reader to confirm.
+    #
+    # The last group are slips all three copies share, none of them a Malay word: a letter dropped,
+    # doubled, swapped or mistyped ("tldak", "mendaapat", "barpaling"), and a lowercase l for a capital
+    # I in names ("lblis", "lsrail"). Each takes the spelling the translation itself uses, counted in
+    # Tanzil's own text beside the entry; 16:120's "takat" (a level) takes "taat", the translation's
+    # word for qanit in 2:238, 3:17, 33:35, 39:9 and 66:12. On the owner's calls of 5 December 2026 the group
+    # also puts right 2:255, 19:63 and 22:62 (QuranEnc's copy reads as Tanzil's at all three): 2:255's
+    # sentence "yang mengetahui", which the translation capitalises as it does the ayah's "Yang tidak
+    # mengantuk" and "Yang memiliki"; the full stop 2:255 and 22:62 lack after "lagi Maha Besar
+    # (kekuasaanNya)", the words 31:30 and 42:4 end with a full stop (the other rows that end on a
+    # bracket stay); and 19:63's stray full stop in "orang-orang. yang bertaqwa", words the translation
+    # writes 61 times without it.
+    # Every Malay entry needs a reader's check
+    # against JAKIM's print, as the Bengali had against its own.
+    "ms.basmeih": [
+        (2, 60, "folalu", "lalu"),
+        (3, 91, " JUZUK KEEMPAT", ""),  # the print's heading for the fourth juz, which begins at 3:92
+        (3, 173, "Cukuplah untuk", "Cukuplah Allah untuk"),
+        (3, 180, ' (mukjizat) yang nyata dan dengan (korban) yang katakan, maka membunuh mereka, jika kamu orang-orang yang benar (dalam apa yang kamu dakwakan itu)?"', ""),  # the words 3:183 lost, put back below
+        (3, 183, "(korban) yang kamu membunuh", "(korban) yang kamu katakan, maka membunuh"),  # from 3:180's fragment, as above
+        (3, 183, "(dalam yang kamu", "(dalam apa yang kamu"),  # from 3:180's fragment, as above
+        (6, 93, "wahyupunr", "wahyupun"),  # QuranEnc "wahipun"; the translation spells it "wahyu" 44 times
+        (6, 138, "bintang-bintang", "binatang-binatang"),  # stars for animals: "binatang-binatang ternak", as twice before
+        (11, 7, "dalam masa", "dalam enam masa"),  # the six periods
+        (12, 48, "tujuh tahun kemaraun yang besar", "tujuh tahun yang bersangatan kemaraunya"),
+        (12, 50, "tatkata", "tatkala"),  # 29:28's slip, where QuranEnc reads "tatkala"; it keeps this one
+        (12, 94, "menunju", "menuju"),
+        (12, 105, "pagi dan datang", "pergi dan datang"),  # morning for going
+        (18, 1, "terentu", "tertentu"),
+        (18, 82, "kepuyaan", "kepunyaan"),
+        (25, 65, "mengertikan", "mengerikan"),
+        (27, 30, "(seperti berikut): `", "(seperti berikut): `Dengan nama Allah, Yang Maha Pemurah, lagi Maha Mengasihani."),  # the basmala, as 1:1
+        (28, 26, "memjadi", "menjadi"),
+        (28, 86, "Al-Qufsran", "Al-Quran"),
+        (29, 28, "tatkata", "tatkala"),
+        (33, 50, "buka bagi", "bukan bagi"),  # open for not
+        (35, 19, "orang buat", "orang buta"),  # the blind; "melihat" stays, as above
+        (43, 21, "Al-quran", "Al-Quran"),  # as 406 times
+        (44, 17, "demi Sesungguhnya", "demi sesungguhnya"),  # as 131 times
+        (51, 11, "tenggelam alam", "tenggelam dalam"),
+        (51, 49, "supaya kami dan mengingati (kekuasaan kami", "supaya kamu mengingati (kekuasaan Kami"),
+        (53, 23, "Allah sekali-kali", "Allah tidak sekali-kali"),  # the "not" that the meaning turns on
+        (92, 11, "apabiha", "apabila"),  # Quran.com
+        # Slips all three copies share, each put right to the translation's own spelling.
+        (2, 76, "mengalahkah", "mengalahkan"),  # 25 times
+        (2, 114, "sepatunya", "sepatutnya"),  # 26 times
+        (2, 246, "lsrail", "Israil"),  # Bani Israil 44 times
+        (2, 255, ". yang mengetahui", ". Yang mengetahui"),  # a sentence's first word, as the ayah's "Yang tidak" and "Yang memiliki"
+        (2, 255, "Maha Besar (kekuasaanNya)", "Maha Besar (kekuasaanNya)."),  # the full stop the same words end 31:30 and 42:4 with
+        (3, 64, "barpaling", "berpaling"),  # 103 times
+        (3, 84, "lsmail", "Ismail"),  # 10 times
+        (3, 105, "berceri-berai", "bercerai-berai"),  # 3 times
+        (3, 140, "mendaapat", "mendapat"),  # 185 times
+        (3, 145, "behagiannya", "bahagiannya"),  # 6 times
+        (4, 11, "lbu-bapa", "Ibu-bapa"),  # Ibu 3 times, ibu 68
+        (4, 77, "Harba", "Harta"),  # harta benda 65 times
+        (4, 102, "hendakah", "hendaklah"),  # 183 times
+        (5, 81, "Sekirany", "Sekiranya"),  # 11 times
+        (6, 16, "sesugguhnya", "sesungguhnya"),  # 1,201 times
+        (6, 137, "nengenai", "mengenai"),  # 151 times
+        (7, 123, "akibatya", "akibatnya"),  # 19 times
+        (7, 177, "merela", "mereka"),  # 6,405 times
+        (10, 92, "itibar", "iktibar"),  # 19 times
+        (10, 94, "turukan", "turunkan"),  # 43 times
+        (11, 63, "mukjzat", "mukjizat"),  # 94 times
+        (15, 36, "dibangitkan", "dibangkitkan"),  # 36 times
+        (16, 20, "bahkah", "bahkan"),  # 143 times
+        (16, 36, "oIeh", "oleh"),  # a capital I for the l; oleh 742 times
+        (16, 95, "sesugguhnya", "sesungguhnya"),  # 1,201 times
+        (16, 120, "takat", "taat"),  # qanit, as above
+        (18, 96, "ddia", "dia"),  # 257 times
+        (18, 105, "akibatya", "akibatnya"),  # 19 times
+        (19, 63, "orang-orang. yang bertaqwa", "orang-orang yang bertaqwa"),  # 61 times without the stray full stop
+        (20, 47, "lsrail", "Israil"),  # Bani Israil 44 times
+        (20, 77, "memgembara", "mengembara"),  # 11 times
+        (20, 80, "lsrail", "Israil"),  # Bani Israil 44 times
+        (20, 94, "lsrail", "Israil"),  # Bani Israil 44 times
+        (21, 37, "halya", "halnya"),  # "segala halnya", 58:11; the n dropped, as in "akibatya"
+        (22, 62, "Maha Besar (kekuasaanNya)", "Maha Besar (kekuasaanNya)."),  # the full stop the same words end 31:30 and 42:4 with
+        (23, 50, "lsa", "Isa"),  # Nabi Isa 28 times
+        (24, 39, "meyempurnakan", "menyempurnakan"),  # 49 times
+        (26, 103, "membukitkan", "membuktikan"),  # 75 times
+        (26, 197, "lsrail", "Israil"),  # Bani Israil 44 times
+        (27, 13, "Firan", "Firaun"),  # 127 times
+        (27, 76, "lsrail", "Israil"),  # Bani Israil 44 times
+        (27, 87, "dikekhendaki", "dikehendaki"),  # 26 times
+        (28, 6, "bertindas", "tertindas"),  # "kaum yang tertindas", 28:5
+        (31, 7, "seoleh-oleh", "seolah-olah"),  # 32 times
+        (31, 20, "nikmat-nimatNya", "nikmat-nikmatNya"),  # 5 times
+        (35, 18, "tldak", "tidak"),  # 2,704 times
+        (36, 21, "kapada", "kepada"),  # 3,060 times
+        (36, 21, "mandapat", "mendapat"),  # 185 times
+        (38, 48, "lsmail", "Ismail"),  # 10 times
+        (38, 75, "lblis", "Iblis"),  # 19 times
+        (38, 88, "kabenaran", "kebenaran"),  # 229 times
+        (41, 43, "terdahuhu", "terdahulu"),  # 65 times
+        (45, 10, "menyelematkan", "menyelamatkan"),  # 41 times
+        (48, 3, "sepunuh-penuh", "sepenuh-penuh"),  # "sepenuh-penuh pertolongan", 17:33
+        (48, 27, "feadah", "faedah"),  # 56 times
+        (48, 27, "berlakunnya", "berlakunya"),  # 52 times
+        (70, 41, "makhluk-makluk", "makhluk-makhluk"),  # 81 times
+        (87, 15, "mangerjakan", "mengerjakan"),  # 147 times
+        (98, 7, "Seungguhnya", "Sesungguhnya"),  # 915 times
+        (104, 8, "Sesungguhnnya", "Sesungguhnya"),  # 915 times
+    ],
+    # hi.farooq (Muhammad Farooq Khan and Muhammad Ahmed; Tanzil's last update 18 Mar 2011) has no
+    # other copy to read against: QuranEnc and Quran.com do not carry it, and the copies that do are
+    # Tanzil's. Its text went through a font conversion that misread conjuncts. It wrote स्पष्ट (clear)
+    # for दृष्टि (sight) in 33 rows ("अल्लाह की स्पष्ट में" for "in the sight of Allah", 36:75's "की अपनी
+    # स्पष्ट में", whose feminine अपनी is दृष्टि's, and 29:38's "तीक्ष्ण स्पष्ट वाले", sharp-sighted), and
+    # after ष्ट, ष्टि, प्त, ह्य and ह्र it left a stray mark, letter or sign that makes no Hindi word:
+    # स्पष्टा कर दे, पथभ्रष्टि, विनष्टम, सामर्थ्य प्राप्ती है, प्राप्त। करो, प्राप्त- नहीं, दृष्टि\ से,
+    # वह्यक for वह्य (wahy), मह्रा for मह्र (mahr), यह्यार for the name Yahya (the double dandas are
+    # TRANSLATION_LETTER_FIXES'). It split a word after ष्ट (निकृष्ट तम, पथभ्रष्ट ता, स्पष्ट तः), wrote "."
+    # for य (अत्.न्त, and 36:47's ".दि" for यदि) and set a vowel sign or a virama on a vowel sign, which
+    # draws as a dotted circle (किेए, तु्म्हें, याह्या्). With them stand a typist's slips: a nukta on a
+    # letter that takes none or after a vowel sign, a dotted circle too (ची़ज़), a digit in a word
+    # (26:216's मं1), a tab, a stray dot (26:227's ".याद"), a word ending in a virama, brackets left
+    # open or never opened, a word lost from 33:33, the name of Allah misspelt twice and the Prophet's
+    # once. Each entry's source is the same word or phrase as the translation writes it elsewhere,
+    # named beside it; 4:59, 11:7 and 37:125 take the wording of 17:35, 67:2 and 23:14, and 2:175 the
+    # word of 4:44, which translate the same Arabic. Left for a Hindi reader to correct against a
+    # print: the misspellings of ordinary words (तम्हारे for तुम्हारे, बन्दही for बन्दगी, 2:252's रसूस for
+    # रसूल, 89:13's अततः for अन्ततः; 5:101's बूरी for बुरी is put right above, on the
+    # owner's call of 5 December 2026), 2:167's open bracket, whose closing point is not clear, 14:19's
+    # सृष्टा and 52:35's स्रष्टाँ, whose meant word is not, and two readings that make Hindi sense yet may
+    # be the conversion's स्पष्ट: 4:69's "अल्लाह की कृपा स्पष्ट रही" (the grace was evident), where 9:102
+    # and 9:118 write कृपा-दृष्टि (HINDI_SPASHT_LEFT), and 52:41's "परोक्ष (स्पष्ट)", which 68:47 gives
+    # for the same Arabic as "परोक्ष का ज्ञान". These entries apply to the NFC text (NFC_TRANSLATIONS),
+    # after TRANSLATION_LETTER_FIXES.
+    "hi.farooq": [
+        (2, 54, "करनेवाले की स्पष्ट में", "करनेवाले की दृष्टि में"),  # as अल्लाह की दृष्टि में, 3:59 and 9:19
+        (2, 68, "स्पष्टा कर", "स्पष्ट कर"),  # as स्पष्ट कर, 2:159
+        (2, 142, "ची़ज़", "चीज़"),  # as चीज़ throughout, 2:282's last words
+        (2, 153, "प्राप्त। करो", "प्राप्त करो"),  # as प्राप्त करो, 5:35
+        (2, 187, "स्पष्टा दिखाई", "स्पष्ट दिखाई"),  # as स्पष्ट, 2:159
+        (2, 209, "स्पष्टा दलीलों", "स्पष्ट दलीलों"),  # as स्पष्ट, 2:159
+        (2, 217, "अल्लाह की स्पष्ट में", "अल्लाह की दृष्टि में"),  # as अल्लाह की दृष्टि में, 3:59 and 9:19
+        (2, 253, "दर्जों की स्पष्ट से", "दर्जों की दृष्टि से"),  # as दर्जों की दृष्टि से, 17:21
+        (2, 282, "अल्लाह की स्पष्ट से", "अल्लाह की दृष्टि से"),  # as 17:21, 18:46 and 25:24 write X की दृष्टि से
+        (2, 282, "अधि\tक", "अधिक"),  # as अधिक twice before it in the ayah
+        (2, 282, "आपम में", "आपस में"),  # as आपस में twice before it in the ayah
+        (3, 17, "((", "("),  # one bracket, closed after मार्ग में
+        (3, 19, "अल्लाह की स्पष्ट में", "अल्लाह की दृष्टि में"),  # as अल्लाह की दृष्टि में, 3:59 and 9:19
+        (3, 84, "याकूब़", "याक़ूब"),  # as याक़ूब 2:132 and 13 more
+        (3, 98, "दृष्टिअ में", "दृष्टि में"),  # as अल्लाह की दृष्टि में, 3:59 and 9:19
+        (3, 112, "वे ल्लाह के", "वे अल्लाह के"),  # the name of Allah, as 2,799 times
+        (3, 156, "अल्लाह की स्पष्ट में", "अल्लाह की दृष्टि में"),  # as अल्लाह की दृष्टि में, 3:59 and 9:19
+        (3, 163, "अल्लाह की स्पष्ट में", "अल्लाह की दृष्टि में"),  # as अल्लाह की दृष्टि में, 3:59 and 9:19
+        (4, 24, "आपम में", "आपस में"),  # as आपस में 48 times
+        (4, 59, "यदि उत्तम है और परिणाम की स्पष्ट से", "यही उत्तम है और परिणाम की दृष्टि से"),  # as 17:35, the same Arabic
+        (4, 125, "(धर्म) की स्पष्ट से", "(धर्म) की दृष्टि से"),  # as 17:21, 18:46 and 25:24 write X की दृष्टि से
+        (4, 141, "विजय़", "विजय"),  # as विजय, 2:250
+        (4, 144, "स्पष्टा तर्क", "स्पष्ट तर्क"),  # as स्पष्ट, 2:159
+        (4, 153, "स्पष्टा बल", "स्पष्ट बल"),  # as स्पष्ट, 2:159
+        (5, 32, "स्पष्टि प्रमाण", "स्पष्ट प्रमाण"),  # as स्पष्ट प्रमाण 26 times
+        (5, 60, "परिणाम की स्पष्ट से", "परिणाम की दृष्टि से"),  # as परिणाम की दृष्टि से, 17:35 and 18:46
+        (5, 68, "दो, \N{DEVANAGARI VOWEL SIGN CANDRA E}\"ऐ", "दो, \"ऐ"),  # a candra e sign alone before the quote
+        (5, 84, "प्रविष्ट, करेगा", "प्रविष्ट करेगा"),  # a comma inside the phrase
+        (5, 101, "बूरी", "बुरी"),  # as बुरी 60 times; a misspelt ordinary word, put right on the owner's call
+        (6, 6, "विनष्ट़", "विनष्ट"),  # as विनष्ट, 2:259
+        (6, 76, "अतएवः", "अतएव"),  # as अतएव 16 times
+        (6, 77, "पथभ्रष्ट! लोगों", "पथभ्रष्ट लोगों"),  # an exclamation mark inside the phrase
+        (7, 89, "ज्ञान की स्पष्ट से", "ज्ञान की दृष्टि से"),  # as 17:21, 18:46 and 25:24 write X की दृष्टि से
+        (7, 94, "गिड़गि़ड़ाए", "गिड़गिड़ाए"),  # as गिड़गिड़ाते, 6:63
+        (7, 95, "अनततः", "अन्ततः"),  # as अन्ततः 78 times
+        (7, 155, "विनष्ट़", "विनष्ट"),  # as विनष्ट, 2:259
+        (8, 22, "अल्लाह की स्पष्ट में", "अल्लाह की दृष्टि में"),  # as अल्लाह की दृष्टि में, 3:59 and 9:19
+        (8, 41, "अल्लाग", "अल्लाह"),  # the name of Allah, as 2,799 times
+        (8, 42, "स्पष्ट़", "स्पष्ट"),  # as स्पष्ट प्रमाण 26 times
+        (8, 55, "अल्लाह की स्पष्ट में", "अल्लाह की दृष्टि में"),  # as अल्लाह की दृष्टि में, 3:59 and 9:19
+        (9, 99, "बद्दु,ओं", "बद्दुओं"),  # a comma inside the word
+        (9, 102, "कृपा-स्पष्ट उनपर", "कृपा-दृष्टि उनपर"),  # as कृपा-दृष्टि, 9:118
+        (9, 111, "खु़शियाँ", "ख़ुशियाँ"),  # as ख़ुशियों, 39:73
+        (9, 121, "थो़ड़ा", "थोड़ा"),  # as थोड़ा throughout
+        (11, 7, "कर्म की स्पष्ट से", "कर्म की दृष्टि से"),  # as 18:7 and 67:2 for the same words
+        (11, 27, "पहली स्पष्ट में", "पहली दृष्टि में"),  # as हमारी दृष्टि में earlier in the ayah
+        (11, 61, "बसायाय़", "बसाया"),  # a stray letter after the word
+        (12, 78, "हमारी स्पष्ट में", "हमारी दृष्टि में"),  # as हमारी दृष्टि में, 11:27 and 12:81
+        (14, 9, "स्पष्टि प्रमाण", "स्पष्ट प्रमाण"),  # as स्पष्ट प्रमाण 26 times
+        (16, 39, "स्पष्ट। कर", "स्पष्ट कर"),  # a danda inside the phrase
+        (16, 64, "स्पष्टा कर", "स्पष्ट कर"),  # as स्पष्ट कर, 2:159
+        (17, 18, "प्राप्त, होनेवाली", "प्राप्त होनेवाली"),  # a comma inside the phrase
+        (17, 21, "श्रेष्ठ़ता", "श्रेष्ठता"),  # a nukta on ठ, which takes none
+        (17, 27, "फ़ु़ज़ूलख़र्ची", "फ़ुज़ूलख़र्ची"),  # a second nukta, after the vowel sign
+        (17, 38, "रब की स्पष्ट में", "रब की दृष्टि में"),  # as अल्लाह की दृष्टि में, 3:59 and 9:19
+        (17, 58, "विनष्टअ न", "विनष्ट न"),  # a stray letter after the word
+        (17, 78, "नमाज़ः", "नमाज़)"),  # closes (अर्थात, as the visarga never ends this word
+        (18, 15, "स्पष्ट, प्रमाण", "स्पष्ट प्रमाण"),  # as स्पष्ट प्रमाण 26 times
+        (18, 44, "दिखाने की स्पष्ट से", "दिखाने की दृष्टि से"),  # as परिणाम की दृष्टि से, 18:46
+        (18, 103, "कर्मों की स्पष्ट से", "कर्मों की दृष्टि से"),  # as कर्म की दृष्टि से, 18:7
+        (19, 34, "बात की स्पष्ट से", "बात की दृष्टि से"),  # as 17:21, 18:46 and 25:24 write X की दृष्टि से
+        (19, 73, "स्थान की स्पष्ट से", "स्थान की दृष्टि से"),  # as मजलिस की दृष्टि से in the same ayah
+        (19, 75, "स्थान की स्पष्ट से", "स्थान की दृष्टि से"),  # as जत्थे की दृष्टि से in the same ayah
+        (19, 76, "परिणाम की स्पष्ट से", "परिणाम की दृष्टि से"),  # as परिणाम की दृष्टि से, 18:46
+        (20, 124, "मोडा़", "मोड़ा"),  # as मुँह मोड़ा, 20:100
+        (21, 78, "कृपा-स्पष्ट की", "कृपा-दृष्टि की"),  # as कृपा-दृष्टि की, 9:118
+        (21, 85, "कृपा-स्पष्ट की", "कृपा-दृष्टि की"),  # as कृपा-दृष्टि की, 9:118
+        (24, 13, "अल्लाह की स्पष्ट में", "अल्लाह की दृष्टि में"),  # as अल्लाह की दृष्टि में, 3:59 and 9:19
+        (24, 58, "स्पष्टप करता", "स्पष्ट करता"),  # as आयतों को स्पष्ट करता है, 24:59
+        (25, 33, "स्पष्टीतकरण की स्पष्ट से", "स्पष्टीकरण की दृष्टि से"),  # as स्पष्टीकरण, 17:41; X की दृष्टि से, 25:24
+        (25, 66, "दृष्टि! से", "दृष्टि से"),  # as स्थान की दृष्टि से in the same ayah
+        (26, 216, "मं1", "मैं"),  # as मैं बरी हूँ, 10:41
+        (26, 227, "अधिक .याद", "अधिक याद"),  # a stray dot; as अल्लाह को अधिक याद करो, 33:41
+        (28, 2, "स्पष्ट। किताब", "स्पष्ट किताब"),  # as स्पष्ट किताब, 12:1
+        (29, 38, "तीक्ष्ण स्पष्ट वाले", "तीक्ष्ण दृष्टि वाले"),  # mustabsirin, sharp-sighted; दृष्टि as in 3:13's दृष्टिवान
+        (33, 52, "अल्लाह की स्पष्ट हर", "अल्लाह की दृष्टि हर"),  # as अल्लाह की दृष्टि सब बन्दों पर है, 40:44
+        (33, 73, "कृपा-स्पष्ट करे", "कृपा-दृष्टि करे"),  # as कृपा-दृष्टि, 9:118
+        (34, 43, "स्पष्ट़", "स्पष्ट"),  # as स्पष्ट आयतें, 65:11
+        (36, 75, "अपनी स्पष्ट में", "अपनी दृष्टि में"),  # as अल्लाह की दृष्टि में, 3:59 and 9:19; the feminine अपनी is दृष्टि's
+        (37, 31, "मजा़", "मज़ा"),  # as मज़ा चखो, 3:106
+        (37, 117, "स्पष्टा किताब", "स्पष्ट किताब"),  # as स्पष्ट किताब, 12:1
+        (40, 21, "दृष्टि\\ से", "दृष्टि से"),  # as निशानियों की दृष्टि से, 40:82
+        (40, 35, "दृष्टि) में", "दृष्टि में"),  # as उन लोगों की दृष्टि में after it
+        (41, 29, "पथभ्रष़्ट", "पथभ्रष्ट"),  # as पथभ्रष्ट, 34:50
+        (41, 53, "स्पष्टा हो", "स्पष्ट हो"),  # as स्पष्ट हो, 2:256
+        (41, 53, "दृष्टि, से", "दृष्टि से"),  # a comma before the postposition
+        (42, 16, "रब की स्पष्ट में", "रब की दृष्टि में"),  # as अल्लाह की दृष्टि में, 3:59 and 9:19
+        (43, 86, "प्राप्त, है", "प्राप्त है"),  # a comma inside the phrase
+        (53, 2, "मुहम्मह", "मुहम्मद"),  # the Prophet's name, as 47:2 and 48:29
+        (56, 32, "स्वादिष्ट; फल", "स्वादिष्ट फल"),  # as स्वादिष्ट फल, 37:42
+        (65, 1, "स्पष्ट। अशोभनीय", "स्पष्ट अशोभनीय"),  # a danda inside the phrase
+        (71, 1, "कौ़म", "क़ौम"),  # as क़ौम throughout
+        (76, 17, "जाम़", "जाम"),  # a nukta on म, which takes none
+        # The conversion's stray mark, letter or sign after ष्ट, प्त, ह्य and ह्र, and one misread letter.
+        (2, 175, "पथभ्रष्टका", "पथभ्रष्टता"),  # the word 4:44 gives the same Arabic, which ली agrees with
+        (2, 236, "(मह्रन)", "(मह्र)"),  # mahr, as मह्र पूरा अदा कर दे, 2:237
+        (2, 237, "मह्र- निश्चित", "मह्र निश्चित"),  # as मह्र पूरा later in the ayah
+        (2, 237, "मह्रह", "मह्र"),  # as मह्र पूरा later in the ayah
+        (3, 39, "यह्याि", "यह्या"),  # the name Yahya, as 6:85
+        (3, 187, "स्पट् करोगे", "स्पष्ट करोगे"),  # as स्पष्ट कर 16 times
+        (4, 4, "मह्रा", "मह्र"),  # as 2:237
+        (4, 24, "(मह्रि)", "(मह्र)"),  # as 2:237
+        (4, 79, "प्राप्त\" होती", "प्राप्त होती"),  # a quotation mark the row never opens; प्राप्त होती 4 times
+        (4, 113, "पथभ्रष्टि कर", "पथभ्रष्ट कर"),  # as पथभ्रष्ट कर 12 times
+        (4, 163, "वह्यड", "वह्य"),  # wahy, as 3:44
+        (4, 163, "वह्यु", "वह्य"),  # as 3:44
+        (4, 163, "वह्यक", "वह्य"),  # as 3:44
+        (5, 23, "प्रविष्टि हो", "प्रविष्ट हो"),  # as प्रविष्ट हो earlier in the ayah
+        (6, 19, "वह्यी", "वह्य"),  # as 3:44
+        (6, 50, "वह्यं", "वह्य"),  # as 3:44
+        (6, 93, "(वह्य,)", "(वह्य)"),  # as 3:44
+        (6, 106, "वह्यो", "वह्य"),  # as 3:44
+        (6, 119, "पथभ्रष्टो करते", "पथभ्रष्ट करते"),  # as पथभ्रष्ट कर 12 times
+        (6, 153, "पथभ्रष्ट ता", "पथभ्रष्टता"),  # split after ष्ट, as 16:70's; पथभ्रष्टता, 4:44, 10:32 and 71:24
+        (7, 4, "विनष्टम कर", "विनष्ट कर"),  # as विनष्ट कर 47 times
+        (8, 12, "(वह्य्)", "(वह्य)"),  # as 3:44
+        (9, 31, "इष्टि-पूज्य", "इष्ट-पूज्य"),  # as इष्ट-पूज्य 19 times
+        (9, 122, "प्राप्ति करते", "प्राप्त करते"),  # as प्राप्त कर 40 times; प्राप्ति is nowhere else
+        (10, 108, "पथभ्रष्टि होगा", "पथभ्रष्ट होगा"),  # as पथभ्रष्ट होगा earlier in the ayah
+        (12, 8, "स्पष्ट तः", "स्पष्टतः"),  # split after ष्ट, as 16:70's; -तः joined to its word, as अन्ततः 78 times and पूर्णतः
+        (16, 2, "(वह्यल)", "(वह्य)"),  # as 3:44
+        (16, 70, "निकृष्ट तम", "निकृष्टतम"),  # as 39:35, 41:27 and 95:5
+        (16, 77, "सामर्थ्य प्राप्ती है", "सामर्थ्य प्राप्त है"),  # as सामर्थ्य प्राप्त है 35 times
+        (17, 7, "विनष्टि कर", "विनष्ट कर"),  # as विनष्ट कर 47 times
+        (17, 15, "पथभ्रष्टो हुआ", "पथभ्रष्ट हुआ"),  # as पथभ्रष्ट हो 8 times
+        (18, 27, "(वह्यस)", "(वह्य)"),  # as 3:44
+        (19, 7, "यह्यार", "यह्या"),  # as 6:85
+        (19, 12, "यह्याऔ", "यह्या"),  # as 6:85
+        (22, 6, "सामर्थ्य प्राप्ती है", "सामर्थ्य प्राप्त है"),  # as सामर्थ्य प्राप्त है 35 times
+        (26, 91, "पथभ्रष्टि लोगों", "पथभ्रष्ट लोगों"),  # as 6:77 and 26:86
+        (27, 92, "पथभ्रष्टि रहा", "पथभ्रष्ट रहा"),  # as पथभ्रष्ट हो 8 times
+        (30, 50, "सामर्थ्य प्राप्ती है", "सामर्थ्य प्राप्त है"),  # as सामर्थ्य प्राप्त है 35 times
+        (33, 50, "मह्रक", "मह्र"),  # as 2:237
+        (35, 11, "प्राप्ति करनेवाला", "प्राप्त करनेवाला"),  # as प्राप्त करता later in the ayah
+        (36, 47, "जिसे .दि", "जिसे यदि"),  # the conversion's "." for य, as 41:12's; यदि 732 times
+        (37, 125, "सृष्टा। को", "स्रष्टा को"),  # a danda inside the phrase, and स्रष्टा as 23:14's सबसे उत्तम स्रष्टा for the same Arabic
+        (39, 61, "अनिष्ट् छू", "अनिष्ट छू"),  # as अनिष्ट, 13:11 and 40:9
+        (39, 65, "वह्यस", "वह्य"),  # as 3:44
+        (40, 46, "निकृष्ट तम", "निकृष्टतम"),  # as 39:35, 41:27 and 95:5
+        (40, 46, "प्रविष्टी कराओ", "प्रविष्ट कराओ"),  # as प्रविष्ट कराता, 57:6
+        (40, 67, "प्राप्ति हो", "प्राप्त हो"),  # as प्राप्त हो 36 times
+        (41, 12, "अत्.न्त", "अत्यन्त"),  # as अत्यन्त प्रभुत्वशाली, सर्वज्ञ, 27:78 and 43:9
+        (42, 3, "(वह्यप)", "(वह्य)"),  # as 3:44
+        (42, 22, "जन्न्तों", "जन्नतों"),  # as जन्नतों 7 times
+        (45, 21, "पथभ्रष्ट ता", "पथभ्रष्टता"),  # as 6:153
+        (46, 25, "विनष्ट- कर", "विनष्ट कर"),  # as विनष्ट कर 47 times
+        (47, 13, "विनष्टम कर", "विनष्ट कर"),  # as विनष्ट कर 47 times
+        (55, 10, "सृष्टल", "सृष्ट"),  # a stray letter after ष्ट, as 24:58's स्पष्टप; सृष्ट प्राणी, created beings
+        (55, 76, "उत्कृष्ट् और", "उत्कृष्ट और"),  # a virama after ष्ट, as 39:61's
+        (59, 6, "सामर्थ्य प्राप्ति है", "सामर्थ्य प्राप्त है"),  # as सामर्थ्य प्राप्त है 35 times
+        (75, 40, "प्राप्त- नहीं", "प्राप्त नहीं"),  # a hyphen inside the phrase, as 46:25's; प्राप्त नहीं 12 times
+        # A vowel sign or virama on a vowel sign, or a sign after a space or a virama: each draws as a
+        # dotted circle. And two words that end in a virama.
+        (2, 148, "किेए", "किए"),  # as किए 157 times
+        (2, 196, "फ़िद्याी", "फ़िद्या"),  # a second vowel sign after the first; फ़िद्‌या, 2:48
+        (2, 203, "लिेए", "लिए"),  # as लिए 1,603 times
+        (2, 277, "की्य और", "की और"),  # as नमाज़ क़ायम की और 3 times
+        (3, 96, "निस्ंसदेह", "निस्संदेह"),  # as निस्संदेह 302 times
+        (4, 51, "दिय् गया", "दिया गया"),  # as दिया गया 42 times
+        (6, 30, "किेए", "किए"),  # as किए 157 times
+        (8, 4, "लिेए", "लिए"),  # as लिए 1,603 times
+        (8, 26, "तु्म्हें", "तुम्हें"),  # as तुम्हें 789 times
+        (9, 94, "तु्म्हारी", "तुम्हारी"),  # as तुम्हारी 262 times
+        (12, 108, "! ृृ- और", "! - और"),  # two vocalic r signs after a space; the dash closes the one before महिमावान
+        (15, 94, "तु्म्हें", "तुम्हें"),  # as तुम्हें 789 times
+        (21, 57, "अवश्य्", "अवश्य"),  # as अवश्य 124 times
+        (21, 90, "याह्या्", "यह्या"),  # the name, as 6:85
+        (26, 127, "ज़ि्म्मे", "ज़िम्मे"),  # as ज़िम्मे 65 times
+        (29, 65, "शु्ष्क", "शुष्क"),  # as शुष्क twice
+        (33, 35, "निष्ठा्पूर्वक", "निष्ठापूर्वक"),  # as निष्ठापूर्वक twice
+        (35, 37, "ज़ालिमोंं", "ज़ालिमों"),  # one anusvara, as ज़ालिमों 31 times
+        (42, 41, "ज़ु्ल्म", "ज़ुल्म"),  # as ज़ुल्म 61 times
+        (46, 12, "ज़ु्ल्म", "ज़ुल्म"),  # as ज़ुल्म 61 times
+        (57, 7, "तु्म्हें", "तुम्हें"),  # as तुम्हें 789 times
+        (60, 4, "इूबराहीम", "इबराहीम"),  # as इबराहीम 67 times
+        (63, 1, "किेन्तु", "किन्तु"),  # as किन्तु 347 times
+        (76, 28, "किेए", "किए"),  # as किए 157 times
+        (80, 14, "प्रतिष्ठि्त", "प्रतिष्ठित"),  # as प्रतिष्ठित 23 times
+        (80, 32, "लिेए", "लिए"),  # as लिए 1,603 times
+        # Brackets and a lost word.
+        (2, 133, "मौजूद थे? या", "मौजूद थे?) या"),  # closes the question the translator adds before the Arabic's "or"
+        (4, 46, "योग्य नहीं हो और", "योग्य नहीं हो) और"),  # closes the gloss of इसम'अ ग़ै-र मुसम'इन, as each quoted phrase's is
+        (33, 33, "तुम्हें तरह", "तुम्हें अच्छी तरह"),  # the word lost before तरह: अच्छी तरह पाक, 5:6 and 8:11
+        (44, 58, "प्राप्त (करें", "प्राप्त करें"),  # a bracket opened at the ayah's end, never closed; प्राप्त करें 4 times
+        (53, 37, "जिसने अल्लाह", "जिसने (अल्लाह"),  # opens the bracket closed after बन्दगी का, round the words added to the Arabic
+    ],
 }
+
+# Characters standard Hindi never writes, which hi.farooq carries throughout: (what its NFC text has,
+# what replaces it, how many times the file has it). A changed download stops the build, as an entry
+# above that no longer matches does.
+TRANSLATION_LETTER_FIXES: dict[str, list[tuple[str, str, int]]] = {
+    "hi.farooq": [
+        ("\N{DEVANAGARI LETTER RRA}", "\N{DEVANAGARI LETTER RA}", 85),  # र with a nukta: औऱ for और 79 times, धऱती, भऱोसा
+        ("\N{DEVANAGARI LETTER NNNA}", "\N{DEVANAGARI LETTER NA}", 12),  # न with a nukta: पत्ऩी for पत्नी, as 2:35
+        ("\N{DEVANAGARI SIGN NUKTA}" * 2, "\N{DEVANAGARI SIGN NUKTA}", 12),  # a nukta twice over (2:178's ग़ुलाम)
+        ("\N{DEVANAGARI VOWEL SIGN SHORT E}", "\N{DEVANAGARI VOWEL SIGN E}", 26),  # the short e of the Dravidian scripts (9:12's तुम्हारॆ)
+        ("\N{DEVANAGARI VOWEL SIGN SHORT O}", "\N{DEVANAGARI VOWEL SIGN O}", 17),  # and their short o (9:12's क़समॊं)
+        ("\N{ZERO WIDTH JOINER}", "", 5),  # a joiner no conjunct asks for, inside 15:5's निश्चित, which hid the word from search
+        ("\N{DEVANAGARI DOUBLE DANDA}", "", 15),  # a double danda inside a sentence, after ष्ट or प्त (12:24's स्पष्ट॥ प्रमाण)
+    ],
+}
+
+# hi.farooq writes a nukta letter two ways (27 as one code point, क़ U+0958; the rest as the letter and
+# U+093C) and puts the nukta after the virama in seven words. It is stored in NFC, which writes every
+# one as letter, nukta, virama, so the stored text spells each word one way; the translation search
+# (QuranRepository.searchTranslation, TranslationSearchFold) drops the nukta from the query and the
+# row alike and reads a precomposed letter as its bare one, so a word typed without the dot finds it.
+# Every other text is stored as Tanzil publishes it.
+NFC_TRANSLATIONS = {"hi.farooq"}
+
+# fa.khorramdel ends 6,087 of its 6,236 rows in one [[...]] block: Khorramdel's notes on the words,
+# their grammar and their cross-references, which Tanzil's file carries as footnote markup (its log
+# for the file, 19 Mar 2011: "Removed empty footnontes"). They are half the file's text and not the
+# translation, so the build keeps each row up to its block; a block anywhere but at a row's end stops
+# the build.
+FOOTNOTED_TRANSLATIONS = {"fa.khorramdel"}
 
 # Each Tanzil text file ends in a copyright block Tanzil asks never to be removed or changed. Its
 # terms want that block in every file derived from the text, and CC BY 3.0 wants the licence's URI
@@ -245,14 +628,60 @@ def parse_translation(raw: bytes, order: list[tuple[int, int]]) -> dict[tuple[in
     while body and not body[-1].strip():
         body.pop()
     assert len(body) == 6236, f"translation has {len(body)} lines"
-    tag = re.compile(r"</?[ub]>", re.IGNORECASE)
+    # The transliteration marks letters with <u>, <b>, <i> and once <strong>, and the reader draws
+    # plain text, so every tag goes; until user_version 7 only <u> and <b> did, and 746 rows showed
+    # the rest as written. No other file carries a tag.
+    tag = re.compile(r"</?[A-Za-z]+>")
     return {k: re.sub(r"  +", " ", tag.sub("", v)).strip() for k, v in zip(order, body)}
+
+
+def strip_footnotes(tid: str, text: dict[tuple[int, int], str]) -> int:
+    """Cut each row of a FOOTNOTED_TRANSLATIONS file at its [[...]] block, in place; returns how many."""
+    if tid not in FOOTNOTED_TRANSLATIONS:
+        return 0
+    cut = 0
+    for (s, a), row in text.items():
+        head, opened, note = row.partition("[[")
+        if not opened:
+            if "]]" in row:
+                raise SystemExit(f"{tid} {s}:{a}: a footnote block closed and never opened")
+            continue
+        if not head.strip() or "[" in head or "]" in head or not note.endswith("]]") or "[[" in note or "]]" in note[:-2]:
+            raise SystemExit(f"{tid} {s}:{a}: a footnote block that is not the row's last thing")
+        text[(s, a)] = head.rstrip()
+        cut += 1
+    return cut
+
+
+def normalise_nfc(text: dict[tuple[int, int], str]) -> int:
+    """Write every row of one parsed translation in NFC, in place; returns how many rows changed."""
+    changed = 0
+    for key, row in text.items():
+        if not unicodedata.is_normalized("NFC", row):
+            text[key] = unicodedata.normalize("NFC", row)
+            changed += 1
+    return changed
+
+
+def fix_letters(tid: str, text: dict[tuple[int, int], str]) -> int:
+    """Apply TRANSLATION_LETTER_FIXES[tid] to every row in place; returns how many characters changed."""
+    total = 0
+    for damaged, repaired, expected in TRANSLATION_LETTER_FIXES.get(tid, []):
+        found = sum(row.count(damaged) for row in text.values())
+        if found != expected:
+            raise SystemExit(f"{tid}: expected {damaged!r} {expected} time(s), found it {found} time(s)")
+        for key, row in text.items():
+            text[key] = row.replace(damaged, repaired)
+        total += found
+    return total
 
 
 def repair_translation(tid: str, text: dict[tuple[int, int], str]) -> int:
     """Apply TRANSLATION_REPAIRS[tid] to one parsed translation in place; returns how many."""
     repairs = TRANSLATION_REPAIRS.get(tid, [])
     for s, a, damaged, repaired in repairs:
+        if tid in NFC_TRANSLATIONS and not (unicodedata.is_normalized("NFC", damaged) and unicodedata.is_normalized("NFC", repaired)):
+            raise SystemExit(f"{tid} {s}:{a}: the entry is not in NFC, and the text it applies to is")
         found = text[(s, a)].count(damaged)
         if found != 1:
             raise SystemExit(f"{tid} {s}:{a}: expected {damaged!r} once, found it {found} time(s)")
@@ -541,10 +970,16 @@ def build(conn: sqlite3.Connection):
 
     print("Translations")
     for tid, lang, name, translator, kind in TRANSLATIONS:
-        licence = TANZIL_LICENCE
+        licence = TANZIL_LICENCE_CHANGED if tid in CHANGED_LICENCE else TANZIL_LICENCE
         conn.execute("INSERT INTO translation VALUES (?,?,?,?,?,?,?)",
                      (tid, lang, name, translator, licence, f"https://tanzil.net/trans/{tid}", kind))
         text = parse_translation(fetch(TANZIL_TRANS.format(id=tid), f"{tid}.txt"), order)
+        if cut := strip_footnotes(tid, text):
+            print(f"  {tid}: {cut} footnote block(s) cut")
+        if tid in NFC_TRANSLATIONS:
+            print(f"  {tid}: {normalise_nfc(text)} row(s) written in NFC")
+        if fixed := fix_letters(tid, text):
+            print(f"  {tid}: {fixed} character(s) from TRANSLATION_LETTER_FIXES")
         if repaired := repair_translation(tid, text):
             print(f"  {tid}: {repaired} repair(s) from TRANSLATION_REPAIRS")
         conn.executemany("INSERT INTO ayah_translation VALUES (?,?,?,?)",
@@ -791,12 +1226,142 @@ def verify_tanzil_bytes(conn: sqlite3.Connection):
     print(f"  tanzil bytes: all 6236 ayahs are Tanzil's own, {marks} silent-letter signs (U+06DF) kept in {ayahs} ayahs")
 
 
+MARKUP = re.compile(r"<[^<>]*>")
+# The slips TRANSLATION_REPAIRS takes out of ms.basmeih that are no Malay word, and 16:120's "takat".
+MALAY_SLIPS = re.compile(
+    r"\b(folalu|wahyupunr|menunju|terentu|kepuyaan|mengertikan|memjadi|Al-Qufsran|tatkata|kemaraun|apabiha|Al-quran"
+    r"|mengalahkah|sepatunya|lsrail|barpaling|lsmail|berceri|mendaapat|behagiannya|lbu|Harba|hendakah|Sekirany"
+    r"|sesugguhnya|nengenai|akibatya|merela|itibar|turukan|mukjzat|dibangitkan|bahkah|oIeh|takat|ddia|memgembara"
+    r"|halya|lsa|meyempurnakan|membukitkan|Firan|dikekhendaki|bertindas|seoleh|nimatNya|tldak|kapada|mandapat"
+    r"|lblis|kabenaran|terdahuhu|menyelematkan|sepunuh|feadah|berlakunnya|makluk|mangerjakan|Seungguhnya"
+    r"|Sesungguhnnya)\b")
+# स्पष्ट (clear) where hi.farooq's conversion meant दृष्टि (sight), or with a stray sign after it: "की
+# स्पष्ट में" with or without a word between (36:75's "की अपनी स्पष्ट में"), कृपा-स्पष्ट or कृपा स्पष्ट,
+# and "स्पष्ट वाले" (29:38's तीक्ष्ण स्पष्ट वाले, sharp-sighted).
+HINDI_SPASHT = re.compile(r"की (?:\S+ )?स्पष्ट (से|में|हर)|कृपा[- ]स्पष्ट|स्पष्ट वाले|स्पष्ट[ापि] ")
+# The one row it finds that TRANSLATION_REPAIRS leaves, for a Hindi reader: 4:69's "अल्लाह की कृपा
+# स्पष्ट रही" reads as Hindi (the grace was evident), though 9:102 and 9:118 write कृपा-दृष्टि.
+HINDI_SPASHT_LEFT = {(4, 69)}
+# The rest of the conversion's damage around ष्ट, ष्टि, प्त, ह्य and ह्र: the words it left (पथभ्रष्टि,
+# प्राप्ती), वह्य (wahy), मह्र (mahr) and the name यह्या with anything but a space, a bracket or a
+# sentence mark after them, a word split after ष्ट (निकृष्ट तम, पथभ्रष्ट ता, स्पष्ट तः), a dot against a
+# Devanagari letter (अत्.न्त, .दि, .याद), a punctuation mark between such a word and the postposition
+# or verb it belongs to (प्राप्त। करो, दृष्टि\ से), and a hyphen and a space after ष्ट, प्त, ह्य or ह्र,
+# whatever follows (विनष्ट- कर, प्राप्त- नहीं).
+HINDI_CONVERSION = re.compile(
+    r"(?<![\u0900-\u097F])(?:पथभ्रष्ट(?:ि|ो|का)|विनष्ट(?:ि|म)|प्राप्त(?:ि|ी)|सृष्टल|प्रविष्ट(?:ि|ी)|इष्टि"
+    r"|स्पट्|अनिष्ट्|उत्कृष्ट्|जन्न्तों|याह्या)(?![\u0900-\u097F])"
+    r"|ष्ट (?:ता|तः|तम)(?![\u0900-\u097F])|(?:^|[\s\u0900-\u097F])\.[\u0900-\u097F]"
+    r"|वह्य(?![\s)]|$)|मह्र(?![\s)ो]|$)|यह्या(?![\s,!?।)]|$)"
+    r"|(?:ष्ट|ष्टि|ष्टा|प्त|ह्य|ह्र)[,;!।\-\"\\]\s(?:को|की|के|का|से|में|पर|कर|हो|है|लोग|किताब|प्रमाण|फल|अशोभनीय|निश्चित)"
+    r"|(?:ष्ट|प्त|ह्य|ह्र)-\s")
+HINDI_NUKTA_LETTERS = "कखगजडढफ"
+HINDI_CONSONANTS = {chr(c) for c in range(0x0915, 0x093A)}
+HINDI_VOWEL_SIGNS = {chr(c) for c in range(0x093E, 0x094D)} | {"\u0962", "\u0963"}
+HINDI_INDEPENDENT_VOWELS = {chr(c) for c in range(0x0904, 0x0915)} | {"\u0960", "\u0961"}
+HINDI_SIGNS = {"\u0901", "\u0902", "\u0903"}  # candrabindu, anusvara, visarga
+VIRAMA, NUKTA, ZWNJ = "\u094d", "\u093c", "\u200c"
+# The one hi.farooq row whose bracket TRANSLATION_REPAIRS leaves open: where it closes is a Hindi
+# reader's call (TRANSLATION_REPAIRS' comment).
+HINDI_OPEN_BRACKETS = {(2, 167)}
+# TranslationTextDbTest's own copy of TRANSLATION_REPAIRS, which pins every entry in the bundled
+# file: verify() holds the two to the same entries, so an entry added, changed or dropped here must
+# be added, changed or dropped there too.
+REPAIR_MIRROR = ROOT / "shared" / "src" / "androidHostTest" / "kotlin" / "world" / "taqwa" / "app" / "quran" / "TranslationRepairTable.kt"
+MIRROR_ENTRY = re.compile(r'^\s*TranslationRepair\("([a-z.]+)", (\d+), (\d+), "((?:[^"\\]|\\.)*)", "((?:[^"\\]|\\.)*)"\),\s*$')
+
+
+def kotlin_string(literal: str) -> str:
+    """The text of a Kotlin string literal's body, its escapes read."""
+    simple = {"t": "\t", "b": "\b", "n": "\n", "r": "\r", '"': '"', "'": "'", "\\": "\\", "$": "$"}
+    return re.sub(r"\\(u[0-9A-Fa-f]{4}|.)", lambda m: chr(int(m.group(1)[1:], 16)) if len(m.group(1)) == 5 else simple[m.group(1)], literal)
+
+
+def verify_repair_mirror():
+    """TranslationTextDbTest's table of every TRANSLATION_REPAIRS entry lists exactly those entries."""
+    assert REPAIR_MIRROR.exists(), f"{REPAIR_MIRROR} is missing"
+    mirror = []
+    for line in REPAIR_MIRROR.read_text(encoding="utf-8").splitlines():
+        if line.strip().startswith("TranslationRepair("):
+            m = MIRROR_ENTRY.match(line)
+            assert m, f"{REPAIR_MIRROR.name}: cannot read {line.strip()!r}"
+            mirror.append((m.group(1), int(m.group(2)), int(m.group(3)), kotlin_string(m.group(4)), kotlin_string(m.group(5))))
+    listed = [(tid, s, a, damaged, repaired) for tid, entries in TRANSLATION_REPAIRS.items() for s, a, damaged, repaired in entries]
+    missing = [e for e in listed if e not in mirror]
+    extra = [e for e in mirror if e not in listed]
+    assert not missing and not extra and len(mirror) == len(listed), \
+        f"{REPAIR_MIRROR.name} differs from TRANSLATION_REPAIRS: not mirrored {missing[:3]}, not listed {extra[:3]}"
+    print(f"  repair mirror: TranslationRepairTable.kt pins all {len(listed)} TRANSLATION_REPAIRS entries")
+
+
+def hindi_marks_misplaced(t: str) -> bool:
+    """A vowel sign or virama not on a consonant (or its nukta), a candrabindu, anusvara or visarga on
+    neither a letter nor a vowel sign, or a virama before anything but a consonant, a vowel letter
+    (2:85's फिद्ए and 17:79's तद्अधिक break the syllable on purpose), a non-joiner or a hyphen: each
+    draws as a dotted circle or a stray halant."""
+    for i, c in enumerate(t):
+        before = t[i - 1] if i else " "
+        if c in HINDI_VOWEL_SIGNS or c == VIRAMA:
+            if before not in HINDI_CONSONANTS and before != NUKTA:
+                return True
+        elif c in HINDI_SIGNS:
+            if before not in HINDI_CONSONANTS | HINDI_VOWEL_SIGNS | HINDI_INDEPENDENT_VOWELS and before != NUKTA:
+                return True
+        if c == VIRAMA and (i + 1 == len(t) or (t[i + 1] not in HINDI_CONSONANTS | HINDI_INDEPENDENT_VOWELS and t[i + 1] not in (ZWNJ, "-"))):
+            return True
+    return False
+
+
+def brackets_balance(t: str) -> bool:
+    depth = 0
+    for c in t:
+        if c == "(":
+            depth += 1
+        elif c == ")":
+            if not depth:
+                return False
+            depth -= 1
+    return depth == 0
+
+
 def verify_translation_repairs(conn: sqlite3.Connection):
     """No stored row carries the damage TRANSLATION_REPAIRS removes: a character reference's tail or
     a stray character in the Bengali, a closing bracket the Indonesian never opened or a digit inside
-    one of its words. A download with more of it stops the build instead of reaching a reader."""
+    one of its words, a juz heading or a known slip in the Malay, and in the Hindi a character Hindi
+    never writes, a misplaced nukta, vowel sign or virama, the conversion's स्पष्ट or its other stray
+    marks, or a bracket left open but 2:167's. Nor does any text keep a tag, the Persian a footnote,
+    or the Hindi a form other than NFC. Every entry's repaired text is in its row, and its damaged
+    text is not, unless the repair itself writes it. A download with more of it stops the build
+    instead of reaching a reader."""
     def rows(tid):
         return conn.execute("SELECT surah, number, text FROM ayah_translation WHERE translation_id = ?", (tid,))
+
+    assert all(unicodedata.is_normalized("NFC", field) for entry in TRANSLATIONS for field in entry), "a TRANSLATIONS name is not in NFC"
+    for tid, *_ in TRANSLATIONS:
+        for s, a, t in rows(tid):
+            assert not MARKUP.search(t), f"{tid} {s}:{a} carries markup"
+    for s, a, t in rows("fa.khorramdel"):
+        assert "[" not in t and "]" not in t, f"fa.khorramdel {s}:{a} keeps a footnote"
+    for s, a, t in rows("ms.basmeih"):
+        assert "JUZUK" not in t, f"ms.basmeih {s}:{a} carries a juz heading"
+        assert not MALAY_SLIPS.search(t), f"ms.basmeih {s}:{a} carries a slip"
+    letters = [damaged for damaged, _, _ in TRANSLATION_LETTER_FIXES["hi.farooq"]]
+    for s, a, t in rows("hi.farooq"):
+        assert unicodedata.is_normalized("NFC", t), f"hi.farooq {s}:{a} is not in NFC"
+        assert not any(c in t for c in letters), f"hi.farooq {s}:{a} carries a character Hindi never writes"
+        assert not re.search(r"[\t\\0-9]", t), f"hi.farooq {s}:{a} carries a tab, a backslash or a digit"
+        assert all(i and t[i - 1] in HINDI_NUKTA_LETTERS for i, c in enumerate(t) if c == "\N{DEVANAGARI SIGN NUKTA}"), f"hi.farooq {s}:{a} has a nukta off its letter"
+        assert bool(HINDI_SPASHT.search(t)) == ((s, a) in HINDI_SPASHT_LEFT), \
+            f"hi.farooq {s}:{a} " + ("no longer carries the स्पष्ट HINDI_SPASHT_LEFT names" if (s, a) in HINDI_SPASHT_LEFT else "carries the conversion's स्पष्ट")
+        assert not HINDI_CONVERSION.search(t), f"hi.farooq {s}:{a} carries the conversion's {HINDI_CONVERSION.search(t).group(0)!r}"
+        assert not hindi_marks_misplaced(t), f"hi.farooq {s}:{a} has a vowel sign, virama or sign off its letter"
+        assert brackets_balance(t) != ((s, a) in HINDI_OPEN_BRACKETS), f"hi.farooq {s}:{a}: brackets {'balance' if brackets_balance(t) else 'do not balance'}"
+    for tid, entries in TRANSLATION_REPAIRS.items():
+        for s, a, damaged, repaired in entries:
+            (t,) = conn.execute("SELECT text FROM ayah_translation WHERE translation_id = ? AND surah = ? AND number = ?", (tid, s, a)).fetchone()
+            assert repaired in t, f"{tid} {s}:{a} lacks its repair {repaired!r}"
+            assert t.count(damaged) == repaired.count(damaged), f"{tid} {s}:{a} still carries {damaged!r}"
+    verify_repair_mirror()
 
     def own_bengali(c):
         return 0x0980 <= ord(c) <= 0x09FF or 0x20 <= ord(c) <= 0x7E or ord(c) in (0x0964, 0x2018, 0x2019)
@@ -813,7 +1378,7 @@ def verify_translation_repairs(conn: sqlite3.Connection):
                 assert opened[c], f"id.indonesian {s}:{a} closes a {c} it never opened"
                 opened[c] -= 1
         assert not re.search("[A-Za-z][0-9]+[A-Za-z]", t), f"id.indonesian {s}:{a} has a digit inside a word"
-    print("  translations: no damaged Bengali or Indonesian row")
+    print("  translations: no markup, no Persian footnote, no damaged Bengali, Indonesian, Malay or Hindi row")
 
 
 # Every code point the stored Quran text may contain: Arabic letters, harakat, the Quranic

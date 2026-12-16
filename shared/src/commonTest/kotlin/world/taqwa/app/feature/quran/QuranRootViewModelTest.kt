@@ -181,6 +181,17 @@ class QuranRootViewModelTest {
     }
 
     @Test
+    fun filteringByAPersianKeyboardsSpellingOfTheNameMatches() = runTest {
+        val vm = viewModel("filter-persian")
+        vm.load()
+        // The closing taa marbuta written as a heh, and the keheh (\u06A9) a Persian keyboard types.
+        vm.setFilter("بقره")
+        assertEquals(listOf(2), (vm.state.value as QuranRootUiState.Ready).filteredSurahs.map { it.number })
+        vm.setFilter("\u06A9هف")
+        assertEquals(listOf(18), (vm.state.value as QuranRootUiState.Ready).filteredSurahs.map { it.number })
+    }
+
+    @Test
     fun filteringByNumberMatches() = runTest {
         val vm = viewModel("filter-number")
         vm.load()

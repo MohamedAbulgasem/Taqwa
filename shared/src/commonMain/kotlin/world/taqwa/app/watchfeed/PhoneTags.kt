@@ -14,7 +14,11 @@ import world.taqwa.app.i18n.UiLanguage
  */
 internal object PhoneTags {
 
-    /** Phones in the seven languages, with the regions whose digits or words differ. */
+    /**
+     * Phones in the ten languages, with the regions whose digits or words differ: Afghanistan's
+     * Persian names the Gregorian months its own way (جنوری, فبروری), Iran's after the French
+     * (ژانویه, فوریه).
+     */
     val TAGS: List<String> = listOf(
         "en", "en-GB", "en-US", "en-ZA",
         "ar-SA", "ar-EG", "ar-LY", "ar-MA", "ar-TN", "ar-DZ", "ar-IQ", "ar-SY", "ar-JO", "ar-LB", "ar-AE",
@@ -23,16 +27,20 @@ internal object PhoneTags {
         "id-ID",
         "ur-PK", "ur-IN",
         "bn-BD", "bn-IN",
+        "fa-IR", "fa-AF",
+        "ms-MY",
+        "hi-IN",
     )
 
-    /** Phones outside the seven languages, which the app shows in English (the Lead's call 3). */
-    val FALLBACK_TAGS: List<String> = listOf("hi-IN", "he-IL", "fa-IR", "mr-IN", "zh-CN")
+    /** Phones outside the ten languages, which the app shows in English (the Lead's call 3). */
+    val FALLBACK_TAGS: List<String> = listOf("he-IL", "mr-IN", "zh-CN")
 
     /**
      * The tags a format is built on, one for each digit set the feed may carry for [tag]: [tag]
      * itself first, the runtime's own digits; then, for Arabic, Western and Arabic-Indic, and for
      * Urdu, Western and extended Arabic-Indic, each by its Unicode `-u-nu-` extension. Nothing more
-     * for any other tag.
+     * for any other tag: Persian's Extended Arabic-Indic digits are written Western in the feed
+     * ([WatchDigits.FACE_PAIRS]), so a Persian tag's other set would be the same set again.
      *
      * A tag that already carries a Unicode extension, as a phone's own tag may (`ar-SA-u-nu-latn`,
      * which the feed's `ui.language` keeps), is never given a second `-u-`, which no locale reads:

@@ -41,7 +41,7 @@ guard_size "$PRODUCTS/Taqwa.app/Watch/TaqwaWatch.app/PlugIns/TaqwaWatchWidgets.a
   "It is carrying more than the watch's Swift core and its views."
 
 # The watch app and its widgets inside the iPhone app: their ids, one version, no location, no
-# network, no Kotlin, the app group alone, the seven languages and the sizes. Only after a build:
+# network, no Kotlin, the app group alone, the ten languages and the sizes. Only after a build:
 # any other action (clean, say) leaves no app to check. Then the same check's Release signal and
 # its rules for each signature's keys, on a scratch copy of this build with a stub signature (plan 5
 # Task 7): only scripts/ios-release.sh meets a real archive's or export's signature, so this keeps

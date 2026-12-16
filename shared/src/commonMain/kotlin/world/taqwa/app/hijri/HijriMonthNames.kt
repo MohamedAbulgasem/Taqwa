@@ -43,6 +43,21 @@ private val MONTHS: Map<UiLanguage, List<String>> = mapOf(
         "জমাদিউল আউয়াল", "জমাদিউস সানি", "রজব", "শাবান",
         "রমজান", "শাওয়াল", "জিলকদ", "জিলহজ",
     ),
+    UiLanguage.PERSIAN to listOf(
+        "محرم", "صفر", "ربیع‌الاول", "ربیع‌الثانی",
+        "جمادی‌الاول", "جمادی‌الثانی", "رجب", "شعبان",
+        "رمضان", "شوال", "ذی‌القعده", "ذی‌الحجه",
+    ),
+    UiLanguage.MALAY to listOf(
+        "Muharam", "Safar", "Rabiulawal", "Rabiulakhir",
+        "Jamadilawal", "Jamadilakhir", "Rejab", "Syaaban",
+        "Ramadan", "Syawal", "Zulkaedah", "Zulhijah",
+    ),
+    UiLanguage.HINDI to listOf(
+        "मुहर्रम", "सफ़र", "रबीउल अव्वल", "रबीउस सानी",
+        "जमादिउल अव्वल", "जमादिउस सानी", "रजब", "शाबान",
+        "रमज़ान", "शव्वाल", "ज़िलक़ादा", "ज़िलहिज्जा",
+    ),
 )
 
 /**

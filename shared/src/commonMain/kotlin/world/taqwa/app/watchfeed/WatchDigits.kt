@@ -7,7 +7,9 @@ import world.taqwa.app.i18n.UiLanguage
  * The feed's digit rule (Ruling 9, "the zero of the phone's digit set", and the Lead's call 3).
  * The phone's own digits go to the watch only in the (interface language, digit set) pairs the
  * face is built and measured for, [FACE_PAIRS]. Any other pair is written in Western digits
- * throughout: fa-IR's Persian digits, mr-IN's Devanagari, an `-u-nu-arab` English phone. So
+ * throughout: fa-IR's Persian digits (the face's Arabic subset draws ۴ ۶ ۷ in Urdu's forms, so
+ * Persian, Malay and Hindi are Western on the watches, the three-languages design of 3 December
+ * 2026), mr-IN's Devanagari, an `-u-nu-arab` English phone. So
  * [zero] is always the zero of the feed's own strings, which the watch counts its numbers from.
  *
  * [phone] is the format's ten digits, each one a string, so that a supplementary-plane digit is
@@ -60,6 +62,9 @@ internal class WatchDigits private constructor(
             UiLanguage.ARABIC to setOf('0', Char(0x0660)), // ٠, Arabic-Indic
             UiLanguage.URDU to setOf('0', Char(0x06F0)), // ۰, extended Arabic-Indic, in Urdu's forms
             UiLanguage.BENGALI to setOf('0', Char(0x09E6)), // ০, Bengali
+            UiLanguage.PERSIAN to setOf('0'),
+            UiLanguage.MALAY to setOf('0'),
+            UiLanguage.HINDI to setOf('0'),
         )
 
         fun of(format: PlatformFormat, language: UiLanguage): WatchDigits =

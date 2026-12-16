@@ -115,7 +115,8 @@ class PrayerWidgetSunriseFitTest {
         // At 100 % the six rows take the five rows' size, held to 58 % of a sixth of the list (the
         // share a fifth gives the five rows' letters) and to the width the widest row needs whole,
         // never below 11 sp; they are drawn wherever six lines at the floor fit the list and that
-        // size fits the width, and nowhere else.
+        // size fits the width, and nowhere else. The widget's keptWhole step after card() changes only
+        // the countdown block, never the rows or whether Sunrise is drawn.
         var six = 0
         var refused = 0
         for (scale in listOf(WidgetTextScale.Default, WidgetTextScale.linear(1f), WidgetTextScale.linear(0.85f))) {

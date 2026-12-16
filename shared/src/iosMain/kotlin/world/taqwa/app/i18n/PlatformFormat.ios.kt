@@ -8,6 +8,7 @@ import platform.Foundation.NSDateComponents
 import platform.Foundation.NSDateFormatter
 import platform.Foundation.NSLocale
 import platform.Foundation.NSLocaleCountryCode
+import platform.Foundation.NSLocaleLanguageCode
 import platform.Foundation.NSNumber
 import platform.Foundation.NSNumberFormatter
 import platform.Foundation.NSNumberFormatterDecimalStyle
@@ -56,6 +57,10 @@ internal class IosPlatformFormat(
         }
     }
 
+    // The language the names of languages are written in: currentLocale's, the locale languageName
+    // looks them up in.
+    private val displayLanguage: String? = currentLocale.objectForKey(NSLocaleLanguageCode) as? String
+
     // The day-period symbols of the *language* locale, not `currentLocale`: the marker is a
     // language question ("pm" in British English, "PM" in American), while the digits above
     // are a region question (spec §1.2).
@@ -92,17 +97,29 @@ internal class IosPlatformFormat(
         plainFormatter.stringFromNumber(NSNumber(int = number)) ?: number.toString()
 
     // NSLocale returns the name exactly as that locale writes it — lower case in French ("anglais"),
-    // for one — rather than titlecasing it for a list row the way Android's own lookup has to. That
-    // is also why this file overrides only languageName: the interface's default languageNameInSentence
-    // (= languageName(code)) already reads correctly inside a sentence, with no fix-up to make. A
-    // code Foundation does not know returns null or the code itself, which hands the seven bundled
-    // languages to the English map rather than showing a bare "bn".
+    // for one — rather than titlecasing it for a list row the way Android's own lookup has to. A
+    // code Foundation does not know returns null or the code itself, which hands the bundled
+    // translations' languages to the English map rather than showing a bare "bn".
     override fun languageName(code: String): String {
         val name = currentLocale.localizedStringForLanguageCode(code)
         if (name.isNullOrBlank() || name.equals(code, ignoreCase = true)) {
             return EnglishPlatformFormat.languageName(code)
         }
         return name
+    }
+
+    // The list row's name, since NSLocale already writes each language's own case, with one fix-up:
+    // under Malay, Foundation names Malay itself "Bahasa Melayu", the word for language before the
+    // name, where Android's CLDR writes "Melayu". The Malay sentences say that word themselves before
+    // the name ("dalam bahasa %2$s"), so a name Foundation writes as "Bahasa X" goes in as "X", and
+    // the sentence reads "dalam bahasa Melayu", not "dalam bahasa Bahasa Melayu". The list row
+    // (languageName) keeps Foundation's "Bahasa Melayu". Indonesian's sentences have the same shape,
+    // and Foundation's Indonesian names ("Indonesia", "Melayu") carry no such word, so they pass as
+    // they are, as every other language's do.
+    override fun languageNameInSentence(code: String): String {
+        val name = languageName(code)
+        if (displayLanguage != "ms" || !name.startsWith(BAHASA, ignoreCase = true)) return name
+        return name.substring(BAHASA.length).trim().ifEmpty { name }
     }
 
     override fun clockTime(hour: Int, minute: Int): String {
@@ -167,5 +184,8 @@ internal class IosPlatformFormat(
         return formatter.stringFromDate(nsDate)
     }
 }
+
+/** Foundation's word for language before a name under Malay ("Bahasa Melayu"), with its space. */
+private const val BAHASA = "Bahasa "
 
 actual fun createPlatformFormat(clockFormat: ClockFormat): PlatformFormat = IosPlatformFormat(clockFormat)

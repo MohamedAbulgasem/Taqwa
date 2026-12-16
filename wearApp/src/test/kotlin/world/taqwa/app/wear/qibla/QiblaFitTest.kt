@@ -34,8 +34,8 @@ import world.taqwa.app.wear.qibla.QiblaSweep.letters
  * Ruling 66 items 2 to 6, the tests T1 to T7 (T8, the words, is `QiblaModelTest`'s and the feed's):
  * the Qibla detail is the watch's short form on one line, clear of the turning letters at every
  * heading, inside the ticks, and never smaller as the font grows. The cases are [QiblaSweep]'s:
- * every figure the phone sends, seven languages in each of their digit sets, fonts from 0.85 to 2.0
- * in hundredths, both dials, measured as the host measures and 3 % wider, the ink the glyphs'
+ * every figure the phone sends, the seven languages, Malay and Hindi in each of their digit sets,
+ * fonts from 0.85 to 2.0 in hundredths, both dials, measured as the host measures and 3 % wider, the ink the glyphs'
  * outlines ([HostInk]), each layout the page's and each judged by the test's own geometry ([Judge]).
  */
 class QiblaFitTest {
@@ -200,7 +200,7 @@ class QiblaFitTest {
      * deepest reach below the baseline in any caption, against the highest any detail reaches
      * above its own, wherever the caption breaks and wherever across the glyphs stand. Arabic's,
      * Urdu's and Bengali's captions reach deeper (the elegant Naskh's ي, 0.46 of its size), so the
-     * next test holds all seven languages by the glyphs themselves.
+     * next test holds every swept language by the glyphs themselves.
      */
     @Test
     fun t6TheCaptionGapIsNeverTighterThanAtTheDrawingsSize() {
@@ -222,7 +222,7 @@ class QiblaFitTest {
     }
 
     /**
-     * T6 in all seven languages (Ruling 67 item 2): the room between each caption and the detail
+     * T6 in every swept language (Ruling 67 item 2): the room between each caption and the detail
      * drawn under it is never less than at the drawing's size, and more than none there, for every
      * caption the page draws over a detail (the bearing, "Facing qibla" and the tilt notice over
      * the distance; a given-up compass's two titles over the bearing and the distance), every
@@ -295,7 +295,7 @@ class QiblaFitTest {
     }
 
     // T6's two-line tilt notice and the hub: Ruling 68 item 4's T9 holds every caption over a turning
-    // dial clear of the hub, two lines or one, in all seven languages (QiblaCaptionTest).
+    // dial clear of the hub, two lines or one, in every swept language (QiblaCaptionTest).
 
     // ---- T7, the insurance and the ink
 

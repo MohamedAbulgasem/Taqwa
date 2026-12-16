@@ -10,8 +10,8 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 
 /**
- * The words the Tile's countdown line can say in each of the phone's seven languages, as the phone
- * writes them: its prayer names (`prayer_*` in :shared's composeResources, the strings the feed's
+ * The words the Tile's countdown line can say in each of the phone's languages it is measured in
+ * ([MEASURED]), as the phone writes them: its prayer names (`prayer_*` in :shared's composeResources, the strings the feed's
  * `names` come from) and its countdown forms in every digit set it writes them in
  * (`tools/watchface/phone-forms.json`, the phone's own forms, which the face's fits read too), with
  * the Tile's compact forms from `WatchWords.kt` ([compact]).
@@ -48,7 +48,10 @@ internal object PhoneWords {
      * reads it.
      */
     fun compact(tag: String): Compact {
-        val name = mapOf("en" to "ENGLISH", "ar" to "ARABIC", "fr" to "FRENCH", "tr" to "TURKISH", "id" to "INDONESIAN", "ur" to "URDU", "bn" to "BENGALI").getValue(tag.substringBefore('-'))
+        val name = mapOf(
+            "en" to "ENGLISH", "ar" to "ARABIC", "fr" to "FRENCH", "tr" to "TURKISH", "id" to "INDONESIAN", "ur" to "URDU", "bn" to "BENGALI",
+            "fa" to "PERSIAN", "ms" to "MALAY", "hi" to "HINDI",
+        ).getValue(tag.substringBefore('-'))
         check(watchWords.isFile) { "the phone's watch words are not at ${watchWords.absolutePath}" }
         val text = watchWords.readText()
         val table = text.substring(text.indexOf("private val COUNTDOWN"), text.indexOf("private val FACE"))
@@ -60,8 +63,12 @@ internal object PhoneWords {
         return Compact(field("compactHoursMinutes"), field("compactHours"), field("compactMinutes"))
     }
 
-    /** The seven: the folder of each one's strings, and its locale in the phone's forms. */
-    val SEVEN: List<Pair<String, String>> = listOf(
+    /**
+     * The phone's languages the Tile is measured in: the folder of each one's strings, and its
+     * locale in the phone's forms. All ten: Hindi's Devanagari is measured by [TestMeasures.ROBOTO]'s
+     * Devanagari rule, wider a letter than the watch's own Noto Sans Devanagari UI draws it.
+     */
+    val MEASURED: List<Pair<String, String>> = listOf(
         "values" to "en",
         "values-ar" to "ar-SA",
         "values-fr" to "fr-FR",
@@ -69,6 +76,9 @@ internal object PhoneWords {
         "values-in" to "id-ID",
         "values-ur" to "ur-PK",
         "values-bn" to "bn-BD",
+        "values-fa" to "fa-IR",
+        "values-ms" to "ms-MY",
+        "values-hi" to "hi-IN",
     )
 
     private val PRAYERS = listOf("prayer_fajr", "prayer_dhuhr", "prayer_asr", "prayer_maghrib", "prayer_isha", "prayer_jumuah")
@@ -76,7 +86,7 @@ internal object PhoneWords {
     val languages: List<Language> by lazy {
         check(forms.isFile) { "the phone's forms are not at ${forms.absolutePath}" }
         val locales = Json.parseToJsonElement(forms.readText()).jsonObject.getValue("locales").jsonObject
-        SEVEN.map { (folder, tag) ->
+        MEASURED.map { (folder, tag) ->
             val file = File(strings, "$folder/strings.xml")
             check(file.isFile) { "the phone's strings are not at ${file.absolutePath}" }
             val xml = file.readText()

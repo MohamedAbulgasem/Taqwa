@@ -16,6 +16,7 @@ import world.taqwa.app.hijri.TabularHijriCalendar
 import world.taqwa.app.i18n.ClockFormat
 import world.taqwa.app.i18n.CountdownDigits
 import world.taqwa.app.i18n.DigitGrouping
+import world.taqwa.app.i18n.LineSeparator
 import world.taqwa.app.i18n.PlatformFormat
 import world.taqwa.app.i18n.PrayerNaming
 import world.taqwa.app.i18n.UiLanguage
@@ -79,7 +80,12 @@ internal data class WatchFeedInputs(
  * Every string is the phone's: the words, the digits, the grouping and the city's name come from
  * the phone's own functions, and a fixture that disagrees is changed, never this. The exceptions
  * are the Lead's call 3's, for a digit set the face was not built for (written Western throughout,
- * the distance's thousands mark included: [WatchDigits]), and Ruling 39's rounding of the place.
+ * the distance's thousands mark included: [WatchDigits]), [FaceScript]'s, for an interface
+ * language whose script the face is not measured in (its face words written in English; none of
+ * the ten today), [WatchWords.faceDayPeriods]'s, for day markers the face's 12-hour line cannot
+ * hold (Persian's, sent in CLDR's narrow form), [WatchWords.faceHijri]'s, for a conjunct the Moon's
+ * Hijri curve turns into the sign after it (Hindi's ja-virama-ja, sent to the face in its half form),
+ * and Ruling 39's rounding of the place.
  */
 internal object WatchFeedBuilder {
 
@@ -124,7 +130,7 @@ internal object WatchFeedBuilder {
      *   writes it, day period and all ([WatchDay.clockTime]); the names in the interface language,
      *   Dhuhr as Jumuʿah on a Friday at the place; the Hijri date and its day and month, from one
      *   date with the phone's offset (Ruling 24); and the Gregorian line, weekday, day and spoken
-     *   date.
+     *   date. The names and both dates are the face's words, in [FaceScript]'s language.
      * - **The place:** the city as given, the Qibla's bearing to the phone's whole degree, the
      *   declination to a whole degree, the distance to two figures, the hemisphere. Never a
      *   coordinate.
@@ -176,7 +182,8 @@ internal object WatchFeedBuilder {
 
     private fun day(date: LocalDate, times: DayPrayerTimes, inputs: WatchFeedInputs, zone: TimeZone, digits: WatchDigits): WatchDay {
         val format = inputs.format
-        val language = inputs.language
+        // The names and the dates are words the face draws: English where its script is not measured.
+        val language = FaceScript.wordsLanguage(inputs.language)
 
         fun clock(prayer: Prayer): String {
             val local = times.time(prayer).toLocalDateTime(zone)
@@ -238,7 +245,7 @@ internal object WatchFeedBuilder {
             weekday = line.weekday,
             dayNumber = digits.write(line.dayNumber),
             midnight = date.atStartOfDayIn(zone).epochSeconds,
-            hijriDayMonth = digits.write(HijriFormatter.formatDayMonth(hijri, format, language)),
+            hijriDayMonth = WatchWords.faceHijri(digits.write(HijriFormatter.formatDayMonth(hijri, format, language)), language),
             gregorianSpoken = digits.write(line.spoken),
             clockTime = if (inputs.clockFormat != ClockFormat.TWELVE_HOUR) null else WatchSix(
                 fajr = clockTime(Prayer.FAJR),
@@ -293,14 +300,33 @@ internal object WatchFeedBuilder {
     /**
      * How the phone writes: the words locale's tag, from which the watch takes letter case alone;
      * the interface language's direction; the zero of the feed's own digits; the clock; the day
-     * markers; the face's, the screen reader's, the screens' and the face screen's phrases, in
-     * the interface language; the zero of the ring's digits where it is not the feed's ([ringZero]); whether
-     * the interface is in Latin letters, under which alone the watch shows a transliteration; and
-     * whether the phone shows Sunrise, its Show sunrise setting.
+     * markers and the face's countdown phrases, which the face draws, in [FaceScript]'s language;
+     * the screen reader's, the screens' and the face screen's phrases and the "next prayer in"
+     * heading, in the interface language; the zero of the ring's digits where it is not the feed's
+     * ([ringZero]); whether the interface is in Latin letters, under which alone the watch shows a
+     * transliteration; and whether the phone shows Sunrise, its Show sunrise setting.
      */
+    /**
+     * The screens' words with [separator] in place of each dot: the Qibla's distance and its two
+     * detail lines are the only ones that hold one. The bar under Persian, and under Arabic and
+     * Urdu where the feed keeps their Eastern Arabic digits ([LineSeparator]).
+     */
+    private fun separated(screens: WatchScreenWords, separator: String): WatchScreenWords =
+        if (separator == LineSeparator.DOT) {
+            screens
+        } else {
+            screens.copy(
+                distance = LineSeparator.apply(screens.distance, separator),
+                qiblaDetail = LineSeparator.apply(screens.qiblaDetail, separator),
+                qiblaDetailOnDial = LineSeparator.apply(screens.qiblaDetailOnDial, separator),
+            )
+        }
+
     private fun ui(inputs: WatchFeedInputs, digits: WatchDigits): WatchUi {
         val language = inputs.language
-        val (am, pm) = inputs.format.dayPeriods(language)
+        val faceLanguage = FaceScript.wordsLanguage(language)
+        // The face's day markers: the platform's, or the shorter ones its 12-hour line fits (Persian's).
+        val (am, pm) = WatchWords.faceDayPeriods(faceLanguage) ?: inputs.format.dayPeriods(faceLanguage)
         return WatchUi(
             language = wordsLocaleTag(inputs.format.languageTag(), language),
             rtl = language.rtl,
@@ -308,10 +334,10 @@ internal object WatchFeedBuilder {
             twelveHour = inputs.clockFormat == ClockFormat.TWELVE_HOUR,
             am = am,
             pm = pm,
-            countdown = WatchWords.countdown(language),
+            countdown = WatchWords.countdown(faceLanguage),
             nextIn = PrayerNaming.nextInPattern(language.code),
             spoken = inputs.spoken,
-            screens = inputs.screens,
+            screens = separated(inputs.screens, LineSeparator.of(language, digits.zero)),
             ringDigitZero = ringZero(inputs, digits),
             latinScript = language.latinScript,
             face = WatchWords.face(language),

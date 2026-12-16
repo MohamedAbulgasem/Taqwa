@@ -215,7 +215,7 @@ final class QiblaScreenTests: XCTestCase {
             }
             XCTAssertEqual(QiblaScreen.model(feed, .low(.INTERFERENCE)).detail, "")
         }
-        XCTAssertEqual(feeds.count, 4 + 5, "the four samples and the five goldens")
+        XCTAssertEqual(feeds.count, 4 + 6, "the four samples and the six goldens")
     }
 
     func testTheBearingIsThePhonesWholeDegree() {
@@ -239,12 +239,13 @@ final class QiblaScreenTests: XCTestCase {
         XCTAssertEqual(arabic.dialRotation, english.dialRotation, "a compass never mirrors")
         XCTAssertEqual(arabic.spoken, "استدر يمينًا حوالي ٤٥ درجة")
         XCTAssertEqual(arabic.detail, "٦٬٦٠٠ كم")
-        XCTAssertEqual(arabic.spokenDetail, "مكة · على بُعد ٦٬٦٠٠ كم")
+        // The Saudi sample carries the bar the phone writes beside Arabic-Indic digits.
+        XCTAssertEqual(arabic.spokenDetail, "مكة | على بُعد ٦٬٦٠٠ كم")
         XCTAssertEqual(arabic.language, "ar-SA")
         XCTAssertFalse(arabic.latinScript)
         // A right-to-left phone's comma joins the bearing and the distance before the first reading.
         let resting = QiblaScreen.model(arSa, nil)
-        XCTAssertEqual(resting.spoken, "٢٣°، مكة · على بُعد ٦٬٦٠٠ كم")
+        XCTAssertEqual(resting.spoken, "٢٣°، مكة | على بُعد ٦٬٦٠٠ كم")
     }
 
     func testTheMarkerStandsAtTheBearingOnTheTurnedDial() throws {

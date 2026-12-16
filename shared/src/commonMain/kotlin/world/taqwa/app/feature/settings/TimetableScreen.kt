@@ -20,6 +20,8 @@ import world.taqwa.app.design.LocalTaqwaColors
 import world.taqwa.app.design.components.CardDivider
 import world.taqwa.app.design.components.glyphStroke
 import world.taqwa.app.feature.common.authorityShortName
+import world.taqwa.app.i18n.lineSeparator
+import world.taqwa.app.i18n.separated
 import world.taqwa.app.prayer.engine.registry.AboutTemplate
 import world.taqwa.app.resources.Res
 import world.taqwa.app.resources.method_picker_note
@@ -89,7 +91,7 @@ fun TimetableScreen(
             }
             TimetableChoiceRow(
                 label = stringResource(Res.string.timetable_automatic),
-                detail = listOfNotNull(explanation, automatic.today?.let { timesToday(it, zone) }).joinToString(" · "),
+                detail = listOfNotNull(explanation, automatic.today?.let { timesToday(it, zone) }).joinToString(lineSeparator()),
                 selected = selected == AUTOMATIC_TIMETABLE,
                 checking = null,
                 onClick = { onChoose(AUTOMATIC_TIMETABLE) },
@@ -121,7 +123,7 @@ fun TimetableScreen(
                 selected = otherSelected,
                 detail = if (otherSelected) {
                     val name = chosenName(status)
-                    if (status.paused) stringResource(Res.string.prayer_times_paused_value, name) else name
+                    if (status.paused) separated(stringResource(Res.string.prayer_times_paused_value, name)) else name
                 } else {
                     stringResource(
                         Res.string.timetable_other_examples,

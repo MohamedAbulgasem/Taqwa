@@ -24,6 +24,9 @@ class PrayerShortNamesTest {
         "id" to listOf("Subuh", "Terbit", "Dzuhur", "Ashar", "Maghrib", "Isya"),
         "ur" to listOf("فجر", "طلوعِ آفتاب", "ظہر", "عصر", "مغرب", "عشاء"),
         "bn" to listOf("ফজর", "সূর্যোদয়", "যোহর", "আসর", "মাগরিব", "এশা"),
+        "fa" to listOf("صبح", "طلوع آفتاب", "ظهر", "عصر", "مغرب", "عشا"),
+        "ms" to listOf("Subuh", "Syuruk", "Zohor", "Asar", "Maghrib", "Isyak"),
+        "hi" to listOf("फ़ज्र", "सूर्योदय", "ज़ुहर", "अस्र", "मग़रिब", "इशा"),
     )
 
     @Test

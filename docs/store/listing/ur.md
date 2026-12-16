@@ -24,7 +24,7 @@
 
 قرآن
 • مکمل عثمانی متن، مصحف مدینہ ہی کے خط میں، اور جب آپ چھپے ہوئے مصحف کی طرح پڑھنا چاہیں تو روایتی صفحاتی ترتیب کے ساتھ۔
-• انگریزی، فرانسیسی، ترکی، انڈونیشی، اردو اور بنگالی تراجم اور عربی تفسیر، ہر آیت کے نیچے۔
+• انگریزی، فرانسیسی، ترکی، انڈونیشی، اردو، بنگالی، فارسی، مالے اور ہندی تراجم اور عربی تفسیر، ہر آیت کے نیچے۔
 • عربی متن اور تراجم میں تلاش۔
 • محفوظات، نقل اور شیئر، اور ایک کارڈ جو آپ کو وہیں واپس لے جاتا ہے جہاں آپ رکے تھے۔
 • دس قاریوں کی تلاوت، ہر سورت ایک بار ڈاؤن لوڈ ہو کر آف لائن چلتی ہے، لاک اسکرین کے بٹنوں کے ساتھ؛ ایک سورت ختم ہو تو اگلی شروع ہو جاتی ہے۔
@@ -94,7 +94,7 @@
 
 قرآن
 • مکمل عثمانی متن، مصحف مدینہ ہی کے خط میں، اور جب آپ چھپے ہوئے مصحف کی طرح پڑھنا چاہیں تو روایتی صفحاتی ترتیب کے ساتھ۔
-• انگریزی، فرانسیسی، ترکی، انڈونیشی، اردو اور بنگالی تراجم اور عربی تفسیر، ہر آیت کے نیچے۔
+• انگریزی، فرانسیسی، ترکی، انڈونیشی، اردو، بنگالی، فارسی، مالے اور ہندی تراجم اور عربی تفسیر، ہر آیت کے نیچے۔
 • عربی متن اور تراجم میں تلاش۔
 • محفوظات، نقل اور شیئر، اور ایک کارڈ جو آپ کو وہیں واپس لے جاتا ہے جہاں آپ رکے تھے۔
 • دس قاریوں کی تلاوت، ہر سورت ایک بار ڈاؤن لوڈ ہو کر آف لائن چلتی ہے، لاک اسکرین کے بٹنوں کے ساتھ؛ ایک سورت ختم ہو تو اگلی شروع ہو جاتی ہے۔
@@ -137,8 +137,8 @@
 5. دس قاری، آف لائن سنیں
 6. قبلہ معلوم کریں
 7. اپنا ذکر گنیں
-8. تاریک تھیم، اور سات زبانیں
+8. تاریک تھیم، اور دس زبانیں
 9. صبح و شام کے اذکار
 
 ## Review notes (App Store and Play, English only)
-No account or sign-in. Location is optional: Settings › Location lets a reviewer choose any city instead. Everything works offline except recitation downloads, which fetch audio from a public GitHub release on request. To see the lock-screen player, play a surah and lock the phone. Widgets are added from the home screen's widget gallery. Nothing is collected, and nothing is sent anywhere but to the user's own watch, if they add Taqwa to it; the privacy policy is at https://taqwa.world/privacy/.
+No account or sign-in. Location is optional: Settings › Location lets a reviewer choose any city instead. Everything works offline except recitation downloads, which fetch audio from a public GitHub release on request. To see the lock-screen player, play a surah and lock the phone. Widgets are added from the home screen's widget gallery. Nothing is collected, and nothing is sent anywhere but to the user's own watch, if they add Taqwa to it; the privacy policy is at https://taqwa.world/privacy/. The Quran's transliteration is not offered in Malay or in Malaysia.

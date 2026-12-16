@@ -1,5 +1,6 @@
 {
   "endonym": "Bahasa Indonesia",
+  "endonym_short": "Indonesia",
   "brand": "Taqwa",
   "dir": "ltr",
   "og_locale": "id_ID",
@@ -105,7 +106,7 @@
     "app_point_widgets": "Widget| dengan salat berikutnya dan hitung mundur langsung",
     "app_point_qibla": "Kiblat| yang dikoreksi ke utara sejati, dan seluruh Al-Qur’an tanpa internet",
     "app_point_free": "Gratis selamanya.| Tanpa iklan, tanpa akun, tanpa pelacakan",
-    "app_platforms": "Untuk Android dan iPhone. Dalam bahasa Indonesia, Inggris, Arab, Prancis, Turki, Urdu, dan Bengali.",
+    "app_platforms": "Untuk Android dan iPhone. Dalam bahasa Indonesia, Inggris, Arab, Prancis, Turki, Urdu, Bengali, Persia, Melayu, dan Hindi.",
     "more_times": "Waktu salat lainnya",
     "questions": "Pertanyaan",
     "ruler_percent": "{n}%",

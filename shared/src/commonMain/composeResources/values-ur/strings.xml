@@ -61,6 +61,7 @@
     <string name="prayer_no_location_title">ابھی کوئی مقام نہیں</string>
     <string name="prayer_choose_city">شہر چنیں</string>
     <string name="prayer_location_settings">ترتیبات سے مقام فعال کریں</string>
+    <string name="prayer_location_settings_ios">ترتیبات سے مقام فعال کریں</string>
     <string name="prayer_jumuah">جمعہ</string>
 
     <!-- Prayer engine: the Prayer screen (Task 10) -->
@@ -153,7 +154,7 @@
     <string name="settings_not_set">مقرر نہیں</string>
     <string name="settings_notifications_off">بند</string>
     <string name="settings_notifications_on_count">%1$s فعال</string>
-    <string name="settings_version_value">1.8.0</string>
+    <string name="settings_version_value">1.9.0</string>
 
     <!-- «تقویٰ کے بارے میں» کی اسکرین۔ -->
     <string name="about_tagline">مفت، سب کے لیے، ہمیشہ کے لیے۔</string>
@@ -251,6 +252,7 @@
     <string name="location_choose_city_instead">اس کے بجائے شہر چنیں</string>
     <string name="location_privacy_note">آپ کے مقام کا طول و عرض آپ کے فون پر محفوظ رہتا ہے اور صرف اوقات کے حساب کے لیے استعمال ہوتا ہے۔ آپ کا مقام صرف آپ کے اپنے آلات دیکھ سکتے ہیں۔</string>
     <string name="location_denied_note">مقام تک رسائی کی اجازت اس وقت نہیں ہے۔ آپ اسے اپنے آلے کی ترتیبات سے دے سکتے ہیں، یا اس کے بجائے کوئی شہر چن سکتے ہیں۔</string>
+    <string name="location_denied_note_ios">مقام تک رسائی کی اجازت اس وقت نہیں ہے۔ آپ اسے اپنے آلے کی ترتیبات سے دے سکتے ہیں، یا اس کے بجائے کوئی شہر چن سکتے ہیں۔</string>
 
     <!-- City search -->
     <string name="city_search_title">شہر چنیں</string>
@@ -621,7 +623,9 @@
     <string name="notifications_exact_alarms_off">تقویٰ کے لیے عین وقت کے الارم بند ہیں، اس لیے اطلاع ایک گھنٹے تک دیر سے آ سکتی ہے۔ ”الارم اور یاد دہانیاں“ کی اجازت دیں تاکہ اطلاع عین وقت پر بج سکے۔</string>
     <string name="notifications_allow_exact_alarms">عین وقت کے الارم کی اجازت دیں</string>
     <string name="notifications_blocked">نظام کی ترتیبات میں تقویٰ کی اطلاعات بند ہیں، اس لیے دوبارہ اجازت ملنے تک نماز کی کوئی اطلاع نہیں دکھائی جا سکتی۔</string>
+    <string name="notifications_blocked_ios">نظام کی ترتیبات میں تقویٰ کی اطلاعات بند ہیں، اس لیے دوبارہ اجازت ملنے تک نماز کی کوئی اطلاع نہیں دکھائی جا سکتی۔</string>
     <string name="notifications_open_settings">اطلاعات کی ترتیبات کھولیں</string>
+    <string name="notifications_open_settings_ios">اطلاعات کی ترتیبات کھولیں</string>
     <string name="hijri_tabular">حسابی</string>
     <!-- Bottom tab bar -->
     <string name="tab_prayer">نماز</string>
@@ -716,9 +720,9 @@
     <string name="recitation_play">چلائیں</string>
     <string name="recitation_reciter">قاری</string>
     <string name="recitation_style_murattal">مرتّل</string>
-    <string name="recitation_kbps">%1$s kbps</string>
-    <string name="recitation_megabytes">%1$s ایم بی</string>
-    <string name="recitation_on_phone">اس فون پر %2$s میں سے %1$s سورتیں</string>
+    <string name="recitation_kbps">%1$s kbps</string>
+    <string name="recitation_megabytes">%1$s ایم بی</string>
+    <string name="recitation_on_phone">اس فون پر %2$s میں سے %1$s سورتیں</string>
     <string name="recitation_download">ڈاؤن لوڈ · %1$s</string>
     <string name="recitation_downloading">%1$s از %2$s</string>
     <string name="recitation_over_wifi">وائی فائی پر۔</string>
@@ -767,8 +771,8 @@
     <string name="recitation_read_aloud_missing">آپ کے فون کو %1$s کی مفت آواز درکار ہے، ایک بار کا چھوٹا سا ڈاؤن لوڈ۔</string>
     <string name="recitation_read_aloud_get_voice">آواز حاصل کریں</string>
     <string name="recitation_settings_downloads">ڈاؤن لوڈز · %1$s</string>
-    <string name="recitation_settings_surahs_one">%1$s سورت · %2$s</string>
-    <string name="recitation_settings_surahs">%1$s سورتیں · %2$s</string>
+    <string name="recitation_settings_surahs_one">%1$s سورت · %2$s</string>
+    <string name="recitation_settings_surahs">%1$s سورتیں · %2$s</string>
     <string name="recitation_settings_whole_quran">پورا قرآن ڈاؤن لوڈ کریں · %1$s</string>
     <string name="recitation_settings_batch">ڈاؤن لوڈ جاری · %1$s از %2$s</string>
     <string name="recitation_settings_credit">تلاوتیں قاریوں کی جانب سے اسلامک نیٹ ورک کے ذریعے مفت، غیر تجارتی تقسیم کے لیے لائسنس یافتہ ہیں۔ تفصیل ”اعتراف اور لائسنس“ میں ہے۔</string>
@@ -777,7 +781,7 @@
     <string name="recitation_downloads_confirm">%1$s حذف کریں؟</string>
     <string name="recitation_downloads_empty">اس قاری کی کوئی تلاوت فون پر نہیں ہے۔</string>
     <string name="recitation_downloads_a11y_delete">%1$s حذف کریں، %2$s</string>
-    <string name="recitation_gigabytes">%1$s جی بی</string>
+    <string name="recitation_gigabytes">%1$s جی بی</string>
     <string name="credit_recitations">تلاوتیں</string>
     <string name="credit_recitations_detail">آیت بہ آیت تلاوتیں اسلامک نیٹ ورک (alquran.cloud) سے، جنہیں قاریوں نے اُنہی بٹ ریٹس پر مفت، غیر تجارتی تقسیم کے لیے لائسنس دیا ہے جن پر وہ شائع کرتے ہیں۔ بغیر ترمیم کے، انہی بٹ ریٹس پر نقل کی گئیں۔</string>
     <string name="prayer_times_time_format">وقت کا فارمیٹ</string>

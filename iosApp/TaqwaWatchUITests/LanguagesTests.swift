@@ -172,11 +172,11 @@ final class LanguagesTests: XCTestCase {
         reset: "إعادة العدّ",
         resetConfirm: "إعادة العدّ لهذا الذكر؟",
         facing: "أنت باتجاه القبلة",
-        distance: "مكة · على بُعد ٦٬٦٠٠ كم",
+        distance: "مكة\u{00A0}| على بُعد ٦٬٦٠٠ كم",
         distanceDrawn: "٦٬٦٠٠ كم",
         noSensor: "لا توجد بوصلة في هذا الجهاز",
-        detail: "٢٣° · ٦٬٦٠٠ كم إلى مكة",
-        detailDrawn: "٢٣° · ٦٬٦٠٠ كم",
+        detail: "٢٣°\u{00A0}| ٦٬٦٠٠ كم إلى مكة",
+        detailDrawn: "٢٣°\u{00A0}| ٦٬٦٠٠ كم",
         calibrating: "البوصلة تحتاج إلى معايرة",
         // A 24-hour time is digits and a colon alone, so it is heard bare, with no isolates
         // (`WatchRules.spokenClock`), as capetown's "at 16:10" is.

@@ -4,7 +4,7 @@
 # with IOS_DEST naming that iPhone). Every word, digit and time on the watch is the phone's feed,
 # sent over WatchConnectivity by the iPhone app in that language: no debug sample is stored.
 #
-#   tools/store/capture-watch.sh <iphone udid> <watch udid> en ar fr tr id ur bn      shots 1-3
+#   tools/store/capture-watch.sh <iphone udid> <watch udid> en ar fr tr id ur bn ms hi      shots 1-3
 #   FACE=1 tools/store/capture-watch.sh <iphone udid> <watch udid> en ar …           shot 4
 #   ONLY="2-tasbeeh" tools/store/capture-watch.sh <iphone udid> <watch udid> en …     re-shoots just those
 #
@@ -42,8 +42,8 @@
 # corner follows it), installs the watch app again (WATCH_APP, the build's by default), then launches
 # the iPhone app in that language so that it sends the feed. The system's clock is held to 24-hour
 # time in every language (AppleICUForce24HourTime, the iPhone's "24-Hour Time" switch), as Taqwa's
-# own times and the phone shots' status bars are: ar_LY, ur_PK and bn_BD default to 12-hour, which
-# put "2:12" in the corner beside Taqwa's 16:14 and a face reading "10:11" an evening.
+# own times and the phone shots' status bars are: ar_LY, ur_PK, bn_BD, ms_MY and hi_IN default to
+# 12-hour, which put "2:12" in the corner beside Taqwa's 16:14 and a face reading "10:11" an evening.
 #
 # Output: docs/store/screenshots/appstore-watch/<lang>/<lang>-0{1..4}.png, each 422 x 514 (Apple
 # Watch Ultra 3 and 4, the largest size App Store Connect lists): the watch's screen as
@@ -54,8 +54,8 @@ ROOT=$(cd "$(dirname "$0")/../.." && pwd); OUT=$ROOT/docs/store/screenshots/apps
 APP=world.taqwa.ios; WAPP=world.taqwa.ios.watchkitapp
 WATCH_APP=${WATCH_APP:-$ROOT/build/ios-dd/Build/Products/Debug-iphonesimulator/Taqwa.app/Watch/TaqwaWatch.app}
 WATCH_TZ=${WATCH_TZ:-Etc/GMT+5}
-locale_for() { case $1 in en) echo en_GB;; ar) echo ar_LY;; fr) echo fr_FR;; tr) echo tr_TR;; id) echo id_ID;; ur) echo ur_PK;; bn) echo bn_BD;; esac; }
-tag_for() { case $1 in en) echo en-GB;; ar) echo ar-LY;; fr) echo fr-FR;; tr) echo tr-TR;; id) echo id-ID;; ur) echo ur-PK;; bn) echo bn-BD;; esac; }
+locale_for() { case $1 in en) echo en_GB;; ar) echo ar_LY;; fr) echo fr_FR;; tr) echo tr_TR;; id) echo id_ID;; ur) echo ur_PK;; bn) echo bn_BD;; ms) echo ms_MY;; hi) echo hi_IN;; esac; }
+tag_for() { case $1 in en) echo en-GB;; ar) echo ar-LY;; fr) echo fr-FR;; tr) echo tr-TR;; id) echo id-ID;; ur) echo ur-PK;; bn) echo bn-BD;; ms) echo ms-MY;; hi) echo hi-IN;; esac; }
 want() { [ -z "$ONLY" ] || [[ " $ONLY " == *" $1 "* ]]; }
 # shot <file>: the watch's screen, saved without its alpha channel.
 shot() {

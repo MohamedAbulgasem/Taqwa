@@ -100,20 +100,20 @@ sealed interface QuranRootUiState {
         /**
          * [surahs] narrowed by [filter] (spec §2.1 point 1): case-insensitive against the English
          * meaning and the surah number, harakat-insensitive against the Arabic name via
-         * [QuranText.normaliseForSearch], and against the Latin name and every alias with
-         * [collapseLatin] applied to both sides, so "mursalat", "Al-Mursalaat", "Yaseen" and
-         * "baqara" all find their surah however the name is spelled.
+         * [QuranText.normaliseSurahName], so a Persian keyboard's "بقره" finds البقرة, and against
+         * the Latin name and every alias with [collapseLatin] applied to both sides, so "mursalat",
+         * "Al-Mursalaat", "Yaseen" and "baqara" all find their surah however the name is spelled.
          */
         val filteredSurahs: List<Surah> get() {
             val query = filter.trim()
             if (query.isEmpty()) return surahs
             val queryLower = query.lowercase()
-            val queryArabic = QuranText.normaliseForSearch(query)
+            val queryArabic = QuranText.normaliseSurahName(query)
             val queryCollapsed = query.collapseLatin()
             return surahs.filter { surah ->
                 surah.meaning.lowercase().contains(queryLower) ||
                     surah.number.toString().contains(query) ||
-                    QuranText.normaliseForSearch(surah.nameArabic).contains(queryArabic) ||
+                    QuranText.normaliseSurahName(surah.nameArabic).contains(queryArabic) ||
                     (queryCollapsed.isNotEmpty() && (listOf(surah.nameLatin) + surah.aliases).any {
                         it.collapseLatin().contains(queryCollapsed)
                     })

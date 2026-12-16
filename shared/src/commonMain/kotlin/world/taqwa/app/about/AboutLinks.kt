@@ -50,7 +50,11 @@ object AboutLinks {
      */
     fun shareMessage(line: String, languageCode: String): String = line + "\n" + website(languageCode)
 
-    /** The site speaks the app's seven languages, English at the root; open the one the app is in. */
+    /**
+     * The site speaks the app's ten languages, English at the root and each other under its code
+     * ([world.taqwa.app.i18n.UiLanguage.code]); open the one the app is in. The site's build fails on a language
+     * of the app without its home and privacy pages (site/build.py's check_app_languages).
+     */
     fun website(languageCode: String): String = if (languageCode == "en") WEBSITE else "$WEBSITE$languageCode/"
 
     /** The same policy as [PRIVACY_POLICY], rendered by the site in the app's language. */

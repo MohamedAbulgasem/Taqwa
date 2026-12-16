@@ -2,7 +2,7 @@
 # Play's Wear OS screenshots, from Mohamed's Galaxy Watch over wireless debugging (plan 5 Task 16):
 # the five, in order, each taken when he has opened that screen on the watch and pressed Return.
 #
-#   tools/store/capture-wear.sh <serial> <lang>             the five (lang: en ar fr tr id ur bn)
+#   tools/store/capture-wear.sh <serial> <lang>             the five (lang: en ar fr tr id ur bn fa ms hi)
 #   tools/store/capture-wear.sh --only 4 <serial> <lang>    re-shoots one of them, here Tasbeeh
 #   tools/store/capture-wear.sh --check <png>...            checks files against Play's rules, no device
 #
@@ -70,7 +70,7 @@
 #      covers the face.
 #   5. The face: touch and hold the face › Taqwa › Customise: Style Arch, Colour Amber,
 #      Complications: the left and the right one each Empty (or None). Note his own choice first.
-# Each language (en ar fr tr id ur bn):
+# Each language (en ar fr tr id ur bn fa ms hi):
 #   6. S23: Settings › Apps › Taqwa › Language › that language (Arabic: plain العربية, whose Latin
 #      digits the phone's Play shots have). Today on the watch is in it within a minute.
 #   7. tools/store/capture-wear.sh <serial> <lang>. At each prompt, on the watch, then Return while
@@ -95,7 +95,7 @@ set -uo pipefail
 export PATH="$HOME/Library/Android/sdk/platform-tools:$PATH"
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 DENY="KB2604110095 emulator-5558 emulator-5562"
-LANGS="en ar fr tr id ur bn"
+LANGS="en ar fr tr id ur bn fa ms hi"
 SCREEN=("" "the Taqwa face (Arch, Amber, both slots empty)" "the Taqwa Tile (Prayer times)" \
     "Today in Taqwa" "Tasbeeh in Taqwa (count 0 of round 1)" "Qibla in Taqwa")
 APP=world.taqwa.app

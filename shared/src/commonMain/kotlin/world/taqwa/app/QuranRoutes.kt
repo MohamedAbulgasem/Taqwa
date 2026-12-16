@@ -14,6 +14,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.datetime.TimeZone
 import world.taqwa.app.di.AppContainer
 import world.taqwa.app.feature.quran.MushafScreen
 import world.taqwa.app.feature.quran.MushafUiState
@@ -29,6 +30,7 @@ import world.taqwa.app.feature.recitation.QuranRecitation
 import world.taqwa.app.feature.recitation.RecitationController
 import world.taqwa.app.feature.recitation.RecitationState
 import world.taqwa.app.i18n.PlatformFormat
+import world.taqwa.app.i18n.uiLanguage
 import world.taqwa.app.nav.LaunchRequests
 import world.taqwa.app.nav.Navigator
 import world.taqwa.app.nav.Screen
@@ -126,12 +128,17 @@ internal fun ReaderRoute(
     LaunchedEffect(Unit) { recitation.onReaderOpened() }
     val recitationState by recitationStateState
     val jumpToken by jumpTokenState
-    val viewModel = remember(screen) {
+    // The interface's own language for the Malaysia rule (QuranTransliteration), never the
+    // device's tag, which can disagree with the words on screen.
+    val ui = uiLanguage().code
+    val viewModel = remember(screen, ui) {
         ReaderViewModel(
             source = container.quranRepository,
             settings = settings,
             bookmarks = container.bookmarkStore,
             languageTag = platformFormat.languageTag(),
+            uiLanguage = ui,
+            deviceZoneId = { TimeZone.currentSystemDefault().id },
             surah = screen.surah,
         )
     }
@@ -203,12 +210,16 @@ internal fun MushafRoute(
     LaunchedEffect(Unit) { recitation.onReaderOpened() }
     val recitationState by recitationStateState
     val jumpToken by jumpTokenState
-    val viewModel = remember(screen) {
+    // As in the reader's route: the interface's language, for the sheet's transliteration row.
+    val ui = uiLanguage().code
+    val viewModel = remember(screen, ui) {
         MushafViewModel(
             source = container.quranRepository,
             settings = settings,
             bookmarks = container.bookmarkStore,
             languageTag = platformFormat.languageTag(),
+            uiLanguage = ui,
+            deviceZoneId = { TimeZone.currentSystemDefault().id },
             startPage = screen.page,
         )
     }

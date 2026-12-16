@@ -20,7 +20,10 @@ import kotlin.test.assertTrue
  * number shrunk to what the column leaves it beside the heading, never below the larger of the 100 %
  * card's number and the single cell's, and only below that the single cell's card. Below Android 10
  * every countdown is sized by its digits' width in the bold face Glance draws there. At the default
- * text size and below every card is the base's (309f82e38) to the bit, from Android 10 on.
+ * text size and below every card is the base's (309f82e38) to the bit, from Android 10 on, as choose()
+ * and card() give it; the widget then passes it through PrayerWidgetFit.keptWhole, which changes a card
+ * there only where a line taller than the line model or a heading on two lines would cut its time under
+ * the number as measured (the keptWhole tests below).
  *
  * The digests are [FitSweep]'s, captured by a scratch probe in a worktree at 309f82e38 ([BASE_CHOOSE]
  * and the others), and at 309f82e38 with W6's gate taken out of `choose()`, the give-way calling
@@ -30,6 +33,7 @@ class PrayerWidgetFitLinesTest {
 
     @Test
     fun atTheDefaultSizeAndBelowEveryCardIsTheBasesWhateverItsLines() {
+        // choose() and card(), before the widget's keptWhole step, which the keptWhole tests below hold.
         val scales = FitSweep.scales.filter { (name, _) -> name in AT_MOST_DEFAULT } +
             // At 100 % the phone's own conversion is not even asked: a curve wrong at 1 gives the base's cards.
             ("wrong curve at 1" to WidgetTextScale.of(1f) { it * 1.3f })
@@ -174,6 +178,7 @@ class PrayerWidgetFitLinesTest {
 
     @Test
     fun atTheDefaultSizeAndBelowEveryClockLineIsDrawn() {
+        // In choose()'s card; keptWhole may then leave a clock line out where it would be drawn cut.
         for ((name, scale) in FitSweep.scales.filter { (name, _) -> name in AT_MOST_DEFAULT }) {
             for ((w, h) in FitSweep.cells) for (twelveHour in FitSweep.clocks) for (text in FitSweep.texts) for ((_, lines) in LINES) {
                 val fit = PrayerWidgetFit.choose(w, h, twelveHour, text, scale, lines)
@@ -550,6 +555,559 @@ class PrayerWidgetFitLinesTest {
         assertTrue(resized > 10_000, "$resized of $checked countdowns resized")
     }
 
+    @Test
+    fun atTheDefaultSizeAPersianBlockKeepsTheTimeUnderItsNumberWhole() {
+        // emulator-5572 (Android 16, Pixel launcher): the Persian 4x2 dragged to one row, 339 x 93 dp. Round 2's
+        // card draws a 26.04 sp number in a block 77 dp tall, by the line model; drawn in Noto Naskh Arabic, the
+        // heading, the number and the clock line are 1.70 of their size, and the clock's digits reach 1.08 of
+        // its size below its line's top: 81.6 dp, so only the tops of the time's digits showed. Kept whole,
+        // the number is what the column leaves it beside the heading and the clock line, 23.3 sp, every other
+        // size its own. These lines leave the number's ink unmeasured, at its line; the lines measured on screen keep
+        // its own size, its box ending under its ink (aKeptWholeBlockSetsItsTimeUnderItsNumberAsALatinBlockDoes).
+        val base = assertIs<TwoColumnFit>(PrayerWidgetFit.choose(339f, 93f, false, "۱:۲۲", WidgetTextScale.Default, Measured.persian))
+        assertTrue(Column.blockToTheClocksInk(base, Measured.persian) > 77f + TOLERANCE_DP, "the base card's clock line is cut")
+        val kept = assertIs<TwoColumnFit>(keptWhole(339f, 93f, "۱:۲۲", Measured.persian))
+        assertNear((77f - 12f * 1.70f - 4f - 12f * 1.08f) / 1.70f, kept.countdownSp, 0.001f, "339 x 93")
+        assertEquals(base.copy(countdownSp = kept.countdownSp, clockBoxDp = kept.clockBoxDp), kept, "339 x 93: the number alone changes, and the clock line's box")
+        assertTrue(kept.drawsClock)
+        // The stock 4x1, 396 x 118: the number 33.04 sp by the line model, 30.41 kept whole.
+        val stock = assertIs<TwoColumnFit>(keptWhole(396f, 118f, "۱:۲۲", Measured.persian))
+        assertNear(30.406f, stock.countdownSp, 0.01f, "396 x 118")
+        assertTrue(stock.drawsClock)
+        // A Pixel's 2x2, 190 x 196: the stacked card's 72 sp number, its column 186.6 dp to the clock's ink in
+        // 176, shrinks to 66.3 sp, the gap above it a tenth of it, its heading and clock line at their sizes.
+        val square = assertIs<StackedFit>(PrayerWidgetFit.choose(190f, 196f, false, "۱:۲۲", WidgetTextScale.Default, Measured.persian))
+        assertEquals(72f, square.countdownSp)
+        val squareKept = assertIs<StackedFit>(keptWhole(190f, 196f, "۱:۲۲", Measured.persian))
+        assertNear((176f - 17f * 1.70f - 22f * 1.08f) / 1.86f, squareKept.countdownSp, 0.001f, "190 x 196")
+        assertEquals(square.copy(countdownSp = squareKept.countdownSp, gapDp = squareKept.countdownSp * 0.10f, clockBoxDp = squareKept.clockBoxDp), squareKept)
+        // The 4x2 the in-app picture stands for, 333 x 178, draws its block whole: the base's card.
+        assertEquals(PrayerWidgetFit.choose(333f, 178f, false, "۱:۲۲", WidgetTextScale.Default), keptWhole(333f, 178f, "۱:۲۲", Measured.persian))
+        // The 2x2 the D1 report shot in ar-EG at 100 %, 148 x 195: its column passes its 175 dp by 13 dp, all
+        // of it under the clock's digits, which stay whole. The base's card, as the owner's answer has it.
+        val d1 = PrayerWidgetFit.choose(148f, 195f, false, "١:٠٥", WidgetTextScale.Default, Measured.arabicIndicInk)
+        assertEquals(d1, keptWhole(148f, 195f, "١:٠٥", Measured.arabicIndicInk))
+    }
+
+    @Test
+    fun atTheDefaultSizeAnArabicHeadingOnTwoLinesLeavesTheClockLineOutRatherThanCutIt() {
+        // emulator-5572, ar-EG, the same one-row cell: "متبقٍّ على العشاء" wraps in the 71.4 dp block, and its
+        // two lines left the clock line no room at all. Beside the heading and the clock line the number would be
+        // under the card's least 22 sp: the clock line is left out, as above the default size, and the number is
+        // what the column leaves it beside the heading. These lines leave the number's ink at its line, so it is
+        // 20.1 sp; the next test holds the number by its digits' ink as the phone measures it.
+        val lines = Measured.arabicIndicMaghrib.copy(clockInkEm = Measured.NASKH_DIGITS_INK)
+        val kept = assertIs<TwoColumnFit>(keptWhole(339f, 93f, "١:١٧", lines))
+        assertFalse(kept.drawsClock)
+        assertNear((77f - 2f * 12f * 1.70f - 2f) / 1.70f, kept.countdownSp, 0.001f, "339 x 93")
+        assertTrue(Column.blockToTheClocksInk(kept, lines) <= 77f + TOLERANCE_DP)
+    }
+
+    @Test
+    fun aBlockThatLeavesItsClockLineOutDrawsItsNumberAsLargeAsItsInkFits() {
+        // emulator-5572 (Android 16, Pixel launcher), ar-EG, Maghrib next in an hour and 14 minutes, the 4x2 dragged to one row,
+        // 339.2 x 93.07 dp (5 December 2026). The heading wraps and the clock line is left out, so the number is the
+        // block's last line: Noto Naskh Arabic's line is 1.70 of its size, while the Arabic-Indic digits' ink ends 1.14
+        // of it below the line's top, as WidgetCountdownFaces measured them in the widget's own process. Counted by its
+        // line the number was 20.2 sp (build 6), much smaller than 1.8.0's 26.06 sp, which the phone drew whole with
+        // its time clipped away under it. Counted by its ink it keeps the base card's 26.06 sp, the largest whose ink
+        // the column holds under the heading being 30.1 sp, never more than the base's.
+        val (w, h) = 339.2f to 93.06667f
+        val inside = h - 16f
+        val lines = Measured.arabicIndicOnScreen
+        val choice = PrayerWidgetFit.card(w, h, false, "١:١٤", WidgetTextScale.Default, null, lines = lines)
+        val base = assertIs<TwoColumnFit>(choice.fit)
+        assertNear(26.0587f, base.countdownSp, 0.001f, "the base card's number")
+        assertTrue(Column.wrapsAsDrawn(base, w, WidgetTextScale.Default, lines), "the heading wraps")
+        val kept = assertIs<TwoColumnFit>(PrayerWidgetFit.keptWhole(choice, w, h, "١:١٤", WidgetTextScale.Default, lines).fit)
+        assertFalse(kept.drawsClock, "the clock line left out")
+        assertEquals(base.countdownSp, kept.countdownSp, "the base card's number")
+        val heading = 2f * 12f * 1.70f
+        assertNear((inside - heading - 2f) / 1.14f, 30.058f, 0.01f, "the most its ink would allow")
+        assertTrue(heading + 2f + 1.14f * kept.countdownSp <= inside + TOLERANCE_DP, "its ink whole")
+        assertTrue(heading + 2f + 1.70f * kept.countdownSp > inside, "its line passes the block, its ink does not")
+        assertTrue(Column.blockToTheClocksInk(kept, lines) <= inside + TOLERANCE_DP)
+        // Where the column holds less ink than the base's number, the number is what it holds: the same lines in a
+        // shorter block, 339.2 x 84, whose base number of 23.5 sp leaves its ink 22.1 sp under the heading.
+        val short = PrayerWidgetFit.card(w, 84f, false, "١:١٤", WidgetTextScale.Default, null, lines = lines)
+        val shortKept = assertIs<TwoColumnFit>(PrayerWidgetFit.keptWhole(short, w, 84f, "١:١٤", WidgetTextScale.Default, lines).fit)
+        assertFalse(shortKept.drawsClock)
+        assertTrue(shortKept.countdownSp < short.fit.countdownSp)
+        assertNear(68f - heading - 2f, 1.14f * shortKept.countdownSp, 0.01f, "84 dp: the number's ink fills the block")
+        // At 85 % the heading, 0.85 of 12 sp, keeps one line in the block, which is whole as drawn: the base's card,
+        // its clock line drawn, as build 6 had it.
+        for (scale in listOf(WidgetTextScale.linear(0.85f), AndroidFontScale.curve(0.85f, api = 36))) {
+            val small = PrayerWidgetFit.card(w, h, false, "١:١٤", scale, null, lines = lines)
+            assertTrue((small.fit as TwoColumnFit).drawsClock)
+            assertEquals(small, PrayerWidgetFit.keptWhole(small, w, h, "١:١٤", scale, lines), "$scale")
+        }
+        // French and Malay, whose headings wrap there too, keep the base card's 26.04 sp number, as since build 6.
+        for (latin in listOf(Measured.frenchMaghrib, Measured.malayMaghrib)) {
+            val card = PrayerWidgetFit.card(339f, 93f, false, "1:04", WidgetTextScale.Default, null, lines = latin.copy(numberInkEm = Measured.LATIN_DIGITS_INK))
+            val latinKept = assertIs<TwoColumnFit>(PrayerWidgetFit.keptWhole(card, 339f, 93f, "1:04", WidgetTextScale.Default, latin.copy(numberInkEm = Measured.LATIN_DIGITS_INK)).fit)
+            assertFalse(latinKept.drawsClock)
+            assertNear(26.04f, latinKept.countdownSp, 0.01f)
+        }
+    }
+
+    @Test
+    fun aStackedCardWhoseNumberItsTextViewWouldEllipsizeDrawsItAsLargeAsItIsWholeAndEveryOtherCardIsItsOwn() {
+        // Build 7 finding 2, older than this branch (the released 1.8.0 drew it too): where the stacked card's number is
+        // sized by its width, round 2's model fills the width inside the card's padding exactly, and the TextView, as wide
+        // as its text rounded up to a whole pixel, drew it ellipsized on emulator-5572's Pixel launcher at density 560
+        // (78 x 104 and 78 x 224 dp) and 720 (137.3 x 166.7, 137.3 x 258, 60.7 x 166.7, 60.7 x 258). The widget now
+        // measures the number in its own process at its size (WidgetCountdownFaces.width). Here the width is a model,
+        // the model's em times a ratio around Roboto Medium's own (its digits a little narrower or wider than 0.56 em at
+        // different sizes, as the pixels round them), at three densities: a card whose number is whole is the card
+        // without the measure to the bit, and a stacked card whose number is not draws it at the largest size that is
+        // whole, the gap a tenth of it and every other size its own. The pinned digests are choose() without the measure
+        // and do not move.
+        val cells = FitSweep.cells.filter { (w, _) -> w < 230f } + FitSweep.extraCells
+        val scales = FitSweep.scales.filter { (name, _) -> name in setOf("default", "linear 0.85", "api36 1.3", "api36 2") }
+        var changed = 0
+        var whole = 0
+        for (density in listOf(2.625f, 3.5f, 4.5f)) for (ratio in listOf(0.996f, 1.004f)) for ((name, scale) in scales) {
+            for ((w, h) in cells) for (twelveHour in FitSweep.clocks) for (text in listOf("0:08", "1:05", "12:34", "١:٠٥")) {
+                val width = CountdownWidth(density) { px -> PrayerWidgetFit.countdownEm(text) * ratio * px }
+                val before = PrayerWidgetFit.choose(w, h, twelveHour, text, scale)
+                val now = PrayerWidgetFit.choose(w, h, twelveHour, text, scale, countdownWidth = width)
+                val where = "$w x $h, $text, ratio $ratio at density $density, $name"
+                if (before !is StackedFit || width.wholeIn(scale.drawn(before.countdownSp), w, 10f)) {
+                    whole++
+                    assertEquals(before, now, "$where: its number is whole, the card its own")
+                    continue
+                }
+                changed++
+                val drawn = assertIs<StackedFit>(now, where)
+                assertTrue(drawn.countdownSp < before.countdownSp, "$where: smaller")
+                assertTrue(width.wholeIn(scale.drawn(drawn.countdownSp), w, 10f), "$where: whole")
+                assertFalse(width.wholeIn(scale.drawn(drawn.countdownSp) + 0.02f, w, 10f), "$where: as large as it is whole")
+                assertEquals(before.copy(countdownSp = drawn.countdownSp, gapDp = scale.dp(drawn.countdownSp) * 0.10f), drawn, "$where: every other size its own")
+            }
+        }
+        assertTrue(changed > 0 && whole > changed, "changed $changed, whole $whole")
+        // With no measure, as in the pinned digests, every card is the model's.
+        assertEquals(PrayerWidgetFit.choose(78f, 104f, false, "1:05", WidgetTextScale.Default), PrayerWidgetFit.choose(78f, 104f, false, "1:05", WidgetTextScale.Default, countdownWidth = null))
+        // A one-pixel overflow is enough: 78 x 104 at density 3.5 has 203 px inside its padding (273 - 2 x 35); round 2's
+        // number, 58 / 1.96 dp, 203 px wide by the model, is 204 with one pixel more, and is drawn at 202 px wide, 0.15 dp smaller.
+        val onePixelOver = CountdownWidth(3.5f) { px -> PrayerWidgetFit.countdownEm("1:05") * px + 1f }
+        val model = assertIs<StackedFit>(PrayerWidgetFit.choose(78f, 104f, false, "1:05", WidgetTextScale.Default))
+        val kept = assertIs<StackedFit>(PrayerWidgetFit.choose(78f, 104f, false, "1:05", WidgetTextScale.Default, countdownWidth = onePixelOver))
+        assertNear(58f / 1.96f, model.countdownSp, 0.001f, "the model's number")
+        assertNear(202f / 3.5f / 1.96f, kept.countdownSp, 0.001f, "the largest whole number")
+        assertNear(kept.countdownSp * 0.10f, kept.gapDp, 0.0001f, "the gap a tenth of it")
+    }
+
+    @Test
+    fun anArabicScriptCardBoxesItsNumberWhereALatinCardInTheSameCellDrawsItsOwnLines() {
+        // Build 7's UI check (emulator-5556, Android 16, Pixel launcher, 5 December 2026): an English, French or Malay card
+        // drawn on a widget whose last card was Persian, ar-EG or Urdu kept that card's boxes, 378 and 115 px tall in the
+        // 2x2 where a fresh card's lines are 360 and 111, so its heading and number sat about 3 dp higher and its time
+        // 1.9 dp lower; the one-row card moved about 0.8 dp. The fit was the same either way: a block's sizes depend only
+        // on its own lines. This holds the two cards the launcher met, a boxed Arabic-script card and a Latin card at its
+        // lines' own height in the same cell. How the widget draws a box so that a launcher cannot keep it on the next
+        // card's TextView, on every Android version, is held where the widget draws it, in androidApp's
+        // BlockLineLauncherTest, with Glance's own RemoteViews.
+        val cells = listOf(161.6f to 202.13333f, 339.2f to 93.06667f)
+        val earlier = listOf("fa" to (Measured.persianOnScreen to "۱:۱۴"), "ar-EG" to (Measured.arabicIndicOnScreen to "١:١٤"), "ur-IN" to (Measured.urduOnScreen to "۱:۱۴"))
+        val latin = listOf("en" to Measured.englishOnScreen, "fr" to Measured.frenchOnScreen, "ms" to Measured.englishOnScreen.copy(headingWidthEm = 6.748f))
+        for ((w, h) in cells) for ((before, pair) in earlier) for ((after, lines) in latin) {
+            val (beforeLines, beforeText) = pair
+            val beforeCard = PrayerWidgetFit.keptWhole(
+                PrayerWidgetFit.card(w, h, false, beforeText, WidgetTextScale.Default, null, lines = beforeLines), w, h, beforeText, WidgetTextScale.Default, beforeLines,
+            ).fit
+            val latinCard = PrayerWidgetFit.keptWhole(
+                PrayerWidgetFit.card(w, h, false, "1:04", WidgetTextScale.Default, null, lines = lines), w, h, "1:04", WidgetTextScale.Default, lines,
+            ).fit
+            val where = "$before then $after in $w x $h"
+            assertTrue(beforeCard.numberHeightOrNull() is LineHeight.Box, "$where: the earlier card boxes its number")
+            if (h > 150f) assertEquals(LineHeight.OwnLine to LineHeight.OwnLine, latinCard.lineHeights(), "$where: the Latin 2x2's lines are their own")
+        }
+    }
+
+    private fun PrayerCardFit.lineHeights(): Pair<LineHeight, LineHeight>? = when (this) {
+        is StackedFit -> numberHeight to clockHeight
+        is TwoColumnFit -> numberHeight to clockHeight
+        else -> null
+    }
+
+    private fun PrayerCardFit.numberHeightOrNull(): LineHeight? = lineHeights()?.first
+
+    @Test
+    fun aKeptWholeBlockSetsItsTimeUnderItsNumberAsALatinBlockDoes() {
+        // emulator-5572 (Android 16, Pixel launcher), Maghrib next, 4 and 5 December 2026. Noto Naskh Arabic's line is
+        // 1.70 of its size, and its digits' ink ends 1.14 of it below the line's top, so a kept-whole block counted by
+        // its lines left the empty foot of the number's line between the number and the time: the Persian 2x2,
+        // 161.6 x 202.1 dp, shrank its number to 69 sp and drew a column taller than the card, laid out from the
+        // card's top, the time 10 dp over its rounded foot under a wide empty band; the Persian and Urdu one-row
+        // cards, 339.2 x 93.07, shrank their number to 22.9 sp and set the time in the block's corner. A Latin number's
+        // line, Roboto's, ends 0.26 of its size under its digits. Now the number's box ends so (1.14 + 0.26 of it), the
+        // clock line's box under its own ink, or at the block's foot where that comes first, and the number is the
+        // largest whose box the column holds beside the heading and the clock line's ink, never larger than its own.
+        val (w, h) = 339.2f to 93.06667f
+        val inside = h - 16f
+        for ((name, lines) in listOf("ur-IN" to Measured.urduOnScreen, "fa" to Measured.persianOnScreen)) {
+            val choice = PrayerWidgetFit.card(w, h, false, "۱:۱۴", WidgetTextScale.Default, null, lines = lines)
+            val base = assertIs<TwoColumnFit>(choice.fit, name)
+            assertFalse(Column.wrapsAsDrawn(base, w, WidgetTextScale.Default, lines), "$name: its heading keeps its line")
+            val kept = assertIs<TwoColumnFit>(PrayerWidgetFit.keptWhole(choice, w, h, "۱:۱۴", WidgetTextScale.Default, lines).fit, name)
+            assertTrue(kept.drawsClock, name)
+            assertEquals(base.countdownSp, kept.countdownSp, "$name: the base card's 26.06 sp, as 1.8.0 drew it")
+            assertNear((1.14f + 0.26f) * kept.countdownSp, kept.numberBoxDp, 0.001f, "$name: the number's box")
+            assertNear(0.26f * kept.countdownSp, kept.numberBoxDp - 1.14f * kept.countdownSp, 0.001f, "$name: a Latin share under its digits")
+            // The clock line's box is the block's foot, 16.18 dp, under its 13.68 dp of ink and over its 20.4 dp line.
+            assertNear(inside - 12f * 1.70f - 4f - kept.numberBoxDp, kept.clockBoxDp, 0.001f, "$name: the clock's box")
+            assertTrue(1.14f * 12f < kept.clockBoxDp && kept.clockBoxDp < 1.70f * 12f, name)
+            assertNear(inside, Column.blockLaidOut(kept, lines), 0.01f, "$name: the block laid out fills its height")
+            assertEquals(base.copy(numberBoxDp = kept.numberBoxDp, clockBoxDp = kept.clockBoxDp), kept, "$name: every other size its own")
+            // At 85 % its block is whole as drawn, laid out by its lines: the base's card, as since build 6.
+            for (scale in listOf(WidgetTextScale.linear(0.85f), AndroidFontScale.curve(0.85f, api = 36))) {
+                val small = PrayerWidgetFit.card(w, h, false, "۱:۱۴", scale, null, lines = lines)
+                assertEquals(small, PrayerWidgetFit.keptWhole(small, w, h, "۱:۱۴", scale, lines), "$name at $scale")
+            }
+        }
+        // The 2x2, 161.6 x 202.13: in Persian, ar-EG and ur-IN the stacked card keeps its 72 sp number, its box 100.8 dp,
+        // the clock line's 30.8, and the column, 171.9 dp laid out in 182.1, is centred in the card as a Latin one is.
+        val (sw, sh) = 161.6f to 202.13333f
+        for ((name, pair) in listOf("fa" to (Measured.persianOnScreen to "۱:۱۴"), "ar-EG" to (Measured.arabicIndicOnScreen to "١:١٤"), "ur-IN" to (Measured.urduOnScreen to "۱:۱۴"))) {
+            val (lines, text) = pair
+            val choice = PrayerWidgetFit.card(sw, sh, false, text, WidgetTextScale.Default, null, lines = lines)
+            val base = assertIs<StackedFit>(choice.fit, name)
+            assertTrue(Column.stackedToTheClocksInk(base, sw, lines) > sh - 20f, "$name: counted by its lines the column passes the card")
+            val kept = assertIs<StackedFit>(PrayerWidgetFit.keptWhole(choice, sw, sh, text, WidgetTextScale.Default, lines).fit, name)
+            assertEquals(72f, kept.countdownSp, name)
+            assertEquals(base.copy(numberBoxDp = kept.numberBoxDp, clockBoxDp = kept.clockBoxDp), kept, "$name: the gap and every size its own")
+            assertNear(1.40f * 72f, kept.numberBoxDp, 0.001f, name)
+            assertNear(1.40f * 22f, kept.clockBoxDp, 0.001f, name)
+            assertNear(17f * 1.70f + 7.2f + 1.40f * 72f + 4.32f + 1.40f * 22f, Column.stackedLaidOut(kept, sw, lines), 0.01f, name)
+            assertTrue(Column.stackedLaidOut(kept, sw, lines) < sh - 20f, "$name: centred, not laid from the top")
+        }
+        // Latin blocks whose heading keeps its line are not checked: English is choose()'s card in both cells.
+        for ((cw, ch) in listOf(w to h, sw to sh)) {
+            val english = PrayerWidgetFit.card(cw, ch, false, "1:14", WidgetTextScale.Default, null, lines = Measured.englishMaghrib.copy(numberInkEm = Measured.LATIN_DIGITS_INK))
+            assertEquals(english, PrayerWidgetFit.keptWhole(english, cw, ch, "1:14", WidgetTextScale.Default, Measured.englishMaghrib.copy(numberInkEm = Measured.LATIN_DIGITS_INK)), "en $cw x $ch")
+        }
+    }
+
+    @Test
+    fun aLatinBlockWhoseHeadingKeepsItsLineIsCheckedByItsOwnLinesOnlyWhereItsTimeShowsInPart() {
+        // emulator-5572 (Android 16, Pixel launcher) at density 720, 5 December 2026: the 3x2, 214.0 x 166.7 dp, draws the
+        // stacked card, its heading on one line in English and French, and the bottoms of its time's digits were cut, the
+        // time's line given 15.9 dp where its digits' ink ends 23.5 dp down; at the density 600 grid, 560 and 720 no other
+        // cell drew a time in part (widget-fit-b7/latin). By Roboto's own lines, 1.34 of their size, keptWhole checks such a
+        // block where its time's line would show only part of its digits, and sizes it as it sizes every block it checks:
+        // the number 67.3 sp, its box ending under its ink, the time whole under it.
+        val (w, h) = 214f to 166.66667f
+        val inside = h - 20f
+        for ((name, lines) in listOf("en" to Measured.englishOnScreen, "fr" to Measured.frenchOnScreen)) {
+            val choice = PrayerWidgetFit.card(w, h, false, "1:03", WidgetTextScale.Default, null, lines = lines)
+            val base = assertIs<StackedFit>(choice.fit, name)
+            assertEquals(72f, base.countdownSp, name)
+            assertFalse(Column.wrapsAsDrawn(base, w, WidgetTextScale.Default, lines), "$name: its heading keeps its line")
+            val room = inside - 17f * 1.34f - 7.2f - 72f * 1.34f - 4.32f
+            assertNear(15.887f, room, 0.01f, "$name: the time's line as laid out")
+            assertTrue(room > 0.33f * 22f && room < 1.07f * 22f, "$name: part of the digits shows")
+            val kept = assertIs<StackedFit>(PrayerWidgetFit.keptWhole(choice, w, h, "1:03", WidgetTextScale.Default, lines).fit, name)
+            assertNear((inside - 17f * 1.34f - 22f * 1.07f) / (1.33f + 0.16f), kept.countdownSp, 0.001f, "$name: the number")
+            assertTrue(kept.drawsClock, name)
+            assertNear(1.33f * kept.countdownSp, kept.numberBoxDp, 0.001f, "$name: the number's box")
+            assertTrue(1.07f * 22f <= kept.clockBoxDp + TOLERANCE_DP, "$name: the time's ink in its box")
+            assertTrue(Column.stackedLaidOut(kept, w, lines.copy(headingEm = 1.34f, numberEm = 1.34f, clockEm = 1.34f)) <= inside + TOLERANCE_DP, name)
+            // Without its own lines measured, the block is not checked: choose()'s card, as before.
+            val unmeasured = lines.copy(ownHeadingEm = 0f, ownNumberEm = 0f, ownClockEm = 0f, clockInkTopEm = 0f)
+            assertEquals(choice, PrayerWidgetFit.keptWhole(choice, w, h, "1:03", WidgetTextScale.Default, unmeasured), "$name unmeasured")
+        }
+        // Every other cell reached on screen draws its time whole, or none of its digits at all, and is choose()'s card:
+        // density 600 (1x1 is checked for its heading, which the 2 dp of slack counts as wrapping), 560 and 720.
+        val reached = listOf(
+            161.6f to 202.13333f, 161.6f to 93.06667f, 72.8f to 202.13333f,
+            172f to 224f, 172f to 104f, 78f to 104f, 78f to 224f, 172f to 344f,
+            137.33333f to 166.66667f, 137.33333f to 258f, 60.666668f to 166.66667f,
+        )
+        for ((cw, ch) in reached) for ((name, lines) in listOf("en" to Measured.englishOnScreen, "fr" to Measured.frenchOnScreen)) {
+            val choice = PrayerWidgetFit.card(cw, ch, false, "1:03", WidgetTextScale.Default, null, lines = lines)
+            if (Column.wrapsAsDrawn(choice.fit, cw, WidgetTextScale.Default, lines)) continue
+            assertEquals(choice, PrayerWidgetFit.keptWhole(choice, cw, ch, "1:03", WidgetTextScale.Default, lines), "$name $cw x $ch")
+        }
+        // The review's cells by calculation: 190 x 170 cuts the digits' bottoms and 150 x 150 shows only their tops, so
+        // both are checked; 190 x 122 and 120 x 120 show none of the time, 176 x 176 all of it, and stay choose()'s.
+        for ((cw, ch, changes) in listOf(Triple(190f, 170f, true), Triple(150f, 150f, true), Triple(190f, 122f, false), Triple(120f, 120f, false), Triple(176f, 176f, false))) {
+            val choice = PrayerWidgetFit.card(cw, ch, false, "1:03", WidgetTextScale.Default, null, lines = Measured.englishOnScreen)
+            val kept = PrayerWidgetFit.keptWhole(choice, cw, ch, "1:03", WidgetTextScale.Default, Measured.englishOnScreen)
+            assertEquals(changes, kept != choice, "$cw x $ch")
+        }
+        // Over every cell at 100 % and 85 %, a Latin block whose heading keeps its line changes exactly where its time, laid out
+        // by its own lines, shows in part, and then draws it whole: its column, its boxes as laid out, within the card.
+        var changed = 0
+        fun where(cw: Float, ch: Float) = "$cw x $ch"
+        for (scale in listOf(WidgetTextScale.Default, WidgetTextScale.linear(0.85f))) for ((cw, ch) in FitSweep.cells + FitSweep.extraCells) {
+            for (text in listOf("0:08", "1:05", "12:34")) for (lines in listOf(Measured.englishOnScreen, Measured.frenchOnScreen)) {
+                val choice = PrayerWidgetFit.card(cw, ch, false, text, scale, null, lines = lines)
+                val fit = choice.fit
+                if (fit !is StackedFit && fit !is TwoColumnFit) continue
+                if (Column.wrapsAsDrawn(fit, cw, scale, lines)) continue
+                val own = lines.copy(headingEm = 1.34f, numberEm = 1.34f, clockEm = 1.34f)
+                val clock = scale.drawn(if (fit is StackedFit) fit.clockSp else (fit as TwoColumnFit).clockSp)
+                val room = when (fit) {
+                    is StackedFit -> ch - 20f - Column.stackedLaidOut(fit.copy(drawsClock = false), cw, own, scale) - fit.gapDp * 0.6f
+                    is TwoColumnFit -> Column.listHeight(ch) - Column.blockLaidOut(fit.copy(drawsClock = false), own, scale) - 2f
+                    else -> error(where(cw, ch))
+                }
+                val partly = room > 0.33f * clock && room < 1.07f * clock - 0.0005f * clock
+                val kept = PrayerWidgetFit.keptWhole(choice, cw, ch, text, scale, lines)
+                val where = "$scale $cw x $ch $text ${lines.headingWidthEm}"
+                if (!partly) {
+                    assertEquals(choice, kept, where)
+                    continue
+                }
+                changed++
+                when (val drawn = kept.fit) {
+                    is StackedFit -> assertTrue(
+                        if (drawn.drawsClock) Column.stackedToTheClocksInk(drawn, cw, own, scale) <= ch - 20f + TOLERANCE_DP && Column.stackedLaidOut(drawn, cw, own, scale) <= ch - 20f + TOLERANCE_DP
+                        else Column.stackedToTheClocksInk(drawn, cw, own, scale) <= ch - 20f + TOLERANCE_DP,
+                        "$where: whole",
+                    )
+                    is TwoColumnFit -> assertTrue(
+                        Column.blockToTheClocksInk(drawn, own, scale) <= Column.listHeight(ch) + TOLERANCE_DP && (!drawn.drawsClock || Column.blockLaidOut(drawn, own, scale) <= Column.listHeight(ch) + TOLERANCE_DP),
+                        "$where: whole",
+                    )
+                    else -> error(where)
+                }
+            }
+        }
+        assertTrue(changed in 1..200_000, "$changed Latin cards changed")
+    }
+
+    @Test
+    fun belowTheDefaultSizeABlockIsCheckedAsTheLauncherDrawsIt() {
+        // The review of 4 December 2026: the launcher draws the widget's sp at the phone's text size below
+        // 100 % too, so at 85 % the Persian one-row cell, 339 x 93, draws its heading, number and clock line
+        // 0.85 of their sp. The base card's 26.04 sp number is 37.6 dp there, and its block reaches the clock's
+        // ink at about 70 dp (its texts 0.85 of the 77.6 dp they take at 100 %, its 4 dp of gaps as they are),
+        // inside its 77: the base's card, where counting each sp as a dp had cut the number to 23.3 sp.
+        // Android 16 scales below 100 % in a straight line.
+        for (scale in listOf(WidgetTextScale.linear(0.85f), AndroidFontScale.curve(0.85f, api = 36))) {
+            val choice = PrayerWidgetFit.card(339f, 93f, false, "۱:۲۲", scale, null, lines = Measured.persian)
+            val base = assertIs<TwoColumnFit>(choice.fit)
+            assertEquals(26.04f, base.countdownSp, 0.01f)
+            // Its texts at 0.85, the two 2 dp gaps as they are.
+            assertNear(0.85f * (Column.blockToTheClocksInk(base, Measured.persian) - 4f) + 4f, Column.blockToTheClocksInk(base, Measured.persian, scale), 0.001f, "$scale")
+            assertTrue(Column.blockToTheClocksInk(base, Measured.persian, scale) <= 77f, "$scale: whole as drawn")
+            assertEquals(choice, PrayerWidgetFit.keptWhole(choice, 339f, 93f, "۱:۲۲", scale, Measured.persian), "$scale: the base's card")
+        }
+        // At 100 % the same cell is still kept whole as build 5 made it: 23.3 sp, its clock line drawn.
+        val kept = assertIs<TwoColumnFit>(keptWhole(339f, 93f, "۱:۲۲", Measured.persian))
+        assertNear((77f - 12f * 1.70f - 4f - 12f * 1.08f) / 1.70f, kept.countdownSp, 0.001f, "339 x 93 at 100 %")
+        assertTrue(kept.drawsClock)
+        // ar-EG at 85 %: "متبقٍّ على العشاء" is 63.4 dp wide drawn at 0.85 of 12 sp, inside the 71.4 dp block, so
+        // it keeps one line, and the block is whole as drawn: the base's card, its clock line drawn.
+        val arabic = Measured.arabicIndicMaghrib.copy(clockInkEm = Measured.NASKH_DIGITS_INK)
+        val eightyFive = WidgetTextScale.linear(0.85f)
+        val arabicChoice = PrayerWidgetFit.card(339f, 93f, false, "١:١٧", eightyFive, null, lines = arabic)
+        assertEquals(arabicChoice, PrayerWidgetFit.keptWhole(arabicChoice, 339f, 93f, "١:١٧", eightyFive, arabic))
+        // Where a block must still shrink below 100 %, its number is the sp drawn at the height the column
+        // leaves it: a Pixel's 2x2 at 85 %, made shorter, 190 x 170, where the base's stacked card would pass it.
+        val square = PrayerWidgetFit.card(190f, 170f, false, "۱:۲۲", eightyFive, null, lines = Measured.persian)
+        val squareBase = assertIs<StackedFit>(square.fit)
+        assertTrue(Column.stackedToTheClocksInk(squareBase, 190f, Measured.persian, eightyFive) > 150f + TOLERANCE_DP, "the base's card passes the card as drawn")
+        val squareKept = assertIs<StackedFit>(PrayerWidgetFit.keptWhole(square, 190f, 170f, "۱:۲۲", eightyFive, Measured.persian).fit)
+        assertTrue(squareKept.drawsClock)
+        val numberDp = (150f - 17f * 0.85f * 1.70f - 22f * 0.85f * 1.08f) / 1.86f
+        assertNear(numberDp / 0.85f, squareKept.countdownSp, 0.001f, "190 x 170 at 85 %")
+        assertNear(numberDp * 0.10f, squareKept.gapDp, 0.0001f, "the gap, a tenth of the number as drawn")
+        assertNear(150f, Column.stackedToTheClocksInk(squareKept, 190f, Measured.persian, eightyFive), 0.01f, "the column fills the card")
+    }
+
+    @Test
+    fun atTheDefaultSizeALatinHeadingOnTwoLinesLeavesTheClockLineOutRatherThanCutIt() {
+        // emulator-5572 (Android 16, Pixel launcher), Maghrib next, the 4x2 dragged to one row, 339 x 93 dp:
+        // "Maghrib dans", "Menuju Maghrib", "Akşam vaktine" and "Maghrib dalam" are wider than the
+        // 71.4 dp block at 12 sp and take two lines, and only the tops of the time under the 26.04 sp number
+        // showed. Measured, the block reaches the clock's ink at 85.1 dp in 77. Beside the heading and the clock
+        // line the number would be 20.1 sp, under the card's least 22: the clock line is left out, the number
+        // keeps its size, and the list beside it still shows the time. "Maghrib in" keeps one line, and its
+        // card is the base's to the bit.
+        for ((name, lines) in listOf(
+            "fr" to Measured.frenchMaghrib,
+            "id" to Measured.indonesianMaghrib,
+            "tr" to Measured.turkishMaghrib,
+            "ms" to Measured.malayMaghrib,
+        )) {
+            val base = assertIs<TwoColumnFit>(PrayerWidgetFit.choose(339f, 93f, false, "1:04", WidgetTextScale.Default, lines), name)
+            assertNear(2f * 12f * Measured.LINE + 4f + 26.04f * Measured.LINE + 12f * Measured.LATIN_DIGITS_INK, Column.blockToTheClocksInk(base, lines), 0.01f, name)
+            assertTrue(Column.blockToTheClocksInk(base, lines) > 77f + TOLERANCE_DP, "$name: the base card's clock line is cut")
+            val kept = assertIs<TwoColumnFit>(keptWhole(339f, 93f, "1:04", lines), name)
+            assertEquals(base.copy(drawsClock = false), kept, "$name: the clock line left out, every size its own")
+            assertTrue(Column.blockToTheClocksInk(kept, lines) <= 77f + TOLERANCE_DP, name)
+            // At 85 % the heading, 0.85 of 12 sp, keeps one line in the block, which is then whole as drawn.
+            val eightyFive = WidgetTextScale.linear(0.85f)
+            val small = PrayerWidgetFit.card(339f, 93f, false, "1:04", eightyFive, null, lines = lines)
+            assertEquals(small, PrayerWidgetFit.keptWhole(small, 339f, 93f, "1:04", eightyFive, lines), "$name at 85 %")
+            // The 2x2, about 162 x 202 dp, draws the heading on one line and its block whole: the base's card.
+            val square = PrayerWidgetFit.card(162f, 202f, false, "1:00", WidgetTextScale.Default, null, lines = lines)
+            assertIs<StackedFit>(square.fit)
+            assertEquals(square, PrayerWidgetFit.keptWhole(square, 162f, 202f, "1:00", WidgetTextScale.Default, lines), "$name: 2x2")
+        }
+        val english = PrayerWidgetFit.card(339f, 93f, false, "1:04", WidgetTextScale.Default, null, lines = Measured.englishMaghrib)
+        assertTrue(Column.blockToTheClocksInk(english.fit as TwoColumnFit, Measured.englishMaghrib) <= 77f, "en: whole")
+        assertEquals(english, PrayerWidgetFit.keptWhole(english, 339f, 93f, "1:04", WidgetTextScale.Default, Measured.englishMaghrib))
+        // Every Latin card whose heading keeps its line stays the base's, even where the line model counts its column
+        // past the card (the next test), as the sweep below holds over every cell.
+    }
+
+    @Test
+    fun atTheDefaultSizeALatinCardWhoseHeadingKeepsItsLineIsTheBasesWhateverTheLineModelCounts() {
+        // The review of build 6 (4 December 2026). WidgetCountdownFaces counts no line shorter than the line model,
+        // 15/11 of a size, so a Latin block's lines are the model's, and round 2 sized the default-size stacked card
+        // by that model without holding its column to the card: the model counts many a short stacked card's column
+        // past it. In English, an hour and five minutes to go, 190 x 122 reaches the clock's ink at 121.1 dp in 102 by
+        // the model. Checked so, its 53.7 sp number had shrunk to 41.2 sp, 190 x 170's 72 to 67.8, 150 x 150's 66 to
+        // 54.7, 120 x 120's 51 to 41.1, 176 x 176's 72 to 71.7 (whose time Roboto's own lines, 1.33 of their size with
+        // their font padding, leave whole), and 216 x 80 had lost its clock line. keptWhole checks a block only where
+        // a line is taller than the model or the heading wraps as drawn: these are choose()'s cards, at 100 % and 85 %.
+        val cells = listOf(190f to 122f, 190f to 170f, 150f to 150f, 120f to 120f, 176f to 176f, 216f to 80f, 162f to 202f)
+        val scales = listOf(WidgetTextScale.Default, WidgetTextScale.linear(0.85f), AndroidFontScale.curve(0.85f, api = 36))
+        for (scale in scales) for ((w, h) in cells) for (text in listOf("1:05", "0:08", "12:34")) {
+            val where = "$scale: $w x $h, $text"
+            val choice = PrayerWidgetFit.card(w, h, false, text, scale, null, lines = Measured.englishMaghrib)
+            val base = assertIs<StackedFit>(choice.fit, where)
+            assertFalse(Column.wrapsAsDrawn(base, w, scale, Measured.englishMaghrib), "$where: Maghrib in keeps its line")
+            assertEquals(choice, PrayerWidgetFit.keptWhole(choice, w, h, text, scale, Measured.englishMaghrib), where)
+        }
+        // By the model each of the cells the review named passes the card at 100 %, the 2x2 a Pixel gives, 162 x 202, does not.
+        for ((w, h) in cells) {
+            val base = assertIs<StackedFit>(PrayerWidgetFit.choose(w, h, false, "1:05", WidgetTextScale.Default, Measured.englishMaghrib))
+            val ink = Column.stackedToTheClocksInk(base, w, Measured.englishMaghrib)
+            assertEquals(w != 162f, ink > h - 20f + TOLERANCE_DP, "$w x $h: $ink dp to the clock's ink in ${h - 20f}")
+        }
+        val short = assertIs<StackedFit>(PrayerWidgetFit.choose(190f, 122f, false, "1:05", WidgetTextScale.Default, Measured.englishMaghrib))
+        assertNear(121.08f, Column.stackedToTheClocksInk(short, 190f, Measured.englishMaghrib), 0.01f, "190 x 122 by the model")
+        // French, Indonesian, Turkish and Malay too, wherever their longest heading keeps its line as drawn.
+        var latin = 0
+        for ((name, lines) in listOf("fr" to Measured.frenchMaghrib, "id" to Measured.indonesianMaghrib, "tr" to Measured.turkishMaghrib, "ms" to Measured.malayMaghrib)) {
+            for (scale in scales) for ((w, h) in cells) {
+                val choice = PrayerWidgetFit.card(w, h, false, "1:05", scale, null, lines = lines)
+                if (Column.wrapsAsDrawn(choice.fit, w, scale, lines)) continue
+                latin++
+                assertEquals(choice, PrayerWidgetFit.keptWhole(choice, w, h, "1:05", scale, lines), "$name, $scale: $w x $h")
+            }
+        }
+        assertTrue(latin > 70, "$latin Latin cards")
+        // Where the heading wraps the block is checked: "Maghrib in" at 11 sp is wider than a 68 x 80 cell's 48 dp, its
+        // two lines leave the clock line no room, and it is left out, the block whole.
+        val narrow = PrayerWidgetFit.card(68f, 80f, false, "1:05", WidgetTextScale.Default, null, lines = Measured.englishMaghrib)
+        assertTrue(Column.wrapsAsDrawn(narrow.fit, 68f, WidgetTextScale.Default, Measured.englishMaghrib), "68 x 80: Maghrib in wraps")
+        val narrowKept = assertIs<StackedFit>(PrayerWidgetFit.keptWhole(narrow, 68f, 80f, "1:05", WidgetTextScale.Default, Measured.englishMaghrib).fit)
+        assertFalse(narrowKept.drawsClock, "68 x 80: the clock line left out")
+        assertTrue(Column.stackedToTheClocksInk(narrowKept, 68f, Measured.englishMaghrib) <= 60f + TOLERANCE_DP, "68 x 80: whole")
+    }
+
+    @Test
+    fun atTheDefaultSizeEveryCardIsTheBasesWhereverItsTimeIsWholeAndKeptWholeElsewhere() {
+        // Every cell, clock and countdown at the default size and below, in Latin's lines and in each script's
+        // measured ones: a block whose ink, as the launcher draws it (at 85 % each text 0.85 of its sp), reaches
+        // no lower than its height is the base's card to the bit, whatever its script, as is every card with
+        // no number, and every block whose lines are the line model's and whose heading keeps its line as drawn,
+        // whatever the model counts (Latin's, as round 2 sized them); elsewhere only the number shrinks (and the
+        // stacked card's gap with it, a tenth of the number as drawn), or the clock line is left out, and the block
+        // is then whole: where the clock line stays under a shrunk number, the column as drawn fills the block's height.
+        var whole = 0
+        var byTheModel = 0
+        var shrunk = 0
+        var leftOut = 0
+        for ((name, scale) in FitSweep.scales.filter { (name, _) -> name == "default" || name == "linear 0.85" }) {
+            for ((w, h) in FitSweep.cells + FitSweep.extraCells) for (twelveHour in FitSweep.clocks) for (text in FitSweep.texts) {
+                for ((linesName, lines) in KEPT_LINES) {
+                    val choice = PrayerWidgetFit.card(w, h, twelveHour, text, scale, null, lines = lines)
+                    val kept = PrayerWidgetFit.keptWhole(choice, w, h, text, scale, lines)
+                    val where = "$name: $w x $h, 12h $twelveHour, $text, $linesName"
+                    val fit = choice.fit
+                    val ink = when (fit) {
+                        is TwoColumnFit -> Column.blockToTheClocksInk(fit, lines, scale)
+                        is StackedFit -> Column.stackedToTheClocksInk(fit, w, lines, scale)
+                        else -> null
+                    }
+                    val inside = when (fit) {
+                        is TwoColumnFit -> Column.listHeight(h)
+                        else -> h - 20f
+                    }
+                    // Only a line taller than the model, or a heading on two lines as drawn, makes keptWhole check a block.
+                    val beyondTheModel = Column.tallerThanTheModel(lines) || Column.wrapsAsDrawn(fit, w, scale, lines)
+                    if (text == null || ink == null || ink <= inside + TOLERANCE_DP || !beyondTheModel) {
+                        assertEquals(choice, kept, where)
+                        if (ink != null && text != null) if (ink <= inside + TOLERANCE_DP) whole++ else byTheModel++
+                        continue
+                    }
+                    val drawn = kept.fit
+                    assertEquals(choice.drawsSunrise, kept.drawsSunrise, where)
+                    when (drawn) {
+                        is TwoColumnFit -> {
+                            val base = fit as TwoColumnFit
+                            assertEquals(
+                                base.copy(countdownSp = drawn.countdownSp, drawsClock = drawn.drawsClock, numberBoxDp = drawn.numberBoxDp, clockBoxDp = drawn.clockBoxDp),
+                                drawn, "$where: the number and its boxes alone",
+                            )
+                            assertTrue(drawn.countdownSp <= base.countdownSp, where)
+                            boxes(drawn.numberBoxDp, drawn.clockBoxDp, drawn.drawsClock, scale.drawn(drawn.countdownSp), scale.drawn(drawn.clockSp), lines, where)
+                            if (drawn.numberBoxDp > 0f || drawn.clockBoxDp > 0f || !drawn.drawsClock) assertTrue(Column.blockLaidOut(drawn, lines, scale) <= inside + TOLERANCE_DP, "$where: laid out within the block")
+                            val drawnInk = Column.blockToTheClocksInk(drawn, lines, scale)
+                            assertTrue(drawnInk <= inside + TOLERANCE_DP, "$where: $drawnInk dp in $inside")
+                            if (drawn.drawsClock) assertTrue(drawn.countdownSp >= 22f, where)
+                            if (drawn.drawsClock && drawn.countdownSp < base.countdownSp) assertNear(inside, drawnInk, 0.01f, "$where: the column fills the block")
+                        }
+                        is StackedFit -> {
+                            val base = fit as StackedFit
+                            assertEquals(
+                                base.copy(countdownSp = drawn.countdownSp, gapDp = drawn.gapDp, drawsClock = drawn.drawsClock, numberBoxDp = drawn.numberBoxDp, clockBoxDp = drawn.clockBoxDp),
+                                drawn, "$where: the number and its boxes alone",
+                            )
+                            boxes(drawn.numberBoxDp, drawn.clockBoxDp, drawn.drawsClock, scale.drawn(drawn.countdownSp), scale.drawn(drawn.clockSp), lines, where)
+                            if (drawn.numberBoxDp > 0f || drawn.clockBoxDp > 0f || !drawn.drawsClock) assertTrue(Column.stackedLaidOut(drawn, w, lines, scale) <= inside + TOLERANCE_DP, "$where: laid out within the card")
+                            if (scale == WidgetTextScale.Default) assertEquals(drawn.countdownSp * 0.10f, drawn.gapDp, "$where: the gap")
+                            assertNear(scale.drawn(drawn.countdownSp) * 0.10f, drawn.gapDp, 0.001f, "$where: the gap, a tenth of the number as drawn")
+                            assertTrue(drawn.countdownSp <= base.countdownSp, where)
+                            val drawnInk = Column.stackedToTheClocksInk(drawn, w, lines, scale)
+                            assertTrue(drawnInk <= inside + TOLERANCE_DP, "$where: $drawnInk dp in $inside")
+                            if (drawn.drawsClock) assertTrue(drawn.countdownSp >= 24f, where)
+                            if (drawn.drawsClock && drawn.countdownSp < base.countdownSp) assertNear(inside, drawnInk, 0.01f, "$where: the column fills the card")
+                        }
+                        else -> error("$where: a ${drawn::class.simpleName}")
+                    }
+                    if (drawn.let { it is TwoColumnFit && it.drawsClock || it is StackedFit && it.drawsClock }) shrunk++ else leftOut++
+                }
+            }
+        }
+        assertTrue(
+            whole > 100_000 && byTheModel > 10_000 && shrunk > 10_000 && leftOut > 1_000,
+            "$whole whole, $byTheModel left as the line model sized them, $shrunk shrunk, $leftOut left out",
+        )
+        // Above the default size the card is choose()'s, whose lines are counted already.
+        for ((_, scale) in FitSweep.enlarged.take(4)) for ((w, h) in listOf(339f to 93f, 396f to 118f, 190f to 196f, 148f to 195f)) {
+            for ((_, lines) in KEPT_LINES) {
+                val choice = PrayerWidgetFit.card(w, h, false, "۱:۲۲", scale, null, lines = lines)
+                assertEquals(choice, PrayerWidgetFit.keptWhole(choice, w, h, "۱:۲۲", scale, lines), "$scale: $w x $h")
+            }
+        }
+    }
+
+    /**
+     * A kept-whole block's boxes: the number's, where it is set, shorter than its line and never shorter than its ink; the clock
+     * line's, where it is set, never shorter than its ink and only under a drawn clock line.
+     */
+    private fun boxes(numberBox: Float, clockBox: Float, drawsClock: Boolean, number: Float, clock: Float, lines: CountdownLines, where: String) {
+        if (numberBox > 0f) {
+            assertTrue(numberBox < lines.numberEm * number, "$where: the number's box $numberBox is shorter than its line")
+            assertTrue(lines.numberInkEm * number <= numberBox + TOLERANCE_DP, "$where: the number's ink in its box $numberBox")
+        }
+        if (clockBox > 0f) {
+            assertTrue(drawsClock, "$where: a clock box under a drawn clock line")
+            assertTrue(lines.clockInkEm * clock <= clockBox + TOLERANCE_DP && clockBox < lines.clockEm * clock, "$where: the clock's box $clockBox")
+        }
+    }
+
+    private fun keptWhole(w: Float, h: Float, text: String, lines: CountdownLines): PrayerCardFit =
+        PrayerWidgetFit.keptWhole(PrayerWidgetFit.card(w, h, false, text, WidgetTextScale.Default, null, lines = lines), w, h, text, WidgetTextScale.Default, lines).fit
+
     // -- helpers -------------------------------------------------------------------------------
 
     private data class Case(val w: Float, val h: Float, val twelveHour: Boolean, val text: String?, val scale: WidgetTextScale, val lines: CountdownLines) {
@@ -582,6 +1140,19 @@ class PrayerWidgetFitLinesTest {
             else -> true
         }
 
+        /** Whether a line of the block is taller than the line model, as no Latin line is counted. */
+        fun tallerThanTheModel(lines: CountdownLines): Boolean = maxOf(lines.headingEm, lines.numberEm, lines.clockEm) > Measured.LINE + 0.001f
+
+        /**
+         * Whether the card's heading is drawn on two lines at the default size and below, at the size the launcher
+         * draws it at [scale] ([WidgetTextScale.drawn]), in the block's or the card's width less 2 dp.
+         */
+        fun wrapsAsDrawn(fit: PrayerCardFit, w: Float, scale: WidgetTextScale, lines: CountdownLines): Boolean = when (fit) {
+            is StackedFit -> lines.headingWidthEm > 0f && lines.headingWidthEm * scale.drawn(fit.labelSp) > w - 20f - 2f
+            is TwoColumnFit -> lines.headingWidthEm > 0f && lines.headingWidthEm * scale.drawn(fit.labelSp) > fit.leftWidthDp - 2f
+            else -> false
+        }
+
         /** Whether the card's heading is drawn on two lines. */
         fun wraps(fit: PrayerCardFit, w: Float, scale: WidgetTextScale, lines: CountdownLines): Boolean = when (fit) {
             is StackedFit -> heading(lines, scale.dp(fit.labelSp), w - 20f) > lines.headingEm * scale.dp(fit.labelSp)
@@ -603,6 +1174,42 @@ class PrayerWidgetFitLinesTest {
             if (number) column += 2f + lines.numberEm * scale.dp(fit.countdownSp)
             if (withClock) column += 2f + lines.clockEm * scale.dp(fit.clockSp)
             return column
+        }
+
+        /**
+         * The two-column card's block at the default size and below, its number drawn, down to the clock
+         * line's ink ([CountdownLines.clockInkEm]), or to the number's ink ([CountdownLines.numberInkEm]) where the
+         * clock line is left out;
+         * each text as the launcher draws it at [scale], its sp at the phone's text size below 100 % too.
+         */
+        fun blockToTheClocksInk(fit: TwoColumnFit, lines: CountdownLines, scale: WidgetTextScale = WidgetTextScale.Default): Float {
+            val above = heading(lines, scale.drawn(fit.labelSp), fit.leftWidthDp) + 2f
+            return if (fit.drawsClock) above + numberBox(fit.numberBoxDp, lines, scale.drawn(fit.countdownSp)) + 2f + lines.clockInkEm * scale.drawn(fit.clockSp)
+            else above + lines.numberInkEm * scale.drawn(fit.countdownSp)
+        }
+
+        /** The stacked card at the default size and below in a cell [w] dp wide, as [blockToTheClocksInk] counts the block. */
+        fun stackedToTheClocksInk(fit: StackedFit, w: Float, lines: CountdownLines, scale: WidgetTextScale = WidgetTextScale.Default): Float {
+            val above = heading(lines, scale.drawn(fit.labelSp), w - 20f) + fit.gapDp
+            return if (fit.drawsClock) above + numberBox(fit.numberBoxDp, lines, scale.drawn(fit.countdownSp)) + fit.gapDp * 0.6f + lines.clockInkEm * scale.drawn(fit.clockSp)
+            else above + lines.numberInkEm * scale.drawn(fit.countdownSp)
+        }
+
+        /** The number's box as laid out: the box keptWhole gives it, or its own line ([boxDp] 0). */
+        fun numberBox(boxDp: Float, lines: CountdownLines, number: Float): Float = if (boxDp > 0f) boxDp else lines.numberEm * number
+
+        /** The two-column block as the phone lays it out, each line's box whole: what the block centres. */
+        fun blockLaidOut(fit: TwoColumnFit, lines: CountdownLines, scale: WidgetTextScale = WidgetTextScale.Default): Float {
+            val column = heading(lines, scale.drawn(fit.labelSp), fit.leftWidthDp) + 2f + numberBox(fit.numberBoxDp, lines, scale.drawn(fit.countdownSp))
+            val clock = if (fit.clockBoxDp > 0f) fit.clockBoxDp else lines.clockEm * scale.drawn(fit.clockSp)
+            return if (fit.drawsClock) column + 2f + clock else column
+        }
+
+        /** The stacked card's column as the phone lays it out, each line's box whole: what the card centres. */
+        fun stackedLaidOut(fit: StackedFit, w: Float, lines: CountdownLines, scale: WidgetTextScale = WidgetTextScale.Default): Float {
+            val column = heading(lines, scale.drawn(fit.labelSp), w - 20f) + fit.gapDp + numberBox(fit.numberBoxDp, lines, scale.drawn(fit.countdownSp))
+            val clock = if (fit.clockBoxDp > 0f) fit.clockBoxDp else lines.clockEm * scale.drawn(fit.clockSp)
+            return if (fit.drawsClock) column + fit.gapDp * 0.6f + clock else column
         }
     }
 
@@ -676,6 +1283,61 @@ class PrayerWidgetFitLinesTest {
         val bengaliMaghrib = bengali.copy(headingWidthEm = 8.002f)
 
         /**
+         * How far below its line's top a clock line's digits reach, in em of its size (Persian, 4 December
+         * 2026; the font files on emulator-5572, Android 16). Noto Naskh Arabic's digits sit on the baseline,
+         * its ascent of 1.069 under the line's top, and Roboto's colon reaches 0.006 under it; Bengali's
+         * reach 0.026 under a baseline at Roboto's top, 1.056; Latin digits 0.01 under it.
+         */
+        const val NASKH_DIGITS_INK = 1.08f
+        const val BENGALI_DIGITS_INK = 1.09f
+        const val LATIN_DIGITS_INK = 1.07f
+
+        /**
+         * The Latin one-row headings with Maghrib next, one line's width in em in Roboto Bold (wght 700, the
+         * variable Roboto-Regular.ttf pulled off emulator-5572, Android 16; widget-fit-b6/scripts/latin-widths.py):
+         * "Maghrib dans" 6.156, as [maghribDans] has it, "Menuju Maghrib" 7.34, "Akşam vaktine" 6.642,
+         * "Maghrib dalam" 6.748, "Maghrib in" 4.809. Their lines are the model's, as the widget counts Latin
+         * lines, and their clock line's digits reach [LATIN_DIGITS_INK] below its top.
+         */
+        val frenchMaghrib = maghribDans.copy(clockInkEm = LATIN_DIGITS_INK)
+        val indonesianMaghrib = CountdownLines.LineModel.copy(headingWidthEm = 7.34f, clockInkEm = LATIN_DIGITS_INK)
+        val turkishMaghrib = CountdownLines.LineModel.copy(headingWidthEm = 6.642f, clockInkEm = LATIN_DIGITS_INK)
+        val malayMaghrib = CountdownLines.LineModel.copy(headingWidthEm = 6.748f, clockInkEm = LATIN_DIGITS_INK)
+        val englishMaghrib = CountdownLines.LineModel.copy(headingWidthEm = 4.809f, clockInkEm = LATIN_DIGITS_INK)
+
+        /** "مانده تا مغرب" on one line in the bold face, in em: the picture's label, 10 sp on emulator-5572. */
+        const val PERSIAN_MAGHRIB = 5.07f
+
+        /** Persian: its heading and its digits in Noto Naskh Arabic, 1.70 of their size. */
+        val persian = CountdownLines(1.70f, 1.70f, 1.70f, headingWidthEm = PERSIAN_MAGHRIB, clockInkEm = NASKH_DIGITS_INK)
+
+        /** ar-EG's lines with their digits' ink. */
+        val arabicIndicInk = arabicIndic.copy(clockInkEm = NASKH_DIGITS_INK)
+
+        /**
+         * The block's lines as [WidgetCountdownFaces.lines] measured them in the widget's own process on emulator-5572
+         * (Android 16, 5 December 2026), Maghrib next, the countdown and the time in Arabic-Indic or Persian digits: every line Noto Naskh
+         * Arabic's 1.70 of its size, and the digits' ink, of the number and of the clock line alike, 1.14 of it below the
+         * line's top (the platform's own bounds under its baseline; the font files alone gave the clock 1.08). The
+         * headings one line wide: ar-EG "متبقٍّ على المغرب" 6.27 em, ur-IN "مغرب میں باقی" 5.76, fa "مانده تا مغرب" 5.19.
+         */
+        const val NASKH_INK_ON_SCREEN = 1.14f
+        val arabicIndicOnScreen = CountdownLines(1.70f, 1.70f, 1.70f, headingWidthEm = 6.27f, clockWidthEm = 1.66f, clockInkEm = NASKH_INK_ON_SCREEN, numberInkEm = NASKH_INK_ON_SCREEN)
+        val urduOnScreen = CountdownLines(1.70f, 1.70f, 1.70f, headingWidthEm = 5.76f, clockWidthEm = 1.73f, clockInkEm = NASKH_INK_ON_SCREEN, numberInkEm = NASKH_INK_ON_SCREEN)
+        val persianOnScreen = CountdownLines(1.70f, 1.70f, 1.70f, headingWidthEm = 5.19f, clockWidthEm = 1.73f, clockInkEm = NASKH_INK_ON_SCREEN, numberInkEm = NASKH_INK_ON_SCREEN)
+
+        /**
+         * English and French with Maghrib next as [WidgetCountdownFaces.lines] measured them on emulator-5572 (5 December
+         * 2026): their lines held to the line model, as the widget counts them, and their own lines, Roboto's, 1.34 of their
+         * size, the clock line's digits' ink from 0.33 to 1.07 of its size below its line's top, the number's to 1.07.
+         */
+        val englishOnScreen = CountdownLines.LineModel.copy(
+            headingWidthEm = 4.81f, clockWidthEm = 2.48f, clockInkEm = 1.07f, numberInkEm = 1.07f,
+            ownHeadingEm = 1.34f, ownNumberEm = 1.34f, ownClockEm = 1.34f, clockInkTopEm = 0.33f,
+        )
+        val frenchOnScreen = englishOnScreen.copy(headingWidthEm = 6.16f)
+
+        /**
          * The 12-hour clock lines' widths in em of their size in the regular face (CoreText over the same
          * font files, fix-A/swift, each character in the face Android falls back to): "12:58 PM" 4.242,
          * "٣:٥٨ م" 2.274, "১২:৫৮ PM" 4.362; "6:32 PM" 3.680.
@@ -712,6 +1374,23 @@ class PrayerWidgetFitLinesTest {
             "French, Maghrib dans, 12 h" to Measured.maghribDans.copy(clockWidthEm = Measured.LATIN_12H_CLOCK),
             "Arabic-Indic, Maghrib, 12 h" to Measured.arabicIndicMaghrib.copy(clockWidthEm = Measured.ARABIC_INDIC_12H_CLOCK),
             "Bengali, Maghrib, 12 h" to Measured.bengaliMaghrib.copy(clockWidthEm = Measured.BENGALI_12H_CLOCK),
+        )
+
+        /**
+         * Latin as the model counts it, then French's longest heading, which wraps in a one-row block, and
+         * each script's lines under its longest heading, each with its digits' ink: the lines
+         * [PrayerWidgetFit.keptWhole] is swept over at the default size and below.
+         */
+        val KEPT_LINES = listOf(
+            LINES[0],
+            "French, Maghrib dans" to Measured.frenchMaghrib,
+            "Persian, Maghrib" to Measured.persian,
+            "Arabic-Indic, Maghrib" to Measured.arabicIndicMaghrib.copy(clockInkEm = Measured.NASKH_DIGITS_INK),
+            "Arabic over Latin digits, Maghrib" to Measured.arabicMaghribLatinDigits.copy(clockInkEm = Measured.LATIN_DIGITS_INK),
+            "Bengali, Maghrib" to Measured.bengaliMaghrib.copy(clockInkEm = Measured.BENGALI_DIGITS_INK),
+            "ar-EG on screen" to Measured.arabicIndicOnScreen,
+            "ur-IN on screen" to Measured.urduOnScreen,
+            "fa on screen" to Measured.persianOnScreen,
         )
 
         /** What a column may pass its height by and still fit: a float's rounding, as the fit allows it. */

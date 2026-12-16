@@ -192,6 +192,19 @@ class BadgesTest(unittest.TestCase):
         live = [stores.STORES[s] for s in ("google_play", "app_store") if stores.STORES[s]]
         self.assertEqual(live, self.hrefs(None))
 
+    def test_every_languages_badges_are_files_of_the_site(self):
+        # A language without its store's own badge takes the English one (Apple's for Arabic, Urdu,
+        # Bengali and the three new languages; Google's for Persian, Malay and Hindi until theirs
+        # are added), rather than name a file that is not there.
+        for lang in sorted(os.listdir(os.path.join(SITE, "pages"))):
+            block = stores.block(self.cfg, lang, beta_anchor=False, channel=None)
+            images = re.findall(r'(?:src|srcset)="\{root\}(assets/badges/[^"]+)"', block)
+            # Google's badge is one image; Apple's is two, black for light pages and white for dark.
+            expected = (1 if stores.STORES["google_play"] else 0) + (2 if stores.STORES["app_store"] else 0)
+            self.assertEqual(len(images), expected, lang)
+            for image in images:
+                self.assertTrue(os.path.exists(os.path.join(SITE, image)), f"{lang}: {image}")
+
 
 NODE = shutil.which("node")
 

@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- the phone's own words: androidApp's app_name and widget_small_label -->
+    <string name="watch_face_name">Taqwa</string>
+    <string name="slot_next_prayer">Solat seterusnya</string>
+    <!-- the styles and colours as the Malay website names them (site/pages/ms/home.html), in Malay's own
+         words since Mohamed's call of 8 December 2026, with its words for style and colour -->
+    <string name="style">Gaya</string>
+    <string name="style_arch">Gerbang</string>
+    <string name="style_ring">Cincin</string>
+    <string name="style_sun">Matahari</string>
+    <string name="style_moon">Bulan</string>
+    <string name="accent">Warna</string>
+    <string name="accent_amber">Ambar</string>
+    <string name="accent_pearl">Mutiara</string>
+    <string name="accent_sage">Hijau sage</string>
+    <string name="accent_night">Malam</string>
+    <!-- the watch's own words: the sources the pickers list, as the watch app names them, and the face's
+         other slots in words the watch app, the phone and the website already have, but for «fasa», a
+         moon's phase, which no Malay text of the app had: «bulan» alone also reads as month -->
+    <string name="slot_day">Solat hari ini</string>
+    <string name="slot_dates">Tarikh</string>
+    <string name="slot_dates_short">Tarikh dan fasa bulan</string>
+    <string name="slot_countdown">Masa ke solat seterusnya</string>
+    <string name="slot_day_dial">Dail hari solat</string>
+    <string name="slot_left">Komplikasi kiri</string>
+    <string name="slot_right">Komplikasi kanan</string>
+</resources>

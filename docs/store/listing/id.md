@@ -20,7 +20,7 @@ WAKTU SALAT
 
 AL-QUR’AN
 • Teks Utsmani lengkap, dengan huruf yang sama seperti Mushaf Madinah, serta, bila Anda mau, tata letak halaman Mushaf cetak.
-• Terjemahan bahasa Inggris, Prancis, Turki, Indonesia, Urdu, dan Bengali, serta tafsir Arab, di bawah setiap ayat.
+• Terjemahan bahasa Inggris, Prancis, Turki, Indonesia, Urdu, Bengali, Persia, Melayu, dan Hindi, serta tafsir Arab, di bawah setiap ayat.
 • Pencarian pada teks Arab dan terjemahannya.
 • Penanda, salin dan bagikan, serta kartu untuk kembali ke tempat terakhir Anda berhenti.
 • Tilawah oleh sepuluh qari, diunduh sekali per surah dan diputar offline, dengan kendali di layar terkunci; surah berikutnya langsung menyusul.
@@ -92,7 +92,7 @@ WAKTU SALAT
 
 AL-QUR’AN
 • Teks Utsmani lengkap, dengan huruf yang sama seperti Mushaf Madinah, serta, bila Anda mau, tata letak halaman Mushaf cetak.
-• Terjemahan bahasa Inggris, Prancis, Turki, Indonesia, Urdu, dan Bengali, serta tafsir Arab, di bawah setiap ayat.
+• Terjemahan bahasa Inggris, Prancis, Turki, Indonesia, Urdu, Bengali, Persia, Melayu, dan Hindi, serta tafsir Arab, di bawah setiap ayat.
 • Pencarian pada teks Arab dan terjemahannya.
 • Penanda, salin dan bagikan, serta kartu untuk kembali ke tempat terakhir Anda berhenti.
 • Tilawah oleh sepuluh qari, diunduh sekali per surah dan diputar offline, dengan kendali di layar terkunci; surah berikutnya langsung menyusul.
@@ -135,8 +135,8 @@ Yang baru di versi 1.7.0:
 5. Dengarkan sepuluh qari, offline
 6. Temukan arah kiblat
 7. Hitung zikir Anda
-8. Mode gelap, dan tujuh bahasa
+8. Mode gelap, dan sepuluh bahasa
 9. Zikir pagi dan petang
 
 ## Review notes (App Store and Play, English only)
-No account or sign-in. Location is optional: Settings › Location lets a reviewer choose any city instead. Everything works offline except recitation downloads, which fetch audio from a public GitHub release on request. To see the lock-screen player, play a surah and lock the phone. Widgets are added from the home screen's widget gallery. Nothing is collected, and nothing is sent anywhere but to the user's own watch, if they add Taqwa to it; the privacy policy is at https://taqwa.world/privacy/.
+No account or sign-in. Location is optional: Settings › Location lets a reviewer choose any city instead. Everything works offline except recitation downloads, which fetch audio from a public GitHub release on request. To see the lock-screen player, play a surah and lock the phone. Widgets are added from the home screen's widget gallery. Nothing is collected, and nothing is sent anywhere but to the user's own watch, if they add Taqwa to it; the privacy policy is at https://taqwa.world/privacy/. The Quran's transliteration is not offered in Malay or in Malaysia.
