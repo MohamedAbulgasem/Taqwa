@@ -29,8 +29,9 @@ class MainActivity : ComponentActivity() {
         // every launch path, including a cold boot receiver.
         enableEdgeToEdge()
         // Before setContent, so a cold tap has its request pending by the time App composes and
-        // starts collecting (design spec §8).
-        recordAyahRequest(intent)
+        // starts collecting (design spec §8). Only a tap made now: a window the system creates
+        // again is handed its first intent back, whose request was acted on then.
+        if (decision == LaunchDecision.RECORD) recordAyahRequest(intent)
         setContent {
             App(appContainer)
         }
@@ -46,9 +47,9 @@ class MainActivity : ComponentActivity() {
         super.onNewIntent(intent)
         recordAyahRequest(intent)
         // Kept as the activity's current intent so a later getIntent() agrees with what was acted
-        // on, matching what the platform does for onCreate's — but only after recordAyahRequest
-        // has stripped the tap extras, so a process restored from a saved instance state does not
-        // find them still on getIntent() and replay the same tap.
+        // on, matching what the platform does for onCreate's. Only this process's copy: a window
+        // the system creates again is handed the intent it was first created for, which onCreate
+        // then leaves alone (launchDecision).
         setIntent(intent)
     }
 
@@ -75,8 +76,8 @@ class MainActivity : ComponentActivity() {
         // An adhkar reminder's tap (adhkar spec §5): "morning" or "evening", that set's session.
         // Untrusted like the rest, so anything else is dropped inside LaunchRequests.
         LaunchRequests.openAdhkarFromExtra(intent?.getStringExtra(LaunchRequests.ANDROID_EXTRA_OPEN_ADHKAR))
-        // Stripped once recorded, so an activity recreated from a saved instance state — which
-        // hands onCreate the same intent back — never re-reads these and replays the tap.
+        // Stripped once recorded, from this process's copy only: a window the system creates again
+        // is handed its own copy back, extras and all, and onCreate leaves that one alone.
         intent?.removeExtra(EXTRA_OPEN_SURAH)
         intent?.removeExtra(EXTRA_OPEN_AYAH)
         intent?.removeExtra(LaunchRequests.ANDROID_EXTRA_OPEN_PLAYING)
@@ -94,6 +95,12 @@ class MainActivity : ComponentActivity() {
 internal enum class LaunchDecision {
     /** A tap made now: its requests are recorded for `App` to act on. */
     RECORD,
+
+    /**
+     * A tap the system handed back rather than one made now: nothing is recorded, and the window
+     * opens where `App` starts.
+     */
+    IGNORE,
 
     /**
      * The launcher's start of a second Taqwa window over the one already in Taqwa's task: its
@@ -118,6 +125,15 @@ internal enum class LaunchDecision {
  * FLAG_ACTIVITY_NEW_TASK: without it the window was started inside another app's task, the window
  * under it is that app's, and closing it would open nothing. A window created again with its
  * state is never closed under the person using it.
+ *
+ * [LaunchDecision.IGNORE] is for an intent the system hands back. A window created again with its
+ * saved state (after the process was killed in the background, or for a change the manifest does
+ * not take) and a Recents relaunch of a task with no window left
+ * (FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) both get the intent the window was first created for,
+ * extras and all, and its request was acted on then. Recording it again pushed the reminder's
+ * adhkar session or the widget's ayah over the screen the person had moved on to (Android 16
+ * emulator, 18 December 2026). `recordAyahRequest` strips the extras from this process's copy of
+ * the intent only, so it could not stop that.
  */
 internal fun launchDecision(
     isTaskRoot: Boolean,
@@ -126,7 +142,8 @@ internal fun launchDecision(
     categories: Set<String>?,
     flags: Int,
 ): LaunchDecision = when {
-    !isTaskRoot && !restored && action == Intent.ACTION_MAIN &&
+    restored || (flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0 -> LaunchDecision.IGNORE
+    !isTaskRoot && action == Intent.ACTION_MAIN &&
         categories?.contains(Intent.CATEGORY_LAUNCHER) == true &&
         (flags and Intent.FLAG_ACTIVITY_NEW_TASK) != 0 -> LaunchDecision.FINISH
     else -> LaunchDecision.RECORD

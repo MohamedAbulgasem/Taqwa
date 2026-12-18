@@ -58,6 +58,34 @@ class LaunchDecisionTest {
         assertNotEquals(LaunchDecision.FINISH, decide(isTaskRoot = false, intent = icon, restored = true))
     }
 
+    @Test
+    fun aRecentsReturnAfterTheProcessWasKilledRecordsNothing() {
+        // Home, the system kills the process, and Recents brings the window back: Android creates it again with
+        // its saved state and the intent it was first created for, extras and all. The reminder's session, or the
+        // widget's ayah, was pushed again over the screen the person had moved on to.
+        assertEquals(LaunchDecision.IGNORE, decide(isTaskRoot = true, intent = reminderTap, restored = true))
+        assertEquals(LaunchDecision.IGNORE, decide(isTaskRoot = true, intent = widgetTap, restored = true))
+    }
+
+    @Test
+    fun aRecentsRelaunchOfATaskWithNoWindowLeftRecordsNothing() {
+        // A task in Recents with no window left is started again from its first intent, with
+        // FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY added and no saved state: the old tap, not a new one.
+        val history = Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY
+        val reminderAgain = reminderTap.copy(flags = reminderTap.flags or history)
+        val widgetAgain = widgetTap.copy(flags = widgetTap.flags or history)
+        assertEquals(LaunchDecision.IGNORE, decide(isTaskRoot = true, intent = reminderAgain))
+        assertEquals(LaunchDecision.IGNORE, decide(isTaskRoot = true, intent = widgetAgain))
+    }
+
+    @Test
+    fun aRotationRecordsNothing() {
+        // Taqwa's manifest takes rotation itself, so this stands for any change it does not take: the same window
+        // created again with its state, at the bottom of its task or over another.
+        assertEquals(LaunchDecision.IGNORE, decide(isTaskRoot = true, intent = widgetTap, restored = true))
+        assertEquals(LaunchDecision.IGNORE, decide(isTaskRoot = false, intent = icon, restored = true))
+    }
+
     private data class Shape(val action: String?, val categories: Set<String>?, val flags: Int)
 
     private fun decide(isTaskRoot: Boolean, intent: Shape, restored: Boolean = false): LaunchDecision =
