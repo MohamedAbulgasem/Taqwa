@@ -111,9 +111,24 @@ class RecitationController(
      * from the ayah you chose as soon as it lands"). Armed by a confirm, a Retry, the whole Quran
      * asked for from the sheet, a sheet opened on a copy already on its way, a voice switch and
      * "without asking"; cleared when it fires, when the sheet's download is cancelled, and when
-     * another play is requested.
+     * another play is requested. Every assignment is a new ask or none, so it clears
+     * [refusedSinceAsked].
      */
     private var pending: PendingPlay? = null
+        set(value) {
+            field = value
+            refusedSinceAsked = false
+        }
+
+    /**
+     * True once [pending]'s own surah has been refused since it was last asked for (spec §15.3),
+     * whether the refusal showed on its sheet or arrived while another surah's sheet was up, and
+     * until the copy is seen on its way again. It is what a closed sheet goes by: decided from the
+     * asks and the downloader's answers, never from the downloader's map at the moment of the
+     * close, which still holds the old refusal until it answers a Retry or a "use mobile data this
+     * once".
+     */
+    private var refusedSinceAsked = false
 
     /** The ayah the open sheet was opened for, so a confirm knows where to start. */
     private var sheetAyah = 1
@@ -175,7 +190,9 @@ class RecitationController(
      * auto-download on there is no sheet to show a refusal on, so the sheet opens itself the
      * first time a fetch the reader is waiting on fails — once per failure, not on every emission.
      * Kept by value, because each failure the downloader reports is numbered afresh
-     * (DownloadState.Failed.attempt): a new request refused the same way is a new failure.
+     * (DownloadState.Failed.attempt): a new request refused the same way is a new failure. A
+     * refusal still on record when the surah is asked for again is entered here too ([askedAgain]):
+     * it answered the earlier ask, not the new one.
      */
     private val surfacedFailures = mutableMapOf<DownloadKey, DownloadState.Failed>()
 
@@ -517,9 +534,16 @@ class RecitationController(
                 surfacedFailures.keys.retainAll { states[it] is DownloadState.Failed }
                 val waiting = pending ?: return@collect
                 val key = DownloadKey(waiting.reciterId, waiting.surah)
-                val failed = states[key] as? DownloadState.Failed ?: return@collect
+                // On its way again, whoever asked: the refusal is behind it, and its sheet shows
+                // the bar and its promise.
+                val now = states[key]
+                if (now != null && now !is DownloadState.Failed) refusedSinceAsked = false
+                val failed = now as? DownloadState.Failed ?: return@collect
                 if (surfacedFailures[key] == failed) return@collect
                 surfacedFailures[key] = failed
+                // Refused since it was asked for, whatever sheet is up: closing that sheet ends
+                // the wait ([dismissSheet]).
+                refusedSinceAsked = true
                 if (sheetSurah.value == null) {
                     sheetAyah = waiting.ayah
                     sheetPassage = waiting.passage
@@ -687,6 +711,7 @@ class RecitationController(
             val voice = reciter.value
             if (passage == null && voice != null && settings.settings.first().autoDownload) {
                 pending = PendingPlay(voice.id, surah, ayah)
+                askedAgain(DownloadKey(voice.id, surah))
                 downloader.enqueue(DownloadKey(voice.id, surah), allowMobileOnce = false)
                 return@launch
             }
@@ -738,9 +763,30 @@ class RecitationController(
      */
     private fun askFor(play: PendingPlay): Boolean {
         pending = play
-        if (play.surah !in downloaded.value) return false
+        if (play.surah !in downloaded.value) {
+            askedAgain(DownloadKey(play.reciterId, play.surah))
+            return false
+        }
         scope.launch { if (pending === play) land(play) }
         return true
+    }
+
+    /**
+     * An ask for [key] about to go to the downloader. A refusal it still has on record answered an
+     * earlier ask, and until the downloader answers this one it is not news: counted as already
+     * put in front of the reader, so only a new refusal opens the sheet or ends the waiting play
+     * (spec §15.3). Only a refusal numbered afresh ([DownloadState.Failed.attempt]) can be told
+     * from the answer, though: one read again from the same record each time (Android's finished
+     * work) keeps 0, the new attempt's failing the same way is equal to it, and the Queued between
+     * them may never be seen, so counting it as shown could leave the reader waiting on nothing.
+     * Called at every ask that can follow a refusal: "without asking", the next surah, a confirm,
+     * a Retry, the whole Quran from the sheet, and a voice picked again.
+     */
+    private fun askedAgain(key: DownloadKey) {
+        (downloader.states.value[key] as? DownloadState.Failed)
+            ?.takeIf { it.attempt != 0L }
+            ?.let { surfacedFailures[key] = it }
+        if (pending?.let { DownloadKey(it.reciterId, it.surah) } == key) refusedSinceAsked = false
     }
 
     /**
@@ -843,6 +889,7 @@ class RecitationController(
             }
             if (settings.settings.first().autoDownload) {
                 pending = PendingPlay(voice.id, next, 1)
+                askedAgain(DownloadKey(voice.id, next))
                 downloader.enqueue(DownloadKey(voice.id, next), allowMobileOnce = false)
             }
             player.stop()
@@ -900,15 +947,13 @@ class RecitationController(
      * surah arrives, and the header button's ring is what keeps the download visible. */
     fun dismissSheet() {
         // A confirmed passage waits in [pending], and a failure reopens the sheet from there. But
-        // a sheet closed on a refusal is the reader having seen it and walked away: the play no
-        // longer waits, so a later request that refuses the surah again (a whole Quran asked for
-        // from Settings) does not bring the sheet back, and a copy that lands later does not start.
-        val waiting = pending
-        if (waiting != null && waiting.surah == sheetSurah.value &&
-            downloader.states.value[DownloadKey(waiting.reciterId, waiting.surah)] is DownloadState.Failed
-        ) {
-            pending = null
-        }
+        // a sheet closed after the waiting play's surah was refused, on this sheet or while it
+        // held another surah, is the reader walking away: the play no longer waits, so a later
+        // request that refuses the surah again (a whole Quran asked for from Settings) does not
+        // bring the sheet back, and a copy that lands later does not start. Decided by
+        // [refusedSinceAsked], not by the downloader's map: a sheet closed straight after its
+        // Retry or "use mobile data this once" still finds the old refusal there.
+        if (refusedSinceAsked) pending = null
         sheetSurah.value = null
         sheetPassage = null
     }
@@ -1132,8 +1177,10 @@ class RecitationController(
             // The copy may already be on its way — this very switch, dismissed and re-picked, or a
             // whole-Quran batch. The sheet then opens on its progress bar, which has no button to
             // arm anything with, so the switch is armed here; a Ready face's confirm overwrites it.
+            // A refused copy is not on its way: its sheet opens on the refusal, and its Retry arms.
             val key = DownloadKey(id, surah)
-            if (pending == null && downloader.states.value[key] != null) {
+            val onItsWay = downloader.states.value[key]
+            if (pending == null && onItsWay != null && onItsWay !is DownloadState.Failed) {
                 pending = PendingPlay(id, surah, playback.ayah ?: 1, follow = true)
             }
             // "Without asking" (spec §15.3) covers a new voice too: the old one keeps playing, the
@@ -1143,7 +1190,10 @@ class RecitationController(
                 // Asked again after a failure too: a copy refused for room (a whole Quran that fitted
                 // only in part) is checked afresh, and a refusal again opens the sheet.
                 val now = downloader.states.value[key]
-                if (now == null || now is DownloadState.Failed) downloader.enqueue(key, allowMobileOnce = false)
+                if (now == null || now is DownloadState.Failed) {
+                    askedAgain(key)
+                    downloader.enqueue(key, allowMobileOnce = false)
+                }
                 return@launch
             }
             sheetAyah = playback.ayah ?: 1
