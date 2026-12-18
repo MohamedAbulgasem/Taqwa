@@ -235,11 +235,14 @@ class DownloadLoop(
     /**
      * Why a write of a surah of [bytes] failed: [DownloadFailure.NOT_ENOUGH_SPACE] by the rule a
      * lone Retry's [precheck] will apply, so the chip keeps the same sentence when Retry is
-     * pressed, and [DownloadFailure.SERVER] otherwise. Deliberately not "free below the surah": by
+     * pressed, and [DownloadFailure.SERVER] otherwise. A whole part the failed write left behind
+     * ([key]'s, as large as the surah) counts as room, because a Retry drops it before its check
+     * ([dropStalePart]); it is taken off what is needed, never added to free space, which iOS
+     * answers as `Long.MAX_VALUE` when it cannot tell. Deliberately not "free below the surah": by
      * the time a write has failed, its bytes are either already freed or still on disk. Free space
      * that cannot be read means SERVER.
      */
-    internal suspend fun reasonForFailedWrite(bytes: Long): DownloadFailure {
+    internal suspend fun reasonForFailedWrite(bytes: Long, key: DownloadKey? = null): DownloadFailure {
         val free = try {
             conditions.freeBytes()
         } catch (cancelled: CancellationException) {
@@ -247,7 +250,8 @@ class DownloadLoop(
         } catch (e: Exception) {
             return DownloadFailure.SERVER
         }
-        return if (isShortOfRoom(free, bytes)) DownloadFailure.NOT_ENOUGH_SPACE else DownloadFailure.SERVER
+        val stale = key?.let { staleBytes(it, bytes) } ?: 0L
+        return if (isShortOfRoom(free, bytes - stale)) DownloadFailure.NOT_ENOUGH_SPACE else DownloadFailure.SERVER
     }
 
     /**
@@ -276,13 +280,33 @@ class DownloadLoop(
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (e: Exception) {
-            return DownloadOutcome.Failed(reasonForFailedWrite(asset.bytes))
+            return DownloadOutcome.Failed(reasonForFailedWrite(asset.bytes, key))
         }
         return if (owned) DownloadOutcome.Done else DownloadOutcome.Failed(DownloadFailure.CHECKSUM)
     }
 
     private fun isShortOfRoom(free: Long, bytes: Long, reserved: Long = 0L): Boolean =
         free < HEADROOM_BYTES + bytes + reserved
+
+    /**
+     * The size of [key]'s part when it is as large as the surah ([bytes]) or larger, else 0: what
+     * a Retry drops before its check ([dropStalePart]).
+     */
+    private fun staleBytes(key: DownloadKey, bytes: Long): Long {
+        val size = runCatching { fs.metadataOrNull(library.partFor(key.reciterId, key.surah))?.size }.getOrNull() ?: 0L
+        return if (size >= bytes) size else 0L
+    }
+
+    /**
+     * Deletes [key]'s part when it is as large as the surah or larger. Such a part is not resumed
+     * but fetched again (see [run]), so it goes before the room is checked rather than after:
+     * left on disk it was counted as space used, and a Retry after a commit that could not move a
+     * verified part was refused for room it would have had (bug hunt N8). iOS's start() does the
+     * same with its own dropWholePart.
+     */
+    internal fun dropStalePart(key: DownloadKey, asset: SurahAsset) {
+        if (staleBytes(key, asset.bytes) > 0L) runCatching { fs.delete(library.partFor(key.reciterId, key.surah)) }
+    }
 
     /**
      * The whole download of one surah.
@@ -305,6 +329,7 @@ class DownloadLoop(
         allowMetered: Boolean,
         onState: suspend (DownloadState) -> Unit,
     ): DownloadOutcome {
+        dropStalePart(key, asset)
         precheck(asset, allowMetered)?.let { return DownloadOutcome.Failed(it) }
 
         val part = library.partFor(key.reciterId, key.surah)

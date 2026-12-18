@@ -473,15 +473,20 @@ class DownloadLoopTest {
         assertEquals(DownloadOutcome.Failed(DownloadFailure.SERVER), loop.finish(key, asset()))
     }
 
-    /** The rule a lone Retry's precheck would apply, so the chip keeps its sentence when Retry is pressed. */
+    /**
+     * The rule a lone Retry's precheck would apply, so the chip keeps its sentence when Retry is
+     * pressed. The verified part the failed move left behind is as large as the surah, and a Retry
+     * drops it before its check (N8), so it counts as room (N10): short only below the headroom.
+     * Rewritten in WP1b: at free = headroom + surah - 1 this was NOT_ENOUGH_SPACE, and is SERVER.
+     */
     @Test
     fun aFailedCommitIsJudgedByTheRuleARetryWouldBe() = runTest {
         writePart(content)
-        val short = FakeConditions(free = HEADROOM + content.size - 1)
-        val enough = FakeConditions(free = HEADROOM + content.size)
         val readOnly = libraryOver(freshStore(), ReadOnlyFileSystem(fs))
-        assertEquals(DownloadOutcome.Failed(DownloadFailure.NOT_ENOUGH_SPACE), DownloadLoop(readOnly, FakeServer(content), short, fs).finish(key, asset()))
-        assertEquals(DownloadOutcome.Failed(DownloadFailure.SERVER), DownloadLoop(readOnly, FakeServer(content), enough, fs).finish(key, asset()))
+        suspend fun finishWith(free: Long) = DownloadLoop(readOnly, FakeServer(content), FakeConditions(free = free), fs).finish(key, asset())
+        assertEquals(DownloadOutcome.Failed(DownloadFailure.NOT_ENOUGH_SPACE), finishWith(HEADROOM - 1))
+        assertEquals(DownloadOutcome.Failed(DownloadFailure.SERVER), finishWith(HEADROOM))
+        assertEquals(DownloadOutcome.Failed(DownloadFailure.SERVER), finishWith(HEADROOM + content.size - 1))
     }
 
     /**
@@ -605,6 +610,72 @@ class DownloadLoopTest {
         assertEquals(Admission.Start, enough.admit(next, sized(4, 40), false, seeds) { sizes[it] })
     }
 
+    // ── WP1b: a whole stale part is room (N8 + N10) ─────────────────────────────────────
+
+    /**
+     * A part as large as the surah (a verified part whose move failed) is fetched again rather than
+     * resumed, so it goes before the room is checked: on a disk with room for the surah only once
+     * that part is gone, the download goes ahead instead of being refused for room it would have
+     * had (bug hunt N8). Free space here follows the fake disk.
+     */
+    @Test
+    fun aWholeStalePartIsGivenBackBeforeTheRoomIsChecked() = runTest {
+        writePart(content)
+        val size = content.size.toLong()
+        // Free is HEADROOM + size - 1 with the part on disk, HEADROOM + 2 * size - 1 without it.
+        val conditions = DiskConditions(fs, capacity = HEADROOM + 2 * size - 1)
+        val server = FakeServer(content)
+
+        val outcome = DownloadLoop(library, server, conditions, fs) { 0L }.run(key, URL, asset(), allowMetered = false) {}
+
+        assertEquals(DownloadOutcome.Done, outcome)
+        assertEquals(0L, server.lastFrom)
+        assertEquals(size, sizeOf(file))
+    }
+
+    @Test
+    fun dropStalePartDeletesAPartAsLargeAsTheSurah() {
+        writePart(content)
+        loop().dropStalePart(key, asset())
+        assertFalse(fs.exists(part))
+    }
+
+    /** Guard: a part smaller than the surah is what a resume continues from, and stays. */
+    @Test
+    fun dropStalePartLeavesASmallerPartToResumeFrom() {
+        writePart(content.copyOfRange(0, 100))
+        loop().dropStalePart(key, asset())
+        assertEquals(100L, sizeOf(part))
+    }
+
+    /** Guard: iOS's two calls name no surah; there its part is gone or below the surah's size. */
+    @Test
+    fun aFailedWriteWithNoSurahNamedCountsNoPart() = runTest {
+        writePart(content)
+        val size = content.size.toLong()
+        assertEquals(DownloadFailure.NOT_ENOUGH_SPACE, loop(conditions = FakeConditions(free = HEADROOM + size - 1)).reasonForFailedWrite(size))
+    }
+
+    /** Guard: a Retry resumes a part smaller than the surah and gives nothing back, so it is no room. */
+    @Test
+    fun aPartSmallerThanTheSurahIsNotCountedAsRoom() = runTest {
+        val size = content.size.toLong()
+        writePart(content.copyOfRange(0, content.size / 2))
+        assertEquals(DownloadFailure.NOT_ENOUGH_SPACE, loop(conditions = FakeConditions(free = HEADROOM + size - 1)).reasonForFailedWrite(size, key))
+    }
+
+    /**
+     * Guard: the part is taken off what is needed, never added to free space, which iOS answers as
+     * Long.MAX_VALUE when it cannot tell how full the volume is; added, it would overflow.
+     */
+    @Test
+    fun aVolumeThatCannotSayHowFullItIsNeverShortOfRoomForAFailedCommit() = runTest {
+        writePart(content)
+        val readOnly = libraryOver(freshStore(), ReadOnlyFileSystem(fs))
+        val loop = DownloadLoop(readOnly, FakeServer(content), FakeConditions(free = Long.MAX_VALUE), fs)
+        assertEquals(DownloadOutcome.Failed(DownloadFailure.SERVER), loop.finish(key, asset()))
+    }
+
     private companion object {
         const val URL = "https://example.test/ar.alafasy-112.taqa"
         const val MIB = 1024L * 1024L
@@ -722,6 +793,13 @@ private class FakeConditions(
 ) : DownloadConditions {
     override suspend fun network(): NetworkKind = kind
     override suspend fun freeBytes(): Long = freeError?.let { throw it } ?: free
+}
+
+/** Free space that follows the fake disk: [capacity] less every file on it. */
+private class DiskConditions(private val fs: FakeFileSystem, private val capacity: Long) : DownloadConditions {
+    override suspend fun network(): NetworkKind = NetworkKind.UNMETERED
+    override suspend fun freeBytes(): Long =
+        capacity - fs.allPaths.sumOf { path -> fs.metadataOrNull(path)?.takeIf { it.isRegularFile }?.size ?: 0L }
 }
 
 /** A registry store whose every write does [onUpdate]: throws, as a full disk does, or never returns. */
