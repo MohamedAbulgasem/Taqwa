@@ -27,7 +27,7 @@ object CountdownFormatter {
         val minutes = ((totalSeconds % 3_600) / 60).toInt()
         val seconds = (totalSeconds % 60).toInt()
 
-        val useWestern = CountdownDigits.westernFallback(format.languageTag(), tabularDigitsVerified)
+        val useWestern = CountdownDigits.westernFallback(format.languageTag(), format.localizedDigits(0), tabularDigitsVerified)
         return if (useWestern) {
             "$hours:${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}"
         } else {

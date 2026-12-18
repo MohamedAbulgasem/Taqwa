@@ -158,4 +158,14 @@ class AndroidPlatformFormatTest {
         assertEquals("AM" to "PM", arabic.dayPeriods(UiLanguage.ENGLISH))
         assertEquals("\u0661\u0668", arabic.localizedDigits(18))
     }
+
+    @Test
+    fun theZeroTheRingAsksForIsTheLocalesOwnWhereNoTagRuleNamesIt() {
+        // The countdown ring's Western fallback reads this zero (CountdownDigits.westernFallback):
+        // Iraqi Arabic and Indian Urdu write their own digits at their defaults, though the tag
+        // rule names neither, and Emirati Arabic writes Western ones.
+        assertEquals(Char(0x0660).toString(), format("ar-IQ", ClockFormat.TWENTY_FOUR_HOUR).localizedDigits(0))
+        assertEquals(Char(0x06F0).toString(), format("ur-IN", ClockFormat.TWENTY_FOUR_HOUR).localizedDigits(0))
+        assertEquals("0", format("ar-AE", ClockFormat.TWENTY_FOUR_HOUR).localizedDigits(0))
+    }
 }
