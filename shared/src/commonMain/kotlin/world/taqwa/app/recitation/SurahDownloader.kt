@@ -41,9 +41,11 @@ expect class SurahDownloader(
 
     /**
      * "Download the whole Quran for this reciter" (spec §12.8): every surah the reader does not
-     * already own, in surah order, as one batch that reports itself as a batch.
+     * already own, in surah order, as one batch that reports itself as a batch. [firstSurah], the
+     * surah whose download sheet asked, goes first; the rest follow in surah order
+     * ([wholeQuranOrder]).
      */
-    fun enqueueReciter(reciterId: String, allowMobileOnce: Boolean = false)
+    fun enqueueReciter(reciterId: String, allowMobileOnce: Boolean = false, firstSurah: Int? = null)
 
     fun cancel(key: DownloadKey)
 

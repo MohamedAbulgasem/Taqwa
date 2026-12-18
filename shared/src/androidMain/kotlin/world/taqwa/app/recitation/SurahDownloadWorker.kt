@@ -95,6 +95,9 @@ class SurahDownloadWorker(
                 source = HttpByteSource(),
                 conditions = AndroidDownloadConditions(applicationContext),
             )
+            // A part as large as the surah is fetched again, not resumed, so it goes before the
+            // room is checked: left on disk it was counted as space used (bug hunt N8).
+            loop.dropStalePart(key, asset)
             loop.precheck(asset, inputData.getBoolean(RecitationWork.KEY_ALLOW_METERED, false))
                 ?.let { return failure(it) }
 

@@ -204,8 +204,12 @@ class RecitationControllerTest {
         val batches = mutableListOf<Pair<String, Boolean>>()
         val batchesCancelled = mutableListOf<String>()
 
-        override fun enqueueReciter(reciterId: String, allowMobileOnce: Boolean) {
+        /** The surah each whole-Quran request named to go first, in order (Q5): null from Settings. */
+        val firstSurahs = mutableListOf<Int?>()
+
+        override fun enqueueReciter(reciterId: String, allowMobileOnce: Boolean, firstSurah: Int?) {
             batches += reciterId to allowMobileOnce
+            firstSurahs += firstSurah
         }
 
         override fun cancelReciter(reciterId: String) {
@@ -3402,9 +3406,10 @@ class RecitationControllerTest {
         }
 
     /**
-     * A failure read again from the same record each time (Android's finished work) is not
-     * numbered: a new attempt that fails the same way is an equal state, and when the Queued
-     * between them is not seen, only taking it as news keeps the reader from waiting on nothing.
+     * A failure with no number (attempt 0): a new attempt that fails the same way is an equal
+     * state, and when the Queued between them is not seen, only taking it as news keeps the reader
+     * from waiting on nothing. No downloader reports one since Android's finished work is numbered
+     * from its work id (WP1b); this is the test of the guard that stays for one that might.
      */
     @Test
     fun `an unnumbered failure on record still opens the sheet when the new attempt fails the same way`() =
@@ -3445,5 +3450,138 @@ class RecitationControllerTest {
             harness.library.put("ar.alafasy", setOf(112))
 
             assertEquals(listOf(Triple("ar.alafasy", 112, 1)), harness.player.loads)
+        }
+
+    // ── WP1b: the sheet's surah first (Q5) ──────────────────────────────────────────────
+
+    /**
+     * The whole Quran asked for from a surah's sheet (Q5, 18 Dec 2026): the downloader is told
+     * which surah the sheet's play waits for, and fetches it ahead of the rest, so the play waits
+     * for one surah rather than for every surah before it.
+     */
+    @Test
+    fun `the whole Quran asked for from a sheet names the sheet's surah first`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val harness = Harness()
+            val controller = controller(harness, backgroundScope)
+            controller.requestPlay(2, 255)
+
+            controller.downloadWholeQuran()
+
+            assertEquals(listOf<Int?>(2), harness.downloader.firstSurahs)
+        }
+
+    /** Characterisation: from Settings no sheet is up, and the batch keeps surah order. */
+    @Test
+    fun `the whole Quran asked for from settings names no surah first`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val harness = Harness()
+            val controller = controller(harness, backgroundScope)
+
+            controller.downloadWholeQuran()
+
+            assertEquals(listOf<Int?>(null), harness.downloader.firstSurahs)
+        }
+
+    // ── WP1b: a voice picked again while another surah's play waits (WP1 q2) ─────────────
+
+    /**
+     * Without asking: Al-Ikhlas heard in Alafasy, Al-Husary picked (its copy on its way), play
+     * tapped on Al-Baqarah (the newest ask, which ends the switch), then Al-Husary picked again.
+     * That pick is the newest ask now: the switch it asks for is armed again, and Al-Ikhlas
+     * changes voice at the ayah being heard when its copy lands.
+     */
+    @Test
+    fun `a voice picked again while a play of another surah waits moves the heard surah when its copy lands`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val harness = Harness()
+            harness.settings.stored.value = RecitationSettings(autoDownload = true, autoDownloadAsked = true)
+            harness.library.put("ar.alafasy", setOf(112))
+            val controller = controller(harness, backgroundScope)
+            controller.requestPlay(112, 1)
+            harness.player.emit(PlaybackState(reciterId = "ar.alafasy", surah = 112, ayah = 3, ayahCount = 4, playing = true))
+            controller.pickReciter("ar.husary")
+            controller.requestPlay(2, 255)
+
+            controller.pickReciter("ar.husary")
+            harness.library.put("ar.husary", setOf(112))
+
+            assertEquals(Triple("ar.husary", 112, 3), harness.player.loads.last())
+        }
+
+    /**
+     * The trade-off: the play of the other surah gives way to the pick. Its download goes on, but
+     * it no longer starts by itself when it lands.
+     */
+    @Test
+    fun `that play of another surah gives way and does not start when its surah lands`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val harness = Harness()
+            harness.settings.stored.value = RecitationSettings(autoDownload = true, autoDownloadAsked = true)
+            harness.library.put("ar.alafasy", setOf(112))
+            val controller = controller(harness, backgroundScope)
+            controller.requestPlay(112, 1)
+            harness.player.emit(PlaybackState(reciterId = "ar.alafasy", surah = 112, ayah = 3, ayahCount = 4, playing = true))
+            controller.pickReciter("ar.husary")
+            controller.requestPlay(2, 255)
+
+            controller.pickReciter("ar.husary")
+            harness.library.put("ar.husary", setOf(2, 112))
+
+            assertTrue(harness.player.loads.none { it.first == "ar.husary" && it.second == 2 }, "${harness.player.loads}")
+        }
+
+    /**
+     * Asking first: the switch to Al-Husary confirmed on Al-Ikhlas's sheet and the sheet closed,
+     * then Al-Baqarah confirmed and closed (which ends the switch), then Al-Husary picked again
+     * while its Al-Ikhlas is arriving. The sheet opens on the progress bar saying Alafasy keeps
+     * playing until the copy lands, and that promise is armed.
+     */
+    @Test
+    fun `a voice picked again while another surah's play waits arms the switch its running sheet promises`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val harness = Harness()
+            harness.library.put("ar.alafasy", setOf(112))
+            val controller = controller(harness, backgroundScope)
+            controller.requestPlay(112, 1)
+            harness.player.emit(PlaybackState(reciterId = "ar.alafasy", surah = 112, ayah = 3, ayahCount = 4, playing = true))
+            controller.pickReciter("ar.husary")
+            controller.confirmDownload(allowMobileOnce = false)
+            controller.dismissSheet()
+            controller.requestPlay(2, 255)
+            controller.confirmDownload(allowMobileOnce = false)
+            controller.dismissSheet()
+            harness.downloader.emit(mapOf(DownloadKey("ar.husary", 112) to DownloadState.Downloading(1L, 10L)))
+
+            controller.openPicker()
+            controller.pickReciter("ar.husary")
+            val sheet = assertNotNull(controller.state.value.sheet)
+            assertEquals(112, sheet.surah)
+            assertEquals("ar.alafasy", sheet.playingMeanwhile?.id)
+            harness.library.put("ar.husary", setOf(112))
+
+            assertEquals(Triple("ar.husary", 112, 3), harness.player.loads.last())
+        }
+
+    /**
+     * Guard: a play of the heard surah itself, asked for in the new voice, is no other surah's
+     * play. Picked again, it is kept, from the ayah it asked for rather than the one being heard.
+     */
+    @Test
+    fun `a voice picked again keeps a play of the heard surah from the ayah it asked for`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val harness = Harness()
+            harness.settings.stored.value = RecitationSettings(autoDownload = true, autoDownloadAsked = true)
+            harness.library.put("ar.alafasy", setOf(112))
+            val controller = controller(harness, backgroundScope)
+            controller.requestPlay(112, 1)
+            harness.player.emit(PlaybackState(reciterId = "ar.alafasy", surah = 112, ayah = 3, ayahCount = 4, playing = true))
+            controller.pickReciter("ar.husary")
+            controller.requestPlay(112, 4)
+
+            controller.pickReciter("ar.husary")
+            harness.library.put("ar.husary", setOf(112))
+
+            assertEquals(Triple("ar.husary", 112, 4), harness.player.loads.last())
         }
 }

@@ -784,12 +784,13 @@ class RecitationController(
      * An ask for [key] about to go to the downloader. A refusal it still has on record answered an
      * earlier ask, and until the downloader answers this one it is not news: counted as already
      * put in front of the reader, so only a new refusal opens the sheet or ends the waiting play
-     * (spec §15.3). Only a refusal numbered afresh ([DownloadState.Failed.attempt]) can be told
-     * from the answer, though: one read again from the same record each time (Android's finished
-     * work) keeps 0, the new attempt's failing the same way is equal to it, and the Queued between
-     * them may never be seen, so counting it as shown could leave the reader waiting on nothing.
-     * Called at every ask that can follow a refusal: "without asking", the next surah, a confirm,
-     * a Retry, the whole Quran from the sheet, and a voice picked again.
+     * (spec §15.3). Only a numbered refusal ([DownloadState.Failed.attempt]) can be told from the
+     * answer, though: an unnumbered one (0) is equal to the new attempt's failing the same way, and
+     * the Queued between them may never be seen, so counting it as shown could leave the reader
+     * waiting on nothing. No downloader reports one since Android's finished work is numbered from
+     * its work id; the guard stays for one that might. Called at every ask that can follow a
+     * refusal: "without asking", the next surah, a confirm, a Retry, the whole Quran from the
+     * sheet, and a voice picked again.
      */
     private fun askedAgain(key: DownloadKey) {
         (downloader.states.value[key] as? DownloadState.Failed)
@@ -972,11 +973,13 @@ class RecitationController(
     // ── The whole Quran (spec §5.4, §12.8) ──────────────────────────────────────────────
 
     /**
-     * Every surah of the current reciter the reader does not already own, as one batch. The
-     * downloader decides the order and the free-space refusal (Android also runs two at a time;
-     * iOS's refusal counts what is already on its way); all this does is say which voice,
-     * remember that a batch is running, and — as with a single surah — pass the sheet's one-time
-     * mobile-data override straight through.
+     * Every surah of the current reciter the reader does not already own, as one batch. Asked for
+     * from a surah's sheet, the downloader puts that surah first, so the play the sheet promises
+     * waits for that one surah rather than for every surah before it (Q5); the rest go in surah
+     * order. The downloader decides the free-space refusal (Android also runs two at a time;
+     * iOS's refusal counts what is already on its way); all this does is say which voice and
+     * which surah first, remember that a batch is running, and — as with a single surah — pass
+     * the sheet's one-time mobile-data override straight through.
      */
     fun downloadWholeQuran(allowMobileOnce: Boolean = false) {
         engage()
@@ -988,8 +991,9 @@ class RecitationController(
         // From the sheet's link: its surah is one of the batch, and the play the sheet promises
         // waits for it as a confirm's would. Armed now, not when the batch reports the surah: the
         // report comes later, and the sheet may be closed by then.
-        sheetSurah.value?.let { askFor(sheetPlay(voice.id, it)) }
-        downloader.enqueueReciter(voice.id, allowMobileOnce)
+        val offered = sheetSurah.value
+        offered?.let { askFor(sheetPlay(voice.id, it)) }
+        downloader.enqueueReciter(voice.id, allowMobileOnce, firstSurah = offered)
     }
 
     /**
@@ -1198,6 +1202,10 @@ class RecitationController(
             }
             if (hadPausedForPreview) player.play()
             picker.value = false
+            // A wait for anything but the surah being heard in this voice gives way to this pick: the
+            // newest ask wins, as a sheet opened on another surah ends a plain play (playOrOffer). A
+            // wait on the heard surah stays, so a re-pick keeps the switch it asks for again.
+            if (pending?.let { it.reciterId == id && it.surah == surah } != true) pending = null
             // The copy may already be on its way — this very switch, dismissed and re-picked, or a
             // whole-Quran batch. The sheet then opens on its progress bar, which has no button to
             // arm anything with, so the switch is armed here; a Ready face's confirm overwrites it.
