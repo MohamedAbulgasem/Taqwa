@@ -21,6 +21,14 @@ class LaunchDecisionTest {
     }
 
     @Test
+    fun thePrayerTimesWidgetTappedOverARunningTaqwaClosesTheNewWindow() {
+        // The Prayer times widget's tap is MAIN and LAUNCHER, but Glance gives its intent a data URI of its own
+        // (glance-action:), so it matches no task's root: Android stacked a second MainActivity over any running
+        // Taqwa, one the icon started included, and Back on its Prayer screen landed in the first.
+        assertEquals(LaunchDecision.FINISH, decide(isTaskRoot = false, intent = prayerWidgetTap))
+    }
+
+    @Test
     fun theIconOnAColdStartOpensTheWindowItCreates() {
         assertEquals(LaunchDecision.RECORD, decide(isTaskRoot = true, intent = icon))
     }
@@ -105,6 +113,13 @@ class LaunchDecisionTest {
         launcher,
         Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED or
             Intent.FLAG_ACTIVITY_BROUGHT_TO_FRONT,
+    )
+
+    /** The Prayer times widget's tap (TaqwaGlanceWidget's launchIntent through Glance): flg=0x10400000. */
+    private val prayerWidgetTap = Shape(
+        Intent.ACTION_MAIN,
+        launcher,
+        Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_BROUGHT_TO_FRONT,
     )
 
     /** The ayah widget's tap (TaqwaAyahGlanceWidget): flg=0x34000000 and no category. */

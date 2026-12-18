@@ -121,10 +121,13 @@ internal enum class LaunchDecision {
  * widget's OPEN_AYAH and data URI at its root, so each tap on the icon stacked another Taqwa on
  * it, and Back on its Prayer screen landed in the Taqwa under it instead of leaving (Android 16
  * emulator, 18 December 2026). Closing the new window shows the one under it as the person left
- * it, which is what the icon does for a task the icon started. A launcher always sends
- * FLAG_ACTIVITY_NEW_TASK: without it the window was started inside another app's task, the window
- * under it is that app's, and closing it would open nothing. A window created again with its
- * state is never closed under the person using it.
+ * it, which is what the icon does for a task the icon started. The Prayer times widget's tap
+ * carries the launcher's action and category too, but Glance gives its intent a data URI of its
+ * own (glance-action:), so it matches no task's root and stacked a Taqwa over any running one, a
+ * task the icon started included (same emulator); it is closed the same way. A launcher always
+ * sends FLAG_ACTIVITY_NEW_TASK: without it the window was started inside another app's task, the
+ * window under it is that app's, and closing it would open nothing. A window created again with
+ * its state is never closed under the person using it.
  *
  * [LaunchDecision.IGNORE] is for an intent the system hands back. A window created again with its
  * saved state (after the process was killed in the background, or for a change the manifest does
