@@ -1202,6 +1202,10 @@ class RecitationController(
             }
             if (hadPausedForPreview) player.play()
             picker.value = false
+            // A wait for anything but the surah being heard in this voice gives way to this pick: the
+            // newest ask wins, as a sheet opened on another surah ends a plain play (playOrOffer). A
+            // wait on the heard surah stays, so a re-pick keeps the switch it asks for again.
+            if (pending?.let { it.reciterId == id && it.surah == surah } != true) pending = null
             // The copy may already be on its way — this very switch, dismissed and re-picked, or a
             // whole-Quran batch. The sheet then opens on its progress bar, which has no button to
             // arm anything with, so the switch is armed here; a Ready face's confirm overwrites it.
