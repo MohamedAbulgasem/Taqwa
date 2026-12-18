@@ -26,12 +26,14 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.layout.SubcomposeLayout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.jetbrains.compose.resources.StringResource
@@ -61,6 +63,7 @@ import world.taqwa.app.resources.qibla_facing_qibla
 import world.taqwa.app.resources.qibla_hold_flat
 import world.taqwa.app.resources.qibla_interference_help
 import world.taqwa.app.resources.qibla_interference_title
+import world.taqwa.app.resources.qibla_near_kaaba
 import world.taqwa.app.resources.qibla_needs_calibrating
 import world.taqwa.app.resources.qibla_no_sensor_body
 import world.taqwa.app.resources.qibla_no_sensor_title
@@ -92,6 +95,7 @@ fun QiblaScreen(state: QiblaUiState, onBack: () -> Unit, modifier: Modifier = Mo
         // The chevron, title and subtitle above the dial take about 120 dp, and the readout below
         // it another 90; on a sideways phone that leaves less than the dial's full 312 dp, so the
         // dial shrinks to what is actually there rather than running off the bottom of the screen.
+        // [DialOver] shrinks it further where the help under it needs the room (H3-3).
         val dialSize = minOf(DialSize, maxHeight - 210.dp, maxWidth - 32.dp)
         val body: @Composable ColumnScope.() -> Unit = {
             // Pushed from the Prayer screen's Qibla card (iteration 8), so it gets the same chevron
@@ -120,18 +124,23 @@ fun QiblaScreen(state: QiblaUiState, onBack: () -> Unit, modifier: Modifier = Mo
                 // Not amber: nothing here is going to be fixed by doing something, so this is a
                 // statement of fact in the secondary colour rather than a call to action.
                 is QiblaUiState.BestEffort -> SubtitleLook(Res.string.qibla_best_effort_title, colors.textSecondary)
+                // Near the Kaaba the compass has no state worth a word: the line below says it all.
+                QiblaUiState.NearKaaba -> null
             }
-            Subtitle(stringResource(subtitle.text), subtitle.color, subtitle.weight)
+            if (subtitle != null) Subtitle(stringResource(subtitle.text), subtitle.color, subtitle.weight)
 
             // The dial and its readout sit as one block in the middle of what is left, rather than
             // riding at the top of a mostly empty screen.
             Spacer(Modifier.weight(1f))
             // One dial for every state that draws one, so that its node, and the live region on it,
-            // survive every change between them (spec §2). It is the first child of each of those
-            // states' blocks, as it was, and remembers nothing but a text measurer, so keeping its
-            // node draws nothing differently.
+            // survive every change between them (spec §2). It sits above each of those states'
+            // blocks, as it did, in a slot of its own in [DialOver], and remembers nothing but a text
+            // measurer, so keeping its node draws nothing differently.
             val dial = when (state) {
                 is QiblaUiState.NoSensor -> null
+                // Nothing that points (H3-1): the place the app holds can be kilometres from the
+                // phone, and this close that turns the bearing anywhere.
+                QiblaUiState.NearKaaba -> null
                 is QiblaUiState.Searching -> DialLook(state.headingDegrees, state.bearingDegrees, aligned = false, dimmed = false)
                 is QiblaUiState.Aligned -> DialLook(state.headingDegrees, state.bearingDegrees, aligned = true, dimmed = false)
                 // No needle, as in best effort: a heading the gate does not trust is no
@@ -143,68 +152,85 @@ fun QiblaScreen(state: QiblaUiState, onBack: () -> Unit, modifier: Modifier = Mo
                 // the same screen, but with no needle and no marker: there is nothing to point at.
                 is QiblaUiState.BestEffort -> DialLook(0.0, state.bearingDegrees, aligned = false, dimmed = true, needle = false)
             }
-            if (dial != null) {
-                QiblaDial(
-                    dial.heading,
-                    dial.bearing,
-                    aligned = dial.aligned,
-                    dimmed = dial.dimmed,
-                    needle = dial.needle,
-                    diameter = dialSize,
-                    description = (state as? QiblaUiState.Searching)?.guidance?.let { turnWords(it) },
-                )
-            }
-            when (state) {
-                is QiblaUiState.NoSensor -> {
-                    Text(
-                        stringResource(Res.string.qibla_no_sensor_body),
-                        style = TaqwaText.caption,
-                        color = colors.textSecondary,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.padding(horizontal = 36.dp),
-                    )
-                    // "The bearing below": both numbers are computed from the location and need
-                    // no sensor (spec §10, §12), so a phone without one still gets them.
-                    Readout(state.bearingDegrees, state.distanceKm)
-                }
-
-                is QiblaUiState.Searching -> Readout(state.bearingDegrees, state.distanceKm)
-
-                is QiblaUiState.Aligned -> Readout(state.bearingDegrees, state.distanceKm)
-
-                is QiblaUiState.LowAccuracy -> {
-                    Spacer(Modifier.height(12.dp))
-                    // The figure of eight is drawn only when it is the actual remedy. Under
-                    // interference it would be an instruction that cannot work.
-                    if (state.reason == CompassLowReason.CALIBRATION) {
-                        FigureOfEight()
-                        Spacer(Modifier.height(15.dp))
+            // What the state shows under the dial, or in its place where it draws none.
+            val under: @Composable () -> Unit = {
+                when (state) {
+                    is QiblaUiState.NoSensor -> {
+                        Text(
+                            stringResource(Res.string.qibla_no_sensor_body),
+                            style = TaqwaText.caption,
+                            color = colors.textSecondary,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.padding(horizontal = 36.dp),
+                        )
+                        // "The bearing below": both numbers are computed from the location and need
+                        // no sensor (spec §10, §12), so a phone without one still gets them.
+                        Readout(state.bearingDegrees, state.distanceKm)
                     }
-                    Help(
-                        stringResource(
-                            when (state.reason) {
-                                CompassLowReason.CALIBRATION -> Res.string.qibla_calibration_help
-                                CompassLowReason.INTERFERENCE -> Res.string.qibla_interference_help
-                            },
-                        ),
-                    )
-                }
 
-                // The bearing and the distance are arithmetic on the location and are as correct
-                // here as in any other state, so they are shown — under a caveat that does not go
-                // away, saying which of the two problems this device has.
-                is QiblaUiState.BestEffort -> {
-                    Readout(state.bearingDegrees, state.distanceKm)
-                    Spacer(Modifier.height(15.dp))
-                    Help(
-                        stringResource(
-                            when (state.reason) {
-                                CompassLowReason.CALIBRATION -> Res.string.qibla_best_effort_calibration
-                                CompassLowReason.INTERFERENCE -> Res.string.qibla_best_effort_interference
-                            },
-                        ),
-                    )
+                    is QiblaUiState.Searching -> Readout(state.bearingDegrees, state.distanceKm)
+
+                    // In the dial's place, one line: the owner's words, 18 December 2026. No bearing
+                    // and no distance, the two numbers the place gets wrong this close. A polite live
+                    // region on the text itself, so a screen reader is told it as it comes; it never
+                    // changes, so it is told once.
+                    QiblaUiState.NearKaaba -> Help(stringResource(Res.string.qibla_near_kaaba), live = true)
+
+                    is QiblaUiState.Aligned -> Readout(state.bearingDegrees, state.distanceKm)
+
+                    is QiblaUiState.LowAccuracy -> {
+                        Spacer(Modifier.height(12.dp))
+                        // The figure of eight is drawn only when it is the actual remedy. Under
+                        // interference it would be an instruction that cannot work.
+                        if (state.reason == CompassLowReason.CALIBRATION) {
+                            FigureOfEight()
+                            Spacer(Modifier.height(15.dp))
+                        }
+                        Help(
+                            stringResource(
+                                when (state.reason) {
+                                    CompassLowReason.CALIBRATION -> Res.string.qibla_calibration_help
+                                    CompassLowReason.INTERFERENCE -> Res.string.qibla_interference_help
+                                },
+                            ),
+                        )
+                    }
+
+                    // The bearing and the distance are arithmetic on the location and are as correct
+                    // here as in any other state, so they are shown — under a caveat that does not go
+                    // away, saying which of the two problems this device has.
+                    is QiblaUiState.BestEffort -> {
+                        Readout(state.bearingDegrees, state.distanceKm)
+                        Spacer(Modifier.height(15.dp))
+                        Help(
+                            stringResource(
+                                when (state.reason) {
+                                    CompassLowReason.CALIBRATION -> Res.string.qibla_best_effort_calibration
+                                    CompassLowReason.INTERFERENCE -> Res.string.qibla_best_effort_interference
+                                },
+                            ),
+                        )
+                    }
                 }
+            }
+            if (dial != null) {
+                DialOver(
+                    largest = dialSize,
+                    dial = { diameter ->
+                        QiblaDial(
+                            dial.heading,
+                            dial.bearing,
+                            aligned = dial.aligned,
+                            dimmed = dial.dimmed,
+                            needle = dial.needle,
+                            diameter = diameter,
+                            description = (state as? QiblaUiState.Searching)?.guidance?.let { turnWords(it) },
+                        )
+                    },
+                    under = under,
+                )
+            } else {
+                under()
             }
             Spacer(Modifier.weight(1f))
         }
@@ -237,6 +263,57 @@ fun QiblaScreen(state: QiblaUiState, onBack: () -> Unit, modifier: Modifier = Mo
     }
 }
 
+/**
+ * The dial over what its state shows under it (H3-3). What is under it is measured first, and the
+ * dial takes what is left of the column's height, up to [largest]. On a 360 × 640 phone, 360 × 568
+ * once Android's bars are taken, the dial kept its whole 312 dp, the 210 dp kept for the rest did
+ * not count the help, and in low accuracy and best effort the help's last lines ran off the screen.
+ *
+ * Where both fit, the dial is [largest] and what is under it is a column of the same width and
+ * alignment straight below it, so every piece is where the screen's column put it before. Above
+ * the default text size that column scrolls, the height is unbounded, and the dial is [largest] as
+ * before. The dial never shrinks below [SmallestDial] (nor grows past [largest]): a window too
+ * short for that is too short for its help in any case.
+ *
+ * The dial keeps one slot of its own, so its node, and the live region on it, survive every change
+ * between the states that draw it (spec §2).
+ */
+@Composable
+private fun DialOver(largest: Dp, dial: @Composable (diameter: Dp) -> Unit, under: @Composable () -> Unit) {
+    SubcomposeLayout(Modifier.fillMaxWidth()) { constraints ->
+        val loose = constraints.copy(minWidth = 0, minHeight = 0)
+        val below = subcompose(DialSlot.Under) {
+            Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) { under() }
+        }.map { it.measure(loose) }
+        val belowHeight = below.sumOf { it.height }
+        val diameter = if (constraints.hasBoundedHeight) {
+            minOf(largest, maxOf(SmallestDial, (constraints.maxHeight - belowHeight).toDp()))
+        } else {
+            largest
+        }
+        val drawn = subcompose(DialSlot.Dial) { dial(diameter) }.map { it.measure(loose) }
+        val dialHeight = drawn.maxOfOrNull { it.height } ?: 0
+        layout(constraints.maxWidth, (dialHeight + belowHeight).coerceAtMost(constraints.maxHeight)) {
+            // Centred as the screen's column centres a child (Alignment.CenterHorizontally there too).
+            drawn.forEach { it.place(Alignment.CenterHorizontally.align(it.width, constraints.maxWidth, layoutDirection), 0) }
+            var y = dialHeight
+            below.forEach {
+                it.place(0, y)
+                y += it.height
+            }
+        }
+    }
+}
+
+private enum class DialSlot { Dial, Under }
+
+/**
+ * The smallest the dial gets for the help's sake, under two fifths of its 312 dp. No phone held
+ * upright comes near it at the default text size: the 360 × 568 phone's longest help leaves the
+ * dial over 200 dp.
+ */
+private val SmallestDial = 120.dp
+
 /** The subtitle's words, colour and weight in one state. */
 private class SubtitleLook(val text: StringResource, val color: Color, val weight: FontWeight? = null)
 
@@ -263,15 +340,21 @@ private fun turnWords(guidance: Guidance): String = pluralStringResource(
     LocalPlatformFormat.current.localizedDigits(guidance.degrees),
 )
 
-/** The one paragraph of body copy the non-pointing states share, so they stay identical. */
+/**
+ * The one paragraph of body copy the non-pointing states share, so they stay identical. [live]
+ * makes it a polite live region, on the text's own node: CMP 1.12.1's iOS mediator announces a live
+ * region only from that node's own label.
+ */
 @Composable
-private fun Help(text: String) {
+private fun Help(text: String, live: Boolean = false) {
     Text(
         text,
         style = TaqwaText.caption.copy(fontSize = 15.sp, lineHeight = 24.sp),
         color = LocalTaqwaColors.current.textSecondary,
         textAlign = TextAlign.Center,
-        modifier = Modifier.padding(horizontal = 36.dp),
+        modifier = Modifier
+            .padding(horizontal = 36.dp)
+            .then(if (live) Modifier.semantics { liveRegion = LiveRegionMode.Polite } else Modifier),
     )
 }
 

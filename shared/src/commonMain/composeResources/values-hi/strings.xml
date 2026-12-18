@@ -677,6 +677,7 @@
     <string name="qibla_best_effort_title">कंपास उपलब्ध नहीं</string>
     <string name="qibla_best_effort_calibration">इस फ़ोन का कंपास कैलिब्रेट नहीं हो सका। दिखाई गई दिशा और दूरी सही हैं — इन्हें किसी अलग कंपास के साथ इस्तेमाल करें।</string>
     <string name="qibla_best_effort_interference">यहाँ की चुंबकीय गड़बड़ी इस फ़ोन के कंपास के लिए बहुत ज़्यादा है। दिखाई गई दिशा और दूरी सही हैं — इन्हें किसी अलग कंपास के साथ इस्तेमाल करें।</string>
+    <string name="qibla_near_kaaba">आप काबा के पास हैं: सीधे उसकी ओर मुँह करें। इतने पास कंपास दिशा ठीक से नहीं दिखा पाता।</string>
     <string name="qibla_distance">मक्का · %1$s किमी दूर</string>
     <string name="qibla_bearing">%1$s°</string>
     <!-- The compass letters: उत्तर, पूर्व, दक्षिण, पश्चिम, shortened as Hindi compasses print them. -->

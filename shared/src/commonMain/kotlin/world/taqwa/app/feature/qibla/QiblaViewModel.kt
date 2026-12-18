@@ -51,6 +51,14 @@ sealed interface QiblaUiState {
         val distanceKm: Double,
         val reason: CompassLowReason,
     ) : QiblaUiState
+
+    /**
+     * Within [QiblaMath.NEAR_KAABA_KM] of the Kaaba (H3-1). The place the app holds can be
+     * kilometres from the phone, and this close that turns the bearing anywhere: Makkah's city point
+     * points 172.9° where the Clock Tower's bearing is about 358°. So nothing here points, and no
+     * number is shown: one line says to face the Kaaba itself.
+     */
+    data object NearKaaba : QiblaUiState
 }
 
 /**
@@ -74,11 +82,14 @@ class QiblaViewModel(
     private val bearing = QiblaMath.bearing(location)
     private val distance = QiblaMath.distanceKm(location)
 
+    /** Near the Kaaba nothing points (H3-1): the state never leaves [QiblaUiState.NearKaaba]. */
+    private val nearKaaba = QiblaMath.isNearKaaba(location)
+
     private val _state = MutableStateFlow<QiblaUiState>(
-        if (compassSource.hasSensor()) {
-            QiblaUiState.Searching(0.0, bearing, distance)
-        } else {
-            QiblaUiState.NoSensor(bearing, distance)
+        when {
+            nearKaaba -> QiblaUiState.NearKaaba
+            compassSource.hasSensor() -> QiblaUiState.Searching(0.0, bearing, distance)
+            else -> QiblaUiState.NoSensor(bearing, distance)
         },
     )
     val state: StateFlow<QiblaUiState> = _state.asStateFlow()
@@ -105,9 +116,12 @@ class QiblaViewModel(
      * from :watchcore's [QiblaGuidanceTracker] on the readings' own monotonic clock, as both watches
      * have it (`WatchQibla`): it changes only past a step's margin and at most every 1.5 s, and every
      * other state clears it, so the turn is told afresh when the dial searches again.
+     *
+     * Near the Kaaba it returns at once, as with no sensor: no reading could make the bearing true,
+     * so none is asked for, and nothing ticks, aligns or tells a turn.
      */
     suspend fun collectWhileActive() {
-        if (!compassSource.hasSensor()) return
+        if (nearKaaba || !compassSource.hasSensor()) return
         filter.reset()
         gate.reset()
         guidance.reset()

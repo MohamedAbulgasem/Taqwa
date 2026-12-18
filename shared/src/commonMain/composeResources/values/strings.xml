@@ -669,6 +669,10 @@
     <string name="qibla_best_effort_title">Compass unavailable</string>
     <string name="qibla_best_effort_calibration">This phone’s compass could not be calibrated. The bearing and distance shown are correct — use them with a separate compass.</string>
     <string name="qibla_best_effort_interference">The magnetic interference here is too strong for this phone’s compass. The bearing and distance shown are correct — use them with a separate compass.</string>
+    <!-- Qibla, near the Kaaba (QiblaMath.NEAR_KAABA_KM, H3-1): the place the app holds can be
+         kilometres from the phone, which this close turns the bearing anywhere, so the screen
+         draws no dial and no numbers, only this line. The owner's wording, 18 December 2026. -->
+    <string name="qibla_near_kaaba">You’re near the Kaaba: face it directly. The compass can’t point accurately this close.</string>
     <string name="qibla_distance">Makkah · %1$s km away</string>
     <string name="qibla_bearing">%1$s°</string>
     <string name="qibla_cardinal_north">N</string>

@@ -2,9 +2,11 @@ package world.taqwa.app.feature.qibla
 
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import world.taqwa.app.domain.GeoLocation
 import world.taqwa.app.qibla.CompassLowReason
@@ -329,5 +331,65 @@ class QiblaViewModelTest {
         backgroundScope.startCollecting(vm)
         source.readingsFlow.emit(goodAt(-31.0, at = 200))
         assertEquals(Guidance(Turn.RIGHT, 30), vm.guidanceAt(-31.0))
+    }
+
+    // --- Near the Kaaba (H3-1). The place the app holds can be kilometres from the phone, and this
+    // close that turns the bearing anywhere: Makkah's city point gives 172.9° where the Clock
+    // Tower's is about 358°. So nothing points there: no needle, no tick, never "Facing qibla".
+
+    /** Makkah's own city point, the one choosing Makkah in the city search gives, 0.46 km out. */
+    private val makkah = GeoLocation(21.42664, 39.82563, "Asia/Riyadh", "Makkah", "SA")
+
+    @Test
+    fun nearTheKaabaTheStateIsNearKaabaAndTheCompassIsNeverListenedTo() = runTest {
+        val source = FakeCompassSource()
+        val vm = QiblaViewModel(makkah, source, FakeHaptics())
+        assertEquals(QiblaUiState.NearKaaba, vm.state.value)
+        val collecting = backgroundScope.startCollecting(vm)
+        // Nothing subscribes to the readings, so no sensor is registered for the screen.
+        assertEquals(0, source.readingsFlow.subscriptionCount.value)
+        assertTrue(collecting.isCompleted)
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun nearTheKaabaFacingTheBearingNeverAlignsOrTicks() = runTest {
+        val source = FakeCompassSource()
+        val haptics = FakeHaptics()
+        val vm = QiblaViewModel(makkah, source, haptics, filter = HeadingFilter(smoothing = 1.0))
+        backgroundScope.startCollecting(vm)
+        // The city point's bearing, which turns a pilgrim at the Clock Tower away from the Kaaba,
+        // and around it.
+        val cityPoints = QiblaMath.bearing(makkah)
+        listOf(cityPoints, cityPoints + 2.0, cityPoints - 3.0, cityPoints).forEachIndexed { i, heading ->
+            source.readingsFlow.emit(good(heading, at = i * 20L))
+            runCurrent()
+            assertEquals(QiblaUiState.NearKaaba, vm.state.value, "after reading $i")
+        }
+        assertEquals(0, haptics.tickCount)
+    }
+
+    @Test
+    fun nearTheKaabaAPhoneWithNoCompassIsToldTheSame() {
+        val source = FakeCompassSource(sensorPresent = false)
+        assertEquals(QiblaUiState.NearKaaba, QiblaViewModel(makkah, source, FakeHaptics()).state.value)
+    }
+
+    @Test
+    fun nearTheKaabaThePhoneKeepsItsOwnScreenTimeout() {
+        assertFalse(QiblaUiState.NearKaaba.keepsScreenOn)
+    }
+
+    @Test
+    fun justBeyondTheNearKaabaThresholdTheCompassAlignsAndTicksAsBefore() = runTest {
+        val outside = GeoLocation(22.3263, 39.8262, "Asia/Riyadh", "100.5 km north", "SA")
+        val source = FakeCompassSource()
+        val haptics = FakeHaptics()
+        val vm = QiblaViewModel(outside, source, haptics, filter = HeadingFilter(smoothing = 1.0))
+        assertIs<QiblaUiState.Searching>(vm.state.value)
+        backgroundScope.startCollecting(vm)
+        source.readingsFlow.emit(good(QiblaMath.bearing(outside), at = 0))
+        vm.state.first { it is QiblaUiState.Aligned }
+        assertEquals(1, haptics.tickCount)
     }
 }

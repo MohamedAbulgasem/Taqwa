@@ -65,6 +65,8 @@ class WatchDialParityTest {
         is QiblaUiState.Aligned -> Shown("Aligned", heading = headingDegrees)
         is QiblaUiState.LowAccuracy -> Shown("Low", reason = reason)
         is QiblaUiState.BestEffort -> Shown("BestEffort", reason = reason)
+        // The watch has no place, so no near-Kaaba state; Cape Town's run never reaches it.
+        QiblaUiState.NearKaaba -> Shown("NearKaaba")
     }
 
     private fun DialState.shown(): Shown = when (this) {
