@@ -1297,9 +1297,13 @@ class RecitationController(
                 pausedForPreview = true
                 player.pause()
             }
-            clips.play(bytes) {
-                scope.launch { if (previewing.value == id) endPreview() }
-            }
+            clips.play(
+                bytes,
+                // The phone took the audio (another app's sound, the headphones out): the
+                // recitation it paused stays paused, and the row goes back to its triangle.
+                onInterrupted = { scope.launch { if (previewing.value == id) endPreview(resume = false) } },
+                onEnd = { scope.launch { if (previewing.value == id) endPreview() } },
+            )
             previewTimeout?.cancel()
             previewTimeout = scope.launch {
                 delay(PREVIEW_MILLIS)
@@ -1476,9 +1480,14 @@ class RecitationController(
         }
         adhkarClip.value = true
         val run = ++adhkarClipRun
-        clips.play(bytes) {
-            scope.launch { if (adhkarClipRun == run) endAdhkarClip(cut = false) }
-        }
+        clips.play(
+            bytes,
+            // The phone took the audio: what the clip paused stays paused.
+            onInterrupted = {
+                scope.launch { if (adhkarClipRun == run) endAdhkarClip(cut = true, giveBack = false) }
+            },
+            onEnd = { scope.launch { if (adhkarClipRun == run) endAdhkarClip(cut = false) } },
+        )
         return true
     }
 
@@ -1487,14 +1496,17 @@ class RecitationController(
      * back the recitation the clip paused — once, and only if there is still one loaded to give
      * it back to: the reader may have dismissed the bar in the meantime. Nothing at all when no
      * clip is playing, so a stop for a passage in the player leaves an audition's clip alone.
+     *
+     * With [giveBack] false the phone cut the clip short (another app took the audio, the
+     * headphones came out): the recitation stays paused, as the reader's own pause would leave it.
      */
-    private fun endAdhkarClip(cut: Boolean) {
+    private fun endAdhkarClip(cut: Boolean, giveBack: Boolean = true) {
         if (!adhkarClip.value) return
         adhkarClip.value = false
         if (cut) clips.stop()
         val paused = pausedForClip
         pausedForClip = false
-        if (paused && player.state.value.surah != null) player.play()
+        if (giveBack && paused && player.state.value.surah != null) player.play()
     }
 
     /**

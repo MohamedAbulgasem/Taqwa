@@ -36,7 +36,7 @@ actual class ClipPlayer actual constructor() {
      * clip is never heard of. */
     private var delegate: NSObject? = null
 
-    actual fun play(bytes: ByteArray, onEnd: () -> Unit) {
+    actual fun play(bytes: ByteArray, onInterrupted: () -> Unit, onEnd: () -> Unit) {
         if (bytes.isEmpty()) {
             // Nothing to play is an end like any other to whoever is waiting for one.
             stop()

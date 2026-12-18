@@ -96,9 +96,15 @@ interface RecitationSettingsPort {
     suspend fun setReadAloud(value: Boolean)
 }
 
-/** The picker's fifteen-second audition. [onEnd] fires when the clip plays out, not on [stop]. */
+/**
+ * The picker's fifteen-second audition and the adhkar's clips. [onEnd] fires when the clip plays
+ * out, not on [stop]. [onInterrupted] fires when the phone took the audio from it instead —
+ * another app's sound, the headphones pulled out, a call holding the focus — and the clip has
+ * already been stopped: whoever paused a recitation for it is not to give it back, since the
+ * phone, not the reader, has just made the room quiet (or loud) again.
+ */
 interface ClipPort {
-    fun play(bytes: ByteArray, onEnd: () -> Unit)
+    fun play(bytes: ByteArray, onInterrupted: () -> Unit, onEnd: () -> Unit)
     fun stop()
 }
 
@@ -135,7 +141,8 @@ fun SettingsRepository.asRecitationPort(): RecitationSettingsPort = object : Rec
 }
 
 fun ClipPlayer.asPort(): ClipPort = object : ClipPort {
-    override fun play(bytes: ByteArray, onEnd: () -> Unit) = this@asPort.play(bytes, onEnd)
+    override fun play(bytes: ByteArray, onInterrupted: () -> Unit, onEnd: () -> Unit) =
+        this@asPort.play(bytes, onInterrupted, onEnd)
     override fun stop() = this@asPort.stop()
 }
 

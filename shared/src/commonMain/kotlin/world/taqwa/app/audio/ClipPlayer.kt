@@ -24,8 +24,15 @@ expect class ClipPlayer() {
      * decode, nothing to play) ends at once: [onEnd] is called, possibly before this returns,
      * because a caller that marked itself as playing and waits for the end would otherwise wait
      * for ever, in silence.
+     *
+     * [onInterrupted] is called, once and on the main thread, when the platform takes the audio
+     * from the clip instead — on Android another app's sound took the audio focus, the headphones
+     * were pulled out, or the focus was refused at the start (a call). The clip has been stopped
+     * and [onEnd] is *not* called: an end gives a paused recitation back, and a clip the phone cut
+     * short must not. iOS reports none of these through here; its clip shares the session the
+     * recitation already holds.
      */
-    fun play(bytes: ByteArray, onEnd: () -> Unit = {})
+    fun play(bytes: ByteArray, onInterrupted: () -> Unit = {}, onEnd: () -> Unit = {})
 
     fun stop()
 }
