@@ -8,6 +8,7 @@ import android.media.AudioAttributes
 import android.media.AudioFocusRequest
 import android.media.AudioManager
 import android.media.MediaPlayer
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import world.taqwa.app.settings.appContext
@@ -69,30 +70,39 @@ actual class ClipPlayer actual constructor() {
                 onInterrupted()
             }
         }
-        if (!takeFocus(attributes) { change -> if (clipStopsOnFocusChange(change)) interrupt() }) {
-            // Refused: a call, say. Nothing sounds, and nothing paused for it is given back.
-            runCatching { started.release() }
-            onInterrupted()
-            return
-        }
-        listenForUnplug { interrupt() }
         try {
             started.apply {
                 setAudioAttributes(attributes)
                 setDataSource(path)
                 setOnCompletionListener {
                     if (player !== it) return@setOnCompletionListener
-                    stop()
+                    // The ClipPlayer's own stop(): inside `apply` a bare stop() is MediaPlayer's,
+                    // which would leave the focus and the unplug receiver held.
+                    this@ClipPlayer.stop()
                     onEnd()
                 }
                 prepare()
-                start()
             }
-            player = started
         } catch (_: Exception) {
+            // Nothing was asked of the phone yet, so no other app was paused for it.
             runCatching { started.release() }
-            player = null
-            letGoOfAudio()
+            onEnd()
+            return
+        }
+        // The focus is asked for once the clip is known to play, so a clip that cannot be prepared
+        // never makes another app pause and resume for nothing.
+        if (!takeFocus(attributes) { change -> if (clipStopsOnFocusChange(change)) interrupt() }) {
+            // Refused: a call, say. Nothing sounds, and nothing paused for it is given back.
+            runCatching { started.release() }
+            onInterrupted()
+            return
+        }
+        player = started
+        listenForUnplug { interrupt() }
+        try {
+            started.start()
+        } catch (_: Exception) {
+            stop()
             onEnd()
         }
     }
@@ -124,7 +134,14 @@ actual class ClipPlayer actual constructor() {
             }
         }
         val registered = runCatching {
-            appContext.registerReceiver(receiver, IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY))
+            val filter = IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY)
+            // A protected system broadcast, so NOT_EXPORTED is correct, as for the widgets' unlock receiver.
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                appContext.registerReceiver(receiver, filter, Context.RECEIVER_NOT_EXPORTED)
+            } else {
+                @Suppress("UnspecifiedRegisterReceiverFlag")
+                appContext.registerReceiver(receiver, filter)
+            }
         }.isSuccess
         if (registered) noisyReceiver = receiver
     }

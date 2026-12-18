@@ -18,6 +18,7 @@ class ClipFocusTest {
         assertTrue(clipStopsOnFocusChange(AudioManager.AUDIOFOCUS_LOSS_TRANSIENT))
     }
 
+    // The two cases below are guards: they pin the decision and passed against the stub.
     @Test
     fun `a notification asking us to duck does not stop a short clip`() {
         assertFalse(clipStopsOnFocusChange(AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK))
