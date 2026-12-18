@@ -61,6 +61,7 @@ import world.taqwa.app.design.TaqwaThemeBody
 import world.taqwa.app.design.components.TaqwaPrimaryButton
 import world.taqwa.app.design.components.TaqwaTextLink
 import world.taqwa.app.design.contentWidth
+import world.taqwa.app.feature.prayer.inLanguage
 import world.taqwa.app.resources.Res
 import world.taqwa.app.resources.onboarding_widget_cta_add
 import world.taqwa.app.resources.onboarding_widget_cta_done
@@ -592,12 +593,47 @@ class OnboardingPageScrollTest {
         }
     }
 
+    /**
+     * At the iPhone's own largest text size ([IPHONE_LARGEST]), on the iPhone SE's window under its
+     * status bar and an iPhone 13's inside its safe area, in the four languages the board card saw
+     * the widget page cut in: wherever the page's words run on below their room the cue shows, and
+     * it goes at their end. They do run on somewhere, or the case proves nothing.
+     */
+    @Test
+    fun atTheIPhonesOwnLargestSizeTheWidgetPageShowsTheCueWhereItsWordsRunOn() {
+        val failures = mutableListOf<String>()
+        var runOn = 0
+        for (tag in listOf("en", "ms", "bn", "ur")) inLanguage(tag) {
+            for ((width, height) in listOf(375f to 647f, 390f to 763f)) runComposeUiTest {
+                scene(width, height, IPHONE_LARGEST) {
+                    OnboardingWidgetPage(NoPin(), WidgetAddPath.IOS_HOLD_ICON, onComplete = {}, dots = dots)
+                }
+                val what = "$tag, $width x $height at ${IPHONE_LARGEST}x"
+                val scrolls = scrollsThatMove().size
+                println("iPhone's largest size, the widget page: $what: ${if (scrolls > 0) "runs on" else "fits"}")
+                if (cues().size != scrolls) {
+                    failures += "$what: $scrolls scrolls that move, ${cues().size} cues"
+                    return@runComposeUiTest
+                }
+                if (scrolls == 0) return@runComposeUiTest
+                runOn++
+                scrollCopy(by = 100_000f)
+                if (cues().isNotEmpty()) failures += "$what: the cue is still there at the end"
+            }
+        }
+        assertTrue(failures.isEmpty(), failures.joinToString("\n"))
+        assertTrue(runOn > 0, "the widget page fits everywhere at the iPhone's largest size, so this proves nothing")
+    }
+
     private companion object {
         const val SCREEN = "screen"
         const val DOTS = "dots"
 
         /** Past any phone's largest text: CMP's iPhone scale stops at 1.8, Android's at 2. */
         const val LARGEST = 3.1f
+
+        /** The iPhone's largest text size as Compose draws it: Apple's largest accessibility size, 310 %, is 1.8 here. */
+        const val IPHONE_LARGEST = 1.8f
         const val HEADLINE = "Prayer times that are never early"
         const val BODY = "Taqwa takes the latest of the published times, so a prayer is never called before its time."
         const val STEPS = "Touch and hold an empty part of your home screen, tap Widgets, then find Taqwa and drag one onto the screen."
