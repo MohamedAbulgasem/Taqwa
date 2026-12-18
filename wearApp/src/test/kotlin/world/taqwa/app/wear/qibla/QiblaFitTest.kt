@@ -34,7 +34,7 @@ import world.taqwa.app.wear.qibla.QiblaSweep.letters
  * Ruling 66 items 2 to 6, the tests T1 to T7 (T8, the words, is `QiblaModelTest`'s and the feed's):
  * the Qibla detail is the watch's short form on one line, clear of the turning letters at every
  * heading, inside the ticks, and never smaller as the font grows. The cases are [QiblaSweep]'s:
- * every figure the phone sends, the seven languages, Malay and Hindi in each of their digit sets,
+ * every figure the phone sends, the seven languages, Malay, Hindi and Persian in each of their digit sets,
  * fonts from 0.85 to 2.0 in hundredths, both dials, measured as the host measures and 3 % wider, the ink the glyphs'
  * outlines ([HostInk]), each layout the page's and each judged by the test's own geometry ([Judge]).
  */

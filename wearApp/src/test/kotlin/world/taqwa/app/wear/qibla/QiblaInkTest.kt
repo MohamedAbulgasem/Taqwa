@@ -107,6 +107,52 @@ class QiblaInkTest {
         }
     }
 
+    @Test
+    fun persianCaptionsAreSetFromTheirSubWordsAtTheZeroWidthNonJoiner() {
+        // Persian writes "compass" as two words joined by U+200C, which has no ink and no advance
+        // (Android draws it with neither), so a caption that holds one is two runs of Naskh: the
+        // model holds the sub-words, each shaped alone, and Manrope's space between the words.
+        val zwnj = Char(0x200C)
+        val space = QiblaSweep.host(HostInk.Variant.UI).line(" ", 800, rtl = true).advance
+        assertEquals(0.2f, space, 0.001f)
+        for (key in listOf("qibla_best_effort_title", "qibla_no_sensor_title")) {
+            val text = QiblaSweep.phoneString("values-fa", key)
+            assertTrue(zwnj in text, "$key holds a zero-width non-joiner: $text")
+            for (variant in HostInk.Variant.entries) {
+                val host = QiblaSweep.host(variant)
+                val ink = host.line(text, 800, rtl = true)
+                assertTrue(ink.boxes.isNotEmpty(), "$key has ink in the $variant fonts")
+                val parts = text.split(' ', zwnj)
+                val words = text.count { it == ' ' }
+                val whole = parts.sumOf { host.line(it, 800, rtl = true).advance.toDouble() } + words * space
+                assertEquals(whole, ink.advance.toDouble(), 0.001, "$key in the $variant fonts is its sub-words' advances and the spaces between its words")
+                assertEquals(parts.sumOf { host.line(it, 800, rtl = true).boxes.size }, ink.boxes.size, "$key in the $variant fonts: the joiner adds no ink")
+            }
+        }
+        // The joiner itself adds neither advance nor ink.
+        val host = QiblaSweep.host(HostInk.Variant.UI)
+        val apart = host.line("\u0642\u0637\u0628", 800, rtl = true)
+        val joined = host.line("\u0642\u0637\u0628" + zwnj, 800, rtl = true)
+        assertEquals(apart.advance, joined.advance, 0f)
+        assertEquals(apart.boxes.size, joined.boxes.size)
+    }
+
+    @Test
+    fun persianIsSweptInWesternDigitsDrawnInBothNaskhFontsAndItsDimmedDialLineHasTheBar() {
+        assertEquals(1, QiblaSweep.FORMS.count { it.language == "fa" })
+        val form = QiblaSweep.form("fa", "west")
+        assertTrue(form.rtl)
+        assertEquals(',', form.mark)
+        assertEquals(HostInk.Variant.entries, QiblaSweep.variants(form))
+        // The feed writes Persian's line parts apart with the bar (LineSeparator.of), never the dot.
+        val bar = "${Char(0x00A0)}| "
+        val dot = " ${Char(0x00B7)} "
+        val detail = QiblaSweep.text(form, 6_600, 359)
+        assertTrue(bar in detail && dot !in detail, "the dimmed line is $detail")
+        assertTrue(dot in QiblaSweep.text(QiblaSweep.form("ar", "west"), 6_600, 359), "Arabic's Western-digit line keeps the dot")
+        assertTrue(dot !in QiblaSweep.text(form, 6_600, null) && bar !in QiblaSweep.text(form, 6_600, null))
+    }
+
     private companion object {
         /** The size the fonts are measured at: 1,000 to the em. */
         const val EM = 1000f
