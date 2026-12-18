@@ -47,6 +47,7 @@ object SpeechText {
         if (kind == TextKind.TRANSLITERATION) return ""
         var s = text
         if (kind == TextKind.TAFSIR) s = dropQuotations(surah, ayah, s)
+        if (kind == TextKind.TRANSLATION) s = dropOpeningLetters(language, surah, ayah, s)
         if (language == "bn") s = repairBengali(s)
         s = STRIPPED.replace(s, "")
         return clip(tidy(s))
@@ -99,6 +100,38 @@ object SpeechText {
         return inside.filter { it in 'ء'..'ي' } in accepted
     }
 
+    // ── A translation's opening letters (spec §3.1) ──────────────────────────────────────
+
+    /**
+     * The Quran's own disjoined letters, as a translation writes them («الم», "Alif, Lam, Meem"),
+     * are Quran text, and a phone voice never recites the Quran. At the 30 ayahs that open with
+     * them, the leading run of letter names and the marks between them is dropped; whatever
+     * follows (the translation's own words, as in 10:1) is kept. Anywhere else the same letters
+     * are read as the words they may be.
+     */
+    private fun dropOpeningLetters(language: String, surah: Int, ayah: Int, text: String): String {
+        if (surah * 1_000 + ayah !in OPENING_AYAHS) return text
+        val names = LETTER_NAMES[language] ?: return text
+        var at = 0
+        var after = 0
+        while (true) {
+            while (at < text.length && text[at] in LETTER_SEPARATORS) at++
+            val name = names.firstOrNull { isNameAt(text, at, it) } ?: break
+            at += name.length
+            after = at
+        }
+        if (after == 0) return text
+        while (after < text.length && text[after] in LETTER_SEPARATORS) after++
+        return text.substring(after)
+    }
+
+    /** [name] stands at [at] as a whole word: whatever follows is not a letter, digit or mark. */
+    private fun isNameAt(text: String, at: Int, name: String): Boolean {
+        if (!text.regionMatches(at, name, 0, name.length, ignoreCase = true)) return false
+        val next = text.getOrNull(at + name.length) ?: return true
+        return !(next.isLetterOrDigit() || next.category in MARKS)
+    }
+
     // ── Bengali's mangled character references (spec §3.1) ──────────────────────────────
 
     private fun repairBengali(text: String): String = MANGLED_REFERENCE.replace(text) { match ->
@@ -141,6 +174,72 @@ object SpeechText {
         put(50, setOf("ق"))
         put(68, setOf("ن"))
     }
+
+    /** Every ayah that opens with disjoined letters: surah * 1000 + ayah (42 has them twice). */
+    private val OPENING_AYAHS: Set<Int> = setOf(
+        2_001, 3_001, 7_001, 10_001, 11_001, 12_001, 13_001, 14_001, 15_001, 19_001, 20_001,
+        26_001, 27_001, 28_001, 29_001, 30_001, 31_001, 32_001, 36_001, 38_001, 40_001, 41_001,
+        42_001, 42_002, 43_001, 44_001, 45_001, 46_001, 50_001, 68_001,
+    )
+
+    /** What separates the letter names: spaces, commas, full stops, dashes, ellipses, danda, ॰. */
+    private const val LETTER_SEPARATORS = " \t\n,;:.!?-\u2013\u2014\u2026\u00B7\u060C\u061B\u06D4\u0964\u0970"
+
+    private val MARKS = setOf(CharCategory.NON_SPACING_MARK, CharCategory.COMBINING_SPACING_MARK, CharCategory.ENCLOSING_MARK)
+
+    /**
+     * The letter names each translation writes at those ayahs, longest first so that "Alif"
+     * is not cut short. Read out of quran.db, not typed. A language missing here reads as before.
+     */
+    private val LETTER_NAMES: Map<String, List<String>> = mapOf(
+        "en" to listOf(
+            "'Ayn", "Alif", "Meem", "Seen", "Kaf", "Lam",
+            "Nun", "Qaf", "Sad", "Ha", "Ra", "Ta",
+            "Ya",
+        ),
+        "fr" to listOf(
+            "'Aîn", "Alif", "Aîn", "H'â", "Hâ'", "Kâf",
+            "Lâm", "Mim", "Mîm", "Nûn", "Qâf", "Sâd",
+            "Sîn", "T'â", "Yâ'", "Hâ", "Râ", "Tâ",
+            "Yâ",
+        ),
+        "tr" to listOf(
+            "Elif", "Ayn", "Kaf", "Lam", "Mim", "Nun",
+            "Sad", "Sin", "Ha", "Ra", "Ta", "Ya",
+        ),
+        "id" to listOf(
+            "Thaahaa", "Shaad", "shaad", "'Ain", "Alif", "Kaaf",
+            "Laam", "Miim", "Qaaf", "Siim", "Siin", "Thaa",
+            "laam", "miim", "siin", "Haa", "Nun", "Raa",
+            "Yaa", "mim",
+        ),
+        "bn" to listOf(
+            "ছোয়াদ", "ক্বাফ", "তোয়া", "আলিফ", "ক্বা", "ত্বা",
+            "আইন", "ইয়া", "কাফ", "নূন", "মীম", "লাম",
+            "সাদ", "সীন", "রা", "লা", "হা", "ফ",
+            "ম", "র",
+        ),
+        "fa" to listOf(
+            "الف", "سین", "صاد", "عین", "قاف", "لام",
+            "میم", "نون", "کاف", "حا", "را", "طا",
+            "ها", "یا",
+        ),
+        "ms" to listOf(
+            "Alif", "Kaaf", "Laam", "Miim", "Nuun", "Qaaf",
+            "Raa'", "Saad", "Siin", "Taa'", "Ain", "Haa",
+            "Taa", "Yaa",
+        ),
+        "hi" to listOf(
+            "अलिफ़", "अलीफ़", "क़ाफ़", "काफ", "नून", "मीम",
+            "लाम", "साद", "सीन", "ऐन", "ता", "या",
+            "रा", "हा",
+        ),
+        "ur" to listOf(
+            "کہیعص", "الرٰ", "المص", "طٰسم", "طٰہٰ", "الم",
+            "حٰم", "طٰس", "عسق", "یٰس", "رٰ", "ا",
+            "ص", "ق", "ل", "م", "ن",
+        ),
+    )
 
     private val QUOTED_VERSES = Regex("\\{[^{}]*\\}|\\uFD3F[^\\uFD3E]*\\uFD3E")
     private val PARENTHESES = Regex("\\(([^()]*)\\)")

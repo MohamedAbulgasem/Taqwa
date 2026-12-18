@@ -128,4 +128,80 @@ class SpeechTextTest {
         assertEquals(10_000L, SpeechText.estimateMs("a".repeat(120), "hi"))
         assertEquals(1_000L, SpeechText.estimateMs("short", "en"))
     }
+
+    // ── The Quran's opening letters in translations (WP16; read-aloud spec §3.1) ─────────
+
+    @Test
+    fun `urdu's opening letters are never read and a letters-only ayah reads nothing`() {
+        assertEquals("", translation("ur", "الم", 2, 1))
+        assertEquals("", translation("ur", "یٰس", 36, 1))
+        assertEquals("", translation("ur", "کہیعص", 19, 1))
+        assertEquals("", translation("ur", "عسق", 42, 2))
+        assertEquals(emptyMap(), SpeechText.prepare(TextKind.TRANSLATION, "ur", 2, mapOf(1 to "الم")))
+    }
+
+    @Test
+    fun `urdu's mixed opening ayah is read from its first word`() {
+        assertEquals("یہ پرحکمت کتاب کی آیتیں ہیں", translation("ur", "الرٰ۔ یہ پرحکمت کتاب کی آیتیں ہیں", 10, 1))
+        assertEquals("یہ قرآن کی آیتیں ہیں، اور جو کچھ آپ کی طرف آپ کے رب کی جانب سے اتارا جاتا ہے، سب حق ہے لیکن اکثر لوگ ایمان نہیں ﻻتے", translation("ur", "ا ل م رٰ۔ یہ قرآن کی آیتیں ہیں، اور جو کچھ آپ کی طرف آپ کے رب کی جانب سے اتارا جاتا ہے، سب حق ہے لیکن اکثر لوگ ایمان نہیں ﻻتے", 13, 1))
+        assertEquals("اس نصیحت والے قرآن کی قسم", translation("ur", "ص! اس نصیحت والے قرآن کی قسم", 38, 1))
+    }
+
+    @Test
+    fun `urdu's letters elsewhere are read`() {
+        assertEquals("الم", translation("ur", "الم", 2, 2))
+        assertEquals("الم", translation("ur", "الم", 5, 1))
+        assertEquals("الم کا ذکر", translation("ur", "الم کا ذکر", 5, 1))
+    }
+
+    @Test
+    fun `urdu's ayah after a letters-only opening keeps its entry`() {
+        assertEquals(
+            mapOf(2 to "ذٰلک"),
+            SpeechText.prepare(TextKind.TRANSLATION, "ur", 2, mapOf(1 to "الم", 2 to "ذٰلک")),
+        )
+    }
+
+    @Test
+    fun `english's letter names are never read and a letters-only ayah reads nothing`() {
+        assertEquals("", translation("en", "Alif, Lam, Meem.", 2, 1))
+        assertEquals("", translation("en", "Ya, Seen.", 36, 1))
+        assertEquals("", translation("en", "Kaf, Ha, Ya, 'Ayn, Sad.", 19, 1))
+        assertEquals("", translation("en", "'Ayn, Seen, Qaf.", 42, 2))
+        assertEquals(emptyMap(), SpeechText.prepare(TextKind.TRANSLATION, "en", 2, mapOf(1 to "Alif, Lam, Meem.")))
+    }
+
+    @Test
+    fun `english's mixed opening ayah is read from its first word`() {
+        assertEquals("These are the verses of the wise Book", translation("en", "Alif, Lam, Ra. These are the verses of the wise Book", 10, 1))
+        assertEquals("These are the verses of the Book; and what has been revealed to you from your Lord is the truth, but most of the people do not believe.", translation("en", "Alif, Lam, Meem, Ra. These are the verses of the Book; and what has been revealed to you from your Lord is the truth, but most of the people do not believe.", 13, 1))
+        assertEquals("By the pen and what they inscribe,", translation("en", "Nun. By the pen and what they inscribe,", 68, 1))
+    }
+
+    @Test
+    fun `english's letter names elsewhere are read`() {
+        assertEquals("Alif, Lam, Meem.", translation("en", "Alif, Lam, Meem.", 2, 2))
+        assertEquals("Alif, Lam, Meem.", translation("en", "Alif, Lam, Meem.", 5, 1))
+    }
+
+    @Test
+    fun `a word that only begins like a letter name is read`() {
+        assertEquals("Hamza was there.", translation("en", "Hamza was there.", 40, 1))
+        assertEquals("Yasir said so.", translation("en", "Yasir said so.", 36, 1))
+    }
+
+    @Test
+    fun `every other language drops its own letter names at the opening`() {
+        assertEquals("Voici les versets du Livre plein de sagesse.", translation("fr", "Alif, Lâm, Râ. Voici les versets du Livre plein de sagesse.", 10, 1))
+        assertEquals("", translation("fr", "Yâ Sîn.", 36, 1))
+        assertEquals("İşte bunlar hikmetli Kitap'ın ayetleridir.", translation("tr", "Elif, Lam, Ra. İşte bunlar hikmetli Kitap'ın ayetleridir.", 10, 1))
+        assertEquals("Inilah ayat-ayat Al Quran yang mengandung hikmah.", translation("id", "Alif laam raa. Inilah ayat-ayat Al Quran yang mengandung hikmah.", 10, 1))
+        assertEquals("এগুলো কিতাবের আয়াত। যা কিছু আপনার পালনকর্তার পক্ষ থেকে অবতীর্ণ হয়েছে, তা সত্য। কিন্তু অধিকাংশ মানুষ এতে বিশ্বাস করে না।", translation("bn", "আলিফ-লাম-মীম-রা; এগুলো কিতাবের আয়াত। যা কিছু আপনার পালনকর্তার পক্ষ থেকে অবতীর্ণ হয়েছে, তা সত্য। কিন্তু অধিকাংশ মানুষ এতে বিশ্বাস করে না।", 13, 1))
+        assertEquals("", translation("bn", "আইন, সীন ক্বা-ফ।", 42, 2))
+        assertEquals("این آیه\u200Cهای کتاب استواری است (که هر چند از همین نوع حرفها فراهم آمده است، نمی\u200Cتوانید همانند آن را بسازید. از استحکام و نظم و نظام برخوردار است و باطل و خرافه و هزل بدان راه ندارد، و پر است از سخنان حکمت\u200Cآمیزی که سود دنیا و آخرت مردم را دربر دارد).", translation("fa", "الف. لام. را. این آیه\u200Cهای کتاب استواری است (که هر چند از همین نوع حرفها فراهم آمده است، نمی\u200Cتوانید همانند آن را بسازید. از استحکام و نظم و نظام برخوردار است و باطل و خرافه و هزل بدان راه ندارد، و پر است از سخنان حکمت\u200Cآمیزی که سود دنیا و آخرت مردم را دربر دارد).", 10, 1))
+        assertEquals("", translation("fa", "حا. میم ...", 41, 1))
+        assertEquals("ini ialah ayat-ayat Kitab (Al-Quran) yang mengandungi hikmat-hikmat dan kebenaran yang tetap teguh.", translation("ms", "Alif, Laam Raa' ini ialah ayat-ayat Kitab (Al-Quran) yang mengandungi hikmat-hikmat dan kebenaran yang tetap teguh.", 10, 1))
+        assertEquals("ये तत्वदर्शितायुक्त किताब की आयतें हैं", translation("hi", "अलिफ़॰ लाम॰ रा॰। ये तत्वदर्शितायुक्त किताब की आयतें हैं", 10, 1))
+        assertEquals("", translation("hi", "ता॰ हा॰।", 20, 1))
+    }
 }
