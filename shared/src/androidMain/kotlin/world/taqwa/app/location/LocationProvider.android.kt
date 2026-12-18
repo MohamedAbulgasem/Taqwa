@@ -5,6 +5,7 @@ import android.content.pm.PackageManager
 import android.location.Location
 import android.location.LocationManager
 import android.os.Build
+import android.os.SystemClock
 import androidx.core.content.ContextCompat
 import androidx.core.location.LocationManagerCompat
 import androidx.core.os.CancellationSignal
@@ -31,21 +32,44 @@ private class AndroidLocationProvider : LocationProvider {
         return permission()
     }
 
+    override suspend fun currentCoordinates(): Pair<Double, Double>? =
+        currentFix()?.let { it.latitude to it.longitude }
+
     /**
-     * A cached fix if there is one, otherwise a fresh one.
+     * The newest cached fix while it is fresh ([FixAge]), otherwise a new one, and the cache again, marked stale,
+     * only when no new one came within the budget ([foregroundFix]).
      *
      * The cache alone was not enough: a fresh install on a phone that has been indoors, or any
      * emulator without a seeded location, has no last-known fix from either provider, so the user
      * who had just granted the permission was shown "No location yet" with no explanation. iOS
      * already requests a fix when its cache is empty; this matches it, and its 8 s budget.
+     *
+     * Nor was a cache of any age (H6-3): after a journey with Taqwa closed, the network provider still held where
+     * the phone had been, and the place stayed there until some other app moved the cache.
      */
-    override suspend fun currentCoordinates(): Pair<Double, Double>? {
+    override suspend fun currentFix(): LocationFix? {
         if (permission() != LocationPermission.GRANTED) return null
         val lm = appContext.getSystemService(LocationManager::class.java) ?: return null
-        lastKnown(lm)?.let { return it.latitude to it.longitude }
-        val fresh = withTimeoutOrNull(FIX_TIMEOUT_MILLIS) { requestFreshFix(lm) }
-        return fresh?.let { it.latitude to it.longitude }
+        val cached = newestCached(lm)
+        return foregroundFix(
+            cached = cached?.let { CachedPosition(it.latitude, it.longitude, ageMillis(it)) },
+            newFix = { withTimeoutOrNull(FIX_TIMEOUT_MILLIS) { requestFreshFix(lm) }?.let { it.latitude to it.longitude } },
+        )
     }
+
+    /**
+     * The newer of the fused (API 31+) and network caches, the fused one on a tie: the fused cache is the better
+     * answer where it exists, and the network one alone is empty on a phone whose last fix came from GPS.
+     */
+    private fun newestCached(lm: LocationManager): Location? = buildList {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) add(LocationManager.FUSED_PROVIDER)
+        add(LocationManager.NETWORK_PROVIDER)
+    }.mapNotNull { provider -> runCatching { lm.getLastKnownLocation(provider) }.getOrNull() }
+        .maxByOrNull { it.elapsedRealtimeNanos }
+
+    /** A fix's age on the boot clock, which no change of the phone's time moves; null when it carries none. */
+    private fun ageMillis(location: Location): Long? =
+        location.elapsedRealtimeNanos.takeIf { it > 0 }?.let { (SystemClock.elapsedRealtimeNanos() - it) / 1_000_000 }
 
     override suspend fun lastKnownCoordinates(): Pair<Double, Double>? {
         if (permission() != LocationPermission.GRANTED) return null

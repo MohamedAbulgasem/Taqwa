@@ -17,6 +17,8 @@ private class FixedProvider(
     private val coordinates: Pair<Double, Double>?,
     /** What the platform last knew without a fix; defaults to the fix itself. */
     private val lastKnown: Pair<Double, Double>? = coordinates,
+    /** False: [coordinates] is an old cache the foreground fell back to when no new fix came (H6-3). */
+    private val fresh: Boolean = true,
 ) : LocationProvider {
     var callCount = 0
         private set
@@ -31,6 +33,9 @@ private class FixedProvider(
         callCount++
         return coordinates
     }
+
+    override suspend fun currentFix(): LocationFix? =
+        currentCoordinates()?.let { (latitude, longitude) -> LocationFix(latitude, longitude, fresh) }
 
     override suspend fun lastKnownCoordinates(): Pair<Double, Double>? {
         lastKnownReads++
@@ -122,6 +127,72 @@ class LocationRefresherTest {
 
         assertEquals("Africa/Maputo", refreshed?.timeZoneId)
         assertEquals("Africa/Maputo", settings.location.first()?.timeZoneId)
+    }
+
+    // ── A stale position (H6-3): it may move the place, never re-zone a place it did not move ──
+
+    @Test
+    fun aStaleFixUnderANewZoneLeavesTheStoredPlaceAndItsSourceAsTheyWere() = runTest {
+        val settings = settings("stale-new-zone")
+        settings.setLocation(capeTown)
+        settings.setLocationSource(LocationSource.GPS)
+        val before = settings.location.first()
+        // The phone landed in another zone with Taqwa closed, and no new fix came: all there is, is the cache of
+        // the place it left. Writing that point under the new zone would hold Cape Town to Maputo's clock.
+        val provider = FixedProvider(-33.9258 to 18.4232, fresh = false)
+        val refreshed = refresher(settings, -33.9258 to 18.4232, "Africa/Maputo", provider)
+            .refreshFor(RescheduleTrigger.APP_FOREGROUND)
+
+        assertEquals(1, provider.callCount)
+        assertEquals(before, refreshed)
+        assertEquals(before, settings.location.first())
+        assertEquals("Africa/Johannesburg", settings.location.first()?.timeZoneId)
+        assertEquals(LocationSource.GPS, settings.locationSource.first())
+    }
+
+    @Test
+    fun aTimezoneChangeWithOnlyAStaleFixLeavesTheStoredPlaceAlone() = runTest {
+        val settings = settings("stale-zone-event")
+        settings.setLocation(capeTown)
+        settings.setLocationSource(LocationSource.GPS)
+        val before = settings.location.first()
+        val provider = FixedProvider(-33.9258 to 18.4232, fresh = false)
+        val refreshed = refresher(settings, -33.9258 to 18.4232, "Africa/Maputo", provider)
+            .refreshFor(RescheduleTrigger.TIMEZONE_CHANGED)
+
+        assertEquals(before, refreshed)
+        assertEquals(before, settings.location.first())
+        assertEquals(LocationSource.GPS, settings.locationSource.first())
+    }
+
+    @Test
+    fun aStaleFixFarFromTheStoredPlaceStillMovesIt() = runTest {
+        val settings = settings("stale-far")
+        settings.setLocation(capeTown)
+        settings.setLocationSource(LocationSource.GPS)
+        // The newest position the phone has, though no new fix came: as the cache always did, it moves the place.
+        val refreshed = refresher(settings, 41.0138 to 28.9496, "Europe/Istanbul", FixedProvider(41.0138 to 28.9496, fresh = false))
+            .refreshFor(RescheduleTrigger.APP_FOREGROUND)
+
+        assertEquals("Istanbul", refreshed?.cityName)
+        assertEquals("Europe/Istanbul", settings.location.first()?.timeZoneId)
+    }
+
+    @Test
+    fun aBackgroundRefreshThatSeesTheStoredPlaceUnderANewZoneLeavesItAlone() = runTest {
+        val settings = settings("bg-new-zone")
+        settings.setLocation(capeTown)
+        settings.setLocationSource(LocationSource.GPS)
+        val before = settings.location.first()
+        // A prayer alarm or iOS's refresh task after the landing: the cache has no age, so it is as stale as the
+        // foreground's fallback, and the next prayer alarm must not make the write the foreground refused.
+        val provider = FixedProvider(coordinates = null, lastKnown = -33.9258 to 18.4232)
+        val refreshed = refresher(settings, null, "Africa/Maputo", provider)
+            .refreshFor(RescheduleTrigger.ALARM_FIRED)
+
+        assertEquals(1, provider.lastKnownReads)
+        assertEquals(before, refreshed)
+        assertEquals(before, settings.location.first())
     }
 
     @Test
