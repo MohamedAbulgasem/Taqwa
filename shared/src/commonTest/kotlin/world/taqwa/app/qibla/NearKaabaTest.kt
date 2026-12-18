@@ -34,17 +34,25 @@ class NearKaabaTest {
     }
 
     /**
-     * The brief's far list began with these two, about 65 km out; the arithmetic below moved the
-     * threshold past them, so a place there may be up to 7° off by the bearing alone.
+     * Cities of millions where nobody can see the Kaaba keep the compass (the owner's 50 km, 18 Dec 2026):
+     * a place there can be turned about 9° at worst, within a phone compass's own error.
      */
     @Test
-    fun jeddahAndTaifAreNearTooSinceAPlaceThereCanTurnTheBearingPastTheWindow() {
+    fun jeddahAndTaifKeepTheCompass() {
         listOf(
             at(21.4858, 39.1925, "Jeddah"),
             at(21.49012, 39.18624, "Jeddah's city point"),
             at(21.27, 40.42, "Taif"),
-            at(21.27028, 40.41583, "Taif's city point"),
-        ).forEach { assertTrue(QiblaMath.isNearKaaba(it), "${it.cityName}, ${QiblaMath.distanceKm(it)} km") }
+            at(21.27028, 40.41583, "Taif's city point, 63.37 km"),
+            at(21.07268, 40.31842, "Ash Shafa"),
+            at(22.15553, 39.32015, "Khulays"),
+        ).forEach { assertFalse(QiblaMath.isNearKaaba(it), "${it.cityName}, ${QiblaMath.distanceKm(it)} km") }
+    }
+
+    @Test
+    fun alJumumStaysNear() {
+        val alJumum = at(21.61951, 39.69659, "Al Jumum")
+        assertTrue(QiblaMath.isNearKaaba(alJumum), "${QiblaMath.distanceKm(alJumum)} km")
     }
 
     @Test
@@ -59,26 +67,23 @@ class NearKaabaTest {
 
     @Test
     fun justInsideTheThresholdIsNearAndJustOutsideIsNot() {
-        // Due north and due east of the Kaaba, half a kilometre either side of 100 km.
-        val northInside = at(22.3173, 39.8262, "99.5 km north")
-        val northOutside = at(22.3263, 39.8262, "100.5 km north")
-        val eastInside = at(21.4225, 40.7874, "99.5 km east")
-        val eastOutside = at(21.4225, 40.7971, "100.5 km east")
-        listOf(northInside, eastInside).forEach {
-            assertEquals(99.5, QiblaMath.distanceKm(it), absoluteTolerance = 0.01)
-            assertTrue(QiblaMath.isNearKaaba(it), it.cityName)
-        }
-        listOf(northOutside, eastOutside).forEach {
-            assertEquals(100.5, QiblaMath.distanceKm(it), absoluteTolerance = 0.01)
-            assertFalse(QiblaMath.isNearKaaba(it), it.cityName)
+        // On four sides of the Kaaba, half a kilometre either side of 50 km.
+        val kaaba = at(QiblaMath.KAABA_LATITUDE, QiblaMath.KAABA_LONGITUDE, "the Kaaba")
+        listOf(0.0, 90.0, 180.0, 270.0).forEach { side ->
+            val inside = moved(kaaba, side, 49.5)
+            assertEquals(49.5, QiblaMath.distanceKm(inside), absoluteTolerance = 0.01)
+            assertTrue(QiblaMath.isNearKaaba(inside), "${side}° at 49.5 km")
+            val outside = moved(kaaba, side, 50.5)
+            assertEquals(50.5, QiblaMath.distanceKm(outside), absoluteTolerance = 0.01)
+            assertFalse(QiblaMath.isNearKaaba(outside), "${side}° at 50.5 km")
         }
     }
 
-    // --- Why 100. The place can be PLACE_ERROR_KM from the phone: a coarse fix, about 3 km off, and
-    // a saved place that moves only after 5 km (LocationRepository's hysteresis). Seen from the
-    // Kaaba, that circle turns the bearing by up to asin(8 / d), which must stay inside the 5° in
-    // which the dial lights "Facing qibla" (QiblaAngles.ALIGNED_ENTER_DEGREES). 8 / sin 5° is
-    // 91.8 km, so the next 10 km up: 100. The brief's 50 km leaves 9.2° there.
+    // --- Why 50. It is the owner's figure (18 Dec 2026), and beyond it a place PLACE_ERROR_KM (8 km) from
+    // the phone turns the bearing by asin(8 / 50), about 9.2°: the worst case. The usual case is a coarse
+    // fix about 3 km off, under 3.5°, inside the 5° in which the dial lights "Facing qibla"
+    // (QiblaAngles.ALIGNED_ENTER_DEGREES). Both are within a phone compass's own error. Jeddah (66 km)
+    // and Taif (64 km) keep the dial; a 100 km line, which the strict 5° would ask for, would take it away.
 
     /** The point [km] from [from] on the initial bearing [degrees], on QiblaMath's sphere. */
     private fun moved(from: GeoLocation, degrees: Double, km: Double): GeoLocation {
@@ -100,24 +105,25 @@ class NearKaabaTest {
     }
 
     @Test
-    fun beyondTheThresholdTheWorstPlaceErrorKeepsTheBearingInsideTheAlignedWindow() {
-        val window = QiblaMath.ALIGNED_ENTER_DEGREES
+    fun beyondTheThresholdTheWorstPlaceErrorTurnsTheBearingUnderTenDegrees() {
         val kaaba = at(QiblaMath.KAABA_LATITUDE, QiblaMath.KAABA_LONGITUDE, "the Kaaba")
         listOf(0.0, 90.0, 180.0, 270.0).forEach { side ->
             val outside = moved(kaaba, side, QiblaMath.NEAR_KAABA_KM + 0.5)
             assertFalse(QiblaMath.isNearKaaba(outside), "${side}°")
             val turn = worstTurn(outside, QiblaMath.PLACE_ERROR_KM)
-            assertTrue(turn <= window, "${side}° at ${QiblaMath.NEAR_KAABA_KM + 0.5} km: $turn°")
+            assertTrue(turn < 9.5, "${side}° at ${QiblaMath.NEAR_KAABA_KM + 0.5} km: $turn°")
         }
     }
 
     @Test
-    fun tenKilometresCloserTheWorstPlaceErrorWouldLeaveTheWindow() {
-        // The smallest 10 km that is enough: at 90 the same circle turns the bearing past 5°.
+    fun beyondTheThresholdACoarseFixAloneStaysInsideTheAlignedWindow() {
         val kaaba = at(QiblaMath.KAABA_LATITUDE, QiblaMath.KAABA_LONGITUDE, "the Kaaba")
-        val closer = moved(kaaba, 0.0, QiblaMath.NEAR_KAABA_KM - 10.0 + 0.5)
-        val turn = worstTurn(closer, QiblaMath.PLACE_ERROR_KM)
-        assertTrue(turn > QiblaMath.ALIGNED_ENTER_DEGREES, "at ${QiblaMath.NEAR_KAABA_KM - 9.5} km: $turn°")
+        listOf(0.0, 90.0, 180.0, 270.0).forEach { side ->
+            val outside = moved(kaaba, side, QiblaMath.NEAR_KAABA_KM + 0.5)
+            assertFalse(QiblaMath.isNearKaaba(outside), "${side}°")
+            val turn = worstTurn(outside, 3.0)
+            assertTrue(turn < QiblaMath.ALIGNED_ENTER_DEGREES, "${side}° at ${QiblaMath.NEAR_KAABA_KM + 0.5} km: $turn°")
+        }
     }
 
     @Test

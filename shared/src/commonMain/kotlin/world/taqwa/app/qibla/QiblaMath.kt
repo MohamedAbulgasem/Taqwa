@@ -48,14 +48,15 @@ object QiblaMath {
     const val PLACE_ERROR_KM = 8.0
 
     /**
-     * Within this many kilometres of the Kaaba the bearing cannot be trusted (H3-1). Seen from the
-     * Kaaba, a place [PLACE_ERROR_KM] from the phone turns the bearing by up to asin(8 / d), and
-     * beyond this it stays inside the 5° in which the dial lights "Facing qibla"
-     * ([ALIGNED_ENTER_DEGREES]): 8 / sin 5° is 91.8 km, rounded up to the next 10. Closer in it does
-     * not, and Makkah's city point, 0.46 km out, points 172.9° where the Clock Tower's bearing is
-     * about 358°.
+     * Within this many kilometres of the Kaaba the bearing cannot be trusted (H3-1). Closer in, a place
+     * [PLACE_ERROR_KM] from the phone can point anywhere: Makkah's city point, 0.46 km out, points
+     * 172.9° where the Clock Tower's bearing is about 358°. Beyond it the worst case, a place a full
+     * 8 km off, turns the bearing by asin(8 / 50), about 9.2°, and the usual case, a coarse fix about
+     * 3 km off, by under 3.5°, inside the 5° in which the dial lights "Facing qibla"
+     * ([ALIGNED_ENTER_DEGREES]). Both are within a phone compass's own error. So Jeddah and Taif keep
+     * the dial. 50 km is the owner's figure (18 December 2026).
      */
-    const val NEAR_KAABA_KM = 100.0
+    const val NEAR_KAABA_KM = 50.0
 
     /** Whether [from] is near the Kaaba: its distance to it, as [distanceKm] has it, is below
      * [NEAR_KAABA_KM]. Shared, so the Qibla screen, the Prayer screen and the watch draw one line. */

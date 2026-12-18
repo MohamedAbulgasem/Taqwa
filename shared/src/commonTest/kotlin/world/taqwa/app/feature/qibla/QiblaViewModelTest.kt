@@ -382,7 +382,7 @@ class QiblaViewModelTest {
 
     @Test
     fun justBeyondTheNearKaabaThresholdTheCompassAlignsAndTicksAsBefore() = runTest {
-        val outside = GeoLocation(22.3263, 39.8262, "Asia/Riyadh", "100.5 km north", "SA")
+        val outside = GeoLocation(21.8766, 39.8262, "Asia/Riyadh", "50.5 km north", "SA")
         val source = FakeCompassSource()
         val haptics = FakeHaptics()
         val vm = QiblaViewModel(outside, source, haptics, filter = HeadingFilter(smoothing = 1.0))
