@@ -108,8 +108,10 @@ class RecitationController(
 
     /**
      * The play the reader asked for before the surah was on the phone (spec §5.4: "playback starts
-     * from the ayah you chose as soon as it lands"). Cleared when it fires, when the sheet's
-     * download is cancelled, and when another play is requested.
+     * from the ayah you chose as soon as it lands"). Armed by a confirm, a Retry, the whole Quran
+     * asked for from the sheet, a sheet opened on a copy already on its way, a voice switch and
+     * "without asking"; cleared when it fires, when the sheet's download is cancelled, and when
+     * another play is requested.
      */
     private var pending: PendingPlay? = null
 
@@ -369,14 +371,20 @@ class RecitationController(
         val sheet = surface.sheetSurah?.let { surah ->
             val voice = catalogue.reciter ?: return@let null
             val total = voice.surah(surah)?.bytes ?: 0L
+            val key = DownloadKey(voice.id, surah)
             DownloadSheetState(
                 surah = surah,
                 reciter = voice,
                 bytes = total,
                 phase = sheetPhaseOf(
-                    playing.downloads[DownloadKey(voice.id, surah)],
+                    playing.downloads[key],
                     surface.downloadOnMobileData,
                     total,
+                    // Another surah moving, in any voice: there is a connection, and this one is
+                    // waiting its turn behind it rather than waiting for a network.
+                    othersMoving = playing.downloads.any { (other, state) ->
+                        other != key && (state is DownloadState.Downloading || state == DownloadState.Verifying)
+                    },
                 ),
                 playingMeanwhile = bar?.takeIf { it.surah == surah && it.reciter.id != voice.id }?.reciter,
                 autoDownloadDefault = if (surface.autoDownloadAsked) surface.autoDownload else true,
@@ -522,24 +530,7 @@ class RecitationController(
                 val waiting = pending ?: return@collect
                 if (waiting.reciterId != reciter.value?.id) return@collect
                 if (waiting.surah !in owned) return@collect
-                pending = null
-                sheetSurah.value = null
-                sheetPassage = null
-                // An adhkar page's passage (adhkar spec §3.5) is played as the page asked for it,
-                // whatever else is loaded: it is never a switch.
-                waiting.passage?.let { passage ->
-                    startPassage(waiting.surah, passage)
-                    return@collect
-                }
-                // A switch (spec §14.3) picks up where the old voice has got to, and in the state
-                // the listener left it: a surah they had paused does not start reading itself
-                // out in a new voice because a download finished — and a surah that has since
-                // ended, or been dismissed, does not start again at all. Only the plain §5.4
-                // play, which the reader asked for by name, goes ahead with nothing playing.
-                val live = player.state.value.takeIf { it.surah == waiting.surah }
-                if (waiting.follow && live == null) return@collect
-                start(waiting.surah, if (waiting.follow) live?.ayah ?: waiting.ayah else waiting.ayah)
-                if (waiting.follow && live != null && !live.playing) player.pause()
+                land(waiting)
             }
         }
         scope.launch { translationInfos.value = runCatching { quran.translations() }.getOrDefault(emptyList()) }
@@ -699,8 +690,77 @@ class RecitationController(
             }
             sheetAyah = ayah
             sheetPassage = passage
+            // The newest ask is the one waiting: a play still waiting on another surah would
+            // close this sheet when that surah landed, and start under it.
+            pending = null
+            voice?.let { armIfArriving(it.id, surah) }
             sheetSurah.value = surah
         }
+    }
+
+    /**
+     * The play the open sheet promises (spec §5.4), armed as a confirm arms it: from the ayah it
+     * was opened for, an adhkar page's passage as one, and a switch (spec §14.3) when another
+     * voice is reciting the surah right now, unless the sheet is a passage's, which never is.
+     */
+    private fun sheetPlay(reciterId: String, surah: Int): PendingPlay {
+        val passage = sheetPassage
+        return PendingPlay(
+            reciterId,
+            surah,
+            sheetAyah,
+            follow = passage == null && player.state.value.surah == surah,
+            passage = passage,
+        )
+    }
+
+    /**
+     * A sheet opened on a copy already on its way (a whole-Quran batch's surah, one confirmed
+     * before the app was closed) opens on the progress bar and its promise, with no button left
+     * to arm anything with: the promise is armed here.
+     */
+    private fun armIfArriving(reciterId: String, surah: Int) {
+        val state = downloader.states.value[DownloadKey(reciterId, surah)]
+        if (state != null && state !is DownloadState.Failed) pending = sheetPlay(reciterId, surah)
+    }
+
+    /**
+     * The open sheet's surah asked for, by a confirm or by the whole Quran from the sheet: [play]
+     * waits for it to land, or goes ahead now if it already has, so the sheet never fetches a
+     * surah the phone holds (a cancel that arrived after the commit leaves one behind its
+     * Download button). True when it went ahead.
+     */
+    private fun askFor(play: PendingPlay): Boolean {
+        pending = play
+        if (play.surah !in downloaded.value) return false
+        scope.launch { land(play) }
+        return true
+    }
+
+    /**
+     * The play [waiting] was for, its surah now on the phone: the sheet that promised it closes,
+     * and the surah starts. [voice] is for a caller that has just written the reciter setting,
+     * which [reciter] may not have caught up with yet.
+     */
+    private suspend fun land(waiting: PendingPlay, voice: Reciter? = null) {
+        pending = null
+        sheetSurah.value = null
+        sheetPassage = null
+        // An adhkar page's passage (adhkar spec §3.5) is played as the page asked for it,
+        // whatever else is loaded: it is never a switch.
+        waiting.passage?.let { passage ->
+            startPassage(waiting.surah, passage, voice)
+            return
+        }
+        // A switch (spec §14.3) picks up where the old voice has got to, and in the state
+        // the listener left it: a surah they had paused does not start reading itself
+        // out in a new voice because a download finished — and a surah that has since
+        // ended, or been dismissed, does not start again at all. Only the plain §5.4
+        // play, which the reader asked for by name, goes ahead with nothing playing.
+        val live = player.state.value.takeIf { it.surah == waiting.surah }
+        if (waiting.follow && live == null) return
+        start(waiting.surah, if (waiting.follow) live?.ayah ?: waiting.ayah else waiting.ayah, voice)
+        if (waiting.follow && live != null && !live.playing) player.pause()
     }
 
     /**
@@ -799,17 +859,7 @@ class RecitationController(
         // The sheet's switch (spec §15.3), written whatever position it is in: a confirm is the
         // moment the reader has been asked.
         scope.launch { settings.setAutoDownload(autoDownload) }
-        // Another voice reciting this surah right now is what makes this a switch (spec §14.3) —
-        // unless the sheet was opened for an adhkar passage, which is never a switch.
-        val passage = sheetPassage
-        pending = PendingPlay(
-            voice.id,
-            surah,
-            sheetAyah,
-            follow = passage == null && player.state.value.surah == surah,
-            passage = passage,
-        )
-        downloader.enqueue(DownloadKey(voice.id, surah), allowMobileOnce)
+        if (!askFor(sheetPlay(voice.id, surah))) downloader.enqueue(DownloadKey(voice.id, surah), allowMobileOnce)
     }
 
     /** Settings › Recitation's "Download without asking" (spec §15.3). */
@@ -828,6 +878,9 @@ class RecitationController(
     fun retryDownload() {
         val surah = sheetSurah.value ?: return
         val voice = reciter.value ?: return
+        // A Retry is an ask, as a confirm is, and arms the play the sheet promises as it reads
+        // now: a sheet opened on a refusal had nothing waiting on it.
+        pending = sheetPlay(voice.id, surah)
         scope.launch { downloader.retry(DownloadKey(voice.id, surah)) }
     }
 
@@ -864,6 +917,10 @@ class RecitationController(
         // answers cannot end it.
         batchSeen -= voice.id
         batching.value = batching.value + voice.id
+        // From the sheet's link: its surah is one of the batch, and the play the sheet promises
+        // waits for it as a confirm's would. Armed now, not when the batch reports the surah: the
+        // report comes later, and the sheet may be closed by then.
+        sheetSurah.value?.let { askFor(sheetPlay(voice.id, it)) }
         downloader.enqueueReciter(voice.id, allowMobileOnce)
     }
 
@@ -1030,16 +1087,32 @@ class RecitationController(
             val voice = manifest.value?.reciter(id) ?: return@launch
             val playback = player.state.value
             val surah = playback.surah
+            // The sheet's own row (spec §5.4): a voice chosen for the surah the sheet is offering,
+            // not for the one being heard, which goes on as it was. The sheet stays on its surah in
+            // the new voice, or plays it if that voice already has it.
+            val offered = sheetSurah.value
+            if (offered != null && offered != surah) {
+                picker.value = false
+                if (library.isDownloaded(id, offered)) {
+                    land(sheetPlay(id, offered), voice)
+                } else {
+                    if (hadPausedForPreview) player.play()
+                    armIfArriving(id, offered)
+                }
+                return@launch
+            }
             if (surah == null) return@launch
             // What the reader was doing before any audition got in the way.
             val wasPlaying = playback.playing || hadPausedForPreview
             if (playback.reciterId == id) {
                 if (hadPausedForPreview) player.play()
+                if (offered != null) closeSheetAndPicker()
                 return@launch
             }
             if (library.isDownloaded(id, surah)) {
                 start(surah, playback.ayah ?: 1, voice)
                 if (!wasPlaying) player.pause()
+                if (offered != null) closeSheetAndPicker()
                 return@launch
             }
             if (hadPausedForPreview) player.play()
@@ -1065,6 +1138,16 @@ class RecitationController(
             sheetPassage = null
             sheetSurah.value = surah
         }
+    }
+
+    /**
+     * A pick from the sheet's row whose voice is now the one reciting the sheet's surah: the sheet
+     * has nothing left to fetch, and goes with the picker that was opened over it.
+     */
+    private fun closeSheetAndPicker() {
+        picker.value = false
+        sheetSurah.value = null
+        sheetPassage = null
     }
 
     /**
@@ -1171,8 +1254,8 @@ class RecitationController(
      * ayahs, under the page's own lock-screen text, never read aloud, and marked so that its end
      * stops the player ([advance]).
      */
-    private suspend fun startPassage(surah: Int, passage: AdhkarPassage) {
-        val playWith = reciter.value ?: return
+    private suspend fun startPassage(surah: Int, passage: AdhkarPassage, voice: Reciter? = null) {
+        val playWith = voice ?: reciter.value ?: return
         val stopsBefore = stopCount
         adhkarSurah.value = surah
         abandonAdhkarClip()
