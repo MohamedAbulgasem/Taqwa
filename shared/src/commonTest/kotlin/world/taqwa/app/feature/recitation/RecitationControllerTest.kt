@@ -2643,4 +2643,562 @@ class RecitationControllerTest {
             assertEquals(0, harness.player.stops)
             assertTrue(controller.adhkarPlaying.value)
         }
+
+    // ── A voice picked from the sheet's own row (spec §5.4) ─────────────────────────────
+
+    /**
+     * The sheet's row chooses the voice for the surah the sheet is offering, not for the one being
+     * heard: the sheet stays on its own surah, now in the new voice, and the recitation going on
+     * underneath is left as it is.
+     */
+    @Test
+    fun `a voice picked from the sheet's row keeps the sheet on its own surah`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val harness = Harness()
+            harness.library.put("ar.alafasy", setOf(112))
+            val controller = controller(harness, backgroundScope)
+            controller.requestPlay(112, 1)
+            controller.requestPlay(2, 255)
+            controller.openPicker()
+
+            controller.pickReciter("ar.husary")
+
+            val sheet = assertNotNull(controller.state.value.sheet)
+            assertEquals(2, sheet.surah)
+            assertEquals("ar.husary", sheet.reciter.id)
+            assertFalse(controller.state.value.pickerOpen)
+            assertTrue(harness.downloader.enqueued.isEmpty())
+            assertEquals(listOf(Triple("ar.alafasy", 112, 1)), harness.player.loads)
+            assertEquals("ar.alafasy", controller.state.value.bar?.reciter?.id)
+        }
+
+    /** "Without asking" fetches what a play asks for; a voice picked on a refusal's sheet asks
+     * for nothing, and least of all for the surah being heard. */
+    @Test
+    fun `a voice picked from a refusal sheet's row fetches nothing by itself`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val harness = Harness()
+            harness.library.put("ar.alafasy", setOf(112))
+            harness.settings.stored.value = RecitationSettings(autoDownload = true, autoDownloadAsked = true)
+            val controller = controller(harness, backgroundScope)
+            controller.requestPlay(112, 1)
+            controller.requestPlay(2, 255)
+            harness.downloader.emit(
+                mapOf(DownloadKey("ar.alafasy", 2) to DownloadState.Failed(DownloadFailure.NOT_ENOUGH_SPACE)),
+            )
+            assertEquals(2, controller.state.value.sheet?.surah)
+            controller.openPicker()
+
+            controller.pickReciter("ar.husary")
+
+            assertEquals(listOf(DownloadKey("ar.alafasy", 2) to false), harness.downloader.enqueued)
+            assertEquals(2, controller.state.value.sheet?.surah)
+            assertEquals("ar.husary", controller.state.value.sheet?.reciter?.id)
+        }
+
+    @Test
+    fun `a voice picked from the sheet's row that has the sheet's surah plays it`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val harness = Harness()
+            harness.library.put("ar.alafasy", setOf(112))
+            harness.library.put("ar.husary", setOf(2))
+            val controller = controller(harness, backgroundScope)
+            controller.requestPlay(112, 1)
+            controller.requestPlay(2, 255)
+            controller.openPicker()
+
+            controller.pickReciter("ar.husary")
+
+            assertEquals(Triple("ar.husary", 2, 255), harness.player.loads.last())
+            assertNull(controller.state.value.sheet)
+            assertFalse(controller.state.value.pickerOpen)
+        }
+
+    @Test
+    fun `a voice picked from the sheet's row whose copy is arriving plays it when it lands`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val harness = Harness()
+            harness.library.put("ar.alafasy", setOf(112))
+            val controller = controller(harness, backgroundScope)
+            controller.requestPlay(112, 1)
+            controller.requestPlay(2, 255)
+            harness.downloader.emit(
+                mapOf(DownloadKey("ar.husary", 2) to DownloadState.Downloading(1L, 58_538_153L)),
+            )
+            controller.openPicker()
+
+            controller.pickReciter("ar.husary")
+            assertEquals(SheetPhase.Downloading(1L, 58_538_153L), controller.state.value.sheet?.phase)
+            harness.library.put("ar.husary", setOf(2))
+
+            assertEquals(Triple("ar.husary", 2, 255), harness.player.loads.last())
+            assertNull(controller.state.value.sheet)
+        }
+
+    @Test
+    fun `a voice picked from the sheet's row mid-preview gives the recitation back`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val harness = Harness()
+            harness.library.put("ar.alafasy", setOf(112))
+            val controller = controller(harness, backgroundScope, previews = setOf("ar.alafasy", "ar.husary"))
+            controller.requestPlay(112, 1)
+            controller.requestPlay(2, 255)
+            controller.openPicker()
+            controller.previewReciter("ar.husary")
+            assertEquals(1, harness.player.pauses)
+
+            controller.pickReciter("ar.husary")
+
+            assertEquals(2, harness.player.plays)
+            assertTrue(harness.player.state.value.playing)
+            assertEquals(2, controller.state.value.sheet?.surah)
+        }
+
+    /** Back to the voice being heard, from a switch's sheet: it has nothing left to offer. */
+    @Test
+    fun `picking the voice being heard from a switch's sheet closes the sheet`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val harness = Harness()
+            harness.library.put("ar.alafasy", setOf(112))
+            val controller = controller(harness, backgroundScope)
+            controller.requestPlay(112, 1)
+            controller.pickReciter("ar.husary")
+            assertEquals(112, controller.state.value.sheet?.surah)
+            controller.openPicker()
+
+            controller.pickReciter("ar.alafasy")
+
+            assertNull(controller.state.value.sheet)
+            assertFalse(controller.state.value.pickerOpen)
+            assertEquals(1, harness.player.loads.size)
+        }
+
+    @Test
+    fun `a voice picked from a switch's sheet that has the surah takes it over and closes the sheet`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val harness = Harness()
+            harness.library.put("ar.alafasy", setOf(112))
+            val controller = controller(harness, backgroundScope)
+            controller.requestPlay(112, 1)
+            harness.player.emit(
+                PlaybackState(reciterId = "ar.alafasy", surah = 112, ayah = 3, ayahCount = 4, playing = true),
+            )
+            controller.pickReciter("ar.husary")
+            controller.confirmDownload(allowMobileOnce = false)
+            controller.cancelDownload()
+            // The cancel came too late: the new voice's copy had committed.
+            harness.library.put("ar.husary", setOf(112))
+            controller.openPicker()
+
+            controller.pickReciter("ar.husary")
+
+            assertEquals(Triple("ar.husary", 112, 3), harness.player.loads.last())
+            assertNull(controller.state.value.sheet)
+            assertFalse(controller.state.value.pickerOpen)
+        }
+
+    // ── The sheet's promise (spec §5.4) ─────────────────────────────────────────────────
+
+    /**
+     * A sheet opened on a copy already on its way (a whole-Quran batch's surah, or one confirmed
+     * before the app was closed) shows the progress bar and its promise at once, with no button
+     * left to arm anything with: the promise is armed as it opens.
+     */
+    @Test
+    fun `a sheet opened on a surah already arriving plays it when it lands`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val harness = Harness()
+            val controller = controller(harness, backgroundScope)
+            harness.downloader.emit(
+                mapOf(DownloadKey("ar.alafasy", 2) to DownloadState.Downloading(1L, 58_538_153L)),
+            )
+
+            controller.requestPlay(2, 255)
+            assertEquals(SheetPhase.Downloading(1L, 58_538_153L), controller.state.value.sheet?.phase)
+            harness.library.put("ar.alafasy", setOf(2))
+
+            assertEquals(listOf(Triple("ar.alafasy", 2, 255)), harness.player.loads)
+            assertNull(controller.state.value.sheet)
+            assertTrue(harness.downloader.enqueued.isEmpty())
+        }
+
+    @Test
+    fun `the whole Quran asked for from the sheet plays the sheet's surah when it lands`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val harness = Harness()
+            val controller = controller(harness, backgroundScope)
+            controller.requestPlay(2, 255)
+
+            controller.downloadWholeQuran()
+            // Before the batch has reported anything, another of its surahs commits.
+            harness.library.put("ar.alafasy", setOf(1))
+            assertTrue(harness.player.loads.isEmpty())
+            assertEquals(2, controller.state.value.sheet?.surah)
+            harness.library.put("ar.alafasy", setOf(1, 2))
+
+            assertEquals(listOf("ar.alafasy" to false), harness.downloader.batches)
+            assertEquals(listOf(Triple("ar.alafasy", 2, 255)), harness.player.loads)
+            assertNull(controller.state.value.sheet)
+        }
+
+    /**
+     * A sheet opened on a refusal has asked for nothing yet: its Retry is the ask. A copy that
+     * lands by some other route while it is up is not a play the reader asked for.
+     */
+    @Test
+    fun `a sheet opened on a refusal arms nothing`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val harness = Harness()
+            val controller = controller(harness, backgroundScope)
+            val key = DownloadKey("ar.alafasy", 2)
+            harness.downloader.emit(mapOf(key to DownloadState.Failed(DownloadFailure.NO_NETWORK)))
+            controller.requestPlay(2, 255)
+            assertEquals(SheetPhase.Failed(DownloadFailure.NO_NETWORK), controller.state.value.sheet?.phase)
+
+            harness.downloader.emit(emptyMap())
+            harness.library.put("ar.alafasy", setOf(2))
+
+            assertTrue(harness.player.loads.isEmpty())
+        }
+
+    /** A sheet opened on a refusal arms nothing; its Retry is the ask, as a confirm is. */
+    @Test
+    fun `a retry from a sheet opened on a refusal plays the surah when it lands`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val harness = Harness()
+            val controller = controller(harness, backgroundScope)
+            val key = DownloadKey("ar.alafasy", 2)
+            harness.downloader.emit(mapOf(key to DownloadState.Failed(DownloadFailure.NO_NETWORK)))
+            controller.requestPlay(2, 255)
+            assertEquals(SheetPhase.Failed(DownloadFailure.NO_NETWORK), controller.state.value.sheet?.phase)
+
+            controller.retryDownload()
+            harness.downloader.emit(mapOf(key to DownloadState.Queued))
+            harness.library.put("ar.alafasy", setOf(2))
+
+            assertEquals(listOf(Triple("ar.alafasy", 2, 255)), harness.player.loads)
+            assertNull(controller.state.value.sheet)
+        }
+
+    /** The newest ask is the one waiting: a play still waiting on an earlier surah neither closes
+     * the sheet the reader has opened since nor starts under it. */
+    @Test
+    fun `a play still waiting on another surah neither closes a newer sheet nor plays under it`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val harness = Harness()
+            val controller = controller(harness, backgroundScope)
+            controller.requestPlay(2, 255)
+            controller.confirmDownload(allowMobileOnce = false)
+            controller.dismissSheet()
+
+            controller.requestPlay(1, 3)
+            harness.library.put("ar.alafasy", setOf(2))
+
+            assertTrue(harness.player.loads.isEmpty())
+            assertEquals(1, controller.state.value.sheet?.surah)
+        }
+
+    /** A copy that committed after its download was cancelled: the sheet's button plays it rather
+     * than fetching it again. */
+    @Test
+    fun `confirming a surah already on the phone plays it instead of fetching it again`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val harness = Harness()
+            val controller = controller(harness, backgroundScope)
+            controller.requestPlay(2, 255)
+            controller.confirmDownload(allowMobileOnce = false)
+            controller.cancelDownload()
+            // The cancel came too late: the surah had committed.
+            harness.library.put("ar.alafasy", setOf(2))
+
+            controller.confirmDownload(allowMobileOnce = false)
+
+            assertEquals(1, harness.downloader.enqueued.size)
+            assertEquals(listOf(Triple("ar.alafasy", 2, 255)), harness.player.loads)
+            assertNull(controller.state.value.sheet)
+        }
+
+    /**
+     * A surah queued behind downloads that are moving is waiting its turn, not a connection: the
+     * app has two download slots in all, and a surah moving in either says there is a network.
+     */
+    @Test
+    fun `a surah waiting its turn behind moving downloads is not said to wait for a connection`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val harness = Harness()
+            val controller = controller(harness, backgroundScope)
+            controller.requestPlay(2, 255)
+            val waiting = DownloadKey("ar.alafasy", 2) to DownloadState.Queued
+
+            harness.downloader.emit(
+                mapOf(waiting, DownloadKey("ar.alafasy", 1) to DownloadState.Downloading(1L, 381_780L)),
+            )
+            assertEquals(SheetPhase.Downloading(0L, 58_538_153L, queued = false), controller.state.value.sheet?.phase)
+            harness.downloader.emit(mapOf(waiting, DownloadKey("ar.husary", 112) to DownloadState.Verifying))
+            assertEquals(SheetPhase.Downloading(0L, 58_538_153L, queued = false), controller.state.value.sheet?.phase)
+
+            // Nothing moving anywhere: the connection sentence is the honest one again.
+            harness.downloader.emit(
+                mapOf(
+                    waiting,
+                    DownloadKey("ar.alafasy", 1) to DownloadState.Queued,
+                    DownloadKey("ar.husary", 112) to DownloadState.Failed(DownloadFailure.NO_NETWORK),
+                ),
+            )
+            assertEquals(SheetPhase.Downloading(0L, 58_538_153L, queued = true), controller.state.value.sheet?.phase)
+        }
+
+    /**
+     * A refusal seen and its sheet closed, then the surah asked for again: the sheet reopens on
+     * the refusal, and its Retry arms the play as a confirm would, however the sheet came to open.
+     */
+    @Test
+    fun `a retry on a reopened refusal sheet plays the surah when it lands`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val harness = Harness()
+            val controller = controller(harness, backgroundScope)
+            val key = DownloadKey("ar.alafasy", 112)
+            controller.requestPlay(112, 3)
+            controller.confirmDownload(allowMobileOnce = false)
+            harness.downloader.emit(mapOf(key to DownloadState.Failed(DownloadFailure.NO_NETWORK, 1)))
+            controller.dismissSheet()
+
+            controller.requestPlay(112, 3)
+            assertEquals(SheetPhase.Failed(DownloadFailure.NO_NETWORK), controller.state.value.sheet?.phase)
+            controller.retryDownload()
+            harness.downloader.emit(mapOf(key to DownloadState.Queued))
+            harness.library.put("ar.alafasy", setOf(112))
+
+            assertEquals(listOf(Triple("ar.alafasy", 112, 3)), harness.player.loads)
+            assertNull(controller.state.value.sheet)
+        }
+
+    /**
+     * A voice switch waiting on its copy of the surah being heard (spec §14.3) is not a play the
+     * reader asked for by name: a sheet opened meanwhile on another surah leaves it waiting, and
+     * it lands under that sheet, which stays.
+     */
+    @Test
+    fun `a voice switch still waiting lands under a sheet opened since on another surah`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val harness = Harness()
+            harness.library.put("ar.alafasy", setOf(112))
+            val controller = controller(harness, backgroundScope)
+            controller.requestPlay(112, 1)
+            harness.player.emit(
+                PlaybackState(reciterId = "ar.alafasy", surah = 112, ayah = 3, ayahCount = 4, playing = true),
+            )
+            controller.pickReciter("ar.husary")
+            controller.confirmDownload(allowMobileOnce = false)
+            controller.dismissSheet()
+
+            controller.requestPlay(2, 255)
+            harness.library.put("ar.husary", setOf(112))
+
+            assertEquals(Triple("ar.husary", 112, 3), harness.player.loads.last())
+            assertEquals(2, controller.state.value.sheet?.surah)
+        }
+
+    /** A refusal still on record for a copy the phone has come to hold since: Retry plays it, as a
+     * confirm does, rather than fetching it again. */
+    @Test
+    fun `a retry for a surah already on the phone plays it instead of fetching it again`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val harness = Harness()
+            val controller = controller(harness, backgroundScope)
+            harness.downloader.emit(mapOf(DownloadKey("ar.alafasy", 2) to DownloadState.Failed(DownloadFailure.SERVER)))
+            controller.requestPlay(2, 255)
+            harness.library.put("ar.alafasy", setOf(2))
+
+            controller.retryDownload()
+
+            assertTrue(harness.downloader.enqueued.isEmpty())
+            assertEquals(listOf(Triple("ar.alafasy", 2, 255)), harness.player.loads)
+            assertNull(controller.state.value.sheet)
+        }
+
+    /**
+     * A Retry on the sheet of a surah a whole Quran could not fit is that batch asked for again, as
+     * its button is: the moment with no state on the way (a Retry clears its surah first) is not
+     * the batch being over, and the room sentence stays.
+     */
+    @Test
+    fun `a retry on a surah a whole Quran could not fit keeps the batch's room sentence`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val harness = Harness()
+            val controller = controller(harness, backgroundScope)
+            val one = DownloadKey("ar.alafasy", 1)
+            val two = DownloadKey("ar.alafasy", 2)
+            val last = DownloadKey("ar.alafasy", 112)
+            controller.downloadWholeQuran()
+            harness.downloader.emit(mapOf(one to DownloadState.Queued, two to DownloadState.Queued, last to noRoom(1)))
+            harness.library.put("ar.alafasy", setOf(1, 2))
+            harness.downloader.emit(mapOf(last to noRoom(1)))
+            val sentence = WholeQuran.Failed(DownloadFailure.NOT_ENOUGH_SPACE, bytes = 112_778L)
+            assertEquals(sentence, controller.state.value.wholeQuran)
+
+            controller.requestPlay(112, 1)
+            controller.retryDownload()
+            harness.downloader.emit(emptyMap())
+            harness.downloader.emit(mapOf(last to noRoom(2)))
+
+            assertEquals(sentence, controller.state.value.wholeQuran)
+        }
+
+    /**
+     * "Use mobile data this once" on a refusal, and the sheet closed at once: the downloader still
+     * shows the old refusal until it answers, and that refusal is not this ask's. The play waits.
+     */
+    @Test
+    fun `a sheet closed straight after use mobile data this once still plays the surah when it lands`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val harness = Harness()
+            val controller = controller(harness, backgroundScope)
+            val key = DownloadKey("ar.alafasy", 2)
+            harness.downloader.emit(mapOf(key to DownloadState.Failed(DownloadFailure.NEEDS_WIFI, 1)))
+            controller.requestPlay(2, 255)
+
+            controller.confirmDownload(allowMobileOnce = true)
+            controller.dismissSheet()
+            harness.downloader.emit(mapOf(key to DownloadState.Queued))
+            harness.library.put("ar.alafasy", setOf(2))
+
+            assertEquals(listOf(Triple("ar.alafasy", 2, 255)), harness.player.loads)
+        }
+
+    /** The same for a Retry: the refusal still on record when the sheet closes is the old one. */
+    @Test
+    fun `a sheet closed straight after its retry still plays the surah when it lands`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val harness = Harness()
+            val controller = controller(harness, backgroundScope)
+            val key = DownloadKey("ar.alafasy", 2)
+            harness.downloader.emit(mapOf(key to DownloadState.Failed(DownloadFailure.SERVER)))
+            controller.requestPlay(2, 255)
+
+            controller.retryDownload()
+            controller.dismissSheet()
+            harness.downloader.emit(mapOf(key to DownloadState.Queued))
+            harness.library.put("ar.alafasy", setOf(2))
+
+            assertEquals(listOf(Triple("ar.alafasy", 2, 255)), harness.player.loads)
+        }
+
+    /**
+     * The next surah fetched without asking is refused while an adhkar page's sheet is up on
+     * another surah: the refusal has nowhere to show, and closing that sheet is the reader walking
+     * away. The play no longer waits, so the surah landing later by another route (a whole Quran
+     * asked for from Settings) starts nothing.
+     */
+    @Test
+    fun `a refusal recorded under another surah's sheet ends the waiting play when that sheet closes`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val harness = Harness()
+            harness.settings.stored.value = RecitationSettings(autoDownload = true, autoDownloadAsked = true)
+            harness.library.put("ar.alafasy", setOf(1))
+            val controller = controller(harness, backgroundScope)
+            val next = DownloadKey("ar.alafasy", 2)
+            controller.requestPlay(1, 1)
+            controller.requestPlayAyahs(112, listOf(1, 2, 3, 4), "Evening adhkar", "Al-Ikhlas")
+            assertEquals(112, controller.state.value.sheet?.surah)
+
+            harness.player.playOut()
+            harness.downloader.emit(mapOf(next to DownloadState.Failed(DownloadFailure.NEEDS_WIFI, 1)))
+            assertEquals(112, controller.state.value.sheet?.surah)
+            controller.dismissSheet()
+
+            controller.downloadWholeQuran()
+            harness.downloader.emit(mapOf(next to DownloadState.Queued))
+            harness.library.put("ar.alafasy", setOf(1, 2))
+
+            assertEquals(listOf(Triple("ar.alafasy", 1, 1)), harness.player.loads)
+        }
+
+    /**
+     * Asked for again without asking (spec §15.3) while an earlier refusal of the surah is still
+     * on record (refused in a batch, never shown): that refusal is about the earlier ask, so it
+     * opens no sheet before the downloader has answered this one, and a new refusal does.
+     */
+    @Test
+    fun `a refusal still on record opens no sheet before the new ask is answered`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val harness = Harness()
+            harness.settings.stored.value = RecitationSettings(autoDownload = true, autoDownloadAsked = true)
+            val controller = controller(harness, backgroundScope)
+            val key = DownloadKey("ar.alafasy", 112)
+            val earlier = DownloadState.Failed(DownloadFailure.NEEDS_WIFI, 1)
+            harness.downloader.emit(mapOf(key to earlier))
+
+            controller.requestPlay(112, 1)
+            harness.downloader.emit(mapOf(key to earlier, DownloadKey("ar.husary", 1) to DownloadState.Queued))
+            assertNull(controller.state.value.sheet)
+
+            harness.downloader.emit(mapOf(key to DownloadState.Failed(DownloadFailure.NEEDS_WIFI, 2)))
+            assertEquals(SheetPhase.Failed(DownloadFailure.NEEDS_WIFI), controller.state.value.sheet?.phase)
+        }
+
+    /** A voice picked whose copy of the surah being heard was refused: its sheet opens on the
+     * refusal and arms no switch until its Retry, as any sheet opened on a refusal. */
+    @Test
+    fun `a voice picked on its refusal arms no switch until the sheet's retry`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val harness = Harness()
+            harness.library.put("ar.alafasy", setOf(112))
+            val controller = controller(harness, backgroundScope)
+            controller.requestPlay(112, 1)
+            harness.downloader.emit(mapOf(DownloadKey("ar.husary", 112) to DownloadState.Failed(DownloadFailure.NO_NETWORK)))
+
+            controller.pickReciter("ar.husary")
+            assertEquals(SheetPhase.Failed(DownloadFailure.NO_NETWORK), controller.state.value.sheet?.phase)
+            harness.downloader.emit(emptyMap())
+            harness.library.put("ar.husary", setOf(112))
+
+            assertEquals(listOf(Triple("ar.alafasy", 112, 1)), harness.player.loads)
+        }
+
+    /**
+     * A failure read again from the same record each time (Android's finished work) is not
+     * numbered: a new attempt that fails the same way is an equal state, and when the Queued
+     * between them is not seen, only taking it as news keeps the reader from waiting on nothing.
+     */
+    @Test
+    fun `an unnumbered failure on record still opens the sheet when the new attempt fails the same way`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val harness = Harness()
+            harness.settings.stored.value = RecitationSettings(autoDownload = true, autoDownloadAsked = true)
+            val controller = controller(harness, backgroundScope)
+            val key = DownloadKey("ar.alafasy", 112)
+            val record = DownloadState.Failed(DownloadFailure.NOT_ENOUGH_SPACE)
+            harness.downloader.emit(mapOf(key to record))
+
+            controller.requestPlay(112, 1)
+            harness.downloader.emit(mapOf(key to record, DownloadKey("ar.husary", 1) to DownloadState.Queued))
+
+            assertEquals(SheetPhase.Failed(DownloadFailure.NOT_ENOUGH_SPACE), controller.state.value.sheet?.phase)
+        }
+
+    /**
+     * A refusal the waiting play's surah had, and the copy on its way again after it (here the new
+     * attempt behind an unnumbered record shown early): its sheet now shows the bar and its
+     * promise, so closing it keeps the play.
+     */
+    @Test
+    fun `a sheet closed once its refused surah is on its way again still plays it when it lands`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val harness = Harness()
+            harness.settings.stored.value = RecitationSettings(autoDownload = true, autoDownloadAsked = true)
+            val controller = controller(harness, backgroundScope)
+            val key = DownloadKey("ar.alafasy", 112)
+            val record = DownloadState.Failed(DownloadFailure.NOT_ENOUGH_SPACE)
+            harness.downloader.emit(mapOf(key to record))
+            controller.requestPlay(112, 1)
+            harness.downloader.emit(mapOf(key to record, DownloadKey("ar.husary", 1) to DownloadState.Queued))
+            assertEquals(112, controller.state.value.sheet?.surah)
+
+            harness.downloader.emit(mapOf(key to DownloadState.Queued))
+            controller.dismissSheet()
+            harness.library.put("ar.alafasy", setOf(112))
+
+            assertEquals(listOf(Triple("ar.alafasy", 112, 1)), harness.player.loads)
+        }
 }

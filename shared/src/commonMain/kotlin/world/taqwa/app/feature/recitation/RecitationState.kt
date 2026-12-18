@@ -139,6 +139,9 @@ sealed interface SheetPhase {
      * sentence under it, and only after [WAITING_MS], because a second or two of "Queued" is what
      * every download begins with and a reader told to wait for a connection they already have
      * would be worse than a bar that sits still for a moment. See the sheet's `Running`.
+     *
+     * A download queued while others are moving is not [queued]: it is waiting its turn, over a
+     * connection that plainly works ([sheetPhaseOf]'s `othersMoving`).
      */
     data class Downloading(val bytes: Long, val total: Long, val queued: Boolean = false) : SheetPhase
 
@@ -306,15 +309,20 @@ fun barFraction(playback: PlaybackState, previous: Float): Float {
  * closes the sheet on the library's word rather than on the absence of a [DownloadState].
  */
 /**
- * How long a [DownloadState.Queued] with nothing behind it may keep saying "playback starts as
+ * How long a [DownloadState.Queued] with nothing else moving may keep saying "playback starts as
  * soon as it lands" before the sheet admits what it is actually doing (spec §5.4). Long enough
  * that an ordinary download — accepted, a slot found, the first bytes in — never shows it.
  */
 const val WAITING_MS = 20_000L
 
-fun sheetPhaseOf(download: DownloadState?, downloadOnMobileData: Boolean, total: Long): SheetPhase = when (download) {
+fun sheetPhaseOf(
+    download: DownloadState?,
+    downloadOnMobileData: Boolean,
+    total: Long,
+    othersMoving: Boolean = false,
+): SheetPhase = when (download) {
     null -> SheetPhase.Ready(needsWifiNote = !downloadOnMobileData)
-    DownloadState.Queued -> SheetPhase.Downloading(0L, total, queued = true)
+    DownloadState.Queued -> SheetPhase.Downloading(0L, total, queued = !othersMoving)
     DownloadState.Verifying -> SheetPhase.Downloading(total, total)
     is DownloadState.Downloading -> SheetPhase.Downloading(download.bytes, download.total)
     is DownloadState.Failed -> SheetPhase.Failed(download.reason)

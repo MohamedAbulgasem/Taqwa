@@ -308,4 +308,13 @@ class RecitationStateTest {
         assertEquals("", barSpokenPlace(" ", "Ayah 1", null, rtl = false, playing = true))
         assertEquals("", barSpokenPlace("", "Ayah 2", "Translation", rtl = false, playing = true))
     }
+
+    /** Behind downloads that are moving it is waiting its turn, and there is a connection. */
+    @Test
+    fun `a queued download behind moving ones is not drawn as waiting for a connection`() {
+        assertEquals(
+            SheetPhase.Downloading(0L, 10L, queued = false),
+            sheetPhaseOf(DownloadState.Queued, downloadOnMobileData = false, total = 10L, othersMoving = true),
+        )
+    }
 }
