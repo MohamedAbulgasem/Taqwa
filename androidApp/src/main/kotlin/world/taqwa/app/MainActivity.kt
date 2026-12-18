@@ -11,6 +11,20 @@ import world.taqwa.app.nav.LaunchRequests
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        val decision = launchDecision(
+            isTaskRoot = isTaskRoot,
+            restored = savedInstanceState != null,
+            action = intent?.action,
+            categories = intent?.categories,
+            flags = intent?.flags ?: 0,
+        )
+        if (decision == LaunchDecision.FINISH) {
+            // A second Taqwa over the first, from the icon: the first keeps the screen the person
+            // left, and takes whatever this one carried from LaunchRequests.
+            recordAyahRequest(intent)
+            finish()
+            return
+        }
         // appContext is now assigned in TaqwaApplication.onCreate, which runs before this on
         // every launch path, including a cold boot receiver.
         enableEdgeToEdge()
@@ -74,4 +88,46 @@ class MainActivity : ComponentActivity() {
         private const val LAST_SURAH = 114
         const val EXTRA_OPEN_AYAH = "open_ayah"
     }
+}
+
+/** What [MainActivity.onCreate] does with the intent its window was created for. */
+internal enum class LaunchDecision {
+    /** A tap made now: its requests are recorded for `App` to act on. */
+    RECORD,
+
+    /**
+     * The launcher's start of a second Taqwa window over the one already in Taqwa's task: its
+     * requests are recorded, for that window to take from the process-wide [LaunchRequests], and
+     * the new one closes before it draws.
+     */
+    FINISH,
+}
+
+/**
+ * What [MainActivity.onCreate] does with the intent its window was created for: [isTaskRoot] is
+ * the window's `isTaskRoot`, [restored] whether it was created with a saved instance state, and
+ * the rest the intent's own.
+ *
+ * [LaunchDecision.FINISH] is for the launcher's start of a window that is not the bottom of its
+ * task. MainActivity is `standard`, and Android brings an existing task forward for the icon only
+ * when the task's root intent is the launcher's too. A task the ayah widget started has the
+ * widget's OPEN_AYAH and data URI at its root, so each tap on the icon stacked another Taqwa on
+ * it, and Back on its Prayer screen landed in the Taqwa under it instead of leaving (Android 16
+ * emulator, 18 December 2026). Closing the new window shows the one under it as the person left
+ * it, which is what the icon does for a task the icon started. A launcher always sends
+ * FLAG_ACTIVITY_NEW_TASK: without it the window was started inside another app's task, the window
+ * under it is that app's, and closing it would open nothing. A window created again with its
+ * state is never closed under the person using it.
+ */
+internal fun launchDecision(
+    isTaskRoot: Boolean,
+    restored: Boolean,
+    action: String?,
+    categories: Set<String>?,
+    flags: Int,
+): LaunchDecision = when {
+    !isTaskRoot && !restored && action == Intent.ACTION_MAIN &&
+        categories?.contains(Intent.CATEGORY_LAUNCHER) == true &&
+        (flags and Intent.FLAG_ACTIVITY_NEW_TASK) != 0 -> LaunchDecision.FINISH
+    else -> LaunchDecision.RECORD
 }
