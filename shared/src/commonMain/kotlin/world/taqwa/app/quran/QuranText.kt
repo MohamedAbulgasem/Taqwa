@@ -40,10 +40,14 @@ object QuranText {
      * plain alef, and alef maksura to yaa. A Persian or Urdu keyboard types its own yeh (U+06CC)
      * and keheh (U+06A9), which the Quran's text never holds: they fold to the Arabic yaa and kaf,
      * so "رحیم" finds "الرَّحِيمِ" and "کتاب" finds "الْكِتَابُ".
+     * An Urdu keyboard's heh goal (U+06C1), with a hamza (U+06C2), and its round taa (U+06C3),
+     * which the Quran's text never holds either, fold to its heh and taa marbuta the same way,
+     * so «قل ہو اللہ احد» finds 112:1.
      */
     fun normaliseForSearch(s: String): String = HARAKAT.replace(s, "")
         .replace('ٱ', 'ا').replace('أ', 'ا').replace('إ', 'ا').replace('آ', 'ا').replace('ى', 'ي')
         .replace('\u06CC', 'ي').replace('\u06A9', 'ك')
+        .replace('\u06C1', '\u0647').replace('\u06C2', '\u0647').replace('\u06C3', '\u0629')
         .replace(Regex("\\s+"), " ").trim()
 
     /**

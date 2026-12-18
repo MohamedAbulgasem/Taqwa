@@ -122,7 +122,8 @@ class TranslationSearchDbTest {
 
     // Every Hindi and Persian ayah, at the first word the fold changes: that word typed as the fold
     // reads it (no nukta, no harakat, no non-joiner, the Persian letters) is lit in its ayah whole,
-    // from its first letter to its last mark.
+    // from its first letter to its last mark, short of a closing apostrophe (hi.farooq quotes words
+    // between straight ones, which the fold drops, and which end the word).
     @Test
     fun aWordTypedWithoutItsMarksIsLitWholeInEveryAyah() = runTest {
         val style = SpanStyle(fontWeight = FontWeight.SemiBold)
@@ -139,9 +140,10 @@ class TranslationSearchDbTest {
                         if (typed != word && typed.isNotEmpty()) {
                             // From the word's first character the fold keeps, should a word open with a mark.
                             val first = start + word.indexOfFirst { TranslationSearchFold.fold(code, it.toString()).isNotEmpty() }
+                            val last = start + word.trimEnd { it in TranslationSearchFold.APOSTROPHES }.length
                             val lit = highlightMatches(text, typed, code, style).spanStyles
                             assertTrue(
-                                lit.any { it.start == first && it.end == end },
+                                lit.any { it.start == first && it.end == last },
                                 "$id surah $surah ayah $ayah: $word is not lit whole for $typed",
                             )
                             checked++

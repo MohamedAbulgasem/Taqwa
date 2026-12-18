@@ -321,6 +321,16 @@ class QuranRootViewModel(
                 SearchQuery.isArabic(text) -> source.searchArabic(text, SEARCH_LIMIT + 1)
                 else -> source.searchTranslation(translationId, text, SEARCH_LIMIT + 1)
             }
+                // A reference typed as 2:255, in any script's digits, is that ayah: it comes first,
+                // as an ordinary row that opens like any other (no jump), and the usual results
+                // follow without it. An ayah its surah does not have is no reference.
+                .let { found ->
+                    val (surah, number) = SearchQuery.reference(text) ?: return@let found
+                    val ayah = ayahsBySurah.getOrPut(surah) { source.ayahs(surah) }
+                        .firstOrNull { it.number == number } ?: return@let found
+                    listOf(SearchHit(surah, number, ayah.text, translation = null, followedBy = ayah.followedBy)) +
+                        found.filterNot { it.surah == surah && it.ayah == number }
+                }
                 .let { withTranslations(it) }
             // A search that lost the race — the query moved on while the database was answering —
             // must never overwrite the newer query's state.

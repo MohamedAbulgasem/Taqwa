@@ -8,10 +8,10 @@ import kotlin.test.assertTrue
 
 /**
  * The translation snippet's highlight, which lights what the translation search matched, in the
- * search's own terms: case as the translation's language lowers it, and the Hindi and Persian
- * letters and marks [world.taqwa.app.quran.TranslationSearchFold] folds, each match lit with every
- * mark it carries. The Hindi and Persian words are written as escapes, since a precomposed and a
- * decomposed nukta letter look alike, and so do the Arabic and the Persian yeh and kaf.
+ * search's own terms: case as the translation's language lowers it, and the letters, marks and
+ * apostrophes [world.taqwa.app.quran.TranslationSearchFold] folds, each match lit with every mark it
+ * carries. The Hindi, Persian, Bengali and Urdu words are written as escapes, since a precomposed
+ * and a decomposed letter look alike, and so do the Arabic and the Persian or Urdu yeh and kaf.
  */
 class SearchHighlightTest {
     private val style = SpanStyle(fontWeight = FontWeight.SemiBold)
@@ -79,8 +79,8 @@ class SearchHighlightTest {
         assertEquals(listOf("\u0130man"), highlighted("\u0130man eden sihirbazlar:", "iman", "tr"))
     }
 
-    // Words of the Urdu translation's third ayah of al-Fatihah: no fold touches Urdu, and an Urdu
-    // query lights its words as it always did.
+    // Words of the Urdu translation's third ayah of al-Fatihah, which the Urdu fold leaves as they
+    // are: an Urdu query lights its words as it always did.
     @Test
     fun anUrduQueryLightsItsWordsAsWritten() {
         val text = "\u0628\u0691\u0627 \u0645\u06C1\u0631\u0628\u0627\u0646 \u0646\u06C1\u0627\u06CC\u062A \u0631\u062D\u0645 \u06A9\u0631\u0646\u06D2"
@@ -155,5 +155,71 @@ class SearchHighlightTest {
     fun aMatchAtTheVeryEndOfTheTextIsLitWithItsLastMark() {
         assertEquals(listOf("\u091C\u0939\u093E\u091C\u093C"), highlighted("\u0924\u0930\u0939 \u0909\u0920\u0947 \u0939\u0941\u090F \u091C\u0939\u093E\u091C\u093C", "\u091C\u0939\u093E\u091C", "hi"))
         assertEquals(listOf("\u062D\u062C\u0651"), highlighted("\u0645\u0646\u0627\u0633\u06A9 \u062D\u062C\u0651", "\u062D\u062C", "fa"))
+    }
+
+    // The opening of bn.bengali's ayah 185 of al-Baqarah, as stored: its Quran with the vowel sign o
+    // written as e then aa (U+09C7 U+09BE), and its hoyeche with ya-nukta as one code point
+    // (U+09DF). A keyboard's Quran, its o one code point (U+09CB), lights the stored word whole, and
+    // its hoy, the ya typed as ya and the nukta, lights the stored hoy.
+    @Test
+    fun aBengaliQueryTypedOnAKeyboardLightsTheStoredWordWhole() {
+        val bengali = "\u09B0\u09AE\u09AF\u09BE\u09A8 \u09AE\u09BE\u09B8\u0987 \u09B9\u09B2 \u09B8\u09C7 \u09AE\u09BE\u09B8, \u09AF\u09BE\u09A4\u09C7 \u09A8\u09BE\u09AF\u09BF\u09B2 \u0995\u09B0\u09BE \u09B9\u09DF\u09C7\u099B\u09C7 \u0995\u09C7\u09BE\u09B0\u0986\u09A8,"
+        assertEquals(listOf("\u0995\u09C7\u09BE\u09B0\u0986\u09A8"), highlighted(bengali, "\u0995\u09CB\u09B0\u0986\u09A8", "bn"))
+        assertEquals(listOf("\u09B9\u09DF"), highlighted(bengali, "\u09B9\u09AF\u09BC", "bn"))
+    }
+
+    // The opening of the Urdu translation's ayah 51 of al-Baqarah: its Musa with the superscript alef
+    // (U+0670), and its promise written with the Arabic heh (U+0647), where an Urdu keyboard types the
+    // heh goal (U+06C1). Each typed word lights the written one whole, its mark too.
+    @Test
+    fun anUrduQueryLightsTheWrittenWordWithItsArabicHehOrSuperscriptAlef() {
+        val urdu = "\u0627\u0648\u0631 \u06C1\u0645 \u0646\u06D2 (\u062D\u0636\u0631\u062A) \u0645\u0648\u0633\u06CC\u0670 \uFD3F\u0639\u0644\u06CC\u06C1 \u0627\u0644\u0633\u0644\u0627\u0645\uFD3E \u0633\u06D2 \u0686\u0627\u0644\u06CC\u0633 \u0631\u0627\u062A\u0648\u06BA \u06A9\u0627 \u0648\u0639\u062F\u0647"
+        assertEquals(listOf("\u0645\u0648\u0633\u06CC\u0670"), highlighted(urdu, "\u0645\u0648\u0633\u06CC", "ur"))
+        assertEquals(listOf("\u0648\u0639\u062F\u0647"), highlighted(urdu, "\u0648\u0639\u062F\u06C1", "ur"))
+    }
+
+    // The opening of Saheeh's 2:185: a reader's quran, or a phone's curly qur’an, lights the written
+    // Qur'an whole, the apostrophe inside it too.
+    @Test
+    fun aWordTypedWithoutItsApostropheLightsTheWrittenWordWhole() {
+        val saheeh = "The month of Ramadhan [is that] in which was revealed the Qur'an, a guidance for the people"
+        assertEquals(listOf("Qur'an"), highlighted(saheeh, "quran"))
+        assertEquals(listOf("Qur'an"), highlighted(saheeh, "qur\u2019an"))
+    }
+
+    // Diyanet's 53:25: an apostrophe ends the word before it, so allah lights Allah and not the
+    // apostrophe after it, while allah(dotless i)n lights the written Allah'(dotless i)n.
+    @Test
+    fun aMatchEndingAtAnApostropheLightsTheWordWithoutIt() {
+        val diyanet = "Hayat\u0131n ilki de sonu da Allah'\u0131nd\u0131r."
+        assertEquals(listOf("Allah"), highlighted(diyanet, "allah", "tr"))
+        assertEquals(listOf("Allah'\u0131n"), highlighted(diyanet, "allah\u0131n", "tr"))
+    }
+
+
+    // ur.junagarhi's 1:3 ends with its words for "merciful", their lam alef one presentation form
+    // (U+FEFB): the phrase typed on an Urdu keyboard lights them whole, that last character too.
+    @Test
+    fun anUrduPhraseLightsAWordWrittenWithALamAlefFormWhole() {
+        val ayah = "\u0628\u0691\u0627 \u0645\u06C1\u0631\u0628\u0627\u0646 \u0646\u06C1\u0627\u06CC\u062A \u0631\u062D\u0645 \u06A9\u0631\u0646\u06D2 \u0648\u0627\uFEFB"
+        assertEquals(listOf("\u0631\u062D\u0645 \u06A9\u0631\u0646\u06D2 \u0648\u0627\uFEFB"), highlighted(ayah, "\u0631\u062D\u0645 \u06A9\u0631\u0646\u06D2 \u0648\u0627\u0644\u0627", "ur"))
+    }
+
+
+    // hi.farooq's 56:22 writes its word for "wide-eyed" with the candrabindu: the word for eye typed
+    // with the anusvara lights its written spelling.
+    @Test
+    fun aHindiWordTypedWithAnAnusvaraLightsItsCandrabinduSpelling() {
+        val ayah = "\u0914\u0930 \u092C\u0921\u093C\u0940 \u0906\u0901\u0916\u094B\u0902\u0935\u093E\u0932\u0940 \u0939\u0942\u0930\u0947\u0902,"
+        assertEquals(listOf("\u0906\u0901\u0916"), highlighted(ayah, "\u0906\u0902\u0916", "hi"))
+    }
+
+
+    // An English reader's ramadan lights Saheeh's Ramadhan in 2:185, and the phrase around it too.
+    @Test
+    fun anEnglishReadersRamadanLightsSaheehsRamadhan() {
+        val saheeh = "The month of Ramadhan [is that] in which was revealed the Qur'an, a guidance for the people"
+        assertEquals(listOf("Ramadhan"), highlighted(saheeh, "ramadan"))
+        assertEquals(listOf("month of Ramadhan"), highlighted(saheeh, "month of ramadan"))
     }
 }
