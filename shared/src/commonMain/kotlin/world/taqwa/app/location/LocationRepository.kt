@@ -65,6 +65,9 @@ class LocationRepository(
      */
     suspend fun currentCoordinates(): Pair<Double, Double>? = provider.currentCoordinates()
 
+    /** The same position, and whether it is fresh. See [LocationProvider.currentFix]. */
+    suspend fun currentFix(): LocationFix? = provider.currentFix()
+
     /** The platform's cached position, no new fix asked for. See [LocationProvider.lastKnownCoordinates]. */
     suspend fun lastKnownCoordinates(): Pair<Double, Double>? = provider.lastKnownCoordinates()
 

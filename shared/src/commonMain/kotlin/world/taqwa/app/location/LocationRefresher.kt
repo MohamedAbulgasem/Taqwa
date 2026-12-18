@@ -85,14 +85,25 @@ class LocationRefresher(
     /**
      * Returns the location now stored — the refreshed one when it moved, the old one otherwise.
      * [fresh] asks the platform for a new fix; false reads only what it last knew.
+     *
+     * Only a fresh position re-zones a place it did not move (H6-3). A stale one, the foreground's old cache when no
+     * new fix came or a background read (whose age nobody knows), still moves the place when it is far, as the
+     * cache always did: it is the newest position the phone has. But beside the stored place it is most likely where
+     * the phone was before a journey, and writing it under the zone the phone is in now would hold the old place to
+     * the new zone's clock, as GPS.
      */
     suspend fun refresh(fresh: Boolean = true): GeoLocation? {
         val stored = settings.location.first() ?: return null
-        val coordinates = (if (fresh) locationRepository.currentCoordinates() else locationRepository.lastKnownCoordinates())
-            ?: return stored
+        val fix = if (fresh) {
+            locationRepository.currentFix()
+        } else {
+            locationRepository.lastKnownCoordinates()?.let { (latitude, longitude) -> LocationFix(latitude, longitude, fresh = false) }
+        } ?: return stored
+        val coordinates = fix.latitude to fix.longitude
         val zoneId = currentZoneId()
         val moved = LocationRepository.shouldRecompute(stored, coordinates)
-        val zoneChanged = zoneId != stored.timeZoneId
+        // A zone change counts only beside a fresh position (above).
+        val zoneChanged = fix.fresh && zoneId != stored.timeZoneId
         if (!moved && !zoneChanged) return recheckCountry(stored)
 
         val (latitude, longitude) = coordinates

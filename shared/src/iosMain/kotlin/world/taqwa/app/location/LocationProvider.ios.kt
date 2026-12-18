@@ -17,6 +17,7 @@ import platform.CoreLocation.kCLAuthorizationStatusDenied
 import platform.CoreLocation.kCLAuthorizationStatusNotDetermined
 import platform.CoreLocation.kCLAuthorizationStatusRestricted
 import platform.Foundation.NSError
+import platform.Foundation.timeIntervalSinceNow
 import platform.darwin.NSObject
 import kotlin.coroutines.resume
 
@@ -135,20 +136,33 @@ private class IosLocationProvider : LocationProvider {
         return lat to lon
     }
 
-    override suspend fun currentCoordinates(): Pair<Double, Double>? {
+    override suspend fun currentCoordinates(): Pair<Double, Double>? =
+        currentFix()?.let { it.latitude to it.longitude }
+
+    /**
+     * The cached fix while it is fresh ([FixAge]), otherwise a new one, and the cache again, marked stale, only when
+     * none came in time ([foregroundFix]). A process the system keeps alive in the background holds its last fix for
+     * as long as it lives, so after a journey that fix was where the phone had been (H6-3); its timestamp says how old
+     * it is.
+     */
+    override suspend fun currentFix(): LocationFix? {
         if (permission() != LocationPermission.GRANTED) return null
         val manager = manager()
-        manager.location?.let { cached ->
+        val cached = manager.location?.let { location ->
             var lat = 0.0
             var lon = 0.0
-            cached.coordinate.useContents { lat = latitude; lon = longitude }
-            return lat to lon
+            location.coordinate.useContents { lat = latitude; lon = longitude }
+            CachedPosition(lat, lon, ageMillis = (-location.timestamp.timeIntervalSinceNow * 1_000).toLong())
         }
         // `CLLocationManager.location` is only the last cached fix, and it is nil until this
         // process has actually asked for one. Without this a freshly granted permission would
         // report "no location" on the very screen that just requested it. The timeout keeps a
         // silent GPS from wedging the caller — the UI treats null as "no fix yet".
-        return withTimeoutOrNull(FIX_TIMEOUT_MILLIS) {
+        return foregroundFix(cached) { requestFix(manager) }
+    }
+
+    private suspend fun requestFix(manager: CLLocationManager): Pair<Double, Double>? =
+        withTimeoutOrNull(FIX_TIMEOUT_MILLIS) {
             withContext(Dispatchers.Main) {
                 suspendCancellableCoroutine { cont ->
                     pendingFix = cont
@@ -157,7 +171,6 @@ private class IosLocationProvider : LocationProvider {
                 }
             }
         }
-    }
 
     private companion object {
         const val FIX_TIMEOUT_MILLIS = 15_000L
