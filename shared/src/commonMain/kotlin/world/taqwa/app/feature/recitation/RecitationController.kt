@@ -178,6 +178,12 @@ class RecitationController(
      */
     private var advancing: Job? = null
 
+    /**
+     * How many loads [start] and [startPassage] have begun. [advance] reads it when its own load
+     * is cancelled: a load begun since is the reader's, and must not be stopped under it.
+     */
+    private var loadsBegun = 0
+
     /** Whether the UI is Arabic, for the lock screen's two lines. Set by the composition. */
     private var arabicUi = false
 
@@ -899,7 +905,20 @@ class RecitationController(
                 if (live.surah != ended || live.playing) return@launch
                 // A next surah that cannot be loaded ends it, as An-Nas does: the ended surah
                 // would otherwise stand in the player, its hold gone, for nothing to play.
-                if (!start(next, 1, onward = true)) player.stop()
+                val begun = loadsBegun
+                try {
+                    if (!start(next, 1, onward = true)) player.stop()
+                } catch (cancelled: CancellationException) {
+                    // Cancelled while it loads (R1-3): a surah not on the phone tapped just as
+                    // this one ended. The load had taken the hold's lapse away, so the ended
+                    // surah would stand on the bar and the lock screen for good. It goes, unless
+                    // it has been played again or another load has begun since: that one is the
+                    // reader's, and survives. `stop` does not suspend, so the cancel cannot cut
+                    // it short.
+                    val now = player.state.value
+                    if (loadsBegun == begun + 1 && now.surah == ended && !now.playing) player.stop()
+                    throw cancelled
+                }
                 return@launch
             }
             if (settings.settings.first().autoDownload) {
@@ -1344,6 +1363,7 @@ class RecitationController(
         var took = false
         try {
             val speech = spokenFor(surah)
+            loadsBegun++
             player.load(playWith, surah, ayah, nowPlaying(playWith, surah), speech)
             // The player says what it loaded. A play after a load that did not take would resume
             // whatever it left standing — another surah, another voice, one that has ended — and
@@ -1381,6 +1401,7 @@ class RecitationController(
         abandonAdhkarClip()
         loading.value = true
         try {
+            loadsBegun++
             player.load(playWith, surah, passage.ayahs.min(), passage.text, null, passage.ayahs)
         } finally {
             loading.value = false

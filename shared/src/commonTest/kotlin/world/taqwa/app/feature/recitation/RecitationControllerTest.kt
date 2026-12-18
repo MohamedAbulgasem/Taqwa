@@ -1889,6 +1889,82 @@ class RecitationControllerTest {
         assertFalse(harness.player.state.value.pausedAtEnd)
     }
 
+    /**
+     * A surah that is not on the phone tapped just as the one playing ended (R1-3): the tap
+     * cancels the move on while the next surah is still loading, on the iPhone in Al-Baqarah's
+     * split, and that load has taken the hold's lapse away. The ended surah goes from the bar and
+     * the lock screen with it.
+     */
+    @Test
+    fun `a move on cancelled while it loads takes the ended surah away`() = runTest(UnconfinedTestDispatcher()) {
+        val harness = Harness()
+        harness.library.put("ar.alafasy", setOf(1, 2))
+        val split = CompletableDeferred<Unit>()
+        harness.player.splitGates[2] = split
+        val controller = controller(harness, backgroundScope)
+        controller.requestPlay(1, 1)
+
+        harness.player.playOut()
+        advanceTimeBy(SURAH_BREATH_MS + 1)
+        controller.requestPlay(112, 1)
+        split.complete(Unit)
+        assertEquals(112, controller.state.value.sheet?.surah)
+        controller.dismissSheet()
+
+        assertEquals(1, harness.player.loads.size)
+        assertEquals(1, harness.player.stops)
+        assertNull(controller.state.value.bar)
+    }
+
+    /**
+     * The same cancel by a tap on a surah that is on the phone, its load begun before the cancel
+     * lands: that load is the reader's, and nothing stops it.
+     */
+    @Test
+    fun `a move on cancelled by a tap leaves the tapped surah to play`() = runTest(UnconfinedTestDispatcher()) {
+        val harness = Harness()
+        harness.library.put("ar.alafasy", setOf(1, 2, 112))
+        val onward = CompletableDeferred<Unit>()
+        val tapped = CompletableDeferred<Unit>()
+        harness.player.splitGates[2] = onward
+        harness.player.splitGates[112] = tapped
+        val controller = controller(harness, backgroundScope)
+        controller.requestPlay(1, 1)
+
+        harness.player.playOut()
+        advanceTimeBy(SURAH_BREATH_MS + 1)
+        controller.requestPlay(112, 1)
+        onward.complete(Unit)
+        tapped.complete(Unit)
+
+        assertEquals(0, harness.player.stops)
+        assertEquals(Triple("ar.alafasy", 112, 1), harness.player.loads.last())
+        assertEquals(2, harness.player.loads.size)
+        assertTrue(harness.player.state.value.playing)
+        assertEquals(112, controller.state.value.bar?.surah)
+    }
+
+    /** An ended surah played again while the next one loaded is the reader's too: the cancel leaves it. */
+    @Test
+    fun `a move on cancelled after the ended surah was played again leaves it`() = runTest(UnconfinedTestDispatcher()) {
+        val harness = Harness()
+        harness.library.put("ar.alafasy", setOf(1, 2))
+        val split = CompletableDeferred<Unit>()
+        harness.player.splitGates[2] = split
+        val controller = controller(harness, backgroundScope)
+        controller.requestPlay(1, 1)
+
+        harness.player.playOut()
+        advanceTimeBy(SURAH_BREATH_MS + 1)
+        harness.player.play()
+        controller.requestPlay(112, 1)
+        split.complete(Unit)
+
+        assertEquals(0, harness.player.stops)
+        assertEquals(1, controller.state.value.bar?.surah)
+        assertTrue(harness.player.state.value.playing)
+    }
+
     // ── Read-aloud (read-aloud spec §4, §5.4, §6) ───────────────────────────────────────
 
     private class FakeReadAloud(
