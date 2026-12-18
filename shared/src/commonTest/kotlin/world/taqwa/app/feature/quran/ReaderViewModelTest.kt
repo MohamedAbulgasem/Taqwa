@@ -124,7 +124,8 @@ class ReaderViewModelTest {
         surah: Int,
         uiLanguage: String = "en",
         deviceZone: String = "Europe/London",
-    ) = ReaderViewModel(source, settings, bookmarks, "en", uiLanguage, { deviceZone }, surah = surah)
+        initialAyah: Int = 1,
+    ) = ReaderViewModel(source, settings, bookmarks, "en", uiLanguage, { deviceZone }, surah = surah, initialAyah = initialAyah)
 
     private val kualaLumpur = GeoLocation(3.139, 101.687, "Asia/Kuala_Lumpur", "Kuala Lumpur", "MY")
     private val london = GeoLocation(51.507, -0.128, "Europe/London", "London", "GB")
@@ -359,6 +360,96 @@ class ReaderViewModelTest {
         val ready = vm.state.first { (it as? ReaderUiState.Ready)?.currentAyah == 5 } as ReaderUiState.Ready
         val ayah5 = src.ayahs(2).first { it.number == 5 }
         assertEquals(ayah5.juz to ayah5.page, ready.caption)
+    }
+
+    // -- the ayah the reader was opened at (Screen.Reader.ayah) ------------------------------------
+
+    /**
+     * Al-Baqarah with Juz 2 opening where the Mushaf opens it: 2:141 ends Juz 1 on page 21, and
+     * 2:142 opens Juz 2 on page 22. The tests below read the numbers back from this fake; what they
+     * need is an opened ayah whose juz and page are not ayah 1's.
+     */
+    private val baqarahToJuz2 = (1..286).map { n ->
+        val page = if (n < 142) 2 + (n - 1) * 20 / 141 else 22 + (n - 142) / 6
+        val juz = when {
+            n < 142 -> 1
+            n < 253 -> 2
+            else -> 3
+        }
+        Ayah(2, n, "2:$n uthmani text", page, juz, hizbQuarter = 1, sajdah = 0)
+    }
+
+    /** [source] with [baqarahToJuz2], and At-Tawbah on a page and juz of its own. The database has
+     * no page for an ayah a surah lacks (`pageOfAyah` is read with `executeAsOne`), and this fake's
+     * [FakeQuranSource.pageOf] throws for one in At-Tawbah as the database does. */
+    private fun openedSource() = source(
+        ayahsBySurah = mapOf(
+            1 to ayahsFor(1, 7, page = 1),
+            2 to baqarahToJuz2,
+            9 to ayahsFor(9, 129, page = 187, juz = 10),
+        ),
+    )
+
+    /**
+     * Opened at an ayah, the reader is at that ayah from its first state: the caption names the
+     * opened ayah's juz and page before the list has reported anything, not ayah 1's for the first
+     * half second.
+     */
+    @Test
+    fun aReaderOpenedAtAnAyahCaptionsItBeforeTheListReports() = runTest {
+        val src = openedSource()
+        val vm = reader(src, settingsRepo("opened-caption"), bookmarks("opened-caption"), surah = 2, initialAyah = 142)
+        vm.start(backgroundScope)
+        val ready = vm.awaitReady()
+
+        val opened = src.ayahs(2).first { it.number == 142 }
+        val first = src.ayahs(2).first()
+        assertTrue((opened.juz to opened.page) != (first.juz to first.page), "the fake must tell the opened ayah from ayah 1")
+        assertEquals(142, ready.currentAyah)
+        assertEquals(opened.juz to opened.page, ready.caption)
+    }
+
+    /** The Mushaf toggle in the reader's first half second, before the list has reported the ayah
+     * on screen, opens the page of the ayah the reader was opened at, not ayah 1's. */
+    @Test
+    fun switchToMushafBeforeTheListReportsGoesToTheOpenedAyahsPage() = runTest {
+        val src = openedSource()
+        val vm = reader(src, settingsRepo("opened-mushaf"), bookmarks("opened-mushaf"), surah = 2, initialAyah = 142)
+        vm.start(backgroundScope)
+        vm.awaitReady()
+
+        assertEquals(src.ayahs(2).first { it.number == 142 }.page, vm.switchToMushaf())
+    }
+
+    /** ...and so does a toggle pressed before the surah has loaded at all. */
+    @Test
+    fun switchToMushafWhileLoadingGoesToTheOpenedAyahsPage() = runTest {
+        val src = openedSource()
+        val vm = reader(src, settingsRepo("opened-loading"), bookmarks("opened-loading"), surah = 2, initialAyah = 142)
+        // Not started, so nothing has loaded: the moment after the reader is pushed.
+        assertEquals(ReaderUiState.Loading, vm.state.value)
+
+        assertEquals(src.ayahs(2).first { it.number == 142 }.page, vm.switchToMushaf())
+    }
+
+    /**
+     * An opening ayah the surah does not have reads as ayah 1, loaded or not: the caption is ayah
+     * 1's, and the toggle goes to ayah 1's page instead of failing on an ayah with no page.
+     */
+    @Test
+    fun anOpeningAyahTheSurahLacksFallsBackToAyahOne() = runTest {
+        val src = openedSource()
+        val first = src.ayahs(9).first()
+
+        val loading = reader(src, settingsRepo("opened-missing-loading"), bookmarks("opened-missing-loading"), surah = 9, initialAyah = 130)
+        assertEquals(first.page, loading.switchToMushaf())
+
+        val vm = reader(src, settingsRepo("opened-missing"), bookmarks("opened-missing"), surah = 9, initialAyah = 130)
+        vm.start(backgroundScope)
+        val ready = vm.awaitReady()
+        assertEquals(1, ready.currentAyah)
+        assertEquals(first.juz to first.page, ready.caption)
+        assertEquals(first.page, vm.switchToMushaf())
     }
 
     @Test

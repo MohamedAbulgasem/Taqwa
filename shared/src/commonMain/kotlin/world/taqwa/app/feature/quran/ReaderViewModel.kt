@@ -23,6 +23,7 @@ import world.taqwa.app.quran.TextKind
 import world.taqwa.app.quran.TranslationInfo
 import world.taqwa.app.settings.BookmarkStore
 import world.taqwa.app.settings.SettingsRepository
+import kotlin.coroutines.cancellation.CancellationException
 
 sealed interface ReaderUiState {
     data object Loading : ReaderUiState
@@ -107,6 +108,10 @@ class ReaderViewModel(
     private val uiLanguage: String,
     private val deviceZoneId: () -> String,
     private val surah: Int,
+    /** The ayah the reader was opened at ([world.taqwa.app.nav.Screen.Reader.ayah]): the current
+     * ayah until the list reports the one on screen, so the caption and a Mushaf toggle in the
+     * first half second are that ayah's, not ayah 1's. */
+    private val initialAyah: Int = 1,
 ) {
     private val _state = MutableStateFlow<ReaderUiState>(ReaderUiState.Loading)
     val state: StateFlow<ReaderUiState> = _state.asStateFlow()
@@ -201,7 +206,7 @@ class ReaderViewModel(
 
         val previous = _state.value as? ReaderUiState.Ready
         val ayahs = ayahList.orEmpty()
-        val currentAyah = previous?.currentAyah ?: 1
+        val currentAyah = previous?.currentAyah ?: initialAyah.takeIf { opened -> ayahs.any { it.number == opened } } ?: 1
         val ayah = ayahs.firstOrNull { it.number == currentAyah } ?: ayahs.firstOrNull()
         val sheetTranslations = orderForSheet(translations.filter { it.kind != TextKind.TRANSLITERATION })
         _state.value = ReaderUiState.Ready(
@@ -252,7 +257,17 @@ class ReaderViewModel(
     suspend fun switchToMushaf(): Int {
         val ready = _state.value as? ReaderUiState.Ready
         if (ready != null) settings.setReadingSettings(ready.settings.copy(mode = ReadingMode.MUSHAF))
-        return source.pageOf(surah, ready?.currentAyah ?: 1)
+        // Before the surah has loaded, the opened ayah, which nothing has checked against the surah
+        // yet: an ayah it does not have has no page, and goes to ayah 1's.
+        val ayah = ready?.currentAyah ?: initialAyah
+        return try {
+            source.pageOf(surah, ayah)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (noPage: Exception) {
+            if (ayah == 1) throw noPage
+            source.pageOf(surah, 1)
+        }
     }
 
     /**
