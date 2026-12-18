@@ -160,6 +160,14 @@ actual class RecitationPlayer actual constructor(
         speech: SpokenTranslation?,
         ayahs: List<Int>?,
     ) {
+        // A load that comes to nothing leaves the queue before it loaded. But one that answered
+        // the hold has taken the hold away, and the ended surah would then stand with nothing to
+        // lapse it: the service, its notification and the session. So it stops instead, as the
+        // lapse would have.
+        val wasEnding = ending
+        fun failed() {
+            if (wasEnding) stop()
+        }
         // First of all, before the container is even read: a load is the answer the hold was
         // waiting for, and the hold must not lapse into a stop while the answer is under way.
         leaveHold()
@@ -168,14 +176,14 @@ actual class RecitationPlayer actual constructor(
                 val taqa = TaqaFile(library.fileFor(reciter.id, surah), FileSystem.SYSTEM)
                 taqa.index() to taqa.ayahDurationsMs()
             }.getOrNull()
-        } ?: return
+        } ?: return failed()
         val (index, durations) = opened
         // A passage (adhkar spec §3.5) is never read aloud. Its media ids still name the real
         // ayahs (`taqa://<reciter>/2/255`), which is what [TaqaDataSource] reads the bytes by; the
         // session's own rebuild counts them from one, but it only ever moves by index.
         val reads = if (ayahs != null) null else speech
         val built = if (ayahs != null) {
-            RecitationQueue.passage(index, ayahs, reciter.gapMs.toLong()) ?: return
+            RecitationQueue.passage(index, ayahs, reciter.gapMs.toLong()) ?: return failed()
         } else {
             RecitationQueue.of(index, reciter.gapMs.toLong(), reads?.spoken.orEmpty())
         }
@@ -183,7 +191,7 @@ actual class RecitationPlayer actual constructor(
         // translation, and the translation's own slot as estimated from its length.
         val clock = SurahTimeline.of(built, { durations[it] ?: 0L }) { reads?.estimateMs(it) ?: 0L }
         val startIndex = built.indexOfAyah(startAyah) ?: 0
-        val bound = runCatching { connect() }.getOrNull() ?: return
+        val bound = runCatching { connect() }.getOrNull() ?: return failed()
 
         queue = built
         timeline = clock

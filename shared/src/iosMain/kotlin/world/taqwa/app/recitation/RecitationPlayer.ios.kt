@@ -250,6 +250,14 @@ actual class RecitationPlayer actual constructor(
         speech: SpokenTranslation?,
         ayahs: List<Int>?,
     ) {
+        // A load that comes to nothing leaves the queue before it loaded. But one that answered
+        // the hold has taken the hold away, and the ended surah would then stand for good: the
+        // audio session, the lock screen's entry, and a play that resumes its finished item or
+        // reads its last translation again. So it stops instead, as the lapse would have.
+        val wasEnded = ended
+        fun failed() {
+            if (wasEnded) stop()
+        }
         // First of all, before the split: a load is the answer the hold was waiting for, and the
         // hold must not lapse into a stop while Al-Baqarah is still being written out.
         leaveHold()
@@ -260,8 +268,8 @@ actual class RecitationPlayer actual constructor(
         val reads = if (wanted != null) null else speech
         val split = withContext(Dispatchers.Default) {
             runCatching { split(reciter.id, surah, file, only = wanted) }.getOrNull()
-        } ?: return
-        if (split.files.isEmpty()) return
+        } ?: return failed()
+        if (split.files.isEmpty()) return failed()
         val built = RecitationQueue(
             surah = surah,
             ayahs = split.files.keys.sorted(),
