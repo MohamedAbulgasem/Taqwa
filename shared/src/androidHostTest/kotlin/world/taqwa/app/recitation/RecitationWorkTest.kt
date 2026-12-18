@@ -1,8 +1,11 @@
 package world.taqwa.app.recitation
 
 import androidx.work.WorkInfo
+import java.util.UUID
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertIs
+import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
 
 /**
@@ -24,7 +27,8 @@ class RecitationWorkTest {
         total: Long = 0L,
         verifying: Boolean = false,
         reason: DownloadFailure? = null,
-    ) = RecitationWork.Snapshot(key, state, done, total, verifying, reason)
+        id: UUID? = null,
+    ) = RecitationWork.Snapshot(key, state, done, total, verifying, reason, id = id)
 
     @Test
     fun anEnqueuedWorkIsQueued() {
@@ -105,5 +109,39 @@ class RecitationWorkTest {
         assertEquals("recitation-ar.alafasy", RecitationWork.reciterTag("ar.alafasy"))
         assertEquals("recitation-key-ar.alafasy/2", RecitationWork.keyTag(key))
         assertEquals(key, DownloadKey.parse(key.wire))
+    }
+
+    // ── WP1b: a failed work is numbered from its work id (WP1 q3) ───────────────────────
+
+    private val one = UUID.fromString("6f1c0b2e-8a4d-4c1e-9b7a-2d5e3f4a1b6c")
+    private val two = UUID.fromString("0b9e4d7a-3c2f-4e8b-a1d6-5f7c9e2b4a83")
+
+    private fun failedWork(id: UUID) =
+        RecitationWork.statesOf(listOf(snapshot(state = WorkInfo.State.FAILED, reason = DownloadFailure.NOT_ENOUGH_SPACE, id = id)))[key]
+
+    /**
+     * A worker's refusal is numbered, as every other failure the downloaders report is: negative,
+     * so it never equals a refusal numbered at the tap, which counts up from 1.
+     */
+    @Test
+    fun aFailedWorkIsNumberedFromItsWorkId() {
+        val failed = assertIs<DownloadState.Failed>(failedWork(one))
+        assertEquals(DownloadFailure.NOT_ENOUGH_SPACE, failed.reason)
+        assertTrue(failed.attempt < 0L, "attempt ${failed.attempt}")
+    }
+
+    /**
+     * A surah asked for again makes a new work (KEEP and REPLACE alike replace a finished one), and
+     * its refusal the same way is a change the state map shows, so the sheet answers the new ask.
+     */
+    @Test
+    fun aNewWorkFailingTheSameWayIsANewFailure() {
+        assertNotEquals(failedWork(one), failedWork(two))
+    }
+
+    /** Guard: the same record read again is the same failure, so it is never surfaced twice. */
+    @Test
+    fun theSameFailedWorkReadAgainIsTheSameFailure() {
+        assertEquals(failedWork(one), failedWork(one))
     }
 }

@@ -48,8 +48,10 @@ sealed interface DownloadState {
      * afresh ([freshFailure]), so a new request refused the very same way is still a change that
      * [SurahDownloader.states] shows and the controller surfaces (spec §15.3). Without it a surah
      * refused for room and asked for again was refused by an equal state, which a StateFlow does
-     * not emit, and the tap did nothing. A failure derived again from the same record each time
-     * (Android's finished work) keeps 0: a new attempt there passes through Queued on its way.
+     * not emit, and the tap did nothing. Android's finished work is numbered from its work id
+     * (`RecitationWork.attemptOf`): the same record read again is the same failure, and the new
+     * work a re-ask makes, failing the same way, is a new one. 0 is a failure with no number, which
+     * no downloader reports.
      */
     data class Failed(val reason: DownloadFailure, val attempt: Long = 0L) : DownloadState
 }

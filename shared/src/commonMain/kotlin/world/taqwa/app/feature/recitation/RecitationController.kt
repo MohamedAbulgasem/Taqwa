@@ -784,12 +784,13 @@ class RecitationController(
      * An ask for [key] about to go to the downloader. A refusal it still has on record answered an
      * earlier ask, and until the downloader answers this one it is not news: counted as already
      * put in front of the reader, so only a new refusal opens the sheet or ends the waiting play
-     * (spec §15.3). Only a refusal numbered afresh ([DownloadState.Failed.attempt]) can be told
-     * from the answer, though: one read again from the same record each time (Android's finished
-     * work) keeps 0, the new attempt's failing the same way is equal to it, and the Queued between
-     * them may never be seen, so counting it as shown could leave the reader waiting on nothing.
-     * Called at every ask that can follow a refusal: "without asking", the next surah, a confirm,
-     * a Retry, the whole Quran from the sheet, and a voice picked again.
+     * (spec §15.3). Only a numbered refusal ([DownloadState.Failed.attempt]) can be told from the
+     * answer, though: an unnumbered one (0) is equal to the new attempt's failing the same way, and
+     * the Queued between them may never be seen, so counting it as shown could leave the reader
+     * waiting on nothing. No downloader reports one since Android's finished work is numbered from
+     * its work id; the guard stays for one that might. Called at every ask that can follow a
+     * refusal: "without asking", the next surah, a confirm, a Retry, the whole Quran from the
+     * sheet, and a voice picked again.
      */
     private fun askedAgain(key: DownloadKey) {
         (downloader.states.value[key] as? DownloadState.Failed)

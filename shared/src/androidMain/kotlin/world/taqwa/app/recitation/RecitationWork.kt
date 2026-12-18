@@ -2,6 +2,7 @@ package world.taqwa.app.recitation
 
 import androidx.work.Data
 import androidx.work.WorkInfo
+import java.util.UUID
 
 /**
  * The names WorkManager knows a surah download by, and the translation back from what WorkManager
@@ -64,6 +65,8 @@ internal object RecitationWork {
         val total: Long = 0L,
         val verifying: Boolean = false,
         val reason: DownloadFailure? = null,
+        /** The work's id, which numbers its failure ([attemptOf]). */
+        val id: UUID? = null,
     )
 
     fun snapshotOf(info: WorkInfo): Snapshot? {
@@ -78,6 +81,7 @@ internal object RecitationWork {
             total = info.progress.getLong(KEY_TOTAL, 0L),
             verifying = info.progress.getBoolean(KEY_VERIFYING, false),
             reason = reasonOf(info.outputData),
+            id = info.id,
         )
     }
 
@@ -85,6 +89,17 @@ internal object RecitationWork {
         data.getString(KEY_REASON)?.let { name ->
             DownloadFailure.entries.firstOrNull { it.name == name }
         }
+
+    /**
+     * A failed work's [DownloadState.Failed.attempt], from its work id: the same record read again
+     * is the same failure, and the work a re-ask enqueues (a new id, under KEEP and REPLACE alike)
+     * failing the same way is a new one. Negative for every work, so it never equals a refusal
+     * numbered at the tap ([freshFailure] counts up from 1), nor 0, which only a snapshot with no
+     * id keeps. Not a number kept in the work's output: [freshFailure]'s count starts again with
+     * the process, and a work id never repeats.
+     */
+    fun attemptOf(id: UUID?): Long =
+        if (id == null) 0L else (id.mostSignificantBits xor id.leastSignificantBits) or Long.MIN_VALUE
 
     /**
      * What the download sheet reads.
@@ -110,7 +125,7 @@ internal object RecitationWork {
                     else -> DownloadState.Queued
                 }
                 WorkInfo.State.FAILED ->
-                    DownloadState.Failed(snapshot.reason ?: DownloadFailure.SERVER)
+                    DownloadState.Failed(snapshot.reason ?: DownloadFailure.SERVER, attemptOf(snapshot.id))
                 WorkInfo.State.SUCCEEDED, WorkInfo.State.CANCELLED -> null
             } ?: continue
             // Two works can share a key only while a replacement is starting as its predecessor

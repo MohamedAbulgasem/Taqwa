@@ -3406,9 +3406,10 @@ class RecitationControllerTest {
         }
 
     /**
-     * A failure read again from the same record each time (Android's finished work) is not
-     * numbered: a new attempt that fails the same way is an equal state, and when the Queued
-     * between them is not seen, only taking it as news keeps the reader from waiting on nothing.
+     * A failure with no number (attempt 0): a new attempt that fails the same way is an equal
+     * state, and when the Queued between them is not seen, only taking it as news keeps the reader
+     * from waiting on nothing. No downloader reports one since Android's finished work is numbered
+     * from its work id (WP1b); this is the test of the guard that stays for one that might.
      */
     @Test
     fun `an unnumbered failure on record still opens the sheet when the new attempt fails the same way`() =
