@@ -10,6 +10,8 @@ import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
@@ -249,8 +251,31 @@ class RecitationControllerTest {
     private class FakeLibrary : LibraryPort {
         val owned = MutableStateFlow<Map<String, Set<Int>>>(emptyMap())
         override fun downloaded(reciterId: String): Flow<Set<Int>> = owned.map { it[reciterId].orEmpty() }
-        override suspend fun isDownloaded(reciterId: String, surah: Int): Boolean =
-            surah in owned.value[reciterId].orEmpty()
+
+        private class Hold(var after: Int, val answerLate: Boolean, val gate: CompletableDeferred<Unit>)
+
+        private var hold: Hold? = null
+
+        /**
+         * Holds a read of the library in flight (R1-2), as a real read's caller resumes a moment
+         * after the read: the read [after] reads from now waits for the gate returned. It answers
+         * as the library was when it was asked, so a surah that commits meanwhile finds the answer
+         * already given; with [answerLate], as the library is when the gate opens. One read.
+         */
+        fun holdRead(after: Int = 0, answerLate: Boolean = false): CompletableDeferred<Unit> =
+            CompletableDeferred<Unit>().also { hold = Hold(after, answerLate, it) }
+
+        override suspend fun isDownloaded(reciterId: String, surah: Int): Boolean {
+            val asked = surah in owned.value[reciterId].orEmpty()
+            val held = hold ?: return asked
+            if (held.after > 0) {
+                held.after--
+                return asked
+            }
+            hold = null
+            held.gate.await()
+            return if (held.answerLate) surah in owned.value[reciterId].orEmpty() else asked
+        }
 
         fun put(reciterId: String, surahs: Set<Int>) {
             owned.value = owned.value + (reciterId to surahs)
@@ -276,7 +301,15 @@ class RecitationControllerTest {
 
     private class FakeSettings : RecitationSettingsPort {
         val stored = MutableStateFlow(RecitationSettings())
-        override val settings: Flow<RecitationSettings> = stored
+
+        /**
+         * Set by a test that wants a read of the settings in flight (R1-2): a read begun while it
+         * is set waits for it, as a DataStore read suspends. Collections the controller began
+         * before it was set carry on as they were.
+         */
+        var readGate: CompletableDeferred<Unit>? = null
+        override val settings: Flow<RecitationSettings>
+            get() = readGate?.let { gate -> flow { gate.await(); emitAll(stored) } } ?: stored
         override suspend fun setReciter(id: String) {
             stored.value = stored.value.copy(reciterId = id)
         }
@@ -3811,5 +3844,195 @@ class RecitationControllerTest {
                 harness.downloader.emit(mapOf(waiting, slow to DownloadState.Downloading(bytes, 381_780L)))
                 assertEquals(inTurn, controller.state.value.sheet?.phase)
             }
+        }
+
+    // ── WP22: a surah that lands while a tap is being answered (R1-2) ──────────────────
+
+    /**
+     * Without asking, a surah tapped in the instant its download commits (R1-2): the tap found it
+     * not on the phone, and it landed while the setting was being read. The library said so then,
+     * with nothing yet waiting to hear it. It plays at once, it is not fetched again, and no
+     * promise is left behind to start it when some other surah lands later.
+     */
+    @Test
+    fun `a surah that lands while the setting is read plays and is not fetched again`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val harness = Harness()
+            harness.settings.stored.value = RecitationSettings(autoDownload = true, autoDownloadAsked = true)
+            val controller = controller(harness, backgroundScope)
+            harness.downloader.emit(mapOf(DownloadKey("ar.alafasy", 2) to DownloadState.Verifying))
+            val reading = CompletableDeferred<Unit>()
+            harness.settings.readGate = reading
+
+            controller.requestPlay(2, 255)
+            harness.library.put("ar.alafasy", setOf(2))
+            harness.downloader.emit(emptyMap())
+            reading.complete(Unit)
+
+            assertEquals(listOf(Triple("ar.alafasy", 2, 255)), harness.player.loads)
+            assertTrue(harness.downloader.enqueued.isEmpty())
+            harness.library.put("ar.alafasy", setOf(1, 2))
+            assertEquals(1, harness.player.loads.size)
+        }
+
+    /**
+     * Asking first, the same instant (R1-2): the surah lands while the setting is read, its last
+     * moment of verifying still on record. The sheet is not opened over a promise armed for an
+     * arrival that has already happened: the surah plays.
+     */
+    @Test
+    fun `a surah that lands while the sheet is decided plays instead of being offered`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val harness = Harness()
+            val controller = controller(harness, backgroundScope)
+            harness.downloader.emit(mapOf(DownloadKey("ar.alafasy", 2) to DownloadState.Verifying))
+            val reading = CompletableDeferred<Unit>()
+            harness.settings.readGate = reading
+
+            controller.requestPlay(2, 255)
+            harness.library.put("ar.alafasy", setOf(2))
+            reading.complete(Unit)
+            harness.downloader.emit(emptyMap())
+
+            assertEquals(listOf(Triple("ar.alafasy", 2, 255)), harness.player.loads)
+            assertNull(controller.state.value.sheet)
+        }
+
+    /**
+     * A voice picked from the sheet's row (spec §5.4) whose copy of the sheet's surah lands while
+     * the library is being asked about it (R1-2): the answer was "not yet", and the arrival came
+     * before the sheet's promise was armed. It plays as the pick goes on, as a copy already there
+     * does.
+     */
+    @Test
+    fun `a voice picked from the sheet's row whose copy lands as it is asked about plays it`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val harness = Harness()
+            harness.library.put("ar.alafasy", setOf(112))
+            val controller = controller(harness, backgroundScope)
+            controller.requestPlay(112, 1)
+            controller.requestPlay(2, 255)
+            harness.downloader.emit(mapOf(DownloadKey("ar.husary", 2) to DownloadState.Verifying))
+            controller.openPicker()
+            val answering = harness.library.holdRead()
+
+            controller.pickReciter("ar.husary")
+            harness.library.put("ar.husary", setOf(2))
+            answering.complete(Unit)
+            harness.downloader.emit(emptyMap())
+
+            assertEquals(Triple("ar.husary", 2, 255), harness.player.loads.last())
+            assertNull(controller.state.value.sheet)
+        }
+
+    /**
+     * Without asking, a voice picked for the surah being heard whose copy lands while the library
+     * is being asked about it (R1-2): the answer was "not yet", and by the time the pick went on
+     * the copy was on the phone and gone from the downloader. The switch is made at once, at the
+     * ayah being heard, and the copy is not fetched again.
+     */
+    @Test
+    fun `a voice switch whose copy lands as it is asked about is made at once and not fetched again`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val harness = Harness()
+            harness.settings.stored.value = RecitationSettings(autoDownload = true, autoDownloadAsked = true)
+            harness.library.put("ar.alafasy", setOf(112))
+            val controller = controller(harness, backgroundScope)
+            controller.requestPlay(112, 1)
+            harness.player.emit(PlaybackState(reciterId = "ar.alafasy", surah = 112, ayah = 3, ayahCount = 4, playing = true))
+            harness.downloader.emit(mapOf(DownloadKey("ar.husary", 112) to DownloadState.Verifying))
+            val answering = harness.library.holdRead()
+
+            controller.pickReciter("ar.husary")
+            harness.library.put("ar.husary", setOf(112))
+            harness.downloader.emit(emptyMap())
+            answering.complete(Unit)
+
+            assertEquals(Triple("ar.husary", 112, 3), harness.player.loads.last())
+            assertTrue(harness.downloader.enqueued.isEmpty())
+        }
+
+    /**
+     * Guard for that second question (R1-2): the switch armed for a copy on its way, and the copy
+     * landing while the library is asked again. The library's collector makes the switch, and the
+     * pick, answered "not yet", neither arms it again nor fetches the copy a second time.
+     */
+    @Test
+    fun `a voice switch made while the library is asked again is not fetched a second time`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val harness = Harness()
+            harness.settings.stored.value = RecitationSettings(autoDownload = true, autoDownloadAsked = true)
+            harness.library.put("ar.alafasy", setOf(112))
+            val controller = controller(harness, backgroundScope)
+            controller.requestPlay(112, 1)
+            harness.player.emit(PlaybackState(reciterId = "ar.alafasy", surah = 112, ayah = 3, ayahCount = 4, playing = true))
+            harness.downloader.emit(mapOf(DownloadKey("ar.husary", 112) to DownloadState.Downloading(1L, 112_778L)))
+            val reading = CompletableDeferred<Unit>()
+            harness.settings.readGate = reading
+
+            controller.pickReciter("ar.husary")
+            val answering = harness.library.holdRead()
+            reading.complete(Unit)
+            harness.library.put("ar.husary", setOf(112))
+            harness.downloader.emit(emptyMap())
+            answering.complete(Unit)
+
+            assertEquals(listOf(Triple("ar.husary", 112, 3)), harness.player.loads.filter { it.first == "ar.husary" })
+            assertTrue(harness.downloader.enqueued.isEmpty())
+        }
+
+    /**
+     * Guard (R1-2): the same switch, its copy landing while the library is asked again, and the
+     * answer has it. The library's collector has made the switch already, and the pick does not
+     * make it a second time.
+     */
+    @Test
+    fun `a voice switch made while the library is asked again is not made a second time`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val harness = Harness()
+            harness.settings.stored.value = RecitationSettings(autoDownload = true, autoDownloadAsked = true)
+            harness.library.put("ar.alafasy", setOf(112))
+            val controller = controller(harness, backgroundScope)
+            controller.requestPlay(112, 1)
+            harness.player.emit(PlaybackState(reciterId = "ar.alafasy", surah = 112, ayah = 3, ayahCount = 4, playing = true))
+            harness.downloader.emit(mapOf(DownloadKey("ar.husary", 112) to DownloadState.Downloading(1L, 112_778L)))
+            val reading = CompletableDeferred<Unit>()
+            harness.settings.readGate = reading
+
+            controller.pickReciter("ar.husary")
+            val answering = harness.library.holdRead(answerLate = true)
+            reading.complete(Unit)
+            harness.library.put("ar.husary", setOf(112))
+            harness.downloader.emit(emptyMap())
+            answering.complete(Unit)
+
+            assertEquals(listOf(Triple("ar.husary", 112, 3)), harness.player.loads.filter { it.first == "ar.husary" })
+            assertTrue(harness.downloader.enqueued.isEmpty())
+        }
+
+    /**
+     * Guard (R1-2): a voice picked from the sheet's row, the sheet's promise armed for its copy,
+     * and the copy landing while the library is asked again, the answer having it. The library's
+     * collector has played the surah already, and the pick does not start it a second time.
+     */
+    @Test
+    fun `a sheet's surah played while the library is asked again is not started a second time`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val harness = Harness()
+            harness.library.put("ar.alafasy", setOf(112))
+            val controller = controller(harness, backgroundScope)
+            controller.requestPlay(112, 1)
+            controller.requestPlay(2, 255)
+            harness.downloader.emit(mapOf(DownloadKey("ar.husary", 2) to DownloadState.Verifying))
+            controller.openPicker()
+            val answering = harness.library.holdRead(after = 1, answerLate = true)
+
+            controller.pickReciter("ar.husary")
+            harness.library.put("ar.husary", setOf(2))
+            harness.downloader.emit(emptyMap())
+            answering.complete(Unit)
+
+            assertEquals(listOf(Triple("ar.husary", 2, 255)), harness.player.loads.filter { it.first == "ar.husary" })
+            assertNull(controller.state.value.sheet)
         }
 }

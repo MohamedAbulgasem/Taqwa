@@ -746,7 +746,16 @@ class RecitationController(
             if (passage != null && playAdhkarClip(surah, passage.ayahs)) return@launch
             picker.value = false
             val voice = reciter.value
-            if (passage == null && voice != null && settings.settings.first().autoDownload) {
+            val withoutAsking = passage == null && voice != null && settings.settings.first().autoDownload
+            // Landed while the clip or the setting was being read (R1-2): the library said so
+            // then, with nothing yet waiting to hear it, and does not say it twice. So it plays
+            // now, as it would have a moment ago, rather than being fetched again or offered.
+            if (surah in downloaded.value) {
+                pending = null
+                if (passage != null) startPassage(surah, passage) else start(surah, ayah)
+                return@launch
+            }
+            if (voice != null && withoutAsking) {
                 pending = PendingPlay(voice.id, surah, ayah)
                 askedAgain(DownloadKey(voice.id, surah))
                 downloader.enqueue(DownloadKey(voice.id, surah), allowMobileOnce = false)
@@ -1246,6 +1255,11 @@ class RecitationController(
                 } else {
                     if (hadPausedForPreview) player.play()
                     armIfArriving(id, offered)
+                    // Landed while the library was being asked (R1-2), before the promise was
+                    // armed to hear it: asked again, it plays now. Unless the library's collector
+                    // has landed the promise meanwhile, or a newer ask has replaced it.
+                    val armed = pending
+                    if (library.isDownloaded(id, offered) && pending === armed) land(sheetPlay(id, offered), voice)
                 }
                 return@launch
             }
@@ -1278,9 +1292,21 @@ class RecitationController(
             if (pending == null && onItsWay != null && onItsWay !is DownloadState.Failed) {
                 pending = PendingPlay(id, surah, playback.ayah ?: 1, follow = true)
             }
+            val armed = pending
+            val withoutAsking = settings.settings.first().autoDownload
+            // Landed while the library or the setting was being read (R1-2): the library said so
+            // then, before anything was armed to hear it, or the promise armed above has just
+            // been kept. Asked again: the switch is made now, as it would have been a moment ago,
+            // and nothing is fetched again or offered. Kept already, or replaced by a newer ask,
+            // there is nothing left to do.
+            if (library.isDownloaded(id, surah)) {
+                if (pending === armed) land(armed ?: PendingPlay(id, surah, playback.ayah ?: 1, follow = true), voice)
+                return@launch
+            }
+            if (pending !== armed) return@launch
             // "Without asking" (spec §15.3) covers a new voice too: the old one keeps playing, the
             // ring on the monogram shows the new one arriving, and no sheet comes up.
-            if (settings.settings.first().autoDownload) {
+            if (withoutAsking) {
                 if (pending == null) pending = PendingPlay(id, surah, playback.ayah ?: 1, follow = true)
                 // Asked again after a failure too: a copy refused for room (a whole Quran that fitted
                 // only in part) is checked afresh, and a refusal again opens the sheet.
