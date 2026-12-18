@@ -744,7 +744,9 @@ private fun ReferencePill(
                 glyph = { tint -> if (!playing) drawSpeaker(tint, pointsForward = !mirrored) },
                 label = null,
                 onClick = onPlay,
-                contentDescription = stringResource(Res.string.recitation_play),
+                // Pause while this ayah's voice is going, since a tap then pauses it, as the stop's
+                // action and the ayah card say.
+                contentDescription = stringResource(if (playing) Res.string.recitation_a11y_pause else Res.string.recitation_play),
                 overlay = if (playing) ({ PlayingMark() }) else null,
             )
             AyahActionButton(

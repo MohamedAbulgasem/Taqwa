@@ -10,7 +10,8 @@ summed up at the end of this page.
 
 ## What it covers
 
-- **Android:** TalkBack, the font size, the colour contrast setting and high-contrast text.
+- **Android:** TalkBack, the font size, the colour contrast setting (Android 14 and later) and
+  high-contrast text (Android 16 and later).
 - **iPhone:** VoiceOver, Larger Text and Increase Contrast.
 - **The home-screen widgets** on both.
 - **Not yet the watch apps** (Wear OS and Apple Watch): their checks are not written up here.
@@ -72,14 +73,16 @@ Taqwa works with TalkBack on Android and VoiceOver on iPhone.
 
 ### More contrast
 
-Android's colour contrast at High or its high-contrast text, and the iPhone's Increase Contrast,
-switch Taqwa at once to stronger greys and edges, and in the light theme to a deeper amber. The
-prayer widgets follow the same settings.
+Android's colour contrast at High (Android 14 and later) or its high-contrast text (Android 16 and
+later), and the iPhone's Increase Contrast, switch Taqwa at once to stronger greys and edges, and in
+the light theme to a deeper amber. The prayer widgets follow the same settings.
 
 ## Not yet
 
 - **Differentiate Without Colour** on iPhone is not supported yet, so a few states are told apart
   by colour alone.
+- **High-contrast text on Android 15 and earlier** does not change Taqwa's colours: Taqwa follows
+  that setting from Android 16. The colour contrast setting at High changes them from Android 14.
 - **The Android widgets after a settings change.** A prayer widget can take a few minutes to follow
   a new contrast setting, or a new text size made while the app is closed.
 - **The ayah widgets** keep their usual colours under the contrast settings.

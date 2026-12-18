@@ -15,6 +15,7 @@ import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -137,6 +138,29 @@ class OnboardingWidgetPageTest {
         onNodeWithText(getString(Res.string.onboarding_widget_steps_android)).assertIsDisplayed()
         done.assertIsDisplayed().performClick()
         assertTrue(completed)
+    }
+
+    /** Above 100 % a cue over the foot of the copy's room says there is more until the copy is
+     * scrolled to its end. The steps that replace a refused button are scrolled into view with the
+     * room under them, to that end, so no cue is left over the steps. */
+    @Test
+    fun afterARefusedPinAtALargerTextSizeTheStepsReachTheEndAndNoCueCoversThem() = runComposeUiTest {
+        setContent { Screen(Launcher(takes = false), fontScale = 2f) {} }
+        onNodeWithText(getString(Res.string.onboarding_widget_cta_add)).performClick()
+        waitForIdle()
+
+        // Not vacuous: with the steps under it the copy runs on below its room, so anywhere short
+        // of its end the cue would show.
+        val range = onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange), useUnmergedTree = true)
+            .fetchSemanticsNodes()
+            .map { it.config[SemanticsProperties.VerticalScrollAxisRange] }
+            .single { it.maxValue() > 0f }
+        val scrolled = "scrolled ${range.value()} of ${range.maxValue()} px"
+        onAllNodesWithTag(ONBOARDING_SCROLL_CUE, useUnmergedTree = true)
+            .fetchSemanticsNodes()
+            .let { cues -> assertTrue(cues.isEmpty(), "a scroll cue over the steps at ${cues.map { it.boundsInRoot }}, $scrolled") }
+        assertEquals(range.maxValue(), range.value(), "the steps were not scrolled to the end: $scrolled")
+        onNodeWithText(getString(Res.string.onboarding_widget_steps_android)).assertIsDisplayed()
     }
 
     private companion object {

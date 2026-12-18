@@ -252,6 +252,35 @@ class MushafPageSemanticsTest {
         assertEquals(listOf(getString(Res.string.recitation_play)), stop(7).actionLabels())
     }
 
+    /**
+     * The reference pill's Play acts on the tapped ayah: while that ayah's voice is going a tap pauses
+     * it, so the button says Pause, as the stop's action and the ayah card do. Paused there, or while
+     * the voice is on another ayah, a tap plays, so it says Play. The stops give these words only as
+     * action labels, so a node described by either word is the pill's button.
+     */
+    @Test
+    fun thePillsPlaySaysPauseOnlyWhileItsAyahsVoiceIsGoing() = runComposeUiTest {
+        var playing by mutableStateOf(2 to 7)
+        var live by mutableStateOf(true)
+        setContent { Page(highlighted = 2 to 7, playing = playing, live = live) }
+        val play = getString(Res.string.recitation_play)
+        val pause = getString(Res.string.recitation_a11y_pause)
+        fun ComposeUiTest.pill(): List<String> =
+            listOf(play, pause).filter { onAllNodesWithContentDescription(it).fetchSemanticsNodes().isNotEmpty() }
+
+        assertEquals(listOf(pause), pill(), "playing on the tapped ayah")
+        onNodeWithContentDescription(pause).assert(hasClickAction())
+        // Paused on it: the same tap resumes it.
+        live = false
+        waitForIdle()
+        assertEquals(listOf(play), pill(), "paused on the tapped ayah")
+        // The voice on another ayah: the tap starts the tapped one.
+        live = true
+        playing = 2 to 8
+        waitForIdle()
+        assertEquals(listOf(play), pill(), "playing on another ayah")
+    }
+
     @Test
     fun aSelectedAyahTheReciterIsOnSaysSelectedAndNothingMore() = runComposeUiTest {
         setContent { Page(highlighted = 2 to 7, playing = 2 to 7, live = true) }
