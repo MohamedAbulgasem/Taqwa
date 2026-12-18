@@ -180,10 +180,11 @@ class RecitationController(
     private val surfacedFailures = mutableMapOf<DownloadKey, DownloadState.Failed>()
 
     /**
-     * The reciters a whole-Quran batch has been seen moving for since it was last asked for. A
-     * batch is over when a reciter seen moving has nothing left in the downloader; a reciter not
-     * yet seen moving since the last ask is kept, so the moment between a request and the
-     * downloader's answer (a Retry clears its surah first) is not taken for the batch ending.
+     * The reciters a whole-Quran batch has been seen moving for since it was last asked for, by
+     * its button or by a Retry on one of its surahs. A batch is over when a reciter seen moving
+     * has nothing left in the downloader; a reciter not yet seen moving since the last ask is
+     * kept, so the moment between a request and the downloader's answer (a Retry clears its
+     * surah first) is not taken for the batch ending.
      */
     private val batchSeen = mutableSetOf<String>()
 
@@ -475,10 +476,11 @@ class RecitationController(
         // here rather than by the row that reads it, so a reader who never opens Settings does not
         // leave the app believing a finished batch is still running.
         //
-        // `seen` is what stops the drop firing on the empty state map that is still there in the
-        // frames between the button and the downloader's first emission: a reciter is only ever
-        // forgotten once it has actually been observed moving. A refusal is kept — the row has a
-        // sentence to show for it, and the reader clears it by trying again or walking away.
+        // [batchSeen] is what stops the drop firing on the empty state map that is still there in
+        // the frames between the button (or a Retry) and the downloader's first emission: a
+        // reciter is only ever forgotten once it has actually been observed moving. A refusal is
+        // kept — the row has a sentence to show for it, and the reader clears it by trying again or
+        // walking away.
         scope.launch {
             downloader.states.collect { states ->
                 if (batching.value.isEmpty()) {
@@ -887,7 +889,11 @@ class RecitationController(
         val voice = reciter.value ?: return
         // A Retry is an ask, as a confirm is, and arms the play the sheet promises as it reads
         // now: a sheet opened on a refusal had nothing waiting on it.
-        if (!askFor(sheetPlay(voice.id, surah))) scope.launch { downloader.retry(DownloadKey(voice.id, surah)) }
+        if (askFor(sheetPlay(voice.id, surah))) return
+        // A surah of this voice's whole-Quran batch asked for again asks for the batch again, as
+        // its button does: the moment the downloader clears the surah first is not its end.
+        if (voice.id in batching.value) batchSeen -= voice.id
+        scope.launch { downloader.retry(DownloadKey(voice.id, surah)) }
     }
 
     /** Closes the sheet without cancelling: spec §5.4 lets the reader go on reading while a

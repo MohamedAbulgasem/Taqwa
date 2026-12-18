@@ -3016,4 +3016,32 @@ class RecitationControllerTest {
             assertEquals(listOf(Triple("ar.alafasy", 2, 255)), harness.player.loads)
             assertNull(controller.state.value.sheet)
         }
+
+    /**
+     * A Retry on the sheet of a surah a whole Quran could not fit is that batch asked for again, as
+     * its button is: the moment with no state on the way (a Retry clears its surah first) is not
+     * the batch being over, and the room sentence stays.
+     */
+    @Test
+    fun `a retry on a surah a whole Quran could not fit keeps the batch's room sentence`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val harness = Harness()
+            val controller = controller(harness, backgroundScope)
+            val one = DownloadKey("ar.alafasy", 1)
+            val two = DownloadKey("ar.alafasy", 2)
+            val last = DownloadKey("ar.alafasy", 112)
+            controller.downloadWholeQuran()
+            harness.downloader.emit(mapOf(one to DownloadState.Queued, two to DownloadState.Queued, last to noRoom(1)))
+            harness.library.put("ar.alafasy", setOf(1, 2))
+            harness.downloader.emit(mapOf(last to noRoom(1)))
+            val sentence = WholeQuran.Failed(DownloadFailure.NOT_ENOUGH_SPACE, bytes = 112_778L)
+            assertEquals(sentence, controller.state.value.wholeQuran)
+
+            controller.requestPlay(112, 1)
+            controller.retryDownload()
+            harness.downloader.emit(emptyMap())
+            harness.downloader.emit(mapOf(last to noRoom(2)))
+
+            assertEquals(sentence, controller.state.value.wholeQuran)
+        }
 }
