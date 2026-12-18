@@ -12,10 +12,12 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToIndexAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.v2.runComposeUiTest
+import androidx.compose.ui.unit.dp
 import org.jetbrains.compose.resources.getString
 import world.taqwa.app.design.LightColors
 import world.taqwa.app.design.LocalTaqwaColors
@@ -191,7 +193,69 @@ class ReaderScreenStateTest {
         mainClock.advanceTimeBy(2_000)
         waitForIdle()
 
-        assertTrue(firstVisible in 29..30, "the reader moved off the ayah it was opened at: $firstVisible")
+        assertEquals(30, firstVisible, "the reader moved off the ayah it was opened at")
+    }
+
+    /**
+     * A reader opened at an ayah reads from that ayah (spec §2.3: the current ayah is the first
+     * whose card top is on screen), not from the one before it. The jump used to land the card
+     * 8 dp below the list's own 8 dp padding, which left a sliver of the card before it on
+     * screen, and the list reported that card: the caption, the saved position and the Mushaf
+     * toggle all went one ayah back.
+     */
+    @Test
+    fun aReaderOpenedAtAnAyahReportsThatAyah() = runComposeUiTest {
+        var firstVisible = 0
+        setContent {
+            Reader(
+                state = ready(),
+                recitation = QuranRecitation(),
+                onFirstVisibleAyah = { firstVisible = it },
+                initialAyah = 30,
+            )
+        }
+        waitForIdle()
+        mainClock.advanceTimeBy(2_000)
+        waitForIdle()
+
+        assertEquals(30, firstVisible)
+    }
+
+    /** Header Play, tapped once the reader has settled, starts at the ayah the reader opened at. */
+    @Test
+    fun headerPlayStartsAtTheOpenedAyah() = runComposeUiTest {
+        val taps = mutableListOf<Pair<Int, Int>>()
+        setContent { Reader(ready(), QuranRecitation(onHeader = { s, a -> taps += s to a }), initialAyah = 30) }
+        waitForIdle()
+        mainClock.advanceTimeBy(2_000)
+        waitForIdle()
+        onNodeWithContentDescription(getString(Res.string.recitation_a11y_recitation)).performClick()
+
+        assertEquals(listOf(2 to 30), taps)
+    }
+
+    /**
+     * Where the opened card lands (spec §2.3, "8 dp offset"): 8 dp below the header, which is
+     * the list's own top padding, as a surah's first card rests; and nothing of the card before
+     * it is left on screen above it.
+     */
+    @Test
+    fun theOpenedCardLandsEightDpBelowTheHeaderWithNothingOfTheCardBeforeIt() = runComposeUiTest {
+        setContent { Reader(ready(), QuranRecitation(), initialAyah = 30) }
+        waitForIdle()
+        mainClock.advanceTimeBy(2_000)
+        waitForIdle()
+
+        val list = onNode(hasScrollToIndexAction()).fetchSemanticsNode().boundsInRoot
+        val opened = onNode(hasText("The meaning of ayah 30.", substring = true)).fetchSemanticsNode().boundsInRoot
+        val padding = with(density) { 8.dp.toPx() }
+        assertEquals(padding, opened.top - list.top, 0.5f, "the opened card's distance below the header")
+        // The card before is composed in the padding above the list's content, but none of it shows.
+        val before = onAllNodes(hasText("The meaning of ayah 29.", substring = true)).fetchSemanticsNodes()
+        assertTrue(
+            before.all { it.boundsInRoot.bottom <= list.top },
+            "the card before the opened one shows ${before.map { it.boundsInRoot.bottom - list.top }} px",
+        )
     }
 
     /** The same reader opened at the voice follows it at once, to the resting line. */
