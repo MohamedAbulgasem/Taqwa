@@ -700,12 +700,12 @@
     <string name="dhikr_meaning_la_ilaha_illallah">Tiada Tuhan melainkan Allah</string>
     <string name="dhikr_meaning_subhanallahi_wa_bihamdihi">Maha Suci Allah dan segala puji bagi-Nya</string>
     <string name="tasbeeh_preset_after_prayer">Selepas solat</string>
-    <string name="tasbeeh_preset_subhanallah">Subhanallah</string>
+    <string name="tasbeeh_preset_subhanallah">SubhanAllah</string>
     <string name="tasbeeh_preset_alhamdulillah">Alhamdulillah</string>
     <string name="tasbeeh_preset_allahu_akbar">Allahu Akbar</string>
     <string name="tasbeeh_preset_astaghfirullah">Astaghfirullah</string>
     <string name="tasbeeh_preset_la_ilaha_illallah">La ilaha illallah</string>
-    <string name="tasbeeh_preset_subhanallahi_wa_bihamdihi">Subhanallahi wa bihamdihi</string>
+    <string name="tasbeeh_preset_subhanallahi_wa_bihamdihi">SubhanAllahi wa bihamdihi</string>
     <string name="tasbeeh_reset">Tetapkan semula</string>
     <string name="tasbeeh_reset_confirm">Tetapkan semula kiraan untuk zikir ini?</string>
     <string name="tasbeeh_custom_title">Zikir tersuai</string>
