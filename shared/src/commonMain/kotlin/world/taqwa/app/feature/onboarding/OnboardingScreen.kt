@@ -1,5 +1,6 @@
 package world.taqwa.app.feature.onboarding
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
@@ -16,6 +17,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.relocation.BringIntoViewRequester
@@ -36,8 +38,12 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
@@ -59,6 +65,7 @@ import world.taqwa.app.design.TaqwaText
 import world.taqwa.app.design.contentWidth
 import world.taqwa.app.design.components.TaqwaPrimaryButton
 import world.taqwa.app.design.components.TaqwaTextLink
+import world.taqwa.app.design.components.drawChevron
 import world.taqwa.app.domain.WidgetBackground
 import world.taqwa.app.feature.settings.WidgetPreview
 import world.taqwa.app.location.LocationPermission
@@ -317,6 +324,13 @@ internal fun OnboardingPage(
                         Spacer(Modifier.height(20.dp))
                         belowDots()
                     }
+                    // At a larger text size, where the copy runs on below its room, a fade with a
+                    // chevron over its foot says there is more, until it is scrolled to the end:
+                    // at the iPhone's largest size the widget page's last line and its dots lay out
+                    // of sight just above Done, with nothing to say so (accessibility round 3, 8.2).
+                    if (showsScrollCue(LocalDensity.current.fontScale, scroll.canScrollForward, scroll.maxValue)) {
+                        ScrollCue(Modifier.align(Alignment.BottomCenter))
+                    }
                 }
                 buttons()
                 if (roomForLink > 0.dp) Spacer(Modifier.height(roomForLink))
@@ -342,6 +356,41 @@ internal fun OnboardingPage(
                 Spacer(Modifier.height(12.dp))
             }
         }
+    }
+}
+
+/**
+ * Whether the copy's room shows the scroll cue: at a larger text size only, so a page at the
+ * default size is today's to the pixel, and only while the copy runs on below. Never before the
+ * scroll is first measured: until then its end is not known ([Int.MAX_VALUE]) and it says it can go
+ * on, so a page that fits would show the cue for its first frame.
+ */
+internal fun showsScrollCue(fontScale: Float, canScrollForward: Boolean, maxValue: Int): Boolean =
+    fontScale > 1f && canScrollForward && maxValue != Int.MAX_VALUE
+
+/** The scroll cue's test tag: the cue is no stop for a screen reader, so a test finds it by this. */
+internal const val ONBOARDING_SCROLL_CUE = "onboarding-scroll-cue"
+
+/**
+ * The scroll cue: over the foot of the copy's room, the copy fading into the page over 32 dp, and a
+ * small chevron pointing down, in the colour of the app's other chevrons. A drawing only: no words
+ * and no touch, so a screen reader passes it by and a drag that starts on it moves the copy.
+ */
+@Composable
+private fun ScrollCue(modifier: Modifier) {
+    val colors = LocalTaqwaColors.current
+    Box(
+        modifier
+            .fillMaxWidth()
+            .height(32.dp)
+            .testTag(ONBOARDING_SCROLL_CUE)
+            .clearAndSetSemantics {}
+            // From the page's own colour at none, not Color.Transparent, which is black at none:
+            // a fade from it would pass through grey.
+            .background(Brush.verticalGradient(listOf(colors.background.copy(alpha = 0f), colors.background))),
+        contentAlignment = Alignment.BottomCenter,
+    ) {
+        Canvas(Modifier.size(16.dp)) { rotate(90f) { drawChevron(colors.textTertiary, pointsForward = true) } }
     }
 }
 
