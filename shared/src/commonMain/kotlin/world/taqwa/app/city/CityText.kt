@@ -175,6 +175,10 @@ object CityText {
      */
     private const val DEVANAGARI_NUKTA_BARE = "\u0915\u0916\u0917\u091C\u0921\u0922\u092B\u092F"
 
-    /** ASCII, right single quote, left single quote, ʻokina, modifier apostrophe. */
-    private const val APOSTROPHES = "'\u2019\u2018\u02BB\u02BC"
+    /**
+     * ASCII, right single quote, left single quote, ʻokina, modifier apostrophe, then the four the Quran translation
+     * search drops as well ([TranslationSearchFold.APOSTROPHES]): the modifier letters right and left half ring, the
+     * backtick (Al-`Ula, Giv`at H̱ananya) and the acute accent. Kept as a literal here, which a test holds to that set.
+     */
+    private const val APOSTROPHES = "'\u2019\u2018\u02BB\u02BC\u02BE\u02BF\u0060\u00B4"
 }

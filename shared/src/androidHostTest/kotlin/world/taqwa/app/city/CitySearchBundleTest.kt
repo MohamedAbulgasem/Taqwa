@@ -198,6 +198,31 @@ class CitySearchBundleTest {
         else -> NO_MATCH
     }
 
+    // WP31 (city search punctuation), a delimited block.
+
+    @Test
+    fun alUlaIsFoundTypedWithOrWithoutItsBacktickInEnglishAndUrdu() = runTest {
+        for (languageTag in listOf("en", "ur-PK", "fa-IR", "hi-IN")) {
+            for (query in listOf("al ula", "alula", "Al-\u0060Ula", "al\u0060ula", "al\u00B4ula", "al\u02BFula")) {
+                assertTrue(AL_ULA in ids(languageTag, query), "$languageTag $query")
+            }
+        }
+    }
+
+    @Test
+    fun givatHananyaIsFoundTypedWithOrWithoutItsBacktick() = runTest {
+        for (query in listOf("givat hananya", "Giv\u0060at Hananya")) {
+            assertTrue(GIVAT_HANANYA in ids("en", query), query)
+        }
+    }
+
+    @Test
+    fun noFoldedEnglishNameKeepsABacktick() {
+        val offenders = File(files(), "cities.csv").readLines().drop(1).filter { it.isNotBlank() }
+            .map { it.split(",")[1] }.filter { '\u0060' in CityText.fold(it) }
+        assertTrue(offenders.isEmpty(), "$offenders")
+    }
+
     private companion object {
         const val NO_MATCH = 4
 
@@ -210,6 +235,8 @@ class CitySearchBundleTest {
         const val CAPE_TOWN = 3369157
         const val SANJO = 1852984
         const val TOWNSVILLE = 2146142
+        const val AL_ULA = 108841
+        const val GIVAT_HANANYA = 281187
         const val CAIRO = 360630
         const val SHIRAZ = 115019
         const val KABUL = 1138958

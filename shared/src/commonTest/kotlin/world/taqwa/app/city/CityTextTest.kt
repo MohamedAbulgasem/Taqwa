@@ -1,5 +1,6 @@
 package world.taqwa.app.city
 
+import world.taqwa.app.quran.TranslationSearchFold
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -211,6 +212,37 @@ class CityTextTest {
         val names = listOf("İstanbul", "\u0634\u064A\u0631\u0627\u0632", "\u0631\u06CC\u200C\u0634\u0647\u0631", "\u09B0\u200C\u09CD\u09AF", "\u0917\u093C\u093E\u091C\u093C\u093F\u092F\u093E\u092C\u093E\u0926", "Zürich")
         for (language in listOf("", "en", "ar", "fr", "tr", "id", "ur", "bn", "ms")) {
             for (name in names) assertEquals(CityText.fold(name), CityText.fold(name, language), "$language $name")
+        }
+    }
+
+    // WP31 (city search punctuation), a delimited block.
+
+    @Test
+    fun theBacktickAndTheOtherModifierApostrophesAreDroppedLikeTheOtherApostrophes() {
+        // Two bundled names carry a backtick: Al-`Ula and Giv`at H̱ananya. Nobody types it.
+        assertEquals("al ula", CityText.fold("Al-\u0060Ula"))
+        assertEquals("givat hananya", CityText.fold("Giv\u0060at H\u0331ananya"))
+        for (mark in listOf('\u0060', '\u00B4', '\u02BE', '\u02BF')) {
+            assertEquals("alula", CityText.fold("Al${mark}Ula"), "U+${mark.code.toString(16)}")
+        }
+    }
+
+    @Test
+    fun everyApostropheTheTranslationSearchDropsIsDroppedHereToo() {
+        for (mark in TranslationSearchFold.APOSTROPHES) {
+            assertEquals("alula", CityText.fold("Al${mark}Ula"), "U+${mark.code.toString(16)}")
+            for (language in listOf("", "en", "ar", "ur", "bn", "fa", "hi")) {
+                assertEquals("alula", CityText.fold("Al${mark}Ula", language), "$language U+${mark.code.toString(16)}")
+            }
+        }
+    }
+
+    @Test
+    fun aBacktickQueryAndAPlainNameFoldAlikeUnderPersianAndHindi() {
+        // The name is folded without a language when the list is parsed, the query with one.
+        for (language in listOf("fa", "hi")) {
+            assertEquals(CityText.fold("Al-\u0060Ula"), CityText.fold("Al-\u0060Ula", language), language)
+            assertEquals(CityText.fold("Al-\u0060Ula"), CityText.fold("al ula", language), language)
         }
     }
 }
