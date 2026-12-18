@@ -344,8 +344,12 @@ class RecitationControllerTest {
         engagement: Engagement = Engagement(),
         readAloud: ReadAloudPort = NoReadAloud,
         quran: world.taqwa.app.quran.QuranSource = FakeQuranSource(),
+        /** The provider's answer, asked at start-up and after each refresh (spec 3a §4). */
+        manifests: suspend () -> RecitationManifest? = { catalogue },
+        /** What the daily check did, besides being recorded: a newer catalogue stored, say. */
+        onRefresh: suspend () -> Unit = {},
     ) = RecitationController(
-        manifests = { catalogue },
+        manifests = manifests,
         library = harness.library,
         downloader = harness.downloader,
         player = harness.player,
@@ -356,7 +360,10 @@ class RecitationControllerTest {
         adhkarClipBytes = harness.adhkarClips::load,
         scope = scope,
         markEngaged = { engagement.events += "mark" },
-        refreshCatalogue = { engagement.events += "refresh" },
+        refreshCatalogue = {
+            engagement.events += "refresh"
+            onRefresh()
+        },
         readAloud = readAloud,
     )
 
@@ -1252,6 +1259,119 @@ class RecitationControllerTest {
 
             assertEquals("ar.alafasy", controller.state.value.reciter?.id)
         }
+
+    // ── The catalogue changing while the app runs (spec 3a §4) ──────────────────────────
+
+    private val minshawi = alafasy.copy(
+        id = "ar.minshawi",
+        nameEn = "Mohamed Siddiq Al-Minshawi",
+        release = "audio-ar.minshawi-v1",
+    )
+
+    @Test
+    fun `a reciter added by a refresh reaches the picker without a restart`() =
+        runTest(UnconfinedTestDispatcher()) {
+            var current: RecitationManifest? = catalogue
+            val controller = controller(
+                Harness(),
+                backgroundScope,
+                manifests = { current },
+                onRefresh = {
+                    current = catalogue.copy(generated = "2026-12-18T00:00:00Z", reciters = catalogue.reciters + minshawi)
+                },
+            )
+            assertEquals(listOf("ar.alafasy", "ar.husary"), controller.state.value.reciters.map { it.id })
+
+            controller.openPicker()
+
+            assertEquals(listOf("ar.alafasy", "ar.husary", "ar.minshawi"), controller.state.value.reciters.map { it.id })
+        }
+
+    @Test
+    fun `a reciter withdrawn by a refresh leaves the picker`() = runTest(UnconfinedTestDispatcher()) {
+        val harness = Harness()
+        harness.settings.stored.value = RecitationSettings(reciterId = "ar.husary")
+        var current: RecitationManifest? = catalogue
+        val controller = controller(
+            harness,
+            backgroundScope,
+            manifests = { current },
+            onRefresh = { current = catalogue.copy(reciters = listOf(alafasy)) },
+        )
+        assertEquals("ar.husary", controller.state.value.reciter?.id)
+
+        controller.onSettingsOpened()
+
+        assertEquals(listOf("ar.alafasy"), controller.state.value.reciters.map { it.id })
+        // The chosen voice gone, the catalogue's first stands in, as it would after a restart.
+        assertEquals("ar.alafasy", controller.state.value.reciter?.id)
+    }
+
+    @Test
+    fun `a reciter withdrawn while it is playing keeps its bar`() = runTest(UnconfinedTestDispatcher()) {
+        val harness = Harness()
+        harness.settings.stored.value = RecitationSettings(reciterId = "ar.husary")
+        harness.library.put("ar.husary", setOf(112))
+        var current: RecitationManifest? = catalogue
+        val controller = controller(
+            harness,
+            backgroundScope,
+            manifests = { current },
+            onRefresh = { current = catalogue.copy(reciters = listOf(alafasy)) },
+        )
+        controller.requestPlay(112, 1)
+
+        controller.openPicker()
+        harness.player.emit(harness.player.state.value.copy(ayah = 2))
+
+        // The sound goes on in the withdrawn voice until the surah ends or is dismissed, and the
+        // bar that names it and stops it goes on with it.
+        val bar = assertNotNull(controller.state.value.bar)
+        assertEquals("ar.husary", bar.reciter.id)
+        assertEquals(2, bar.ayah)
+        assertEquals(0, harness.player.stops)
+    }
+
+    @Test
+    fun `a refresh that leaves the catalogue unreadable keeps the one in force`() =
+        runTest(UnconfinedTestDispatcher()) {
+            var current: RecitationManifest? = catalogue
+            var throwing = false
+            val controller = controller(
+                Harness(),
+                backgroundScope,
+                manifests = { if (throwing) error("unreadable") else current },
+                onRefresh = { current = null },
+            )
+
+            controller.openPicker()
+            assertEquals(listOf("ar.alafasy", "ar.husary"), controller.state.value.reciters.map { it.id })
+
+            throwing = true
+            controller.closePicker()
+            controller.openPicker()
+            assertEquals(listOf("ar.alafasy", "ar.husary"), controller.state.value.reciters.map { it.id })
+            assertEquals("ar.alafasy", controller.state.value.reciter?.id)
+        }
+
+    @Test
+    fun `only the picker and Settings read the catalogue again`() = runTest(UnconfinedTestDispatcher()) {
+        val harness = Harness()
+        harness.library.put("ar.alafasy", setOf(1))
+        var reads = 0
+        val controller = controller(harness, backgroundScope, manifests = { reads++; catalogue })
+        assertEquals(1, reads)
+
+        // A tap to play is no reason to look at the catalogue again, let alone fetch it.
+        controller.onHeaderTap(1, 1)
+        controller.requestPlay(1, 2)
+        controller.downloadWholeQuran()
+        assertEquals(1, reads)
+
+        controller.openPicker()
+        controller.onSettingsOpened()
+        assertEquals(3, reads)
+    }
 
     @Test
     fun `the header button pauses what is already playing on that surah`() =

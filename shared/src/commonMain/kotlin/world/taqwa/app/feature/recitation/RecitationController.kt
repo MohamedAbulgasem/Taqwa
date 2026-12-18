@@ -54,7 +54,7 @@ import kotlin.coroutines.cancellation.CancellationException
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class RecitationController(
-    /** The catalogue in force, fetched once. Null means it could not be read at all. */
+    /** The catalogue in force, read at start-up and after each refresh. Null means it could not be read at all. */
     private val manifests: suspend () -> RecitationManifest?,
     private val library: LibraryPort,
     private val downloader: DownloaderPort,
@@ -214,6 +214,13 @@ class RecitationController(
 
     /** The surah [fraction] was measured in, so a new surah's line starts at nothing. */
     private var fractionSurah: Int? = null
+
+    /**
+     * The voice the bar last named. A reciter the catalogue withdraws while it is being heard goes
+     * on being heard until the surah ends or is dismissed, and the bar that names it and stops it
+     * goes on with it. Written by [barOf] alone, on the same one collector as [fraction].
+     */
+    private var heard: Reciter? = null
 
     /**
      * [follow] is spec §14.3's switch: the surah was being recited by another voice when the
@@ -442,7 +449,9 @@ class RecitationController(
         val playback = playing.playback
         val surah = playback.surah
         val ayah = playback.ayah
-        val voice = playback.reciterId?.let { catalogue.manifest?.reciter(it) }
+        val voice = playback.reciterId?.let { id ->
+            catalogue.manifest?.reciter(id)?.also { heard = it } ?: heard?.takeIf { it.id == id }
+        }
         if (surah == null || ayah == null || voice == null) {
             fraction = 0f
             fractionSurah = null
@@ -1063,8 +1072,21 @@ class RecitationController(
     private fun engage(refresh: Boolean = false) {
         scope.launch {
             markEngaged()
-            if (refresh) refreshCatalogue()
+            if (refresh) {
+                refreshCatalogue()
+                reloadCatalogue()
+            }
         }
+    }
+
+    /**
+     * The catalogue in force, read again after a refresh (spec 3a §4): a reciter added or withdrawn
+     * reaches the picker now, not at the next start, and so does a catalogue the start-up refresh
+     * stored after this controller's first read. The provider holds it, so this is no fetch. An
+     * answer that cannot be read never empties the catalogue: the one in force stays.
+     */
+    private suspend fun reloadCatalogue() {
+        manifest.value = runCatching { manifests() }.getOrNull() ?: return
     }
 
     fun closePicker() {
