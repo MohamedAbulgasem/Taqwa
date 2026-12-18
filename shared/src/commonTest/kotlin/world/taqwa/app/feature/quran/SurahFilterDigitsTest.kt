@@ -36,7 +36,7 @@ class SurahFilterDigitsTest {
     private fun native(zero: Int, ascii: String) =
         ascii.map { if (it in '0'..'9') Char(zero + (it - '0')) else it }.joinToString("")
 
-    private fun arabicKahf() = String(charArrayOf(Char(0x0627), Char(0x0644), Char(0x0643), Char(0x0647), Char(0x0641)))
+    private fun arabicKahf() = charArrayOf(Char(0x0627), Char(0x0644), Char(0x0643), Char(0x0647), Char(0x0641)).concatToString()
 
     private val arabicIndic = 0x0660
     private val persian = 0x06F0
