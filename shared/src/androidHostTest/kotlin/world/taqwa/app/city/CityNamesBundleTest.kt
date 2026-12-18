@@ -8,10 +8,10 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * Guards the eight bundled `city-names-<lang>.csv` files against `cities.csv` itself (design spec
+ * Guards the nine bundled `city-names-<lang>.csv` files against `cities.csv` itself (design spec
  * §7): every translated name must join onto a city that is actually in the bundle, no id may
  * appear twice, and the handful of cities the design was argued over must resolve to the names
- * it quotes. The Persian and Hindi files come from Wikidata's labels (`tools/build-city-db.py`,
+ * it quotes. The Persian, Hindi and Malay files come from Wikidata's labels (`tools/build-city-db.py`,
  * `WIKIDATA_LANGS`), the other six from GeoNames' alternate names.
  *
  * Lives in `androidHostTest` — the module's JVM unit test source set, run by
@@ -21,7 +21,7 @@ import kotlin.test.assertTrue
  */
 class CityNamesBundleTest {
 
-    private val languages = listOf("ar", "id", "ur", "bn", "tr", "fr", "fa", "hi")
+    private val languages = listOf("ar", "id", "ur", "bn", "tr", "fr", "fa", "hi", "ms")
 
     private fun resource(name: String): File {
         val moduleRelative = File("src/commonMain/composeResources/files/$name")
@@ -116,6 +116,7 @@ class CityNamesBundleTest {
             "fr" to mapOf(3369157 to "Le Cap", 2643743 to "Londres", 2210247 to "Tripoli"),
             "bn" to mapOf(745044 to "ইস্তাম্বুল", 1642911 to "জাকার্তা"),
             "id" to mapOf(1642911 to "Jakarta", 745044 to "Istanbul"),
+            "ms" to mapOf(360630 to "Kaherah", 361058 to "Iskandariah", 1880252 to "Singapura"),
         )
         for ((language, names) in expected) {
             val file = namePairs(language).toMap()
@@ -605,5 +606,41 @@ class CityNamesBundleTest {
             val bad = namePairs(language).filterNot { (_, name) -> Normalizer.isNormalized(name, Normalizer.Form.NFC) }
             assertTrue(bad.isEmpty(), "city-names-$language.csv: $bad")
         }
+    }
+
+    // --- Malay (WP6): city-names-ms.csv, Wikidata's Malay labels in Latin letters ---
+
+    /**
+     * The Malay names are Latin letters without marks, a space, a hyphen and an apostrophe, and none is the city's
+     * English name written exactly as it is (`tools/build-city-db.py`, `MALAY_ALLOWED`): a city that Malay writes as
+     * English does has no row and shows its English name. It is a short file beside Persian's and Hindi's, since
+     * Wikidata labels the Malay names of few cities that the English ones do not already give, so it is not held to
+     * their 10,000.
+     */
+    @Test
+    fun malayNamesAreInPlainLatinLettersAndNeverTheEnglishNameItself() {
+        val english = resource("cities.csv").readText().lineSequence().drop(1).filter { it.isNotBlank() }
+            .associate { it.substringBefore(',').toInt() to it.split(",")[1] }
+        val pairs = namePairs("ms")
+        assertTrue(pairs.size > MALAY_FLOOR, "city-names-ms.csv has ${pairs.size} names")
+        val bad = pairs.filterNot { (_, name) -> Regex("[A-Za-z' -]+").matches(name) }
+        assertTrue(bad.isEmpty(), "city-names-ms.csv: ${bad.take(5)}")
+        val sameAsEnglish = pairs.filter { (id, name) -> name == english[id] }
+        assertTrue(sameAsEnglish.isEmpty(), "city-names-ms.csv: ${sameAsEnglish.take(5)}")
+    }
+
+    @Test
+    fun aMalayInterfaceReadsTheMalayNamesFromTheBundle() = runTest {
+        val repo = repository()
+        repo.setLanguage("ms-MY")
+        assertEquals("Kaherah", repo.displayName(360630))
+        assertEquals("Kaherah", repo.search("kaherah").first().displayName)
+        assertEquals("Cairo", repo.search("kaherah").first().name)
+        assertEquals("Kaherah", repo.search("cairo").first().displayName)
+    }
+
+    private companion object {
+        /** About 60 % of the first real output, so that a failed fetch cannot ship an empty file. */
+        const val MALAY_FLOOR = 300
     }
 }

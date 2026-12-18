@@ -30,6 +30,12 @@ class CityRepositoryTest {
         360630,Le Caire
     """.trimIndent()
 
+    /** Only Cairo has a Malay name, as in the bundle (city-names-ms.csv holds the few cities Malay names otherwise). */
+    private val malayNames = """
+        id,name
+        360630,Kaherah
+    """.trimIndent()
+
     private var namesLoaded = 0
 
     private fun repository() = CityRepository(
@@ -39,6 +45,7 @@ class CityRepositoryTest {
             when (language) {
                 "ar" -> arabicNames
                 "fr" -> frenchNames
+                "ms" -> malayNames
                 else -> null
             }
         },
@@ -251,5 +258,20 @@ class CityRepositoryTest {
     @Test
     fun aPunctuationOnlyQueryMatchesNothingWithoutBecomingABlankQuery() = runTest {
         assertTrue(repo.search("...").isEmpty())
+    }
+
+    @Test
+    fun aMalayInterfaceShowsTheMalayNameAndFindsItByIt() = runTest {
+        val r = repository()
+        r.setLanguage("ms-MY")
+        assertEquals("Kaherah", r.displayName(360630))
+        val byMalay = r.search("kaherah").single()
+        assertEquals("Cairo", byMalay.name)
+        assertEquals("Kaherah", byMalay.displayName)
+        // The English name always finds it too, and shows the Malay one.
+        assertEquals("Kaherah", r.search("cairo").single().displayName)
+        // A city the Malay file lacks shows its English name.
+        assertEquals("London", r.displayName(2643743))
+        assertEquals("London", r.search("london").first().displayName)
     }
 }

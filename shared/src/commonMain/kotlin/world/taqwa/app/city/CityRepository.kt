@@ -15,7 +15,7 @@ import kotlin.concurrent.Volatile
  *
  * Alongside the English list it holds **at most one** per-language name map — the one for the
  * language last given to [setLanguage] — loaded lazily and dropped when the language changes
- * (design spec §3). A reader in Arabic pays for Arabic; nobody pays for the other seven.
+ * (design spec §3). A reader in Arabic pays for Arabic; nobody pays for the other eight.
  *
  * Every public method hops to [Dispatchers.Default] before touching the data. Both callers —
  * `App.kt`'s `useGpsFix()` and `CitySearchScreen` — launch from `rememberCoroutineScope()`, i.e.
@@ -58,7 +58,7 @@ class CityRepository(
 
     /**
      * Points the repository at the interface language, e.g. "ar-LY" or "en-GB". Only the part
-     * before the `-` matters, and only the eight languages the bundle ships names for load anything.
+     * before the `-` matters, and only the nine languages the bundle ships names for load anything.
      * Cheap and idempotent: the file itself is read on the next [search] or [nearest].
      */
     suspend fun setLanguage(languageTag: String) {
@@ -286,7 +286,7 @@ class CityRepository(
 
     private companion object {
         /** The languages `files/city-names-<lang>.csv` exists for. */
-        val SUPPORTED_LANGUAGES = setOf("ar", "id", "ur", "bn", "tr", "fr", "fa", "hi")
+        val SUPPORTED_LANGUAGES = setOf("ar", "id", "ur", "bn", "tr", "fr", "fa", "hi", "ms")
 
         /** [search]'s tiers, best first, so the lower of a city's two is the one it is listed by. */
         const val NAME_START = 1
