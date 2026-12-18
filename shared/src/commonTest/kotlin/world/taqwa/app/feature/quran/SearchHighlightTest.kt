@@ -195,4 +195,13 @@ class SearchHighlightTest {
         assertEquals(listOf("Allah"), highlighted(diyanet, "allah", "tr"))
         assertEquals(listOf("Allah'\u0131n"), highlighted(diyanet, "allah\u0131n", "tr"))
     }
+
+
+    // ur.junagarhi's 1:3 ends with its words for "merciful", their lam alef one presentation form
+    // (U+FEFB): the phrase typed on an Urdu keyboard lights them whole, that last character too.
+    @Test
+    fun anUrduPhraseLightsAWordWrittenWithALamAlefFormWhole() {
+        val ayah = "\u0628\u0691\u0627 \u0645\u06C1\u0631\u0628\u0627\u0646 \u0646\u06C1\u0627\u06CC\u062A \u0631\u062D\u0645 \u06A9\u0631\u0646\u06D2 \u0648\u0627\uFEFB"
+        assertEquals(listOf("\u0631\u062D\u0645 \u06A9\u0631\u0646\u06D2 \u0648\u0627\uFEFB"), highlighted(ayah, "\u0631\u062D\u0645 \u06A9\u0631\u0646\u06D2 \u0648\u0627\u0644\u0627", "ur"))
+    }
 }

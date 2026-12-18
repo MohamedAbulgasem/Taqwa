@@ -19,7 +19,6 @@ import world.taqwa.app.i18n.lowercaseIn
  *   keyboards never type, is dropped on both sides. So are the harakat, the superscript alef and the
  *   tatweel ([QuranText.HARAKAT]): 4,978 of Khorramdel's words carry a haraka or the superscript
  *   alef, 3,842 shaddas among them (محمّد, سنّت), which a reader seldom types.
- *
  * - Bengali: `bn.bengali` mostly writes the vowel signs o and au (কো, কৌ) as the two
  *   characters Unicode decomposes them into (e then aa, 8,701 times), and ya, rra and rha with a
  *   nukta (য় ড় ঢ়) as one code point each (10,957 times). A keyboard, like the app's own
@@ -31,7 +30,9 @@ import world.taqwa.app.i18n.lowercaseIn
  *   taa ۃ where it writes the taa marbuta ة, and the Urdu yeh and keheh where an Arabic
  *   keyboard gives ي, ى and ك. Those are read as the Urdu letters, a heh goal with a hamza ۂ
  *   as a plain one, and the harakat and the superscript alef (1,925 of them) are dropped, as in
- *   Persian: روزہ (the fast) finds 2:185, and موسی finds موسیٰ.
+ *   Persian: روزہ (the fast) finds 2:185, and موسی finds موسیٰ. 1,707 rows also write Arabic
+ *   presentation forms, which no keyboard types (the lam alef ﻻ 1,628 times): each is read as its
+ *   letters, so بخشنے والا (forgiving) finds 2:182. The ornate parentheses ﴾ ﴿ stay.
  * - Every language: the [APOSTROPHES] are dropped before the language's own rules, so quran finds
  *   Saheeh's Qur'an (121 ayahs, none before), allahın Diyanet's Allah'ın (693), and a phone's
  *   curly qu’il Hamidullah's straight qu'il.
@@ -68,7 +69,7 @@ internal object TranslationSearchFold {
     )
 
     // Each letter the Urdu translation or an Arabic keyboard writes where an Urdu keyboard types
-    // another, and the Urdu letter it is searched as.
+    // another, and the Urdu letter, or letters, it is searched as.
     private val URDU_LETTERS = mapOf(
         '\u0647' to "\u06C1", // the Arabic heh, read as the heh goal
         '\u06C2' to "\u06C1", // the heh goal with a hamza
@@ -76,6 +77,18 @@ internal object TranslationSearchFold {
         '\u064A' to "\u06CC", // the Arabic yeh
         '\u0649' to "\u06CC", // the alef maksura
         '\u0643' to "\u06A9", // the Arabic kaf, read as the keheh
+        // The Arabic presentation forms the translation writes and no keyboard types, read as their
+        // letters: the lam alef as its two.
+        '\uFEFB' to "\u0644\u0627", // lam alef
+        '\uFEC7' to "\u0638", // zah, its initial form
+        '\uFEC6' to "\u0638", // zah, its final form
+        '\uFE9B' to "\u062B", // theh, its initial form
+        '\uFE9A' to "\u062B", // theh, its final form
+        '\uFB57' to "\u067E", // peh, its final form
+        '\uFB8A' to "\u0698", // jeh
+        '\uFE82' to "\u0622", // alef with madda, its final form
+        '\uFEA6' to "\u062E", // khah, its final form
+        '\uFECE' to "\u063A", // ghain, its final form
     )
 
     /**

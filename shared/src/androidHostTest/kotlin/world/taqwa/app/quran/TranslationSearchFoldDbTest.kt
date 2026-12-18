@@ -149,7 +149,9 @@ class TranslationSearchFoldDbTest {
 
     @Test
     fun everyAyahAnUrduSearchFindsHasTheWordsItMatchedLit() = runTest {
-        for (query in listOf(UR_ROZA_TYPED, UR_SAJDA_TYPED, UR_ILAHI_TYPED, UR_ZAKAT_TYPED)) assertEveryHitIsLit("ur.junagarhi", query)
+        for (query in listOf(UR_ROZA_TYPED, UR_SAJDA_TYPED, UR_ILAHI_TYPED, UR_ZAKAT_TYPED, UR_FORGIVING_TYPED)) {
+            assertEveryHitIsLit("ur.junagarhi", query)
+        }
     }
 
     @Test
@@ -192,7 +194,22 @@ class TranslationSearchFoldDbTest {
         assertEveryHitIsLit("fr.hamidullah", "qu\u2019il")
     }
 
+    // ur.junagarhi writes the lam alef of its word for "the one who does" as one presentation form,
+    // where an Urdu keyboard types two letters: the phrase for "forgiving" finds what the written
+    // phrase finds (55 ayahs, 2:182 among them), and the one for "merciful" too (13, with 1:3).
+    @Test
+    fun anUrduPhraseTypedOnAKeyboardFindsTheAyahsThatWriteItsLamAlefAsOneForm() = runTest {
+        for ((typed, ayah) in listOf(UR_FORGIVING_TYPED to (2 to 182), UR_MERCIFUL_TYPED to (1 to 3))) {
+            val hits = found("ur.junagarhi", typed)
+            assertTrue(ayah in hits, "$typed: $hits")
+            assertEquals(found("ur.junagarhi", typed.replace(LAM_ALEF_TYPED, Char(0xFEFB).toString())), hits)
+        }
+    }
+
     private companion object {
+        const val UR_FORGIVING_TYPED = "\u0628\u062E\u0634\u0646\u06D2 \u0648\u0627\u0644\u0627"
+        const val UR_MERCIFUL_TYPED = "\u0631\u062D\u0645 \u06A9\u0631\u0646\u06D2 \u0648\u0627\u0644\u0627"
+        const val LAM_ALEF_TYPED = "\u0644\u0627"
         const val UR_ROZA_TYPED = "\u0631\u0648\u0632\u06C1"
         const val UR_SAJDA_TYPED = "\u0633\u062C\u062F\u06C1"
         const val UR_ILAHI_TYPED = "\u0627\u0644\u06C1\u06CC"

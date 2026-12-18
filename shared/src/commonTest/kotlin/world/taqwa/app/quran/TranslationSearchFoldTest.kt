@@ -46,6 +46,7 @@ class TranslationSearchFoldTest {
             "bn" to "\u0995\u09B0\u09BE \u09B9\u09DF\u09C7\u099B\u09C7 \u0995\u09C7\u09BE\u09B0\u0986\u09A8 \u0995\u09CB\u09B0\u0986\u09A8 \u09B9\u09AF\u09BC \u09A6\u09C3\u09DD \u09AA\u09CC\u099B\u09C7",
             "ur" to "\u0632\u06CC\u0627\u062F\u0647 \u0633\u0648\u0631\u06C2 \u0632\u06A9\u0648\u0670\u0629 \u06CC\u062D\u064A\u0670 \u0645\u0648\u0633\u0649 \u0643\u062A\u0627\u0628 \u0631\u062D\u0645\u0670\u0646",
             "tr" to "Hayat\u0131n ilki de sonu da Allah'\u0131nd\u0131r. Qur\u2019an \u02BFAli",
+            "ur" to "\u0628\u062E\u0634\u0646\u06D2 \u0648\u0627\uFEFB \uFEC7\uFEC6\uFE9B\uFE9A\uFB57\uFB8A\uFE82\uFEA6\uFECE \uFD3E\uFD3F",
         ).forEach { (code, row) ->
             assertEquals(TranslationSearchFold.fold(code, row), row.map { TranslationSearchFold.fold(code, it.toString()) }.joinToString(""))
         }
@@ -111,5 +112,30 @@ class TranslationSearchFoldTest {
         }
         assertEquals(TranslationSearchFold.searchForm("tr", "Allah'\u0131n"), TranslationSearchFold.searchForm("tr", "allah\u0131n"))
         assertEquals(TranslationSearchFold.searchForm("fr", "qu'il"), TranslationSearchFold.searchForm("fr", "qu\u2019il"))
+    }
+
+
+    // ur.junagarhi writes Arabic presentation forms in 1,707 rows (the lam alef U+FEFB 1,628 times),
+    // where an Urdu keyboard types the letters themselves: each form folds to them, and the ornate
+    // parentheses (U+FD3E and U+FD3F) stay as they are.
+    @Test
+    fun anUrduPresentationFormFoldsToTheLettersAKeyboardTypes() {
+        listOf(
+            0xFEFB to "\u0644\u0627",
+            0xFEC7 to "\u0638",
+            0xFEC6 to "\u0638",
+            0xFE9B to "\u062B",
+            0xFE9A to "\u062B",
+            0xFB57 to "\u067E",
+            0xFB8A to "\u0698",
+            0xFE82 to "\u0622",
+            0xFEA6 to "\u062E",
+            0xFECE to "\u063A",
+        ).forEach { (form, letters) ->
+            assertEquals(letters, TranslationSearchFold.fold("ur", Char(form).toString()), form.toString(16))
+        }
+        for (bracket in listOf(0xFD3E, 0xFD3F)) {
+            assertEquals(Char(bracket).toString(), TranslationSearchFold.fold("ur", Char(bracket).toString()))
+        }
     }
 }
