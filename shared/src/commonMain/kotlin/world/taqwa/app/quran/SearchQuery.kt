@@ -22,6 +22,26 @@ object SearchQuery {
     fun isLongEnough(raw: String): Boolean = raw.count { it.isLetterOrDigit() } >= 2
 
     /**
+     * The surah and the ayah of a reference typed as 2:255, spaces allowed around the colon, in
+     * any script's digits (an Arabic keyboard types them as Arabic-Indic, a Persian one as Persian).
+     * Null for anything else: a surah number alone (18 stays the surah list's), a surah outside 1
+     * to 114, an ayah 0, or anything beside the numbers. Whether the surah has that ayah is the
+     * caller's to check.
+     */
+    fun reference(raw: String): Pair<Int, Int>? {
+        val parts = raw.split(':')
+        if (parts.size != 2) return null
+        val (surah, ayah) = parts.map { it.trim().decimal() ?: return null }
+        return (surah to ayah).takeIf { surah in 1..114 && ayah >= 1 }
+    }
+
+    /** One to three decimal digits, of any script, read as their number; null for anything else. */
+    private fun String.decimal(): Int? {
+        if (length !in 1..3) return null
+        return fold(0) { number, digit -> number * 10 + (digit.digitToIntOrNull() ?: return null) }
+    }
+
+    /**
      * The folded tokens of an Arabic query, in typing order; empty when nothing searchable
      * survives, so the caller runs no search at all. Every token is matched as a plain substring
      * of `ayah.text_search`, so no character needs escaping: there is no query syntax left to
