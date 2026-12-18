@@ -23,7 +23,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 CACHE = ROOT / "tools" / "cache"
 OUT = ROOT / "shared" / "src" / "commonMain" / "composeResources" / "files" / "quran.db"
-USER_VERSION = 7
+USER_VERSION = 8
 
 TANZIL_TEXT = "https://tanzil.net/pub/download/index.php?quranType={kind}&marks=true&sajdah=true&rub=true&tatweel=false&outType=txt-2&agree=true"
 TANZIL_TRANS = "https://tanzil.net/trans/?transID={id}&type=txt"
@@ -50,13 +50,16 @@ TANZIL_LICENCE = "Tanzil Project, non-commercial use, verbatim, credit the trans
 # The three texts user_version 7 adds are not stored verbatim (the Persian without its notes, the
 # Malay and Hindi repaired, the Hindi in NFC), and their rows say so. The eight older rows keep the
 # words they shipped with, so every row 1.8.0 had stays byte for byte, although the Bengali and
-# Indonesian texts have been repaired since user_version 5 (docs/ATTRIBUTION.md lists both).
+# Indonesian texts have been repaired since user_version 5 and the English since user_version 8
+# (docs/ATTRIBUTION.md lists all three). Whether en.sahih should say "except the changes" is parked
+# for the owner (decisions.md, 18 Dec 2026).
 TANZIL_LICENCE_CHANGED = ("Tanzil Project, non-commercial use, verbatim except the changes listed in "
                           "docs/ATTRIBUTION.md, credit the translator. tanzil.net/trans")
 CHANGED_LICENCE = {"fa.khorramdel", "ms.basmeih", "hi.farooq"}
 
-# Tanzil's own files for four translations carry damage a reader sees under the ayah (Bengali and
-# Indonesian found 27 Sep 2026, Malay and Hindi 3 Dec 2026). Each entry is (surah, ayah, the damaged
+# Tanzil's own files for five translations carry damage a reader sees under the ayah (Bengali and
+# Indonesian found 27 Sep 2026, Malay and Hindi 3 Dec 2026, English and five more Bengali rows
+# 18 Dec 2026). Each entry is (surah, ayah, the damaged
 # text exactly as Tanzil has it, what replaces it); the build stops if an entry does not match its
 # row exactly once, so a changed download is never patched blindly. A \uXXXX escape is the
 # stray character: Python reads exactly four hex digits, so the digits after it are what is left
@@ -70,19 +73,41 @@ CHANGED_LICENCE = {"fa.khorramdel", "ms.basmeih", "hi.farooq"}
 # ("সম্প\ua9a32503;ক" for সম্পর্কে), so an entry covers the whole damaged word; the six that stop
 # early leave Tanzil's own encoding of য়, ো and ৌ untouched and name the whole word in their
 # comment. Every word was read off the translation's 1992 King Fahd Complex print (archive.org item
-# tafseer_maariful_quran_bangla, at the printed page given); it spells two of them the older way
+# tafseer_maariful_quran_bangla, at the printed page given; the five added on 18 Dec 2026 (2:138,
+# 4:11, 11:79, 37:35, 66:3) were read off the scan that day); it spells two of them the older way
 # (খর্জ্জুর, সৌন্দর্য্য), and so do the damaged bytes. Tanzil's current download and the copies made
-# from it (alquran.cloud, fawazahmed0/quran-api) carry the same damage.
+# from it (alquran.cloud, fawazahmed0/quran-api) carry the same damage. Those five are a stray
+# vowel sign after a space (11:79 where the print has a dash, which Tanzil writes as a comma
+# throughout, and 37:35's visual-order slip of নেই), a lost reph (4:11), a "?" for a lost
+# apostrophe-like glyph or a swallowed space (4:11, 2:138) and a comma glued to a visarga (66:3).
+#
+# en.sahih: ten rows write "Allah 's" with a space, a conversion artefact; Saheeh International's
+# own text (Quran.com's copy, resource 20) and every other possessive in the file write "Allah's".
 #
 # id.indonesian carries OCR slips: "]" for "l", "}" for ")", "0" for "-", and a stray "]" after a
 # word, where a footnote marker was cut away: Kemenag's current edition (quran.com) has a footnote at
 # exactly that spot in 3:130, 4:102 and 18:12, and a copy of the older edition reads 37:1 without it.
 TRANSLATION_REPAIRS: dict[str, list[tuple[int, int, str, str]]] = {
+    "en.sahih": [
+        (2, 104, "Allah 's", "Allah's"),
+        (2, 274, "Allah 's", "Allah's"),
+        (5, 21, "Allah 's", "Allah's"),
+        (7, 73, "Allah 's", "Allah's"),
+        (8, 67, "Allah 's", "Allah's"),
+        (9, 103, "Allah 's", "Allah's"),
+        (11, 64, "Allah 's", "Allah's"),
+        (11, 83, "Allah 's", "Allah's"),
+        (24, 53, "Allah 's", "Allah's"),
+        (30, 56, "Allah 's", "Allah's"),
+    ],
     "bn.bengali": [
+        (2, 138, "পারে?আমরা", "পারে? আমরা"),  # p. 69
         (2, 230, "কতৃ\ua9a32453;", "কর্তৃক"),  # p. 126
         (3, 33, "(আঃ)\u0360ও", "(আঃ) ও"),  # p. 173
         (3, 97, "সামর্থ?2480;", "সামর্থ্য র"),  # p. 186, সামর্থ্য রয়েছে
         (3, 125, "চিহি\u07e6#2468;", "চিহ্নিত"),  # p. 199
+        (4, 11, "দু?জন", "দু জন"),  # p. 236
+        (4, 11, "কতৃক", "কর্তৃক"),  # p. 236
         (5, 9, "তা\u02e6#2503;দরকে", "তাদেরকে"),  # p. 313
         (5, 64, "প্রজ্জ?482;িত", "প্রজ্জ্বলিত"),  # p. 343
         (6, 83, "সম্প্র\u07a6#2470;", "সম্প্রদ"),  # p. 394, সম্প্রদায়ের
@@ -91,6 +116,7 @@ TRANSLATION_REPAIRS: dict[str, list[tuple[int, int, str, str]]] = {
         (9, 86, "সামর্থ?476;ান", "সামর্থ্যবান"),  # p. 584
         (10, 83, "কর্ত\ua9a32499;ত্বের", "কর্তৃত্বের"),  # p. 614
         (11, 40, "পূর্বহে\u07e6#2439;", "পূর্বাহ্নেই"),  # p. 630
+        (11, 79, "বলল \u09c1 তুমি", "বলল, তুমি"),  # p. 638
         (12, 76, "কিু\u6826#2438;ল্লাহ", "কিন্তু আল্লাহ"),  # p. 681
         (13, 4, "খজ্জ\ua9a32497;র", "খর্জ্জুর"),  # p. 696
         (16, 5, "আহার্যে?2474;রিণত", "আহার্যে পরিণত"),  # p. 733
@@ -116,6 +142,7 @@ TRANSLATION_REPAIRS: dict[str, list[tuple[int, int, str, str]]] = {
         (28, 71, "কর্ণ\ua9a32474;াত", "কর্ণপাত"),  # p. 1020
         (30, 18, "অপরাহে\u07e0ও", "অপরাহ্নে ও"),  # p. 1040
         (30, 18, "মধ্যাহে\u07e6#2404;", "মধ্যাহ্নে।"),  # p. 1040
+        (37, 35, "উপাস্য \u09c7নই", "উপাস্য নেই"),  # p. 1145
         (40, 3, "সামর্থ?476;ান", "সামর্থ্যবান"),  # p. 1184
         (46, 15, "শক্তি-সামর্থে?480;", "শক্তি-সামর্থ্যের"),  # p. 1247
         (47, 4, "তা\u02e6#2503;দরকে", "তাদেরকে"),  # p. 1254
@@ -123,6 +150,7 @@ TRANSLATION_REPAIRS: dict[str, list[tuple[int, int, str, str]]] = {
         (52, 48, "পালনকর্ত\ua9a32494;র", "পালনকর্তার"),  # p. 1301
         (59, 23, "মাহাত্ন?486;ীল", "মাহাত্ম্যশীল"),  # p. 1356
         (65, 6, "সামর্থ?2437;", "সামর্থ্য অ"),  # p. 1383, সামর্থ্য অনুযায়ী
+        (66, 3, "বললেন,ঃ", "বললেনঃ"),  # p. 1386
         (82, 19, "কতৃ\ua9a32468;্ব", "কর্তৃত্ব"),  # p. 1441
     ],
     "id.indonesian": [
@@ -1378,7 +1406,13 @@ def verify_translation_repairs(conn: sqlite3.Connection):
                 assert opened[c], f"id.indonesian {s}:{a} closes a {c} it never opened"
                 opened[c] -= 1
         assert not re.search("[A-Za-z][0-9]+[A-Za-z]", t), f"id.indonesian {s}:{a} has a digit inside a word"
-    print("  translations: no markup, no Persian footnote, no damaged Bengali, Indonesian, Malay or Hindi row")
+    for s, a, t in rows("en.sahih"):
+        assert "Allah 's" not in t, f"en.sahih {s}:{a} keeps a space before an apostrophe"
+    for s, a, t in rows("bn.bengali"):
+        assert not re.search(r"(?<=\s)[\u09be-\u09cd]", t), f"bn.bengali {s}:{a} has a vowel sign after a space"
+        assert not re.search(r"[\u0980-\u09ff]\?[\u0980-\u09ff]", t), f"bn.bengali {s}:{a} has a question mark inside a word"
+        assert ",\u0983" not in t, f"bn.bengali {s}:{a} has a comma before a visarga"
+    print("  translations: no markup, no Persian footnote, no damaged English, Bengali, Indonesian, Malay or Hindi row")
 
 
 # Every code point the stored Quran text may contain: Arabic letters, harakat, the Quranic
