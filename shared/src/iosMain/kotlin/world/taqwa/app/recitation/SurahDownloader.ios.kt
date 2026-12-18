@@ -29,6 +29,7 @@ import platform.Foundation.NSHTTPURLResponse
 import platform.Foundation.NSMutableURLRequest
 import platform.Foundation.NSOperationQueue
 import platform.Foundation.NSURL
+import platform.Foundation.NSURLErrorDomain
 import platform.Foundation.NSURLSession
 import platform.Foundation.NSURLSessionConfiguration
 import platform.Foundation.NSURLSessionDownloadDelegateProtocol
@@ -249,6 +250,7 @@ actual class SurahDownloader actual constructor(
             val key = DownloadKey.parse(wire) ?: return
             ended += key
             val error = didCompleteWithError ?: return
+            val expected = sizes[wire] ?: manifests.reciter(key.reciterId)?.surah(key.surah)?.bytes
             startedAt.remove(wire)
             sizes.remove(wire)
             if (overran[wire] != null) {
@@ -257,6 +259,18 @@ actual class SurahDownloader actual constructor(
                 overran.remove(wire)
                 runCatching { fs.delete(library.partFor(key.reciterId, key.surah)) }
                 report(key, freshFailure(DownloadFailure.SERVER))
+                return
+            }
+            if (error.domain == NSURLErrorDomain && error.code in NSURL_ERROR_FILE) {
+                // iOS's own download service could not write the file it was receiving, before
+                // any of it reached us; the disk filling is the likely reason, but Apple does not
+                // say which of these codes a full disk gives. So the reason is the one a Retry's
+                // precheck would give, and a failed append's above: not enough room only when free
+                // space really is short, the server otherwise. `freeBytes` suspends.
+                scope.launch {
+                    val reason = if (expected == null) DownloadFailure.SERVER else loop.reasonForFailedWrite(expected)
+                    report(key, freshFailure(reason))
+                }
                 return
             }
             when (error.code) {
@@ -582,6 +596,9 @@ actual class SurahDownloader actual constructor(
         const val NSURL_ERROR_NOT_CONNECTED = -1009L
         const val NSURL_ERROR_NETWORK_LOST = -1005L
         const val NSURL_ERROR_DATA_NOT_ALLOWED = -1020L
+
+        /** NSURLErrorCannotCreateFile (-3000) to NSURLErrorCannotMoveFile (-3005): a file the system could not write. */
+        val NSURL_ERROR_FILE = -3005L..-3000L
 
         /**
          * How long a start waits for the sessions' tasks to be read ([seedOnce]): the read is the
