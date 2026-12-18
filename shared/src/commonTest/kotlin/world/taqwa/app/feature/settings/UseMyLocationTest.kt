@@ -84,4 +84,65 @@ class UseMyLocationTest {
     fun theFirstReadIsTakenAsItIs() {
         for (read in LocationPermission.entries) assertEquals(read, rereadPermission(held = null, read = read))
     }
+
+    // ── With the phone's Location turned off (WP30, settings-misc-3) ─────────────────────
+    //
+    // Android only: there Location off left the grant as it was, so a tap asked nothing, found no fix and changed
+    // nothing, and nothing said why. The iPhone reports Location Services off as a refusal (servicesOn stays true).
+
+    private fun locationOff(source: LocationSource, permission: LocationPermission?) =
+        useMyLocation(source, permission, servicesOn = false)
+
+    @Test
+    fun withLocationOffATapThatWantsGpsOpensTheLocationPage() {
+        for (permission in listOf(GRANTED, NOT_REQUESTED, DENIED, null)) {
+            assertEquals(UseMyLocationTap.OPEN_LOCATION_SETTINGS, locationOff(MANUAL, permission).tap, "$permission")
+        }
+        // A lapsed grant under Use my location: Location first, the permission on the next tap.
+        assertEquals(UseMyLocationTap.OPEN_LOCATION_SETTINGS, locationOff(GPS, NOT_REQUESTED).tap)
+    }
+
+    @Test
+    fun withLocationOnATapAsksForThePermissionAsToday() {
+        for (permission in listOf(GRANTED, NOT_REQUESTED, DENIED, null)) {
+            assertEquals(UseMyLocationTap.ASK_FOR_LOCATION, useMyLocation(MANUAL, permission, servicesOn = true).tap, "$permission")
+        }
+    }
+
+    @Test
+    fun useMyLocationOnWithLocationOffShowsTheLink() {
+        assertEquals(UseMyLocation(on = true, tap = UseMyLocationTap.CHOOSE_CITY, note = LocationNote.LOCATION_OFF), locationOff(GPS, GRANTED))
+    }
+
+    @Test
+    fun aLapsedGrantWithLocationOffShowsTheLinkFirst() {
+        // The note says what the tap does: the Location page now, then, Location on, the denied note and the prompt.
+        assertEquals(UseMyLocation(on = false, tap = UseMyLocationTap.OPEN_LOCATION_SETTINGS, note = LocationNote.LOCATION_OFF), locationOff(GPS, NOT_REQUESTED))
+    }
+
+    @Test
+    fun aRefusalShowsTheDeniedNoteNotTheLink() {
+        assertEquals(LocationNote.DENIED, locationOff(GPS, DENIED).note)
+        assertEquals(LocationNote.DENIED, locationOff(MANUAL, DENIED).note)
+    }
+
+    @Test
+    fun aChosenCityWithLocationOffShowsNothing() {
+        for (permission in listOf(GRANTED, NOT_REQUESTED, null)) {
+            assertEquals(LocationNote.NONE, locationOff(MANUAL, permission).note, "$permission")
+            assertEquals(false, locationOff(MANUAL, permission).on, "$permission")
+        }
+    }
+
+    @Test
+    fun withLocationOnNeitherTheLinkNorTheLocationPageEverComes() {
+        for (source in LocationSource.entries) {
+            for (permission in listOf(GRANTED, NOT_REQUESTED, DENIED, null)) {
+                val state = useMyLocation(source, permission, servicesOn = true)
+                assertEquals(false, state.note == LocationNote.LOCATION_OFF, "$source $permission")
+                assertEquals(false, state.tap == UseMyLocationTap.OPEN_LOCATION_SETTINGS, "$source $permission")
+                assertEquals(useMyLocation(source, permission), state, "$source $permission")
+            }
+        }
+    }
 }

@@ -10,6 +10,9 @@ internal enum class UseMyLocationTap {
 
     /** Off means "a city I pick myself": the city search, as the row below the switch. */
     CHOOSE_CITY,
+
+    /** The phone's own Location page, while Location is turned off; the permission is asked on the next tap. */
+    OPEN_LOCATION_SETTINGS,
 }
 
 /** The note under Settings › Location's privacy line. */
@@ -18,6 +21,9 @@ internal enum class LocationNote {
 
     /** location_denied_note, or location_denied_note_ios on the iPhone. */
     DENIED,
+
+    /** prayer_location_settings ("Turn on location in Settings"), a link to the phone's Location page. */
+    LOCATION_OFF,
 }
 
 /**
@@ -27,22 +33,35 @@ internal enum class LocationNote {
  * that lapsed (Android's "Only this time" and its auto-revoke of an unused app, the iPhone's Allow Once) leaves the
  * source at GPS and the place frozen where it was, so there the switch reads off, the existing note says why, and a
  * tap asks for location again instead of opening the city search.
+ *
+ * With the phone's Location turned off (Android; WP30) no fix comes whatever the grant, so a tap that wants Use my
+ * location opens the Location page instead, and under Use my location a link to that page says why the place stays
+ * where it is. The note says what the tap does: the link while the tap opens the Location page, the denied note once
+ * it asks for the permission. A refusal keeps the denied note.
  */
 internal data class UseMyLocation(val on: Boolean, val tap: UseMyLocationTap, val note: LocationNote)
 
 /**
  * [source] is the stored choice; [permission] the screen's last read, null until one has answered. Before then the
- * switch shows the stored choice alone, as it always did, so nothing flickers at default settings.
+ * switch shows the stored choice alone, as it always did, so nothing flickers at default settings. [servicesOn] is
+ * the phone's Location switch, always on for the iPhone, which reports Location Services off as a refusal.
  */
-internal fun useMyLocation(source: LocationSource, permission: LocationPermission?): UseMyLocation {
+internal fun useMyLocation(source: LocationSource, permission: LocationPermission?, servicesOn: Boolean = true): UseMyLocation {
     val granted = permission == null || permission == LocationPermission.GRANTED
     val on = source == LocationSource.GPS && granted
-    val note = if (permission == LocationPermission.DENIED || (source == LocationSource.GPS && !granted)) {
-        LocationNote.DENIED
-    } else {
-        LocationNote.NONE
+    val tap = when {
+        on -> UseMyLocationTap.CHOOSE_CITY
+        !servicesOn -> UseMyLocationTap.OPEN_LOCATION_SETTINGS
+        else -> UseMyLocationTap.ASK_FOR_LOCATION
     }
-    return UseMyLocation(on = on, tap = if (on) UseMyLocationTap.CHOOSE_CITY else UseMyLocationTap.ASK_FOR_LOCATION, note = note)
+    val note = when {
+        permission == LocationPermission.DENIED -> LocationNote.DENIED
+        source != LocationSource.GPS -> LocationNote.NONE
+        !servicesOn -> LocationNote.LOCATION_OFF
+        !granted -> LocationNote.DENIED
+        else -> LocationNote.NONE
+    }
+    return UseMyLocation(on = on, tap = tap, note = note)
 }
 
 /**

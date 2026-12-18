@@ -17,10 +17,13 @@ import org.jetbrains.compose.resources.stringResource
 import world.taqwa.app.design.components.CardDivider
 import world.taqwa.app.design.components.RowToggle
 import world.taqwa.app.design.components.TaqwaRow
+import world.taqwa.app.design.components.TaqwaTextLink
 import world.taqwa.app.domain.GeoLocation
 import world.taqwa.app.domain.LocationSource
 import world.taqwa.app.location.LocationPermission
 import world.taqwa.app.location.LocationRepository
+import world.taqwa.app.location.locationServicesOn
+import world.taqwa.app.location.openLocationServicesSettings
 import world.taqwa.app.location.rememberLocationPermissionRequester
 import world.taqwa.app.resources.Res
 import world.taqwa.app.resources.location_choose_city_instead
@@ -34,6 +37,8 @@ import world.taqwa.app.resources.location_timezone
 import world.taqwa.app.resources.location_use_my_location
 import world.taqwa.app.resources.settings_location
 import world.taqwa.app.resources.prayer_current_location
+import world.taqwa.app.resources.prayer_location_settings
+import world.taqwa.app.resources.prayer_location_settings_ios
 import world.taqwa.app.settings.ZoneIds
 import world.taqwa.app.widget.isIosPlatform
 
@@ -59,12 +64,15 @@ fun LocationSettingsScreen(
 ) {
     // Read on every return to the screen, not only when the place changes (H6-2): a grant lapses while Taqwa is
     // away and comes back from the system's settings, and the switch and the note follow it. Null until the first
-    // read has answered.
+    // read has answered. The phone's Location switch with it (WP30), taken as on until then.
     var permission by remember { mutableStateOf<LocationPermission?>(null) }
+    var servicesOn by remember { mutableStateOf(true) }
     val lifecycleOwner = LocalLifecycleOwner.current
     LaunchedEffect(location, lifecycleOwner) {
         lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
-            permission = rereadPermission(permission, locationRepository.permission())
+            val read = locationRepository.permission()
+            servicesOn = locationServicesOn()
+            permission = rereadPermission(permission, read)
         }
     }
 
@@ -72,7 +80,7 @@ fun LocationSettingsScreen(
         permission = granted
         onLocationPermission(granted)
     }
-    val useMyLocation = useMyLocation(locationSource, permission)
+    val useMyLocation = useMyLocation(locationSource, permission, servicesOn)
 
     SettingsScaffold(stringResource(Res.string.settings_location), onBack) {
         SettingsCard {
@@ -89,6 +97,7 @@ fun LocationSettingsScreen(
                     // city is actually picked, so backing out of the search leaves this on.
                     when (useMyLocation.tap) {
                         UseMyLocationTap.ASK_FOR_LOCATION -> requestLocation()
+                        UseMyLocationTap.OPEN_LOCATION_SETTINGS -> openLocationServicesSettings()
                         UseMyLocationTap.CHOOSE_CITY -> onChooseCity()
                     }
                 },
@@ -124,10 +133,21 @@ fun LocationSettingsScreen(
         Spacer(Modifier.height(16.dp))
         SettingsNote(stringResource(Res.string.location_privacy_note))
 
-        if (useMyLocation.note == LocationNote.DENIED) {
-            Spacer(Modifier.height(12.dp))
-            // Each phone's own word for the setting it sends the reader to (see the _ios strings).
-            SettingsNote(stringResource(if (isIosPlatform) Res.string.location_denied_note_ios else Res.string.location_denied_note))
+        when (useMyLocation.note) {
+            LocationNote.DENIED -> {
+                Spacer(Modifier.height(12.dp))
+                // Each phone's own word for the setting it sends the reader to (see the _ios strings).
+                SettingsNote(stringResource(if (isIosPlatform) Res.string.location_denied_note_ios else Res.string.location_denied_note))
+            }
+            LocationNote.LOCATION_OFF -> {
+                Spacer(Modifier.height(12.dp))
+                // The Prayer screen's link, to the page where Location is turned on (Android only, see useMyLocation).
+                TaqwaTextLink(
+                    stringResource(if (isIosPlatform) Res.string.prayer_location_settings_ios else Res.string.prayer_location_settings),
+                    ::openLocationServicesSettings,
+                )
+            }
+            LocationNote.NONE -> Unit
         }
     }
 }
