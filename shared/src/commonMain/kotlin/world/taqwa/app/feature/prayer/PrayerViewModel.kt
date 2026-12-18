@@ -229,8 +229,19 @@ class PrayerViewModel(
             refresh()
             // The timeline is time-dependent: a pip must fill and a row must dim the moment a
             // prayer arrives, with no pull-to-refresh.
-            delay(1_000)
+            delay(nextTickDelayMillis(now().toEpochMilliseconds()))
         }
+    }
+
+    internal companion object {
+        /**
+         * How long the tick sleeps: until 5 ms past the next whole second of the wall clock. The
+         * ring's countdown is read from the clock each refresh and shown in whole seconds, so the
+         * reading must stay at one place in the second. A fixed second after the refresh's own
+         * ~20 ms drifted it 20 ms a tick, and about every 50 s the ring jumped by two seconds.
+         * Always 6 to 1,005 ms, wherever the clock reads or jumps to.
+         */
+        internal fun nextTickDelayMillis(nowMillis: Long): Long = 1_005 - nowMillis.mod(1_000L)
     }
 
     /** Which call to [refresh] is the latest; see the check inside it. */

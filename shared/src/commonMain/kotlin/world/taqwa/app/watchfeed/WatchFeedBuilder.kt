@@ -347,12 +347,12 @@ internal object WatchFeedBuilder {
 
     /**
      * The zero of the digits the phone's countdown ring writes in, where they are not the feed's
-     * own (Ruling 47), else null: Western on an ar-SA, ar-EG or Bengali phone whose clock strings
-     * keep their own digits, as the Prayer screen's ring falls back
-     * (`CountdownDigits.westernFallback`, on the format's tag, as `CountdownFormatter` asks it).
+     * own (Ruling 47), else null: Western on a phone whose clock strings keep their own digits (any
+     * locale whose own zero is not 0), as the Prayer screen's ring falls back
+     * (`CountdownDigits.westernFallback`, on the format's tag and zero, as `CountdownFormatter` asks it).
      */
     private fun ringZero(inputs: WatchFeedInputs, digits: WatchDigits): Char? =
-        '0'.takeIf { CountdownDigits.westernFallback(inputs.format.languageTag()) && it != digits.zero }
+        '0'.takeIf { CountdownDigits.westernFallback(inputs.format.languageTag(), inputs.format.localizedDigits(0)) && it != digits.zero }
 
     /**
      * [feed] with the longest run of [phrases], from the first, that keeps its UTF-8 encoding within

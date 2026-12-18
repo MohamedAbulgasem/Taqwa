@@ -3,11 +3,14 @@ package world.taqwa.app.feature.prayer
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.emptyPreferences
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
@@ -696,6 +699,76 @@ class PrayerViewModelTest {
 
         assertEquals(writesAtCancel, store.writes, "no further mirror writes once the tick job is cancelled")
         assertEquals(refreshesAtCancel, refreshes, "no further widget refresh once the tick job is cancelled")
+    }
+
+    // -- the tick's rhythm ------------------------------------------------------------------------
+    //
+    // The ring's countdown is computed from the clock a refresh reads, in whole seconds (truncated).
+    // A fixed `delay(1_000)` after ~20 ms of refresh drifted that reading 20 ms a tick against the
+    // wall second, so about every 50 s the whole-second value skipped one and the ring jumped by
+    // two. Each tick now wakes 5 ms past the next whole second, so the reading stays at one place in
+    // the second and every tick shows exactly one second less.
+
+    @Test
+    fun theNextTickWakesFiveMillisecondsPastTheNextWholeSecond() {
+        val second = 1_797_577_986_000L
+        assertEquals(1_005L, PrayerViewModel.nextTickDelayMillis(second))
+        assertEquals(1_000L, PrayerViewModel.nextTickDelayMillis(second + 5))
+        assertEquals(980L, PrayerViewModel.nextTickDelayMillis(second + 25))
+        assertEquals(10L, PrayerViewModel.nextTickDelayMillis(second + 995))
+        assertEquals(6L, PrayerViewModel.nextTickDelayMillis(second + 999))
+        // Wherever the clock reads, even before 1970, the wake is 5 ms past a whole second and
+        // never further away than a second and 5 ms.
+        for (now in listOf(-1_001L, -1L, 0L) + (0L until 1_000L).map { second + it }) {
+            val delay = PrayerViewModel.nextTickDelayMillis(now)
+            assertTrue(delay in 5L..1_005L, "delay $delay at $now")
+            assertEquals(5L, (now + delay).mod(1_000L), "wake at ${now + delay}")
+        }
+    }
+
+    /** Preferences held in memory, so a whole refresh runs on virtual time with no file behind it. */
+    private class MemoryDataStore : DataStore<Preferences> {
+        private val state = MutableStateFlow(emptyPreferences())
+        override val data: Flow<Preferences> = state
+
+        override suspend fun updateData(transform: suspend (t: Preferences) -> Preferences): Preferences =
+            transform(state.value).also { state.value = it }
+    }
+
+    @Test
+    fun theTickStepsExactlyOneSecondWhateverTheRefreshCosts() = runTest {
+        // In memory rather than the file the other tests use: a real read would let virtual time
+        // run on while the refresh waits, and the spacing measured would be the test's, not the loop's.
+        val repo = SettingsRepository(MemoryDataStore())
+        repo.setHijriOffsetDays(0)
+        val base = Instant.parse("2026-09-06T14:30:00Z")
+        val reads = mutableListOf<Long>()
+        val vm = PrayerViewModel(
+            engine = PrayerTimesEngine(),
+            settings = repo,
+            // 30 ms of work at the head of every refresh, recorded once it is done: about where the
+            // refresh reads the clock its countdown is computed from.
+            locationOf = {
+                delay(30)
+                reads += currentTime
+                london
+            },
+            now = { base + currentTime.milliseconds },
+            widgetStore = { CountingKeyValueStore() },
+            widgetFormat = { EnglishPlatformFormat },
+            onWidgetsChanged = {},
+        )
+
+        val job = launch { vm.tickWhileActive() }
+        advanceTimeBy(130.seconds)
+        job.cancelAndJoin()
+
+        assertTrue(reads.size > 100, "expected a refresh a second, saw ${reads.size} in 130 s")
+        // The first tick runs at once. Every later one wakes 5 ms past a whole second and reads 30 ms
+        // on, so the spacing is exactly a second and the reading never moves within the second.
+        val steps = reads.zipWithNext { a, b -> b - a }.drop(1)
+        assertEquals(List(steps.size) { 1_000L }, steps)
+        assertEquals(setOf(35L), reads.drop(1).map { it % 1_000 }.toSet())
     }
 
     // -- the header's city name, and the id a pre-0.4.0 location was saved without ---------------

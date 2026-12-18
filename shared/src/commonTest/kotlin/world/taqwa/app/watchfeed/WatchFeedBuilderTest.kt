@@ -455,10 +455,14 @@ class WatchFeedBuilderTest {
     @Test
     fun aSaudiPhonesRingIsWestern() {
         // The phone's ring keeps Western digits where its clock strings do not
-        // (CountdownDigits.westernFallback): ar-SA, ar-EG and Bengali.
+        // (CountdownDigits.westernFallback): wherever the phone writes its own digits, by its
+        // region's default (ar-SA, ar-EG, ar-IQ, Bengali) or by a -u-nu- setting.
         val western = listOf(
             Triple(DigitSetFormat(DigitSets.ARABIC_INDIC, "ar-SA"), UiLanguage.ARABIC, Char(0x0660)),
             Triple(DigitSetFormat(DigitSets.ARABIC_INDIC, "ar-EG"), UiLanguage.ARABIC, Char(0x0660)),
+            Triple(DigitSetFormat(DigitSets.ARABIC_INDIC, "ar-IQ"), UiLanguage.ARABIC, Char(0x0660)),
+            Triple(DigitSetFormat(DigitSets.ARABIC_INDIC, "ar-LY-u-nu-arab"), UiLanguage.ARABIC, Char(0x0660)),
+            Triple(DigitSetFormat(DigitSets.EXTENDED_ARABIC_INDIC, "ur-PK-u-nu-arabext"), UiLanguage.URDU, Char(0x06F0)),
             Triple(DigitSetFormat(DigitSets.BENGALI, "bn-BD"), UiLanguage.BENGALI, Char(0x09E6)),
         )
         for ((format, language, zero) in western) {
@@ -467,13 +471,11 @@ class WatchFeedBuilderTest {
             assertEquals('0', feed.ui.ringDigitZero, format.languageTag())
         }
         // Null wherever the ring writes the feed's own digits (Ruling 47): an English or Libyan
-        // phone, a Libyan phone set to Arabic-Indic digits (its ring keeps them), an Urdu phone in
-        // its own digits, and an English interface on a Saudi phone, whose feed is Western already.
+        // phone, and an English interface on a Saudi or Bangladeshi phone, whose feed is Western
+        // already.
         val same = listOf(
             EnglishPlatformFormat to UiLanguage.ENGLISH,
             DigitSetFormat(DigitSets.WESTERN, "ar-LY") to UiLanguage.ARABIC,
-            DigitSetFormat(DigitSets.ARABIC_INDIC, "ar-LY-u-nu-arab") to UiLanguage.ARABIC,
-            DigitSetFormat(DigitSets.EXTENDED_ARABIC_INDIC, "ur-PK-u-nu-arabext") to UiLanguage.URDU,
             DigitSetFormat(DigitSets.ARABIC_INDIC, "ar-SA") to UiLanguage.ENGLISH,
             DigitSetFormat(DigitSets.BENGALI, "bn-BD") to UiLanguage.ENGLISH,
         )

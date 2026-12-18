@@ -5,6 +5,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -36,11 +37,15 @@ internal fun PlayingLaunchRequests(
     settings: SettingsRepository,
     openPlaying: () -> Unit,
 ) {
+    // The latest one, not the first composition's: it opens the reader in the reading mode of the
+    // language the app is in, and a language changed in place recomposes this without restarting
+    // the effect below.
+    val currentOpenPlaying by rememberUpdatedState(openPlaying)
     LaunchedEffect(Unit) {
         settings.onboardingComplete.filter { it }.first()
         LaunchRequests.pendingPlaying.collect { asked ->
             if (asked) {
-                openPlaying()
+                currentOpenPlaying()
                 LaunchRequests.consumePlaying()
             }
         }
@@ -255,6 +260,11 @@ internal fun WidgetLaunchRequests(
     // right after. Once onboarding is known complete it can never become incomplete again in this
     // session, so a plain collect on the pending flow is enough — a warm tap, where onboarding is
     // already behind the user, is simply the first emission this effect ever sees.
+    // The format and the opener are read at each tap, not captured at the first composition: a
+    // language changed in place recomposes this with the new language's format without restarting
+    // the effect, and the reader must open in that language's reading mode.
+    val currentFormat by rememberUpdatedState(platformFormat)
+    val currentOpenReading by rememberUpdatedState(openReading)
     LaunchedEffect(Unit) {
         settings.onboardingComplete.filter { it }.first()
         LaunchRequests.pendingAyah.collect { pending ->
@@ -269,10 +279,10 @@ internal fun WidgetLaunchRequests(
             openWidgetAyah(
                 surah = surah,
                 ayah = ayah,
-                mode = { settings.readingSettings(platformFormat.languageTag()).first().mode },
+                mode = { settings.readingSettings(currentFormat.languageTag()).first().mode },
                 requestsMade = { LaunchRequests.count },
                 pageOf = container.quranRepository::pageOf,
-                openReading = openReading,
+                openReading = { currentOpenReading(it) },
             )
             // Consumed unconditionally: a bad request (e.g. a database failure resolving the page)
             // must not be retried forever on every future emission.
