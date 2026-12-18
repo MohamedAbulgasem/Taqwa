@@ -53,4 +53,18 @@ class QuranTextTest {
         assertEquals("٢٥٥", marker)
         assertEquals(marked, base + marker)
     }
+
+    // An Urdu keyboard's heh goal (U+06C1), its form with a hamza (U+06C2) and its round taa
+    // (U+06C3), which the Quran's text never holds, fold to the Arabic heh and taa marbuta: Allah
+    // typed with the heh goal is searched as Allah written with the Arabic heh, and zakat likewise.
+    @Test
+    fun anUrduKeyboardsHehAndTaaFindTheArabicText() {
+        val allah = QuranText.normaliseForSearch("\u0627\u0644\u0644\u0647")
+        assertEquals(allah, QuranText.normaliseForSearch("\u0627\u0644\u0644\u06C1"))
+        assertEquals(allah, QuranText.normaliseForSearch("\u0627\u0644\u0644\u06C2"))
+        assertEquals(
+            QuranText.normaliseForSearch("\u0627\u0644\u0632\u0643\u0648\u0629"),
+            QuranText.normaliseForSearch("\u0627\u0644\u0632\u0643\u0648\u06C3"),
+        )
+    }
 }

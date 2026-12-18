@@ -79,8 +79,8 @@ class SearchHighlightTest {
         assertEquals(listOf("\u0130man"), highlighted("\u0130man eden sihirbazlar:", "iman", "tr"))
     }
 
-    // Words of the Urdu translation's third ayah of al-Fatihah: no fold touches Urdu, and an Urdu
-    // query lights its words as it always did.
+    // Words of the Urdu translation's third ayah of al-Fatihah, which the Urdu fold leaves as they
+    // are: an Urdu query lights its words as it always did.
     @Test
     fun anUrduQueryLightsItsWordsAsWritten() {
         val text = "\u0628\u0691\u0627 \u0645\u06C1\u0631\u0628\u0627\u0646 \u0646\u06C1\u0627\u06CC\u062A \u0631\u062D\u0645 \u06A9\u0631\u0646\u06D2"
@@ -166,5 +166,15 @@ class SearchHighlightTest {
         val bengali = "\u09B0\u09AE\u09AF\u09BE\u09A8 \u09AE\u09BE\u09B8\u0987 \u09B9\u09B2 \u09B8\u09C7 \u09AE\u09BE\u09B8, \u09AF\u09BE\u09A4\u09C7 \u09A8\u09BE\u09AF\u09BF\u09B2 \u0995\u09B0\u09BE \u09B9\u09DF\u09C7\u099B\u09C7 \u0995\u09C7\u09BE\u09B0\u0986\u09A8,"
         assertEquals(listOf("\u0995\u09C7\u09BE\u09B0\u0986\u09A8"), highlighted(bengali, "\u0995\u09CB\u09B0\u0986\u09A8", "bn"))
         assertEquals(listOf("\u09B9\u09DF"), highlighted(bengali, "\u09B9\u09AF\u09BC", "bn"))
+    }
+
+    // The opening of the Urdu translation's ayah 51 of al-Baqarah: its Musa with the superscript alef
+    // (U+0670), and its promise written with the Arabic heh (U+0647), where an Urdu keyboard types the
+    // heh goal (U+06C1). Each typed word lights the written one whole, its mark too.
+    @Test
+    fun anUrduQueryLightsTheWrittenWordWithItsArabicHehOrSuperscriptAlef() {
+        val urdu = "\u0627\u0648\u0631 \u06C1\u0645 \u0646\u06D2 (\u062D\u0636\u0631\u062A) \u0645\u0648\u0633\u06CC\u0670 \uFD3F\u0639\u0644\u06CC\u06C1 \u0627\u0644\u0633\u0644\u0627\u0645\uFD3E \u0633\u06D2 \u0686\u0627\u0644\u06CC\u0633 \u0631\u0627\u062A\u0648\u06BA \u06A9\u0627 \u0648\u0639\u062F\u0647"
+        assertEquals(listOf("\u0645\u0648\u0633\u06CC\u0670"), highlighted(urdu, "\u0645\u0648\u0633\u06CC", "ur"))
+        assertEquals(listOf("\u0648\u0639\u062F\u0647"), highlighted(urdu, "\u0648\u0639\u062F\u06C1", "ur"))
     }
 }

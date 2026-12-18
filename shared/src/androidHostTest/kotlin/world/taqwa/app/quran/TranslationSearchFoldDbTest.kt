@@ -116,7 +116,51 @@ class TranslationSearchFoldDbTest {
         assertEveryChangedWordIsLitWhole("bn.bengali", atLeast = 3_000)
     }
 
+    // Roza (the fast) as an Urdu keyboard types it, with the heh goal U+06C1, where Junagarhi writes
+    // the Arabic heh: the ayah of the month of the fast, 2:185, is among its ayahs.
+    @Test
+    fun theUrduWordForTheFastFindsTheAyahOfTheMonthOfFasting() = runTest {
+        assertTrue((2 to 185) in found("ur.junagarhi", UR_ROZA_TYPED))
+    }
+
+    // Sajda (prostration) with the heh goal finds as many ayahs as with the Arabic heh the
+    // translation writes; before the fold it found none of them.
+    @Test
+    fun anUrduWordFindsAsManyAyahsWithTheHehGoalAsWithTheArabicHeh() = runTest {
+        val hits = found("ur.junagarhi", UR_SAJDA_TYPED)
+        assertTrue(hits.isNotEmpty())
+        assertEquals(found("ur.junagarhi", "\u0633\u062C\u062F\u0647"), hits)
+    }
+
+    // Qul huwa Allahu ahad typed on an Urdu keyboard, its heh the heh goal: the Arabic search finds
+    // the ayahs the Arabic heh finds, 112:1 among them, with their words lit.
+    @Test
+    fun anArabicPhraseTypedOnAnUrduKeyboardFindsItsAyah() = runTest {
+        val hits = repo.searchArabic(QUL_TYPED_ON_URDU, 100)
+        assertTrue(hits.any { it.surah == 112 && it.ayah == 1 }, hits.map { it.surah to it.ayah }.toString())
+        assertEquals(
+            repo.searchArabic("\u0642\u0644 \u0647\u0648 \u0627\u0644\u0644\u0647 \u0627\u062D\u062F", 100).map { it.surah to it.ayah },
+            hits.map { it.surah to it.ayah },
+        )
+        assertTrue(hits.all { it.matchedWords.isNotEmpty() })
+    }
+
+    @Test
+    fun everyAyahAnUrduSearchFindsHasTheWordsItMatchedLit() = runTest {
+        for (query in listOf(UR_ROZA_TYPED, UR_SAJDA_TYPED, UR_ILAHI_TYPED, UR_ZAKAT_TYPED)) assertEveryHitIsLit("ur.junagarhi", query)
+    }
+
+    @Test
+    fun anUrduWordTypedAsTheFoldReadsItIsLitWholeInEveryAyah() = runTest {
+        assertEveryChangedWordIsLitWhole("ur.junagarhi", atLeast = 3_000)
+    }
+
     private companion object {
+        const val UR_ROZA_TYPED = "\u0631\u0648\u0632\u06C1"
+        const val UR_SAJDA_TYPED = "\u0633\u062C\u062F\u06C1"
+        const val UR_ILAHI_TYPED = "\u0627\u0644\u06C1\u06CC"
+        const val UR_ZAKAT_TYPED = "\u0632\u06A9\u0648\u06C3"
+        const val QUL_TYPED_ON_URDU = "\u0642\u0644 \u06C1\u0648 \u0627\u0644\u0644\u06C1 \u0627\u062D\u062F"
         const val BN_QURAN_TYPED = "\u0995\u09CB\u09B0\u0986\u09A8"
         const val BN_HOY_TYPED = "\u09B9\u09AF\u09BC"
         const val BN_ROZA_TYPED = "\u09B0\u09CB\u09AF\u09BE"

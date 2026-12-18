@@ -26,6 +26,12 @@ import world.taqwa.app.i18n.lowercaseIn
  *   strings, types the vowel signs as one code point and those letters as the letter and the nukta
  *   U+09BC. Each of the five is read as its two characters on both sides, so রোযা (the
  *   fast) finds 2:185 however it is typed. The text stays as Tanzil publishes it.
+ * - Urdu: an Urdu keyboard types the heh goal ہ where `ur.junagarhi` ends 4,188 words with the
+ *   Arabic heh ه (never a word's start, where it could stand for the do-chashmi heh), the round
+ *   taa ۃ where it writes the taa marbuta ة, and the Urdu yeh and keheh where an Arabic
+ *   keyboard gives ي, ى and ك. Those are read as the Urdu letters, a heh goal with a hamza ۂ
+ *   as a plain one, and the harakat and the superscript alef (1,925 of them) are dropped, as in
+ *   Persian: روزہ (the fast) finds 2:185, and موسی finds موسیٰ.
  *
  * Every rule takes one character at a time: a character is dropped, or read as another or as two
  * (a Bengali vowel sign), and never read with its neighbours. So a row folded a character at a time
@@ -58,6 +64,17 @@ internal object TranslationSearchFold {
         '\u09DF' to "\u09AF\u09BC", // ya with its nukta
     )
 
+    // Each letter the Urdu translation or an Arabic keyboard writes where an Urdu keyboard types
+    // another, and the Urdu letter it is searched as.
+    private val URDU_LETTERS = mapOf(
+        '\u0647' to "\u06C1", // the Arabic heh, read as the heh goal
+        '\u06C2' to "\u06C1", // the heh goal with a hamza
+        '\u0629' to "\u06C3", // the taa marbuta, read as the round taa
+        '\u064A' to "\u06CC", // the Arabic yeh
+        '\u0649' to "\u06CC", // the alef maksura
+        '\u0643' to "\u06A9", // the Arabic kaf, read as the keheh
+    )
+
     /** [text] folded for a search in the translation whose language code is [languageCode]. */
     fun fold(languageCode: String, text: String): String = when (languageCode) {
         "hi" -> if (text.none { it == NUKTA || it in NUKTA_LETTERS }) text else buildString(text.length) {
@@ -66,6 +83,7 @@ internal object TranslationSearchFold {
         "fa" -> QuranText.HARAKAT.replace(text, "")
             .replace('\u064A', '\u06CC').replace('\u0649', '\u06CC').replace('\u0643', '\u06A9').replace("\u200C", "")
         "bn" -> text.spelled(BENGALI_PAIRS)
+        "ur" -> QuranText.HARAKAT.replace(text, "").spelled(URDU_LETTERS)
         else -> text
     }
 

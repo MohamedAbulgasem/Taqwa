@@ -44,6 +44,7 @@ class TranslationSearchFoldTest {
             "fa" to "\u0645\u062D\u0645\u0651\u062F \u0641\u0631\u0633\u062A\u0627\u062F\u0647\u200C\u06CC \u062E\u062F\u0627 \u0627\u0633\u062A\u060C \u0645\u0640\u062D\u0645\u0651\u062F \u0631\u062D\u0645\u0670\u0646 \u0643\u062A\u0627\u0628 \u064A\u0643\u0649",
             "en" to "In the name of Allah",
             "bn" to "\u0995\u09B0\u09BE \u09B9\u09DF\u09C7\u099B\u09C7 \u0995\u09C7\u09BE\u09B0\u0986\u09A8 \u0995\u09CB\u09B0\u0986\u09A8 \u09B9\u09AF\u09BC \u09A6\u09C3\u09DD \u09AA\u09CC\u099B\u09C7",
+            "ur" to "\u0632\u06CC\u0627\u062F\u0647 \u0633\u0648\u0631\u06C2 \u0632\u06A9\u0648\u0670\u0629 \u06CC\u062D\u064A\u0670 \u0645\u0648\u0633\u0649 \u0643\u062A\u0627\u0628 \u0631\u062D\u0645\u0670\u0646",
         ).forEach { (code, row) ->
             assertEquals(TranslationSearchFold.fold(code, row), row.map { TranslationSearchFold.fold(code, it.toString()) }.joinToString(""))
         }
@@ -71,6 +72,27 @@ class TranslationSearchFoldTest {
             "\u09A6\u09C3\u09A2\u09BC" to "\u09A6\u09C3\u09DD",
         ).forEach { (typed, written) ->
             assertEquals(TranslationSearchFold.fold("bn", written), TranslationSearchFold.fold("bn", typed), typed)
+        }
+    }
+
+    // Urdu as a keyboard types it and as ur.junagarhi writes it: the heh goal U+06C1 where the
+    // translation writes the Arabic heh U+0647 (its more) and a reader may type the hamza form U+06C2
+    // (surah-e), the round taa U+06C3 where it writes the taa marbuta U+0629 with a superscript alef
+    // (zakat), an Arabic keyboard's yeh U+064A, alef maksura U+0649 and kaf U+0643 against the Urdu
+    // yeh and keheh (Yahya, Musa, kitab), and a word without its superscript alef (Rahman). Each
+    // pair folds alike.
+    @Test
+    fun anUrduWordFoldsAlikeAsTypedAndAsTheTranslationWritesIt() {
+        listOf(
+            "\u0632\u06CC\u0627\u062F\u06C1" to "\u0632\u06CC\u0627\u062F\u0647",
+            "\u0633\u0648\u0631\u06C1" to "\u0633\u0648\u0631\u06C2",
+            "\u0632\u06A9\u0648\u06C3" to "\u0632\u06A9\u0648\u0670\u0629",
+            "\u06CC\u062D\u06CC" to "\u06CC\u062D\u064A\u0670",
+            "\u0645\u0648\u0633\u0649" to "\u0645\u0648\u0633\u06CC\u0670",
+            "\u0643\u062A\u0627\u0628" to "\u06A9\u062A\u0627\u0628",
+            "\u0631\u062D\u0645\u0646" to "\u0631\u062D\u0645\u0670\u0646",
+        ).forEach { (typed, written) ->
+            assertEquals(TranslationSearchFold.fold("ur", written), TranslationSearchFold.fold("ur", typed), typed)
         }
     }
 }
