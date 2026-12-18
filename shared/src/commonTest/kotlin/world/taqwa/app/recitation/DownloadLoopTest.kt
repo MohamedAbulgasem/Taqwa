@@ -549,6 +549,29 @@ class DownloadLoopTest {
         assertEquals(DownloadFailure.SERVER, loop(conditions = FakeConditions(freeError = IOException("stat"))).reasonForFailedWrite(size))
     }
 
+    // ── iPhone downloads on mobile data and after a relaunch (WP3: B13, B12) ───────────
+
+    /**
+     * Mobile data with Wi-Fi only (B13): once iOS answers METERED, a whole Quran is refused surah by
+     * surah, each with the sheet's "use mobile data this once", and that once starts every one.
+     */
+    @Test
+    fun aWholeQuranOnMeteredIsRefusedKeyByKeyAndAMobileOnceStartsThem() = runTest {
+        val loop = loop(conditions = FakeConditions(kind = NetworkKind.METERED))
+        val batch = listOf(sized(1, 10), sized(2, 20), sized(3, 30))
+        val states = mutableMapOf<DownloadKey, DownloadState>()
+        for (asset in batch) {
+            val at = DownloadKey(reciter, asset.n)
+            assertEquals(Admission.Refused(DownloadFailure.NEEDS_WIFI), loop.admit(at, asset, false, states) { manifestSizes[it] })
+            states[at] = DownloadState.Failed(DownloadFailure.NEEDS_WIFI)
+        }
+        for (asset in batch) {
+            val at = DownloadKey(reciter, asset.n)
+            assertEquals(Admission.Start, loop.admit(at, asset, true, states) { manifestSizes[it] })
+            states[at] = DownloadState.Queued
+        }
+    }
+
     private companion object {
         const val URL = "https://example.test/ar.alafasy-112.taqa"
         const val MIB = 1024L * 1024L

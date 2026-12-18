@@ -36,6 +36,9 @@ import platform.Foundation.NSURLSessionDownloadTask
 import platform.Foundation.NSURLSessionTask
 import platform.Foundation.setValue
 import platform.darwin.NSObject
+import platform.Network.nw_interface_type_cellular
+import platform.Network.nw_interface_type_wifi
+import platform.Network.nw_interface_type_wired
 import platform.Network.nw_path_get_status
 import platform.Network.nw_path_monitor_create
 import platform.Network.nw_path_monitor_set_queue
@@ -43,6 +46,7 @@ import platform.Network.nw_path_monitor_set_update_handler
 import platform.Network.nw_path_monitor_start
 import platform.Network.nw_path_monitor_t
 import platform.Network.nw_path_status_satisfied
+import platform.Network.nw_path_uses_interface_type
 import platform.darwin.dispatch_async
 import platform.darwin.dispatch_get_main_queue
 import world.taqwa.app.quran.QuranSource
@@ -65,11 +69,13 @@ private val backgroundCompletions = mutableMapOf<String, () -> Unit>()
  * description, and the session identified by the package name so iOS hands the same tasks back
  * after the app has been suspended, killed or relaunched.
  *
- * The Wi-Fi-only rule is the configuration's `allowsCellularAccess` rather than a reachability
- * poll: iOS then refuses the transfer itself and reports `NSURLErrorDataNotAllowed`, which is
- * exactly [DownloadFailure.NEEDS_WIFI] and is the platform's own answer rather than our guess at
- * it. There is no equivalent of Android's pre-flight metered refusal, and there does not need to
- * be — nothing is transferred either way.
+ * The Wi-Fi-only rule is asked at the tap, as Android's pre-flight check asks it: on mobile data
+ * alone [IosDownloadConditions] answers [NetworkKind.METERED], so a surah the reader has not
+ * allowed onto mobile data is refused at once with [DownloadFailure.NEEDS_WIFI] and the sheet's
+ * "use mobile data this once" (bug hunt B13). iOS itself does not refuse such a task: it holds it,
+ * saying nothing, until Wi-Fi comes back, which the sheet read as waiting for a connection for
+ * good. Once a task exists, the configuration's `allowsCellularAccess` keeps it off mobile data,
+ * and the `NSURLErrorDataNotAllowed` iOS sometimes reports for that is the same refusal.
  */
 @OptIn(ExperimentalForeignApi::class)
 actual class SurahDownloader actual constructor(
@@ -496,14 +502,15 @@ internal fun backgroundConfiguration(identifier: String, allowsCellular: Boolean
     }
 
 /**
- * Free space on the volume Application Support lives on, and whether there is a network at all.
+ * Free space on the volume Application Support lives on, and what kind of network the phone is on.
  *
- * **Metered is still the session configuration's question**, not this one (see above): refusing
- * here as well would refuse a download iOS is perfectly willing to make over Wi-Fi. But *no
- * connection at all* has to be answered before a task is created, or the reader in a dead spot is
- * shown a progress bar for a transfer that has not begun — the same defect the Android side had.
- * So this answers only two of the three: [NetworkKind.NONE] when the path is unsatisfied,
- * [NetworkKind.UNMETERED] otherwise.
+ * The network has to be answered before a task is created. With *no connection at all* the reader
+ * in a dead spot was shown a progress bar for a transfer that had not begun, the defect the Android
+ * side had too; on *mobile data alone* a Wi-Fi-only surah was created all the same and iOS held it
+ * without a word (bug hunt B13). So this answers all three, from the interface the system's path
+ * uses ([networkKindOf]): [NetworkKind.NONE] when the path is unsatisfied, [NetworkKind.METERED] on
+ * cellular alone, and [NetworkKind.UNMETERED] otherwise, a personal hotspot included, since it
+ * arrives over Wi-Fi.
  */
 @OptIn(ExperimentalForeignApi::class)
 class IosDownloadConditions : DownloadConditions {
@@ -514,8 +521,7 @@ class IosDownloadConditions : DownloadConditions {
         IosNetworkPath.start()
     }
 
-    override suspend fun network(): NetworkKind =
-        if (IosNetworkPath.connected()) NetworkKind.UNMETERED else NetworkKind.NONE
+    override suspend fun network(): NetworkKind = IosNetworkPath.kind()
 
     override suspend fun freeBytes(): Long {
         val directory = recitationFilesDirectory().toString()
@@ -553,18 +559,19 @@ private class AtomicLongMap {
 }
 
 /**
- * `NWPathMonitor`, once for the process: is there a network the system would let a transfer over.
+ * `NWPathMonitor`, once for the process: what kind of network the system would let a transfer over.
  *
  * A monitor rather than a one-shot check because Network.framework has no one-shot check — the
- * path arrives on a callback. The first answer takes a few milliseconds, so [connected] waits a
- * moment for it and **defaults to connected** if it has not come: a downloader that refused
- * because it had not been told yet would refuse the first tap of every launch.
+ * path arrives on a callback. The first answer takes a few milliseconds, so [kind] waits a
+ * moment for it and **defaults to connected, not on mobile data** if it has not come: a downloader
+ * that refused because it had not been told yet would refuse the first tap of every launch.
  */
 @OptIn(ExperimentalForeignApi::class)
 private object IosNetworkPath {
 
+    /** One value rather than a flag per interface, so a change of network is never read half-made. */
     @Volatile
-    private var satisfied = true
+    private var current = NetworkKind.UNMETERED
 
     private val first = CompletableDeferred<Unit>()
 
@@ -576,17 +583,26 @@ private object IosNetworkPath {
         val made = nw_path_monitor_create() ?: return
         monitor = made
         nw_path_monitor_set_update_handler(made) { path ->
-            satisfied = path != null && nw_path_get_status(path) == nw_path_status_satisfied
+            current = if (path == null) {
+                NetworkKind.NONE
+            } else {
+                networkKindOf(
+                    satisfied = nw_path_get_status(path) == nw_path_status_satisfied,
+                    usesCellular = nw_path_uses_interface_type(path, nw_interface_type_cellular),
+                    usesWifi = nw_path_uses_interface_type(path, nw_interface_type_wifi),
+                    usesWired = nw_path_uses_interface_type(path, nw_interface_type_wired),
+                )
+            }
             first.complete(Unit)
         }
         nw_path_monitor_set_queue(made, dispatch_get_main_queue())
         nw_path_monitor_start(made)
     }
 
-    suspend fun connected(): Boolean {
+    suspend fun kind(): NetworkKind {
         start()
         withTimeoutOrNull(FIRST_ANSWER_MS) { first.await() }
-        return satisfied
+        return current
     }
 
     /** Long enough for a path that is already known, short enough not to be felt under a thumb. */

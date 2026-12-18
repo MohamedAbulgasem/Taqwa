@@ -69,6 +69,21 @@ suspend fun DownloadConditions.refusal(allowMetered: Boolean): DownloadFailure? 
 }
 
 /**
+ * The kind of network an iPhone's path is, from the interfaces it uses (bug hunt B13): mobile data
+ * only when the path runs over cellular and over neither Wi-Fi nor a wire.
+ *
+ * The interface, not the path's "expensive" flag: a personal hotspot is expensive but arrives on
+ * the Wi-Fi interface, and the owner's rule is that it counts as Wi-Fi. A path over Wi-Fi that also
+ * lists cellular is Wi-Fi, and one over another interface alone (a VPN can be) is not known to be
+ * mobile data, so neither is refused for it.
+ */
+internal fun networkKindOf(satisfied: Boolean, usesCellular: Boolean, usesWifi: Boolean, usesWired: Boolean): NetworkKind = when {
+    !satisfied -> NetworkKind.NONE
+    usesCellular && !usesWifi && !usesWired -> NetworkKind.METERED
+    else -> NetworkKind.UNMETERED
+}
+
+/**
  * The bytes the downloads already accepted still have to write: room they will take that free
  * space does not show yet (bug hunt B2).
  *
