@@ -26,7 +26,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
@@ -150,7 +152,11 @@ fun AyahActions(
             glyph = { tint -> drawCopy(tint) },
             label = if (copied) copiedLabel else copy,
             onClick = { if (onCopy()) copyTaps++ },
-            modifier = Modifier.weight(row.shares[2]),
+            // Polite while "Copied" stands in, so a screen reader says it: the swap is the whole of
+            // the feedback and would otherwise be silent. At rest the label is no live region, so
+            // the row announces nothing as it appears or when "Copy" comes back.
+            modifier = Modifier.weight(row.shares[2])
+                .then(if (copied) Modifier.semantics { liveRegion = LiveRegionMode.Polite } else Modifier),
             labelSize = row.fontSize,
         )
         AyahActionButton(
