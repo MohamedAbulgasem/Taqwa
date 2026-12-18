@@ -223,7 +223,9 @@ fun AdhkarScreen(
                 HorizontalPager(state = pagerState, modifier = Modifier.weight(1f).fillMaxWidth()) { index ->
                     val shown = state.pages.getOrNull(index)
                     if (shown == null) {
-                        DonePage(state.set, state.opensAt, onBack)
+                        // The check and "done" only for a set counted out; else how far it got.
+                        if (state.pages.isNotEmpty() && state.completed < state.pages.size) UnfinishedPage(state.completed, state.pages.size, onBack)
+                        else DonePage(state.set, state.opensAt, onBack)
                     } else {
                         AdhkarPageView(
                             page = shown,
