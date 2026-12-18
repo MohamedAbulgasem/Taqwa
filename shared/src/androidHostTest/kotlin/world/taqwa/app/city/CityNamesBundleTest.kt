@@ -640,7 +640,7 @@ class CityNamesBundleTest {
     }
 
     private companion object {
-        /** About 60 % of the first real output, so that a failed fetch cannot ship an empty file. */
-        const val MALAY_FLOOR = 300
+        /** About 60 % of the 964 names (the Python test holds the same 600), so that a failed fetch cannot ship an empty file. */
+        const val MALAY_FLOOR = 600
     }
 }

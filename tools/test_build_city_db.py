@@ -1,4 +1,4 @@
-"""Tests of tools/build-city-db.py's Persian and Hindi rules (WIKIDATA_LANGS): which Wikidata label becomes a city's
+"""Tests of tools/build-city-db.py's Persian, Hindi and Malay rules (WIKIDATA_LANGS): which Wikidata label becomes a city's
 name, the hand fixes and drops, and the second match by a city's own item, which fills only a gap. The script is
 imported, never run: importing it downloads and writes nothing (its work runs from main()), and the one case that
 builds names points it at a scratch snapshot. Standard library only; scripts/test.sh runs them, and so can anyone:
@@ -20,7 +20,7 @@ _spec.loader.exec_module(bcd)
 sys.argv = _argv
 
 
-# About 60 % of the first real output (WP6: 18 December 2026), so that a failed fetch cannot ship an empty file.
+# About 60 % of the 964 names the Malay file holds (WP6: 18 December 2026), so that a failed fetch cannot ship an empty file.
 MALAY_FLOOR = 600
 
 
@@ -123,6 +123,8 @@ class SecondMatch(unittest.TestCase):
 # --- Malay (WP6): Wikidata's Malay labels, in Latin letters, from their own snapshot ---
 class MalayLabels(unittest.TestCase):
     def test_a_difference_in_marks_only_is_not_a_name_here(self):
+        # Characterisation: green on 43a6b1f1 too; the shared qualifier, english and script checks already gave ms
+        # labels these reasons.
         # The conservative rule, as fa and hi use: the site's four marks-only names are NAME_FIXES' instead.
         self.assertEqual(bcd.wikidata_label("ms", "Salalah", "\u015e\u0101l\u0101lah"), (None, "english"))
         self.assertEqual(bcd.wikidata_label("ms", "Cairo", "Cairo"), (None, "english"))
@@ -133,17 +135,28 @@ class MalayLabels(unittest.TestCase):
         self.assertEqual(bcd.wikidata_label("ms", "Kota Kinabalu", "Kota Kinabalu"), (None, "english"))
 
     def test_a_malay_qualifier_is_not_a_name(self):
+        # Characterisation: green on 43a6b1f1 too; the shared qualifier, english and script checks already gave ms
+        # labels these reasons.
         self.assertEqual(bcd.wikidata_label("ms", "Kuala Lumpur (bandar)", "Kuala Lumpur"), (None, "qualifier"))
         self.assertEqual(bcd.wikidata_label("ms", "Bandar, Johor", "Johor Bahru"), (None, "qualifier"))
         self.assertEqual(bcd.wikidata_label("ms", "Pulau Pinang - George Town", "George Town"), (None, "qualifier"))
 
     def test_a_letter_that_is_not_latin_is_not_a_name(self):
+        # Characterisation: green on 43a6b1f1 too; the shared qualifier, english and script checks already gave ms
+        # labels these reasons.
         self.assertEqual(bcd.wikidata_label("ms", "\u0637\u0631\u0627\u0628\u0644\u0633", "Tripoli"), (None, "script"))
         self.assertEqual(bcd.wikidata_label("ms", "Villaz\u00f3n", "Tupiza"), (None, "script"))
 
     def test_a_unit_word_is_not_a_name_in_any_case(self):
         self.assertEqual(bcd.wikidata_label("ms", "Daerah Hulu Langat", "Hulu Langat"), (None, "unit"))
         self.assertEqual(bcd.wikidata_label("ms", "Jajahan Kinta", "Ipoh"), (None, "unit"))
+
+    def test_a_unit_or_a_temple_or_a_base_is_not_a_town(self):
+        # Review 0, finding 1b and 1c: Brunei's mukim, Indonesia's distrik, Korea's kaunti, a temple (kuil), a base.
+        for label, english in [("Distrik Martapura", "Martapura"), ("Mukim Mentiri", "Mentiri"),
+                               ("Kaunti Sonbong", "Sonbong"), ("Kuil Murudeshwara", "Murudeshwara"),
+                               ("Pangkalan Shahjahanpur", "Shahjahanpur")]:
+            self.assertEqual(bcd.wikidata_label("ms", label, english), (None, "unit"), label)
 
     def test_a_place_word_the_english_name_lacks_is_not_taken(self):
         self.assertTrue(bcd.adds_place_word("ms", "Bandaraya Ipoh", "Ipoh"))
@@ -169,6 +182,24 @@ class MalayLabels(unittest.TestCase):
         self.assertIn("ms", bcd.NAME_DROPS)
         bcd.check_name_fixes()
         self.assertFalse(set(bcd.NAME_DROPS["ms"]) & set(bcd.NAME_FIXES["ms"]))
+
+    def test_the_names_that_review_0_found_wrong_are_dropped_and_not_in_the_file(self):
+        # Each id's Wikidata label is another place's name, a misspelling, a census code or a part of the city.
+        wrong = {"1263522", "1562548", "3437954", "6822147", "1265859", "1261470", "1255654", "2112309", "7626291",
+                 "3583334", "1268338", "1268339", "1253559", "1264989", "1639500", "1777077", "1771304", "1783557",
+                 "1783956", "1806651", "1184845", "1715348", "1275582"}
+        for i in wrong:
+            self.assertIn(i, bcd.NAME_DROPS["ms"], i)
+            self.assertNotIn(i, MalayFileAgreesWithTheSite.file_names(), i)
+
+    def test_every_hand_drop_of_ms_does_something(self):
+        # A drop is for a label the rules would take; a label the unit or place-word rules already reject needs none.
+        names = MalayFileAgreesWithTheSite.file_names()
+        self.assertNotIn("2991153", bcd.NAME_DROPS["ms"])  # Muret: "Lapangan" (airport) is a unit word
+        self.assertNotIn("2991153", names)
+        # Former names stay as Malay exonyms (Bangalore, Gulbarga, Port Elizabeth): one rule, no drop for them.
+        for i in ("1261012", "1269939", "1275701", "1270752", "1273626", "964420", "616062"):
+            self.assertNotIn(i, bcd.NAME_DROPS["ms"], i)
 
     def test_the_named_cases(self):
         ms = bcd.NAME_FIXES["ms"]
@@ -215,6 +246,15 @@ class MalayFileAgreesWithTheSite(unittest.TestCase):
 
     ROOT = os.path.dirname(TOOLS)
     FILES = os.path.join(ROOT, "shared", "src", "commonMain", "composeResources", "files")
+
+    @classmethod
+    def file_names(cls):
+        return dict(cls.rows_of(os.path.join(cls.FILES, "city-names-ms.csv")))
+
+    @staticmethod
+    def rows_of(path):
+        with open(path, encoding="utf-8") as fh:
+            return [line.rstrip("\n").split(",", 1) for line in fh.readlines()[1:] if line.strip()]
 
     def rows(self, path):
         with open(path, encoding="utf-8") as fh:

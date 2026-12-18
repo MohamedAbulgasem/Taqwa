@@ -31,7 +31,7 @@ uncompressed .txt) as the first argument to skip the 190 MB download:
 
     tools/build-city-db.py [path/to/alternateNamesV2.zip|.txt]
 
-The Persian and Hindi files alone can be rewritten from the bundled cities.csv and the snapshot,
+The Persian, Hindi and Malay files alone can be rewritten from the bundled cities.csv and the snapshot,
 with nothing downloaded:
 
     tools/build-city-db.py --wikidata-only
@@ -73,7 +73,7 @@ DROPPED = {
 # and is one of them (a title less the state or country it adds), unless a comment above the name says
 # what else it rests on. It wins over GeoNames' choice, so a rebuild writes the same names;
 # CityNamesBundleTest pins them. A fix is written as it stands, so it must have no ASCII comma: the script
-# checks that before it downloads anything. The Persian and Hindi fixes (5 December 2026) put the website's 73
+# checks that before it downloads anything. The Persian, Hindi and Malay fixes (5 December 2026) put the website's 73
 # cities' names in the app, where the website had a better one than the Wikidata label WIKIDATA_LANGS takes (the
 # fawiki or hiwiki title, or the label less its qualifier) or the app had none, and add Dushanbe, whose own item
 # carries no GeoNames id; each was read that day from the labels and titles its comment names.
@@ -647,7 +647,7 @@ def alt_names_lines(local: str | None):
             os.unlink(tmp.name)
 
 
-# Persian and Hindi names the snapshot would give a city that are not its name, by language and geonameId, each with
+# Persian, Hindi and Malay names the snapshot would give a city that are not its name, by language and geonameId, each with
 # its reason: the build leaves the city with no name in the language, so it shows its English one. A Wikidata label can
 # be another city's name (Thai Nguyen labelled with Taiyuan's, Bukama with Nakama's), a former name the city's English
 # name no longer is (Manas labelled Jalal-Abad), a part of the city or a place beside it, or a spelling too far from
@@ -721,25 +721,43 @@ NAME_DROPS = {
     },
     # Malay: the label is not the city's name, or the website's own checked name (site/cities.tsv, 4 December 2026)
     # is the English one and the file must not say otherwise. Each was judged on 18 December 2026 from the item's
-    # English label, the label and the city's English name; the rest of the file wants a native read before release.
+    # English label, the label and the city's English name, and the accepted names were read beside their English
+    # ones; the rest of the file wants a native read before release. A former name (Bangalore, Gulbarga, Port
+    # Elizabeth) is kept: Malay uses it as an exonym, and one rule is easier to hold than a list of which. A label a
+    # unit or place word already rejects needs no drop here.
     "ms": {
         "109223": "Madinah: the website's name is Madinah; the label is its full name, Madinah al-Munawwarah",
         "2800866": "Brussels: the website's name is Brussels; the label is Brussel, the Dutch form",
-        "2991153": "Muret: the label is the L'Herm airport's, Lapangan Terbang",
         "3439389": "Asuncion: the label names a volcano, Gunung Berapi, not the capital",
         "1563241": "Uong Bi: the label, Uong B, is cut short",
-        "1261012": "Dharashiv: the label is Osmanabad, its former name",
-        "1269939": "Narmadapuram: the label is Hoshangabad, its former name",
-        "1275701": "Vijayapura: the label is Bijapur, its former name",
-        "1270752": "Kalaburagi: the label is Gulbarga, its former name",
-        "1273626": "Medininagar: the label is Daltonganj, its former name",
-        "964420": "Gqeberha: the label is Port Elizabeth, its former name",
-        "616062": "Vagharshapat: the label is Echmiadzin, its former name",
+        "1263522": "Mariani: the label is Mariam Ismail's name, another item",
+        "1562548": "Vinh Yen: the label is Long Xuyen, another Vietnamese city",
+        "3437954": "Ita: the label is Itako, a Japanese city",
+        "6822147": "Kasuga: the label is Kasugai, another Japanese city",
+        "1265859": "Krishnanagar: the label is Krishnagiri, a city in Tamil Nadu",
+        "1261470": "Neyyattinkara: the label reads Neykkarappatti, another place",
+        "1255654": "Sri Dungargarh: the label reads Dungamal, another place",
+        "2112309": "Katsuura: the label reads Katsura, another town",
+        "7626291": "La Rinconada: the label adds Venezolana, the Venezuelan place's name",
+        "3583334": "Santa Ana: the label has the unit word Perbandaran glued to it",
+        "1268338": "Kalol: the label adds INA, a census code, and is Kalol's other twin's too",
+        "1268339": "Kalol: the label adds INA, a census code, and is Kalol's other twin's too",
+        "1253559": "Vaghodia: the label adds INA, a census code",
+        "1264989": "Lawar Khas: the label adds NP, a census code",
+        "1639500": "Kotamobagu: the label adds the place word Kota, which is part of the one-word name",
+        "1777077": "Cheras: the label is Cheras Selatan, the Balakong item's name",
+        "1771304": "Kampung Baru Balakong: the label is Cheras Selatan, the Balakong item's name",
+        "1783557": "Lintan Chengguanzhen: the label (Chengguan) leaves out its county and is the others' too",
+        "1783956": "Zhouqu Chengguanzhen: the label (Chengguan) leaves out its county and is the others' too",
+        "1806651": "Chengguan: the label (Chengguan) leaves out its county and is the others' too",
+        "1184845": "Ahmadpur East: the label puts Timur first; Malay puts a direction after the name",
+        "1715348": "Davao: the label is Dabau, a spelling too far from the name; fa and hi drop it too",
+        "1275582": "Etawa: the label is Bina Etawa, its twin town",
     },
 }
 
 
-# --- Persian and Hindi: Wikidata's labels, from the snapshot beside this script ---
+# --- Persian, Hindi and Malay: Wikidata's labels, from the snapshots beside this script ---
 #
 # GeoNames' alternate names hold too few Persian and Hindi names, and too many of them wrong, to serve, so
 # city-names-fa.csv and city-names-hi.csv come from Wikidata instead: the Persian and Hindi labels of the
@@ -761,7 +779,12 @@ NAME_DROPS = {
 # Where several items are left (a city and its municipality, or its historic forerunner) and exactly one has the
 # city's English name as its English label, that item alone speaks for the city; the labels left must then agree.
 # A city with no label left keeps its English name, as a city with no name in GeoNames does in the other six.
-# NAME_FIXES' "fa" and "hi" win over the snapshot, as for the others.
+# Malay (city-names-ms.csv) takes the same steps from its own snapshot, WIKIDATA_MS_SNAPSHOT (tools/fetch-city-wikidata-ms.py,
+# the Malay label of the same items), with these differences: a label is a name only in Latin letters without marks, a
+# space, a hyphen and an apostrophe (MALAY_ALLOWED); the unit words and place words are compared in lower case, and
+# English place words (city, town, district) count as place words, since the Malay label is often the English one with a
+# word added; and "english" is the same conservative comparison, so a marks-only difference is the site's NAME_FIXES job.
+# NAME_FIXES' "fa", "hi" and "ms" win over the snapshot, as for the others.
 WIKIDATA_LANGS = ["fa", "hi", "ms"]
 WIKIDATA_SNAPSHOT = "tools/city-names-wikidata.tsv"
 WIKIDATA_MS_SNAPSHOT = "tools/city-names-wikidata-ms.tsv"
@@ -802,8 +825,10 @@ WIKIDATA_UNITS = {
            "\u0928\u0917\u0930\u092a\u093e\u0932\u093f\u0915\u093e", "\u0935\u093f\u0936\u094d\u0935\u0935\u093f\u0926\u094d\u092f\u093e\u0932\u092f"},
     # Malay, compared in lower case: district (daerah, jajahan, and Indonesia's kabupaten and kecamatan), state
     # (negeri), territory (wilayah), province (provinsi), council, municipality and university.
+    # Also Brunei's mukim, Indonesia's distrik, Korea's kaunti (county), a temple (kuil), a base (pangkalan) and the
+    # airport word (lapangan, as in Lapangan Terbang).
     "ms": {"daerah", "jajahan", "negeri", "wilayah", "majlis", "perbandaran", "universiti", "kabupaten", "kecamatan",
-           "provinsi", "lapangan"},
+           "provinsi", "lapangan", "mukim", "distrik", "kaunti", "kuil", "pangkalan"},
 }
 # Words in an item's English label that make it another kind of place than a town: such an item is set aside, as a
 # far one is (the University of Bandung Raya carries Bandung's GeoNames id).
@@ -999,7 +1024,8 @@ def write_wikidata_names(cities: dict) -> None:
             for gid in sorted(names[lang], key=int):
                 w.writerow([gid, unicodedata.normalize("NFC", names[lang][gid])])
         left = ", ".join(f"{why} {n}" for why, n in sorted(reasons[lang].items()))
-        print(f"wrote {len(names[lang])} {lang} names to {path} from {WIKIDATA_SNAPSHOT} (labels not taken: {left})",
+        source = WIKIDATA_MS_SNAPSHOT if lang == "ms" else WIKIDATA_SNAPSHOT
+        print(f"wrote {len(names[lang])} {lang} names to {path} from {source} (labels not taken: {left})",
               file=sys.stderr)
 
 
@@ -1166,7 +1192,7 @@ def main() -> None:
                 w.writerow([gid, unicodedata.normalize("NFC", names[gid][0])])
         print(f"wrote {len(names)} {lang} names to {path}", file=sys.stderr)
 
-    # --- Persian and Hindi, from the Wikidata snapshot (WIKIDATA_LANGS above) ---
+    # --- Persian, Hindi and Malay, from the Wikidata snapshots (WIKIDATA_LANGS above) ---
     write_wikidata_names({r[0]: (r[1], float(r[5]), float(r[6])) for r in rows})
 
 

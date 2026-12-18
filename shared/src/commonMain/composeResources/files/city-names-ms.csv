@@ -174,6 +174,7 @@ id,name
 609655,Karaganda
 610445,Balyqshy
 611847,Sukhumi
+616062,Echmiadzin
 618800,Zhodzina
 620127,Viciebsk
 621741,Sluck
@@ -202,6 +203,7 @@ id,name
 791580,Decani
 791646,Gjakova
 921753,Mutsamudu
+964420,Port Elizabeth
 980595,Mahikeng
 1037390,Pulau Mozambique
 1125444,Sheberghan
@@ -219,7 +221,6 @@ id,name
 1179757,Dir
 1180825,Dhadar
 1183090,Batkhela
-1184845,Timur Ahmedpur
 1205733,Chittagong
 1210565,Barahanuddin
 1214204,Pematang Siantar
@@ -247,7 +248,6 @@ id,name
 1253352,Batlagundu
 1253482,Vallabh Vidhyanagar
 1253544,Vaikom
-1253559,Vaghodia INA
 1253591,Balasinor
 1253605,Vadakkuvalliyur
 1253635,Uthamapalayam
@@ -282,7 +282,6 @@ id,name
 1255482,Sulya
 1255488,Sultanpur Lodhi
 1255619,Shrivardhan
-1255654,Dungamal
 1255712,Surada
 1255714,Sopore
 1255763,Sonapur
@@ -299,7 +298,6 @@ id,name
 1256436,Solapur
 1256515,Shimoga
 1256639,Santipur
-1256728,Pangkalan Shahjahanpur
 1256750,Shahade
 1256752,Shahbad
 1256857,Senthamangalam
@@ -375,13 +373,13 @@ id,name
 1260792,Palacole
 1260824,Pakaur
 1261008,Ottappalam
+1261012,Osmanabad
 1261122,Noorpur
 1261162,Nabarangapur
 1261164,Nowgaon
 1261375,Nimapada
 1261401,Nilakkottai
 1261415,Nehtaur
-1261470,Neykkarappatti
 1261531,Nellimaria
 1261532,Nellikuppam
 1261539,Nelmangala
@@ -409,7 +407,6 @@ id,name
 1263331,Mattannur
 1263395,Mathabhanga
 1263427,Masaurhi
-1263522,Mariam Ismail
 1263567,Marehra
 1263684,Manjlegaon
 1263730,Maniyar
@@ -427,7 +424,6 @@ id,name
 1264735,Lakhisarai
 1264793,Lonavala
 1264949,Lateri
-1264989,Lawar NP
 1265220,Loyabad
 1265331,Ladnu
 1265354,Lachhmangarh
@@ -441,7 +437,6 @@ id,name
 1265723,Kulithalai
 1265767,Kukatpalle
 1265811,Kudchi
-1265859,Krishnagiri
 1265938,Kothagudem
 1266029,Kotpad
 1266031,Kothamangalam
@@ -477,8 +472,6 @@ id,name
 1268259,Kamareddy
 1268279,Kamakshyanagar
 1268327,Kalpetta
-1268338,Kalol INA
-1268339,Kalol INA
 1268344,Kalameshwar
 1268376,Kallakkurichi
 1268469,Kalan Wali
@@ -510,6 +503,7 @@ id,name
 1269862,Hussainabad
 1269910,Hugli-Chinsurah
 1269935,Hospet
+1269939,Hoshangabad
 1269943,Hosdurga
 1269976,Honavar
 1269985,Holenarsipur
@@ -520,6 +514,7 @@ id,name
 1270642,Gurgaon
 1270718,Gummidipoondi
 1270750,Guledgudda
+1270752,Gulbarga
 1270845,Gairkata
 1270990,Gondiya
 1270996,Gonda
@@ -567,6 +562,7 @@ id,name
 1273397,Dattapur Dhamangaon
 1273410,Dasua
 1273434,Daryapur Banosa
+1273626,Daltonganj
 1273628,Dalsinghsarai
 1273642,Dalkhola
 1273745,Mandi Dabwali
@@ -591,7 +587,7 @@ id,name
 1275191,Brahmapuri
 1275506,Biramitrapur
 1275539,Bid
-1275582,Bina Etawa
+1275701,Bijapur
 1275804,Bhum
 1275814,Budhgaon
 1275925,Bhinder
@@ -700,7 +696,6 @@ id,name
 1524308,Otegen batyr
 1524958,Boralday
 1529660,Aksu
-1562548,Long Xuyen
 1566083,Bandar Raya Ho Chi Minh
 1582926,Dong Ha
 1584071,Da Lat
@@ -709,8 +704,6 @@ id,name
 1624917,Kota Bandar Lampung
 1625958,Sungai Liat
 1632654,Pangkal Pinang
-1636022,Distrik Martapura
-1639500,Kota Kotamobagu
 1642858,Kota Jambi
 1649539,Baucau
 1649541,Bau-Bau
@@ -730,7 +723,6 @@ id,name
 1710519,Bandar Isabela
 1710544,Iriga
 1711082,Iligan
-1715348,Dabau
 1720402,Calbayog
 1721906,Cabanatuan
 1729085,Bago
@@ -747,11 +739,7 @@ id,name
 1735074,Batu Ferringhi
 1736366,Wakaf Bharu
 1767021,Masjid Tanah
-1771304,Cheras Selatan
-1777077,Cheras Selatan
 1782366,Air Itam
-1783557,Chengguan
-1783956,Chengguan
 1785710,Jinghong
 1785777,Yulin
 1788406,Guixi
@@ -760,11 +748,9 @@ id,name
 1798480,Pumiao
 1799471,Haidong
 1803449,Lingwu
-1806651,Chengguan
 1809412,Yongkang
 1812621,Haiyang
 1816858,Dongfang
-1820635,Mukim Mentiri
 1821274,Makau
 1830194,Poipet
 1834885,Dangjin
@@ -820,11 +806,9 @@ id,name
 2034312,Ulan Hot
 2036109,Liaoyuan
 2037201,Beizhen
-2040674,Kaunti Sonbong
 2041442,Samjiyon
 2111425,Hitachiomiya
 2111836,Moka
-2112309,Katsura
 2127383,Bihoro
 2129003,Nanae
 2129262,Memuro
@@ -904,7 +888,6 @@ id,name
 3350917,Cambundy
 3351307,Kahama
 3432555,Gregorio de Laferrere
-3437954,Itako
 3515001,Tuxtla Gutierrez
 3522210,Pachuca
 3523466,Matamoros
@@ -913,7 +896,6 @@ id,name
 3530597,Bandar Raya Mexico
 3533462,Acapulco
 3582677,Bandaraya Belize
-3583334,PerbandaranSanta Ana
 3583747,San Francisco Gotera
 3598132,Bandar Guatemala
 3617095,El Rama
@@ -951,12 +933,10 @@ id,name
 6822107,Hitachiota
 6822122,Uda
 6822126,Kurobe
-6822147,Kasugai
 6822148,Aizuwakamatsu
 6822168,Sammu
 6825499,Osakasayama
 6941099,Nepalganj
-6941937,Kuil Murudeshwara
 6945291,Kota Lama Baitulmaqdis
 6989891,Zirakpur
 7279734,Kot Kapura
@@ -972,7 +952,6 @@ id,name
 7498240,Baitulmaqdis Barat
 7602670,Zhucheng
 7619704,Taman Johor Jaya
-7626291,La Rinconada Venezolana
 7647071,Qanaqer-Zeytun
 7910929,Pattran
 8199699,Singampuneri
