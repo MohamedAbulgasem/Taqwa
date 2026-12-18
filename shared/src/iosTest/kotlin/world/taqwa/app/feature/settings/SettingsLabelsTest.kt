@@ -36,6 +36,7 @@ import androidx.compose.ui.unit.dp
 import kotlinx.datetime.TimeZone
 import org.jetbrains.compose.resources.getPluralString
 import org.jetbrains.compose.resources.getString
+import org.jetbrains.compose.resources.stringResource
 import world.taqwa.app.design.LightColors
 import world.taqwa.app.design.LocalTaqwaColors
 import world.taqwa.app.design.TaqwaThemeBody
@@ -57,6 +58,7 @@ import world.taqwa.app.feature.prayer.formatClock
 import world.taqwa.app.feature.prayer.inLanguage
 import world.taqwa.app.feature.recitation.dataSize
 import world.taqwa.app.i18n.ClockFormat
+import world.taqwa.app.i18n.LineSeparator
 import world.taqwa.app.i18n.LocalPlatformFormat
 import world.taqwa.app.i18n.UiLanguage
 import world.taqwa.app.i18n.createPlatformFormat
@@ -66,6 +68,7 @@ import world.taqwa.app.prayer.engine.registry.EntryClass
 import world.taqwa.app.resources.Res
 import world.taqwa.app.resources.a11y_hours
 import world.taqwa.app.resources.a11y_minutes
+import world.taqwa.app.resources.adjust_paused_for
 import world.taqwa.app.resources.duration_hours_minutes
 import world.taqwa.app.resources.prayer_a11y_countdown
 import world.taqwa.app.resources.prayer_asr
@@ -312,6 +315,105 @@ class SettingsLabelsTest {
             adjustmentRow(5, "٥:١٧", Changes()) { n, o -> name = n; offset = o }
             onNodeWithContentDescription(name)
                 .assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "$offset، ٥:١٧"))
+        }
+    }
+
+    /**
+     * Fajr at [minutes], paused: the row given its paused line's words as the screen builds them,
+     * "−2 min · paused (set for [setFor])"; the prayer's name, the drawn offset and the line captured.
+     */
+    private fun ComposeUiTest.pausedRow(
+        minutes: Int,
+        clock: String?,
+        setFor: String,
+        captured: (name: String, offset: String, line: String) -> Unit,
+    ) {
+        setContent {
+            Scene {
+                val name = localizedPrayerName(Prayer.FAJR)
+                val offset = formatOffset(minutes)
+                val line = stringResource(Res.string.adjust_paused_for, offset, setFor)
+                captured(name, offset, line)
+                Box(Modifier.width(360.dp)) {
+                    AdjustmentRow(label = name, clock = clock, minutes = minutes, applied = false, onChange = {}, pausedText = line)
+                }
+            }
+        }
+        waitForIdle()
+    }
+
+    /**
+     * A paused adjustment (set under another timetable, so not applied) says so on its row, in the
+     * words of the line under it, with a comma for the line's dot: not "−2 min, 5:17" as if it
+     * applied (accessibility round 3, item 8.3c).
+     */
+    @Test
+    fun aPausedAdjustmentSaysItIsPaused() = inLanguage("en") {
+        runComposeUiTest {
+            var name = ""
+            var offset = ""
+            var line = ""
+            pausedRow(-2, "5:17", "Diyanet") { n, o, l -> name = n; offset = o; line = l }
+            assertEquals("$offset${LineSeparator.DOT}paused (set for Diyanet)", line)
+            onNodeWithContentDescription(name)
+                .assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "$offset, paused (set for Diyanet), 5:17"))
+                .assert(SemanticsMatcher.expectValue(SemanticsProperties.ProgressBarRangeInfo, ProgressBarRangeInfo(-2f, -59f..59f, steps = 117)))
+        }
+    }
+
+    @Test
+    fun underArabicAPausedAdjustmentIsJoinedByTheArabicComma() = inLanguage("ar") {
+        runComposeUiTest {
+            var name = ""
+            var line = ""
+            pausedRow(-2, "5:17", "Diyanet") { n, _, l -> name = n; line = l }
+            val comma = "${Char(0x060C)} "
+            assertTrue(LineSeparator.DOT in line, "the paused line has no dot: $line")
+            val said = onNodeWithContentDescription(name).fetchSemanticsNode().config[SemanticsProperties.StateDescription]
+            assertEquals(line.replace(LineSeparator.DOT, comma) + comma + "5:17", said)
+            assertFalse(Char(0x00B7) in said, "the row reads out the dot: $said")
+        }
+    }
+
+    /**
+     * On the screen: a paused row says it is paused, and for which timetable where that is known;
+     * a row that applies says its offset alone, as before; the paused line under it is still drawn,
+     * with its dot, and still asks the question again ("paused" is said on the row and on the line).
+     */
+    @Test
+    fun onTheScreenOnlyAPausedRowSaysItIsPaused() = inLanguage("en") {
+        runComposeUiTest {
+            val names = mutableMapOf<Prayer, String>()
+            val offsets = mutableMapOf<Prayer, String>()
+            val adjustments = mapOf(Prayer.FAJR to -2, Prayer.DHUHR to 0, Prayer.ASR to -3, Prayer.ISHA to -4)
+            setContent {
+                Scene {
+                    for (prayer in listOf(Prayer.FAJR, Prayer.DHUHR, Prayer.ASR, Prayer.ISHA)) {
+                        names[prayer] = localizedPrayerName(prayer)
+                        offsets[prayer] = formatOffset(adjustments.getValue(prayer))
+                    }
+                    ManualAdjustmentsScreen(
+                        adjustments = adjustments,
+                        confirmed = mapOf(Prayer.FAJR to "tr-diyanet"),
+                        state = AdjustmentsState(
+                            paused = setOf(Prayer.FAJR, Prayer.ISHA),
+                            confirmedNameKeys = mapOf(Prayer.FAJR to "authority_diyanet"),
+                        ),
+                        onSet = { _, _, _ -> },
+                        onOpenTimetable = {},
+                        onBack = {},
+                    )
+                }
+            }
+            waitForIdle()
+            fun says(prayer: Prayer, words: String) = onNodeWithContentDescription(names.getValue(prayer))
+                .assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, words))
+            says(Prayer.FAJR, "${offsets.getValue(Prayer.FAJR)}, paused (set for Diyanet)")
+            says(Prayer.ISHA, "${offsets.getValue(Prayer.ISHA)}, paused")
+            says(Prayer.ASR, offsets.getValue(Prayer.ASR))
+            says(Prayer.DHUHR, offsets.getValue(Prayer.DHUHR))
+            onNodeWithText("${offsets.getValue(Prayer.FAJR)}${LineSeparator.DOT}paused (set for Diyanet)").assertHasClickAction()
+            onNodeWithText("${offsets.getValue(Prayer.ISHA)}${LineSeparator.DOT}paused").assertHasClickAction()
         }
     }
 

@@ -147,6 +147,7 @@ fun ManualAdjustmentsScreen(
                 val minutes = adjustments[prayer] ?: 0
                 val clock = state.clocks?.get(prayer)?.let { t -> state.zone?.let { formatClock(t, it, format) } }
                 val paused = prayer in state.paused && minutes < 0
+                val pausedText = if (paused) pausedWords(minutes, state.confirmedNameKeys[prayer]) else null
                 AdjustmentRow(
                     label = localizedPrayerName(prayer),
                     clock = clock,
@@ -164,15 +165,11 @@ fun ManualAdjustmentsScreen(
                             is AdjustStep.Ask -> ask = PendingAsk(prayer, step.minutes, step.strong)
                         }
                     },
+                    pausedText = pausedText,
                 )
-                if (paused) {
-                    val setFor = state.confirmedNameKeys[prayer]
+                if (pausedText != null) {
                     PausedLine(
-                        text = if (setFor != null) {
-                            separated(stringResource(Res.string.adjust_paused_for, formatOffset(minutes), authorityShortName(setFor)))
-                        } else {
-                            separated(stringResource(Res.string.prayer_times_paused_value, formatOffset(minutes)))
-                        },
+                        text = separated(pausedText),
                         onClick = {
                             if (state.timetablePaused || state.effectiveId == null) {
                                 onOpenTimetable()
@@ -239,6 +236,18 @@ private fun confirmBody(ask: PendingAsk, source: TimetableName, margin: Int?): S
     )
 }
 
+/**
+ * A paused value's words, "−2 min · paused (set for Diyanet)", or "−2 min · paused" where the
+ * timetable it was set for is not known; with the strings' own dot. The line under the row draws
+ * them, with the line's separator, and the row says them (accessibility round 3, item 8.3c).
+ */
+@Composable
+private fun pausedWords(minutes: Int, setFor: String?): String = if (setFor != null) {
+    stringResource(Res.string.adjust_paused_for, formatOffset(minutes), authorityShortName(setFor))
+} else {
+    stringResource(Res.string.prayer_times_paused_value, formatOffset(minutes))
+}
+
 /** Under a paused row: "−2 min · paused (set for Diyanet) ›", which asks the question again. */
 @Composable
 private fun PausedLine(text: String, onClick: () -> Unit) {
@@ -267,10 +276,15 @@ internal fun AdjustmentRow(
     minutes: Int,
     applied: Boolean,
     onChange: (Int) -> Unit,
+    /** A paused value's words ([pausedWords]): said in place of the offset, which does not apply. */
+    pausedText: String? = null,
 ) {
     val colors = LocalTaqwaColors.current
     val offset = formatOffset(minutes)
-    val state = spokenParts(offset, clock, rtl = isRtlLocale())
+    val rtl = isRtlLocale()
+    // A paused value is said as the line under the row says it, "−2 min, paused (set for Diyanet),
+    // 5:17", not "−2 min, 5:17" as if it applied (accessibility round 3, item 8.3c).
+    val state = spokenParts(pausedText?.let { spokenLine(it, rtl) } ?: offset, clock, rtl = rtl)
     Row(
         Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
