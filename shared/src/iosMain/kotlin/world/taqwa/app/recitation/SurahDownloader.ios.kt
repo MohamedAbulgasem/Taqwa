@@ -228,7 +228,6 @@ actual class SurahDownloader actual constructor(
                 // fault and is worth saying; `freeBytes` suspends, so the reason is settled off
                 // the delegate queue.
                 runCatching { fs.delete(part) }
-                val expected = sizes[wire]
                 sizes.remove(wire)
                 scope.launch {
                     // The rule a Retry's precheck applies. Measured after the part and the
@@ -298,13 +297,23 @@ actual class SurahDownloader actual constructor(
      */
     private val delegateQueue = NSOperationQueue().apply { maxConcurrentOperationCount = 1 }
 
+    init {
+        // Both sessions from launch, not from the first tap (bug hunt B12): iOS hands a session's
+        // progress, landed files and failures only to a session with its identifier, so a download
+        // still running when the app was closed, or one that finished meanwhile, was heard from
+        // only once the reader asked for a surah again. After the delegate and its queue, which
+        // the sessions are built with: properties are set in the order they are written.
+        attach()
+    }
+
     private fun makeSession(identifier: String, allowsCellular: Boolean): NSURLSession =
         NSURLSession.sessionWithConfiguration(backgroundConfiguration(identifier, allowsCellular), delegate, delegateQueue)
 
     /**
      * Rebuilds both sessions so iOS can deliver the callbacks it has been holding. Called from
      * `iOSApp.swift` when the system relaunches the app for a background session — a session's
-     * delegate callbacks only arrive once a session with that identifier exists again.
+     * delegate callbacks only arrive once a session with that identifier exists again — and,
+     * since the same is true of every launch, when the downloader is built.
      */
     fun attach() {
         wifiSession
