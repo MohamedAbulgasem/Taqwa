@@ -195,8 +195,10 @@ fun ReaderScreen(
             if (initialAyah > 1) {
                 val ayahIndex = ready.ayahs.indexOfFirst { it.number == initialAyah }
                 if (ayahIndex >= 0) {
-                    // Spec §2.3: the card lands 8 dp below the top edge, not flush against it.
-                    listState.scrollToItem((if (hasBasmala) 1 else 0) + ayahIndex, scrollOffset = -jumpOffsetPx)
+                    // Spec §2.3: the card lands 8 dp below the top edge, and the list's own top padding is
+                    // those 8 dp. An offset on top put it 16 dp down with a sliver of the card before it
+                    // on screen, and the list reported that card: the reader read from one ayah early.
+                    listState.scrollToItem((if (hasBasmala) 1 else 0) + ayahIndex)
                 }
             }
         }

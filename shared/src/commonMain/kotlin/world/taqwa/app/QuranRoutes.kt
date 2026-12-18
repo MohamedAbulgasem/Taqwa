@@ -140,6 +140,7 @@ internal fun ReaderRoute(
             uiLanguage = ui,
             deviceZoneId = { TimeZone.currentSystemDefault().id },
             surah = screen.surah,
+            initialAyah = screen.ayah,
         )
     }
     LaunchedEffect(viewModel) { viewModel.start(this) }
