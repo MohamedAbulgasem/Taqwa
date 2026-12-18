@@ -54,7 +54,7 @@ import kotlin.coroutines.cancellation.CancellationException
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class RecitationController(
-    /** The catalogue in force, fetched once. Null means it could not be read at all. */
+    /** The catalogue in force, read at start-up and after each refresh. Null means it could not be read at all. */
     private val manifests: suspend () -> RecitationManifest?,
     private val library: LibraryPort,
     private val downloader: DownloaderPort,
@@ -214,6 +214,13 @@ class RecitationController(
 
     /** The surah [fraction] was measured in, so a new surah's line starts at nothing. */
     private var fractionSurah: Int? = null
+
+    /**
+     * The voice the bar last named. A reciter the catalogue withdraws while it is being heard goes
+     * on being heard until the surah ends or is dismissed, and the bar that names it and stops it
+     * goes on with it. Written by [barOf] alone, on the same one collector as [fraction].
+     */
+    private var heard: Reciter? = null
 
     /**
      * [follow] is spec §14.3's switch: the surah was being recited by another voice when the
@@ -442,7 +449,9 @@ class RecitationController(
         val playback = playing.playback
         val surah = playback.surah
         val ayah = playback.ayah
-        val voice = playback.reciterId?.let { catalogue.manifest?.reciter(it) }
+        val voice = playback.reciterId?.let { id ->
+            catalogue.manifest?.reciter(id)?.also { heard = it } ?: heard?.takeIf { it.id == id }
+        }
         if (surah == null || ayah == null || voice == null) {
             fraction = 0f
             fractionSurah = null
@@ -814,8 +823,8 @@ class RecitationController(
         // play, which the reader asked for by name, goes ahead with nothing playing.
         val live = player.state.value.takeIf { it.surah == waiting.surah }
         if (waiting.follow && live == null) return
-        start(waiting.surah, if (waiting.follow) live?.ayah ?: waiting.ayah else waiting.ayah, voice)
-        if (waiting.follow && live != null && !live.playing) player.pause()
+        val took = start(waiting.surah, if (waiting.follow) live?.ayah ?: waiting.ayah else waiting.ayah, voice)
+        if (took && waiting.follow && live != null && !live.playing) player.pause()
     }
 
     /**
@@ -884,7 +893,9 @@ class RecitationController(
                 delay(SURAH_BREATH_MS)
                 val live = player.state.value
                 if (live.surah != ended || live.playing) return@launch
-                start(next, 1)
+                // A next surah that cannot be loaded ends it, as An-Nas does: the ended surah
+                // would otherwise stand in the player, its hold gone, for nothing to play.
+                if (!start(next, 1)) player.stop()
                 return@launch
             }
             if (settings.settings.first().autoDownload) {
@@ -1061,8 +1072,21 @@ class RecitationController(
     private fun engage(refresh: Boolean = false) {
         scope.launch {
             markEngaged()
-            if (refresh) refreshCatalogue()
+            if (refresh) {
+                refreshCatalogue()
+                reloadCatalogue()
+            }
         }
+    }
+
+    /**
+     * The catalogue in force, read again after a refresh (spec 3a §4): a reciter added or withdrawn
+     * reaches the picker now, not at the next start, and so does a catalogue the start-up refresh
+     * stored after this controller's first read. The provider holds it, so this is no fetch. An
+     * answer that cannot be read never empties the catalogue: the one in force stays.
+     */
+    private suspend fun reloadCatalogue() {
+        manifest.value = runCatching { manifests() }.getOrNull() ?: return
     }
 
     fun closePicker() {
@@ -1167,8 +1191,8 @@ class RecitationController(
                 return@launch
             }
             if (library.isDownloaded(id, surah)) {
-                start(surah, playback.ayah ?: 1, voice)
-                if (!wasPlaying) player.pause()
+                // A copy that cannot be read loads nothing: the old voice goes on as it was.
+                if (start(surah, playback.ayah ?: 1, voice) && !wasPlaying) player.pause()
                 if (offered != null) closeSheetAndPicker()
                 return@launch
             }
@@ -1289,18 +1313,36 @@ class RecitationController(
         }
     }
 
-    private suspend fun start(surah: Int, ayah: Int, voice: Reciter? = null) {
-        val playWith = voice ?: reciter.value ?: return
+    /**
+     * Loads [surah] in [voice], or the chosen one, and plays it from [ayah]. True when the load
+     * took. A container that cannot be read loads nothing and leaves what was loaded before (the
+     * player's `load`): that recitation stays exactly as it was, paused or playing, and its speech
+     * is not rebuilt for a surah that never arrived. No message: the reader taps again or not.
+     */
+    private suspend fun start(surah: Int, ayah: Int, voice: Reciter? = null): Boolean {
+        val playWith = voice ?: reciter.value ?: return false
         // A whole surah, whatever was loaded before: its end goes on to the next one again.
+        val passageBefore = adhkarSurah.value
         adhkarSurah.value = null
         abandonAdhkarClip()
         loading.value = true
+        var took = false
         try {
             val speech = spokenFor(surah)
-            speechKind = speech?.kind
-            appliedSpeech = keyOf(surah, speech)
             player.load(playWith, surah, ayah, nowPlaying(playWith, surah), speech)
-            player.play()
+            // The player says what it loaded. A play after a load that did not take would resume
+            // whatever it left standing — another surah, another voice, one that has ended — and
+            // the speech bookkeeping would name a surah that is not there.
+            val loaded = player.state.value
+            took = loaded.surah == surah && loaded.reciterId == playWith.id
+            if (took) {
+                speechKind = speech?.kind
+                appliedSpeech = keyOf(surah, speech)
+                player.play()
+            } else {
+                // The passage before is still what is loaded, and its end is still the end.
+                adhkarSurah.value = passageBefore
+            }
         } finally {
             loading.value = false
         }
@@ -1309,6 +1351,7 @@ class RecitationController(
         // surah; this call catches it up. The key guard makes it a no-op itself when nothing
         // changed, so a plain load is never followed by a redundant `setSpeech`.
         applyReadAloud()
+        return took
     }
 
     /**

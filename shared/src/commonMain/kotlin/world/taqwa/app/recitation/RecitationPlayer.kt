@@ -104,7 +104,8 @@ expect class RecitationPlayer(library: RecitationLibrary) {
      *
      * Does nothing if the surah is not on disk or its container cannot be read; the caller offers
      * the download, and a player that threw would make every call site handle a case the UI has
-     * already handled.
+     * already handled. The one exception is a surah held at its end ([surahEnds]): the load has
+     * taken the hold away, so a load that fails then stops, as the hold's lapse would have.
      */
     suspend fun load(reciter: Reciter, surah: Int, startAyah: Int, text: NowPlayingText, speech: SpokenTranslation? = null)
 

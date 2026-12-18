@@ -110,6 +110,9 @@ class RecitationControllerTest {
          * and whatever was loaded before is still there, as on the platforms. */
         var unreadable: Set<Int> = emptySet()
 
+        /** One voice's copy of a surah that cannot be read (reciter id, surah), the others' fine. */
+        var unreadableCopies: Set<Pair<String, Int>> = emptySet()
+
         override suspend fun load(
             reciter: Reciter,
             surah: Int,
@@ -118,7 +121,7 @@ class RecitationControllerTest {
             speech: SpokenTranslation?,
             ayahs: List<Int>?,
         ) {
-            if (surah in unreadable) return
+            if (surah in unreadable || (reciter.id to surah) in unreadableCopies) return
             loads += Triple(reciter.id, surah, startAyah)
             speeches += speech
             passages += ayahs
@@ -341,8 +344,12 @@ class RecitationControllerTest {
         engagement: Engagement = Engagement(),
         readAloud: ReadAloudPort = NoReadAloud,
         quran: world.taqwa.app.quran.QuranSource = FakeQuranSource(),
+        /** The provider's answer, asked at start-up and after each refresh (spec 3a §4). */
+        manifests: suspend () -> RecitationManifest? = { catalogue },
+        /** What the daily check did, besides being recorded: a newer catalogue stored, say. */
+        onRefresh: suspend () -> Unit = {},
     ) = RecitationController(
-        manifests = { catalogue },
+        manifests = manifests,
         library = harness.library,
         downloader = harness.downloader,
         player = harness.player,
@@ -353,7 +360,10 @@ class RecitationControllerTest {
         adhkarClipBytes = harness.adhkarClips::load,
         scope = scope,
         markEngaged = { engagement.events += "mark" },
-        refreshCatalogue = { engagement.events += "refresh" },
+        refreshCatalogue = {
+            engagement.events += "refresh"
+            onRefresh()
+        },
         readAloud = readAloud,
     )
 
@@ -1249,6 +1259,119 @@ class RecitationControllerTest {
 
             assertEquals("ar.alafasy", controller.state.value.reciter?.id)
         }
+
+    // ── The catalogue changing while the app runs (spec 3a §4) ──────────────────────────
+
+    private val minshawi = alafasy.copy(
+        id = "ar.minshawi",
+        nameEn = "Mohamed Siddiq Al-Minshawi",
+        release = "audio-ar.minshawi-v1",
+    )
+
+    @Test
+    fun `a reciter added by a refresh reaches the picker without a restart`() =
+        runTest(UnconfinedTestDispatcher()) {
+            var current: RecitationManifest? = catalogue
+            val controller = controller(
+                Harness(),
+                backgroundScope,
+                manifests = { current },
+                onRefresh = {
+                    current = catalogue.copy(generated = "2026-12-18T00:00:00Z", reciters = catalogue.reciters + minshawi)
+                },
+            )
+            assertEquals(listOf("ar.alafasy", "ar.husary"), controller.state.value.reciters.map { it.id })
+
+            controller.openPicker()
+
+            assertEquals(listOf("ar.alafasy", "ar.husary", "ar.minshawi"), controller.state.value.reciters.map { it.id })
+        }
+
+    @Test
+    fun `a reciter withdrawn by a refresh leaves the picker`() = runTest(UnconfinedTestDispatcher()) {
+        val harness = Harness()
+        harness.settings.stored.value = RecitationSettings(reciterId = "ar.husary")
+        var current: RecitationManifest? = catalogue
+        val controller = controller(
+            harness,
+            backgroundScope,
+            manifests = { current },
+            onRefresh = { current = catalogue.copy(reciters = listOf(alafasy)) },
+        )
+        assertEquals("ar.husary", controller.state.value.reciter?.id)
+
+        controller.onSettingsOpened()
+
+        assertEquals(listOf("ar.alafasy"), controller.state.value.reciters.map { it.id })
+        // The chosen voice gone, the catalogue's first stands in, as it would after a restart.
+        assertEquals("ar.alafasy", controller.state.value.reciter?.id)
+    }
+
+    @Test
+    fun `a reciter withdrawn while it is playing keeps its bar`() = runTest(UnconfinedTestDispatcher()) {
+        val harness = Harness()
+        harness.settings.stored.value = RecitationSettings(reciterId = "ar.husary")
+        harness.library.put("ar.husary", setOf(112))
+        var current: RecitationManifest? = catalogue
+        val controller = controller(
+            harness,
+            backgroundScope,
+            manifests = { current },
+            onRefresh = { current = catalogue.copy(reciters = listOf(alafasy)) },
+        )
+        controller.requestPlay(112, 1)
+
+        controller.openPicker()
+        harness.player.emit(harness.player.state.value.copy(ayah = 2))
+
+        // The sound goes on in the withdrawn voice until the surah ends or is dismissed, and the
+        // bar that names it and stops it goes on with it.
+        val bar = assertNotNull(controller.state.value.bar)
+        assertEquals("ar.husary", bar.reciter.id)
+        assertEquals(2, bar.ayah)
+        assertEquals(0, harness.player.stops)
+    }
+
+    @Test
+    fun `a refresh that leaves the catalogue unreadable keeps the one in force`() =
+        runTest(UnconfinedTestDispatcher()) {
+            var current: RecitationManifest? = catalogue
+            var throwing = false
+            val controller = controller(
+                Harness(),
+                backgroundScope,
+                manifests = { if (throwing) error("unreadable") else current },
+                onRefresh = { current = null },
+            )
+
+            controller.openPicker()
+            assertEquals(listOf("ar.alafasy", "ar.husary"), controller.state.value.reciters.map { it.id })
+
+            throwing = true
+            controller.closePicker()
+            controller.openPicker()
+            assertEquals(listOf("ar.alafasy", "ar.husary"), controller.state.value.reciters.map { it.id })
+            assertEquals("ar.alafasy", controller.state.value.reciter?.id)
+        }
+
+    @Test
+    fun `only the picker and Settings read the catalogue again`() = runTest(UnconfinedTestDispatcher()) {
+        val harness = Harness()
+        harness.library.put("ar.alafasy", setOf(1))
+        var reads = 0
+        val controller = controller(harness, backgroundScope, manifests = { reads++; catalogue })
+        assertEquals(1, reads)
+
+        // A tap to play is no reason to look at the catalogue again, let alone fetch it.
+        controller.onHeaderTap(1, 1)
+        controller.requestPlay(1, 2)
+        controller.downloadWholeQuran()
+        assertEquals(1, reads)
+
+        controller.openPicker()
+        controller.onSettingsOpened()
+        assertEquals(3, reads)
+    }
 
     @Test
     fun `the header button pauses what is already playing on that surah`() =
@@ -2159,6 +2282,128 @@ class RecitationControllerTest {
             assertEquals(1, c.state.value.bar?.surah)
             assertEquals(TextKind.TRANSLATION, c.state.value.bar?.readingAloud)
             assertEquals(0, harness.player.stops)
+        }
+
+    // ── A surah that cannot be loaded ───────────────────────────────────────────────────
+
+    @Test
+    fun `a surah that cannot be loaded does not resume the paused recitation before it`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val harness = Harness()
+            harness.library.put("ar.alafasy", setOf(1, 2))
+            harness.player.unreadable = setOf(2)
+            val controller = controller(harness, backgroundScope)
+            controller.requestPlay(1, 1)
+            harness.player.pause()
+
+            controller.requestPlay(2, 1)
+
+            // Nothing was loaded, and the play meant for Al-Baqarah did not resume Al-Fatiha.
+            assertEquals(listOf(Triple("ar.alafasy", 1, 1)), harness.player.loads)
+            assertEquals(1, harness.player.plays)
+            assertFalse(harness.player.state.value.playing)
+            val bar = assertNotNull(controller.state.value.bar)
+            assertEquals(1, bar.surah)
+            assertFalse(bar.playing)
+            assertFalse(bar.buffering)
+        }
+
+    @Test
+    fun `a failed load does not rebuild the loaded surah's speech`() = runTest(UnconfinedTestDispatcher()) {
+        val harness = Harness()
+        harness.library.put("ar.alafasy", setOf(1, 2))
+        harness.settings.stored.value = harness.settings.stored.value.copy(readAloud = true)
+        harness.player.unreadable = setOf(2)
+        val c = controller(harness, backgroundScope, readAloud = FakeReadAloud(), quran = readingQuran)
+        c.setLanguageTag("en")
+        c.requestPlay(1, 1)
+
+        c.requestPlay(2, 1)
+
+        // Al-Fatiha is still what is loaded, built with the speech it was loaded with. A rebuild
+        // would move a paused iOS recitation on to its next ayah.
+        assertEquals("en.sahih", assertNotNull(harness.player.speeches.single()).translationId)
+        assertTrue(harness.player.speechUpdates.isEmpty())
+    }
+
+    @Test
+    fun `a voice switch whose load fails leaves the old voice paused as it was`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val harness = Harness()
+            harness.library.put("ar.alafasy", setOf(112))
+            harness.library.put("ar.husary", setOf(112))
+            harness.player.unreadableCopies = setOf("ar.husary" to 112)
+            val controller = controller(harness, backgroundScope)
+            controller.requestPlay(112, 3)
+            harness.player.pause()
+
+            controller.pickReciter("ar.husary")
+
+            // Neither resumed by the play meant for the new voice nor paused again after it.
+            assertEquals(1, harness.player.loads.size)
+            assertEquals(1, harness.player.plays)
+            assertEquals(1, harness.player.pauses)
+            assertFalse(harness.player.state.value.playing)
+            assertEquals("ar.alafasy", controller.state.value.bar?.reciter?.id)
+        }
+
+    @Test
+    fun `a switch whose copy lands unreadable leaves the old voice paused as it was`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val harness = Harness()
+            harness.library.put("ar.alafasy", setOf(112))
+            harness.player.unreadableCopies = setOf("ar.husary" to 112)
+            val controller = controller(harness, backgroundScope)
+            controller.requestPlay(112, 1)
+            controller.pickReciter("ar.husary")
+            controller.confirmDownload(allowMobileOnce = false)
+            harness.player.pause()
+
+            harness.library.put("ar.husary", setOf(112))
+
+            assertEquals(1, harness.player.loads.size)
+            assertEquals(1, harness.player.plays)
+            assertEquals(1, harness.player.pauses)
+            assertEquals("ar.alafasy", controller.state.value.bar?.reciter?.id)
+        }
+
+    @Test
+    fun `a surah that plays out into one that cannot be loaded ends the recitation`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val harness = Harness()
+            harness.library.put("ar.alafasy", setOf(112, 113))
+            harness.player.unreadable = setOf(113)
+            val controller = controller(harness, backgroundScope)
+            controller.requestPlay(112, 1)
+
+            harness.player.playOut()
+            advanceTimeBy(SURAH_BREATH_MS + 1)
+
+            // Not a silent bar on the ended surah, resumed as if Al-Falaq were playing: the end.
+            assertEquals(1, harness.player.loads.size)
+            assertEquals(1, harness.player.plays)
+            assertEquals(1, harness.player.stops)
+            assertNull(controller.state.value.bar)
+        }
+
+    @Test
+    fun `a surah that cannot be loaded during an adhkar passage leaves the passage ending the player`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val harness = Harness()
+            harness.library.put("ar.alafasy", setOf(2, 3, 113))
+            harness.player.unreadable = setOf(113)
+            val controller = controller(harness, backgroundScope)
+            controller.playKursi()
+
+            controller.requestPlay(113, 1)
+            assertTrue(controller.adhkarPlaying.value)
+            harness.player.playOut()
+            advanceTimeBy(SURAH_BREATH_MS + 1)
+
+            // The passage is still what was loaded, and its end is still the end: no Al-Imran.
+            assertEquals(1, harness.player.loads.size)
+            assertEquals(1, harness.player.stops)
+            assertNull(controller.state.value.bar)
         }
 
     @Test
