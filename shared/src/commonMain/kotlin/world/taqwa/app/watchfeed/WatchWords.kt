@@ -322,7 +322,7 @@ internal object WatchWords {
             // The new phrases, and the dial's short forms (Ruling 66).
             openOnPhone = "Ouvrez Taqwa sur votre téléphone",
             updateOnWatch = "Mettez à jour Taqwa sur votre montre",
-            bezelHint = "Tournez la lunette ou touchez",
+            bezelHint = "Tournez ou touchez",
             crownHint = "Tournez la Digital Crown ou touchez",
             undoAction = "Retirer un",
             phrasesAction = "Choisir un dhikr",
@@ -342,7 +342,7 @@ internal object WatchWords {
             // The new phrases, and the dial's short forms (Ruling 66).
             openOnPhone = "Telefonunuzda Taqwa’yı açın",
             updateOnWatch = "Saatinizde Taqwa’yı güncelleyin",
-            bezelHint = "Çerçeveyi çevirin veya dokunun",
+            bezelHint = "Çevirin veya dokunun",
             crownHint = "Digital Crown’u çevirin veya dokunun",
             undoAction = "Bir eksilt",
             phrasesAction = "Zikir seç",
