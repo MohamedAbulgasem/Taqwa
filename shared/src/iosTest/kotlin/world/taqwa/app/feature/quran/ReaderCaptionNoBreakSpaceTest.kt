@@ -69,17 +69,31 @@ class ReaderCaptionNoBreakSpaceTest {
     }
 
     /**
+     * Whether a caption whose one line ends at [end] is cut at its dot, before or after it: the line
+     * shows the juz with its word, and the cut hides the page with its word. 1.9.0's strings fail it
+     * where they are cut: Indonesian's on a 320 dp screen showed "Juz 30 · Halaman ", the page's word
+     * without its number, and a Turkish cut after "582." would show a number without its word.
+     */
+    private fun cutAtItsDot(caption: String, end: Int): Boolean {
+        val shown = caption.take(end).trimEnd()
+        val juz = caption.substringBefore(" · ")
+        return shown == juz || shown == "$juz ·"
+    }
+
+    /**
      * Where the caption fits its line at the default size, the no-break spaces move nothing. Where it
      * does not even at the least size it shrinks to (Indonesian's on a 320 dp screen: an iPhone SE or
      * mini at Display Zoom), the header cuts it where a line may last end, as 1.9.0 did, and the
      * no-break spaces may move that cut: 1.9.0 showed the page's word without its number, they end the
      * caption at its dot. That is the owner's call, so the run prints each such caption and holds only
-     * that its cut never falls between a word and its number.
+     * that it is cut at its dot ([cutAtItsDot]), never between a word and its number.
      */
     @Test
     fun atTheDefaultSizeTheNoBreakSpacesMoveNothingWhereTheCaptionFits() {
         val moved = mutableListOf<String>()
         val cut = mutableListOf<String>()
+        val apart = mutableListOf<String>()
+        val unjoined = mutableListOf<String>()
         for (tag in TAGS) inLanguage(tag) {
             for (width in WIDTHS) for ((juz, page) in PLACES) {
                 var caption = ""
@@ -93,14 +107,14 @@ class ReaderCaptionNoBreakSpaceTest {
                 lateinit var plain: Drawn
                 runComposeUiTest { plain = drawn(bare, fontScale = 1f, width = width) }
                 val what = "$tag in $width, \"$bare\""
-                assertEquals(2, caption.count { it == NBSP }, "$what: its no-break spaces")
+                if (caption.count { it == NBSP } != 2) unjoined += what
                 if (joined.cut && plain.cut) {
                     val end = joined.lines[0].end
                     val shown = bare.take(plain.lines[0].end)
                     val shownJoined = caption.take(end).replace(NBSP, ' ')
                     cut += "$what: shown as \"$shown\", with the no-break spaces \"$shownJoined\"" +
                         if (shown == shownJoined) " (the same)" else " (moved)"
-                    assertTrue(end < caption.length && caption[end] != NBSP && caption[end - 1] != NBSP, "$what: cut at $end, between a word and its number")
+                    if (!cutAtItsDot(caption, end)) apart += "$what: its line shows \"$shownJoined\""
                 } else {
                     val same = joined.cut == plain.cut && joined.size == plain.size &&
                         joined.lines.size == plain.lines.size &&
@@ -110,12 +124,21 @@ class ReaderCaptionNoBreakSpaceTest {
             }
         }
         println("Captions cut at the default size (${cut.size}):\n" + cut.joinToString("\n"))
+        assertEquals(emptyList(), apart, "captions cut between a word and its number")
         assertEquals(emptyList(), moved, "captions whole at the default size that the no-break spaces move")
+        assertEquals(emptyList(), unjoined, "captions without their two no-break spaces")
     }
 
+    /**
+     * At a larger size the caption shrinks no lower than the default size draws it, in pixels (the
+     * shrink's floor is three quarters of the default size's), in a room that does not grow, so the
+     * captions cut here are the ones cut at the default size, and at the same place. This holds that
+     * no larger size cuts one between a word and its number, should that floor ever move.
+     */
     @Test
     fun atALargerSizeNoCutFallsBetweenAWordAndItsNumber() {
-        var cuts = 0
+        val cut = mutableListOf<String>()
+        val apart = mutableListOf<String>()
         for (tag in TAGS) inLanguage(tag) {
             for (fontScale in listOf(1.15f, 1.3f, 1.5f, 2f)) for (width in listOf(320.dp, 360.dp)) for ((juz, page) in PLACES) runComposeUiTest {
                 val digits = createPlatformFormat()
@@ -124,13 +147,16 @@ class ReaderCaptionNoBreakSpaceTest {
                 val drawn = drawnOf(caption).first
                 if (drawn.didOverflowHeight) {
                     val end = drawn.getLineEnd(0)
-                    assertTrue(end < caption.length && caption[end] != NBSP && caption[end - 1] != NBSP, "$tag at ${fontScale}x in $width: \"$caption\" cut at $end")
-                    cuts++
+                    val what = "$tag at ${fontScale}x in $width, \"${caption.replace(NBSP, ' ')}\": its line shows \"${caption.take(end).replace(NBSP, ' ')}\""
+                    cut += what
+                    if (!cutAtItsDot(caption, end)) apart += what
                 }
             }
         }
+        println("Captions cut at a larger size (${cut.size}):\n" + cut.joinToString("\n"))
+        assertEquals(emptyList(), apart, "captions cut between a word and its number")
         // Some caption here is cut, or this tests nothing.
-        assertTrue(cuts > 0, "no caption was cut")
+        assertTrue(cut.isNotEmpty(), "no caption was cut")
     }
 
     private companion object {

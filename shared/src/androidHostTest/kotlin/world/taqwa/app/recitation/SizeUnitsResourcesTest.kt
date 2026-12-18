@@ -74,9 +74,11 @@ class SizeUnitsResourcesTest {
     fun aPageKeepsItsNumber() {
         // At twice the size under Persian the reader's header left «۴۲» alone under «جزء ۳ · صفحهٔ».
         // The three new languages, and the Latin-script ones too: Manrope draws a no-break space
-        // exactly as wide as a space, so their captions look at the default size as they did. Not
-        // Arabic, Urdu and Bengali: the system Arabic face draws a no-break space narrower than a
-        // space, and they keep the header 1.7.0 drew (spec rule 2).
+        // exactly as wide as a space, so their captions look at the default size as they did wherever
+        // they fit their line; on a 320 dp screen Indonesian's, already cut in 1.9.0, is cut at its dot
+        // instead of after "Halaman" (ReaderCaptionNoBreakSpaceTest). Not Arabic, Urdu and Bengali: the
+        // system Arabic face draws a no-break space narrower than a space, and they keep the header
+        // 1.7.0 drew (spec rule 2).
         val misses = PAGE_FOLDERS.mapNotNull { folder ->
             val page = string(folder, "quran_juz_page")
             val parts = page.split(" · ")
