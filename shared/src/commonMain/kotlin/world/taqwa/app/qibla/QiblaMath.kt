@@ -38,6 +38,29 @@ object QiblaMath {
         return EARTH_RADIUS_KM * 2 * atan2(sqrt(a), sqrt(1 - a))
     }
 
+    /**
+     * How far the place the app holds can be from the phone: a coarse fix, about 3 km off (Android
+     * snaps one to a 2 km grid after a drifting offset; iOS publishes no figure for reduced
+     * accuracy), and a saved place that moves only once a fix lands more than 5 km from it
+     * (`LocationRepository.shouldRecompute`). The app asks for no precise location (the owner,
+     * 18 December 2026), so this is as close as it gets.
+     */
+    const val PLACE_ERROR_KM = 8.0
+
+    /**
+     * Within this many kilometres of the Kaaba the bearing cannot be trusted (H3-1). Seen from the
+     * Kaaba, a place [PLACE_ERROR_KM] from the phone turns the bearing by up to asin(8 / d), and
+     * beyond this it stays inside the 5° in which the dial lights "Facing qibla"
+     * ([ALIGNED_ENTER_DEGREES]): 8 / sin 5° is 91.8 km, rounded up to the next 10. Closer in it does
+     * not, and Makkah's city point, 0.46 km out, points 172.9° where the Clock Tower's bearing is
+     * about 358°.
+     */
+    const val NEAR_KAABA_KM = 100.0
+
+    /** Whether [from] is near the Kaaba: its distance to it, as [distanceKm] has it, is below
+     * [NEAR_KAABA_KM]. Shared, so the Qibla screen, the Prayer screen and the watch draw one line. */
+    fun isNearKaaba(from: GeoLocation): Boolean = distanceKm(from) < NEAR_KAABA_KM
+
     /** [QiblaAngles.angleDelta]: the signed shortest angle from [a] to [b], in (-180, 180]. */
     fun angleDelta(a: Double, b: Double): Double = QiblaAngles.angleDelta(a, b)
 
