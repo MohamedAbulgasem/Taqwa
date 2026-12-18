@@ -33,10 +33,12 @@ fails on any page that loads anything from another host.
     python3 site/build.py                    # writes _site/ next to the repo root
     python3 site/build.py --check            # builds, then fails on dangling links, missing
                                              # assets, broken structured data, a sitemap that
-                                             # disagrees, or a timetable page that is incomplete
+                                             # disagrees, a timetable page that is incomplete,
+                                             # or a page its Content-Security-Policy would break
 
 Needs the `markdown` package (pip install markdown); the Pages workflow installs it.
 """
+import base64
 import functools
 import hashlib
 import html
@@ -60,7 +62,7 @@ OUT = os.path.join(ROOT, "_site")
 ORIGIN = "https://taqwa.world"
 
 SKIP = {"build.py", "timetables.py", "test_timetables.py", "stores.py", "cities.tsv", "stores.json", "campaigns.py",
-        "campaigns.json", "test_campaigns.py", "templates", "pages", "README.md", "__pycache__"}
+        "campaigns.json", "test_campaigns.py", "test_csp.py", "templates", "pages", "README.md", "__pycache__"}
 
 # The order the picker lists them in: English first, then the app's own order (UiLanguage.kt).
 LANGUAGE_ORDER = ["en", "ar", "fr", "tr", "id", "ur", "bn", "fa", "ms", "hi"]
@@ -273,6 +275,55 @@ def render(template: str, values: dict) -> str:
     return shield_emails(out.replace("{body}", values["body"]))
 
 
+def script_hash(script: str) -> str:
+    """The CSP source of one inline script: sha256 of the exact text between its tags."""
+    return "sha256-" + base64.b64encode(hashlib.sha256(script.encode("utf-8")).digest()).decode()
+
+
+def csp(inline_script_hash: str = "") -> str:
+    """The Content-Security-Policy every page carries as a meta tag (GitHub Pages sends no headers).
+    Nothing loads from another host; scripts are the site's own file, plus, on a /get/ page, its one
+    inline script by hash. Style attributes are inline on the home pages, so style-src allows them;
+    no script may be inline, and none may be evaluated. frame-ancestors, report-uri and sandbox are
+    ignored in a meta tag, so none is written: clickjacking protection needs a response header."""
+    scripts = "'self'" + (f" '{inline_script_hash}'" if inline_script_hash else "")
+    return (f"default-src 'none'; script-src {scripts}; style-src 'self' 'unsafe-inline'; img-src 'self'; "
+            "font-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; upgrade-insecure-requests")
+
+
+def check_csp(doc: str) -> list:
+    """What --check asks of one page's policy and of the page: one policy tag straight after the
+    charset; no script source that lets a script in from outside, or evaluate text; no inline script
+    but the data blocks and, on a /get/ page, one whose hash its own policy names; no event-handler
+    attribute or javascript: address, which the policy blocks; and, by house rule, no style element
+    (styles live in style.css, so that 'unsafe-inline' can be dropped from style-src one day)."""
+    found = []
+    policies = re.findall(r'<meta http-equiv="Content-Security-Policy" content="([^"]*)">', doc)
+    if len(policies) != 1:
+        found.append(f"csp: {len(policies)} policy tags, not one")
+    elif not re.search(r'<meta charset="utf-8">\s*<meta http-equiv="Content-Security-Policy"', doc):
+        found.append("csp: the policy tag does not follow the charset")
+    allowed = {}
+    for policy in policies[:1]:
+        allowed = {d.split()[0]: d.split()[1:] for d in (part.strip() for part in policy.split(";")) if d}
+        for source in allowed.get("script-src", []):
+            if source in ("'unsafe-inline'", "'unsafe-eval'", "*", "https:", "http:", "data:", "blob:"):
+                found.append(f"csp: script-src allows {source}")
+    for attrs, text in re.findall(r"<script\b([^>]*)>(.*?)</script>", doc, re.S | re.I):
+        if (re.search(r"(?:^|\s)src\s*=", attrs, re.I)
+                or re.search(r"(?:^|\s)type\s*=\s*[\"']?application/(?:ld\+)?json\b", attrs, re.I)):
+            continue
+        if f"'{script_hash(text)}'" not in allowed.get("script-src", []):
+            found.append("csp: an inline script the policy does not name by hash")
+    if re.search(r"<[a-zA-Z][^>]*\son[a-z]+\s*=", doc, re.I):
+        found.append("csp: an inline event handler")
+    if re.search(r"<style\b", doc, re.I):
+        found.append("csp: a style element")
+    if re.search(r"(?:href|src|action)\s*=\s*[\"']?\s*javascript:", doc, re.I):
+        found.append("csp: a javascript: address")
+    return found
+
+
 def prayer_times_links(values: dict) -> dict:
     """The header and footer links to the prayer-time pages, or nothing while no city is live."""
     if not PRAYER_TIMES_LIVE:
@@ -356,6 +407,7 @@ def write_page(langs: dict, lang: str, template: str, *, out_dir: str, meta: dic
         "canonical": canonical,
         "link_tags": f'  <link rel="canonical" href="{canonical}">\n{alternates}',
         "app_banner": app_banner(),
+        "csp": csp(),
         "robots": "",
         "structured_data": head,
         "language_links": "\n    ".join(entries),
@@ -418,6 +470,7 @@ def build_404(langs: dict, template: str) -> None:
         "canonical": f"{ORIGIN}/",
         "link_tags": "",
         "app_banner": app_banner(),
+        "csp": csp(),
         "robots": '  <meta name="robots" content="noindex">\n',
         "structured_data": "",
         "language_links": "\n    ".join(picker),
@@ -472,6 +525,7 @@ def build_get_pages(langs: dict) -> None:
     for channel in (None, *CAMPAIGNS):
         out_dir = get_dir(channel)
         links = page_links(cfg, out_dir)
+        redirect = campaigns.redirect_script(campaigns.links(STORES, CAMPAIGNS, channel))
         values = {
             "title": "Get Taqwa",
             "description": html.escape(home["description"]),
@@ -479,7 +533,9 @@ def build_get_pages(langs: dict) -> None:
             "url": f"{ORIGIN}/{out_dir}",
             "og_image": f"{ORIGIN}/assets/og/en.jpg",
             "app_banner": app_banner(),
-            "redirect": campaigns.redirect_script(campaigns.links(STORES, CAMPAIGNS, channel)),
+            "redirect": redirect,
+            # The text between the tags in get.html: a newline, the script, a newline and two spaces.
+            "csp": csp(script_hash("\n" + redirect + "\n  ")),
             **asset_versions(),
             "root": links["root"],
             "body": GET_BODY.replace("{mark}", timetables.MIHRAB_LIT).replace("{home}", links["home"])
@@ -584,7 +640,9 @@ def check_site(data: timetables.Timetables) -> int:
     transliteration (check_malay_words), a language of the app without the home and privacy
     pages its About links open (check_app_languages), a language whose pages lack Google Play's
     badge in its own words (check_store_badges), and a language row that does not name every
-    language in its own name, with its short name beside it where it has one (check_language_rows)."""
+    language in its own name, with its short name beside it where it has one (check_language_rows);
+    and a page whose Content-Security-Policy is missing, doubled, loosened for scripts or not covering
+    its inline script, or that holds an event handler, style element or javascript: address (check_csp)."""
     problems = 0
 
     def problem(message: str) -> None:
@@ -644,6 +702,8 @@ def check_site(data: timetables.Timetables) -> int:
                         f"it while the App Store is {'live' if STORES['app_store'] else 'not live'}")
             for address in unshielded_emails(doc):
                 problem(f"unshielded email: {rel_path} -> {address}")
+            for message in check_csp(doc):
+                problem(f"{message} ({rel_path})")
             for ref in third_party_loads(doc):
                 problem(f"third party: {rel_path} loads {ref}")
             for kind, ref in re.findall(r'(href|src|srcset)="([^"]*)"', doc):

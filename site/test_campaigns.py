@@ -1,11 +1,13 @@
 """Tests of site/campaigns.py and the stores' campaign tags: the two stores' link builders against
 the forms Google and Apple document, the validation that refuses a malformed campaigns.json or
 stores.json, the badges' tagged addresses, and the /get/ pages' script, run in Node where there is
-one (skipped where there is not). Standard library only; the Pages workflow runs them before the
-build, and so can anyone:
+one (skipped where there is not). Standard library only, except GetPagePolicyTest, which imports
+build and so needs markdown; the Pages workflow runs them before the build, and so can anyone:
 
     python3 site/test_campaigns.py
 """
+import base64
+import hashlib
 import html
 import json
 import os
@@ -256,6 +258,50 @@ class RedirectScriptTest(unittest.TestCase):
     def test_an_address_cannot_close_the_script(self):
         script = campaigns.redirect_script({"app_store": "https://example.com/</script><b>", "google_play": None})
         self.assertNotIn("</script>", script)
+
+
+class GetPagePolicyTest(unittest.TestCase):
+    """Each /get/ page's Content-Security-Policy names the hash of its own one inline script, and
+    the pages are built into a scratch directory, so the real _site is not touched."""
+
+    @classmethod
+    def setUpClass(cls):
+        import build  # noqa: E402  (imports markdown, which the Pages workflow installs)
+        cls.build = build
+        cls.out = tempfile.mkdtemp()
+        cls.real_out, build.OUT = build.OUT, cls.out
+        build.build_get_pages(build.load_languages())
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.build.OUT = cls.real_out
+        shutil.rmtree(cls.out, ignore_errors=True)
+
+    def page(self, channel):
+        with open(os.path.join(self.out, self.build.get_dir(channel), "index.html"), encoding="utf-8") as f:
+            return f.read()
+
+    def hash_of_inline_script(self, doc):
+        scripts = re.findall(r"<script>(.*?)</script>", doc, re.S)
+        self.assertEqual(1, len(scripts))
+        return "sha256-" + base64.b64encode(hashlib.sha256(scripts[0].encode("utf-8")).digest()).decode()
+
+    def policy(self, doc):
+        found = re.findall(r'<meta http-equiv="Content-Security-Policy" content="([^"]*)">', doc)
+        self.assertEqual(1, len(found))
+        return found[0]
+
+    def test_get_page_policy_names_the_scripts_hash(self):
+        for channel in (None, *self.build.CAMPAIGNS):
+            doc = self.page(channel)
+            self.assertIn(f"script-src 'self' '{self.hash_of_inline_script(doc)}';", self.policy(doc), channel)
+
+    def test_get_pages_hash_differs_per_channel(self):
+        channels = [c for c in self.build.CAMPAIGNS if campaigns.links(self.build.STORES, self.build.CAMPAIGNS, c)
+                    != campaigns.links(self.build.STORES, self.build.CAMPAIGNS, None)]
+        self.assertTrue(channels, "campaigns.json has no channel with links of its own")
+        self.assertNotEqual(self.hash_of_inline_script(self.page(None)), self.hash_of_inline_script(self.page(channels[0])))
+        self.assertNotEqual(self.policy(self.page(None)), self.policy(self.page(channels[0])))
 
 
 if __name__ == "__main__":
