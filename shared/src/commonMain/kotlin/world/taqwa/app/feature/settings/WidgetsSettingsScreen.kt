@@ -443,7 +443,9 @@ private fun hyphenatedWordWidths(labels: List<String>, style: TextStyle): List<I
  * size. Every option first gets its label on one line, the short ones sharing what is left so they
  * look even; when the row is too narrow for that, a label of two words wraps between them, centred,
  * and every option grows to the tallest; when even each label's longest word does not fit, the
- * four become two rows of two (the spec's fallback), and at the largest font sizes one column.
+ * four become two rows of two (the spec's fallback), and at the largest font sizes one column. A
+ * label takes two lines at most: one of three words counts as wide as two of them together
+ * ([backgroundTwoLineWidth]).
  *
  * A word joined by a hyphen counts as one ([hyphenatedWordWidths]): Android's line breaker ends no
  * line after a hyphen, so the label's own longest word there is all of Hindi's «अर्ध-पारदर्शी», not
@@ -451,11 +453,13 @@ private fun hyphenatedWordWidths(labels: List<String>, style: TextStyle): List<I
  * stayed in one row at twice the text size and the label broke inside «पारदर्शी» (check of build 7).
  */
 @Composable
-private fun BackgroundChoice(selected: WidgetBackground, onPick: (WidgetBackground) -> Unit) {
+internal fun BackgroundChoice(selected: WidgetBackground, onPick: (WidgetBackground) -> Unit) {
     val colors = LocalTaqwaColors.current
     val shape = RoundedCornerShape(ChoiceCorner)
     val labelStyle = TaqwaText.caption.copy(fontWeight = FontWeight.SemiBold)
-    val hyphenated = hyphenatedWordWidths(WidgetBackground.entries.map { widgetBackgroundTitle(it) }, labelStyle)
+    val labels = WidgetBackground.entries.map { widgetBackgroundTitle(it) }
+    val hyphenated = hyphenatedWordWidths(labels, labelStyle)
+    val measurer = rememberTextMeasurer()
     Layout(
         content = {
             WidgetBackground.entries.forEach { value ->
@@ -496,12 +500,20 @@ private fun BackgroundChoice(selected: WidgetBackground, onPick: (WidgetBackgrou
     ) { measurables, constraints ->
         val most = measurables.map { it.maxIntrinsicWidth(Constraints.Infinity) }
         val padding = ((ChoiceInset + ChoiceLabelPadding) * 2).roundToPx()
-        val least = measurables.mapIndexed { i, it -> backgroundLeastWidth(it.minIntrinsicWidth(Constraints.Infinity), hyphenated[i], padding) }
+        // An option's width less its label's, each side rounded as its padding rounds it.
+        val beside = 2 * (ChoiceInset.roundToPx() + ChoiceLabelPadding.roundToPx())
+        val least = measurables.mapIndexed { i, it ->
+            val own = backgroundLeastWidth(it.minIntrinsicWidth(Constraints.Infinity), hyphenated[i], padding)
+            backgroundTwoLineWidth(own, most[i]) { width ->
+                val room = Constraints(maxWidth = max(0, width - beside))
+                measurer.measure(labels[i], labelStyle, constraints = room, density = this, layoutDirection = layoutDirection).lineCount
+            }
+        }
         val width = if (constraints.hasBoundedWidth) constraints.maxWidth else most.sum()
         val columns = backgroundColumnsFor(least, width)
         val widths = if (columns == measurables.size) {
             // Room for every label on one line: each keeps its line and the rest is shared so the
-            // short ones come out even. Not room: each keeps at least its longest word and the
+            // short ones come out even. Not room: each keeps at least its least width and the
             // space goes to the labels that still want more, which then wrap between words.
             if (most.sum() <= width) shareWidth(width, floor = most, ceiling = null) else shareWidth(width, floor = least, ceiling = most)
         } else {
@@ -536,8 +548,8 @@ private fun BackgroundChoice(selected: WidgetBackground, onPick: (WidgetBackgrou
 
 /**
  * How many options [BackgroundChoice] sets in a row, pure so a host test can hold it: all of them
- * where their [least] widths ([backgroundLeastWidth]) fit [width] together, else two rows of two
- * where the widest fits half of it, else one column.
+ * where their [least] widths ([backgroundLeastWidth], [backgroundTwoLineWidth]) fit [width]
+ * together, else two rows of two where the widest fits half of it, else one column.
  */
 internal fun backgroundColumnsFor(least: List<Int>, width: Int): Int = when {
     least.sum() <= width -> least.size
@@ -553,6 +565,36 @@ internal fun backgroundColumnsFor(least: List<Int>, width: Int): Int = when {
  */
 internal fun backgroundLeastWidth(own: Int, hyphenatedWord: Int, padding: Int): Int =
     if (hyphenatedWord > 0) max(own, hyphenatedWord + padding) else own
+
+/**
+ * An option's least width with its label on at most two lines, in px. [own] is its least width
+ * ([backgroundLeastWidth]) and stays so where the label takes two lines or one there, as a label of
+ * one or two words always does. Otherwise it is the narrowest width up to [most], the label on one
+ * line, at which [linesAt], the label's lines in an option of a width, is two or fewer.
+ *
+ * A least width is the label's longest word, and Urdu's «نظام کے مطابق» is three short words: given
+ * about that much in a row of four at twice the text size, it took a line for each (WP7-e2). With
+ * this as its least width, the four keep one row only where the label has room for two of its words
+ * together; elsewhere they become two rows of two, or one column, as for a word that does not fit.
+ * Only the least width of a label of three words or more can change, and only where it took three
+ * lines. Found by halving, since a label's lines only fall as its width grows: none measured for a
+ * label of one word, one for a label of two, about ten for one of three on three lines.
+ *
+ * Lines, counted, and not the option's height: on the iPhone a label's lines are not one height
+ * each. There Urdu's label took two lines at 320 pt at the default text size where its height was
+ * more than twice its height on one line, so a height rule moved the four into two rows where
+ * nothing had taken three lines.
+ */
+internal fun backgroundTwoLineWidth(own: Int, most: Int, linesAt: (Int) -> Int): Int {
+    if (own >= most || linesAt(own) <= 2) return own
+    var low = own + 1
+    var high = most
+    while (low < high) {
+        val mid = (low + high) / 2
+        if (linesAt(mid) <= 2) high = mid else low = mid + 1
+    }
+    return low
+}
 
 /**
  * [width] split so each share is at least its [floor] and at most its [ceiling] (none when null),
