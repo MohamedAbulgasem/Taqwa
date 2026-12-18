@@ -20,6 +20,10 @@ _spec.loader.exec_module(bcd)
 sys.argv = _argv
 
 
+# About 60 % of the first real output (WP6: 18 December 2026), so that a failed fetch cannot ship an empty file.
+MALAY_FLOOR = 600
+
+
 def name(lang, label, english):
     """The name [label] gives a city called [english], or None, as wikidata_names takes it."""
     taken, _ = bcd.wikidata_label(lang, label, english)
@@ -84,12 +88,12 @@ class SecondMatch(unittest.TestCase):
         header = "geonameId\tqid\tfa\thi\ten\tlat\tlon\tfetched\tmatch\n"
         with tempfile.NamedTemporaryFile("w", suffix=".tsv", delete=False, encoding="utf-8") as fh:
             fh.write("# scratch\n" + header + "\n".join("\t".join(r) for r in rows) + "\n")
-        saved = bcd.WIKIDATA_SNAPSHOT, bcd.NAME_FIXES, bcd.NAME_DROPS
-        bcd.WIKIDATA_SNAPSHOT, bcd.NAME_FIXES, bcd.NAME_DROPS = fh.name, {}, {}
+        saved = bcd.WIKIDATA_SNAPSHOT, bcd.WIKIDATA_MS_SNAPSHOT, bcd.NAME_FIXES, bcd.NAME_DROPS
+        bcd.WIKIDATA_SNAPSHOT, bcd.WIKIDATA_MS_SNAPSHOT, bcd.NAME_FIXES, bcd.NAME_DROPS = fh.name, "/nonexistent.tsv", {}, {}
         try:
             names, _ = bcd.wikidata_names({"1": ("Madrid", 40.4168, -3.7038)})
         finally:
-            bcd.WIKIDATA_SNAPSHOT, bcd.NAME_FIXES, bcd.NAME_DROPS = saved
+            bcd.WIKIDATA_SNAPSHOT, bcd.WIKIDATA_MS_SNAPSHOT, bcd.NAME_FIXES, bcd.NAME_DROPS = saved
             os.unlink(fh.name)
         return names
 
@@ -114,6 +118,127 @@ class SecondMatch(unittest.TestCase):
             ["1", "Q2807", "مادرید", "", "Madrid", "40.8", "-3.7038", "2026-12-05", "search 42.7 km"],
         ])
         self.assertNotIn("1", names["fa"])
+
+
+# --- Malay (WP6): Wikidata's Malay labels, in Latin letters, from their own snapshot ---
+class MalayLabels(unittest.TestCase):
+    def test_a_difference_in_marks_only_is_not_a_name_here(self):
+        # The conservative rule, as fa and hi use: the site's four marks-only names are NAME_FIXES' instead.
+        self.assertEqual(bcd.wikidata_label("ms", "Salalah", "\u015e\u0101l\u0101lah"), (None, "english"))
+        self.assertEqual(bcd.wikidata_label("ms", "Cairo", "Cairo"), (None, "english"))
+        self.assertEqual(bcd.wikidata_label("ms", "Xi'an", "Xi\u2019an"), (None, "english"))
+
+    def test_a_different_name_is_a_name(self):
+        self.assertEqual(bcd.wikidata_label("ms", "Kaherah", "Cairo"), ("Kaherah", "name"))
+        self.assertEqual(bcd.wikidata_label("ms", "Kota Kinabalu", "Kota Kinabalu"), (None, "english"))
+
+    def test_a_malay_qualifier_is_not_a_name(self):
+        self.assertEqual(bcd.wikidata_label("ms", "Kuala Lumpur (bandar)", "Kuala Lumpur"), (None, "qualifier"))
+        self.assertEqual(bcd.wikidata_label("ms", "Bandar, Johor", "Johor Bahru"), (None, "qualifier"))
+        self.assertEqual(bcd.wikidata_label("ms", "Pulau Pinang - George Town", "George Town"), (None, "qualifier"))
+
+    def test_a_letter_that_is_not_latin_is_not_a_name(self):
+        self.assertEqual(bcd.wikidata_label("ms", "\u0637\u0631\u0627\u0628\u0644\u0633", "Tripoli"), (None, "script"))
+        self.assertEqual(bcd.wikidata_label("ms", "Villaz\u00f3n", "Tupiza"), (None, "script"))
+
+    def test_a_unit_word_is_not_a_name_in_any_case(self):
+        self.assertEqual(bcd.wikidata_label("ms", "Daerah Hulu Langat", "Hulu Langat"), (None, "unit"))
+        self.assertEqual(bcd.wikidata_label("ms", "Jajahan Kinta", "Ipoh"), (None, "unit"))
+
+    def test_a_place_word_the_english_name_lacks_is_not_taken(self):
+        self.assertTrue(bcd.adds_place_word("ms", "Bandaraya Ipoh", "Ipoh"))
+        self.assertTrue(bcd.adds_place_word("ms", "Pekan Klang", "Klang"))
+        self.assertFalse(bcd.adds_place_word("ms", "Bandar Seri Begawan", "Bandar Seri Begawan"))
+        self.assertFalse(bcd.adds_place_word("ms", "Kota Kinabalu", "Kota Kinabalu"))
+        self.assertFalse(bcd.adds_place_word("ms", "Kaherah", "Cairo"))
+
+    def test_an_english_label_that_adds_city_town_or_district_is_not_taken(self):
+        # Wikidata's Malay label is often the English one with a word added: "Zanzibar City", "Wakiso Town".
+        self.assertTrue(bcd.adds_place_word("ms", "Zanzibar City", "Zanzibar"))
+        self.assertTrue(bcd.adds_place_word("ms", "City of Kisumu", "Kisumu"))
+        self.assertTrue(bcd.adds_place_word("ms", "Mizda District", "Mizdah"))
+        self.assertTrue(bcd.adds_place_word("ms", "Herning Munisipaliti", "Herning"))
+        self.assertFalse(bcd.adds_place_word("ms", "Bandar Kuwait", "Kuwait City"))
+
+    def test_an_airport_is_not_a_city(self):
+        self.assertEqual(bcd.wikidata_label("ms", "Muret Lapangan Terbang L'Herm", "Muret"), (None, "unit"))
+
+    def test_ms_is_a_wikidata_language_and_its_tables_are_well_formed(self):
+        self.assertIn("ms", bcd.WIKIDATA_LANGS)
+        self.assertIn("ms", bcd.NAME_FIXES)
+        self.assertIn("ms", bcd.NAME_DROPS)
+        bcd.check_name_fixes()
+        self.assertFalse(set(bcd.NAME_DROPS["ms"]) & set(bcd.NAME_FIXES["ms"]))
+
+    def test_the_named_cases(self):
+        ms = bcd.NAME_FIXES["ms"]
+        self.assertEqual(ms["360630"], "Kaherah")
+        self.assertEqual(ms["361058"], "Iskandariah")
+        self.assertEqual(ms["1880252"], "Singapura")
+        self.assertEqual(len(ms), 11)  # the website's eleven checked names that differ from the English ones
+
+    def test_a_snapshot_row_without_an_ms_cell_still_reads(self):
+        with tempfile.NamedTemporaryFile("w", suffix=".tsv", delete=False, encoding="utf-8") as fh:
+            fh.write("# scratch\ngeonameId\tqid\tfa\thi\ten\tlat\tlon\tfetched\n"
+                     "1\tQ2807\t\t\tMadrid\t40.4\t-3.7\t2026-12-05\n")
+        saved = bcd.WIKIDATA_MS_SNAPSHOT
+        bcd.WIKIDATA_MS_SNAPSHOT = "/nonexistent.tsv"
+        try:
+            row = bcd.read_wikidata_snapshot(fh.name)["1"][0]
+        finally:
+            bcd.WIKIDATA_MS_SNAPSHOT = saved
+            os.unlink(fh.name)
+        self.assertEqual(row["ms"], "")
+
+    def test_the_malay_label_of_an_item_reaches_its_city(self):
+        with tempfile.NamedTemporaryFile("w", suffix=".tsv", delete=False, encoding="utf-8") as a:
+            a.write("# scratch\ngeonameId\tqid\tfa\thi\ten\tlat\tlon\tfetched\n"
+                    "1\tQ1\t\t\tCairo\t30.06\t31.25\t2026-12-05\n"
+                    "1\tQ2\t\t\tCairo Governorate\t30.06\t31.25\t2026-12-05\n")
+        with tempfile.NamedTemporaryFile("w", suffix=".tsv", delete=False, encoding="utf-8") as b:
+            b.write("# scratch\nqid\tms\tfetched\nQ1\tKaherah\t2026-12-18\n")
+        saved = bcd.WIKIDATA_SNAPSHOT, bcd.WIKIDATA_MS_SNAPSHOT, bcd.NAME_FIXES, bcd.NAME_DROPS
+        bcd.WIKIDATA_SNAPSHOT, bcd.WIKIDATA_MS_SNAPSHOT, bcd.NAME_FIXES, bcd.NAME_DROPS = a.name, b.name, {}, {}
+        try:
+            names, _ = bcd.wikidata_names({"1": ("Cairo", 30.06, 31.25)})
+        finally:
+            bcd.WIKIDATA_SNAPSHOT, bcd.WIKIDATA_MS_SNAPSHOT, bcd.NAME_FIXES, bcd.NAME_DROPS = saved
+            os.unlink(a.name)
+            os.unlink(b.name)
+        self.assertEqual(names["ms"].get("1"), "Kaherah")
+
+
+class MalayFileAgreesWithTheSite(unittest.TestCase):
+    """site/cities.tsv's ms= names were checked by hand on 4 December 2026 and win on the site's pages. The file the app
+    bundles must never say otherwise: for each of those cities it has no row, or the site's name. This only reads
+    site/cities.tsv, and the file the build wrote."""
+
+    ROOT = os.path.dirname(TOOLS)
+    FILES = os.path.join(ROOT, "shared", "src", "commonMain", "composeResources", "files")
+
+    def rows(self, path):
+        with open(path, encoding="utf-8") as fh:
+            return [line.rstrip("\n").split(",", 1) for line in fh.readlines()[1:] if line.strip()]
+
+    def test_the_file_never_disagrees_with_the_sites_names(self):
+        file = dict(self.rows(os.path.join(self.FILES, "city-names-ms.csv")))
+        disagree = []
+        with open(os.path.join(self.ROOT, "site", "cities.tsv"), encoding="utf-8") as fh:
+            for line in fh:
+                cells = line.rstrip("\n").split("\t")
+                if line.startswith("#") or len(cells) < 5:
+                    continue
+                site = dict(pair.split("=", 1) for pair in cells[4].split(";") if "=" in pair).get("ms")
+                if site is not None and cells[1] in file and file[cells[1]] != site:
+                    disagree.append((cells[1], site, file[cells[1]]))
+        self.assertEqual(disagree, [])
+
+    def test_the_file_is_not_a_failed_fetch(self):
+        ids = {r[0] for r in self.rows(os.path.join(self.FILES, "cities.csv"))}
+        names = self.rows(os.path.join(self.FILES, "city-names-ms.csv"))
+        self.assertGreater(len(names), MALAY_FLOOR)
+        self.assertTrue(all(r[0] in ids for r in names))
+        self.assertTrue(all("," not in r[1] and r[1] == r[1].strip() for r in names))
 
 
 class ImportDoesNothing(unittest.TestCase):

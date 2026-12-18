@@ -9,11 +9,13 @@ Sources (CC BY 4.0): https://download.geonames.org/export/dump/
 
   - tools/city-names-wikidata.tsv   Wikidata's Persian and Hindi labels (CC0), a snapshot
     tools/fetch-city-wikidata.py fetches; this script never fetches them itself
+  - tools/city-names-wikidata-ms.tsv   Wikidata's Malay labels (CC0) of the same items, a snapshot
+    tools/fetch-city-wikidata-ms.py fetches
 
 Output:
   - cities.csv          id,name,region,country,countryCode,lat,lon,timezone
   - city-names-<l>.csv  id,name  for each of ar, id, ur, bn, tr, fr from GeoNames' alternate
-                        names, and fa and hi from the Wikidata snapshot (WIKIDATA_LANGS)
+                        names, and fa, hi and ms from the Wikidata snapshots (WIKIDATA_LANGS)
 
 `id` is the GeoNames geonameId, the stable key the name files join on.
 
@@ -34,7 +36,7 @@ with nothing downloaded:
 
     tools/build-city-db.py --wikidata-only
 """
-import csv, io, math, os, re, sys, tempfile, unicodedata, urllib.request, zipfile
+import csv, io, math, os, re, string, sys, tempfile, unicodedata, urllib.request, zipfile
 
 BASE = "https://download.geonames.org/export/dump/"
 CITIES_URL = BASE + "cities15000.zip"
@@ -584,6 +586,24 @@ NAME_FIXES = {
         "4560349": "فلاڈیلفیا",
         "4990510": "ڈئربورن",  # Dearborn: GeoNames had ", Michigan" after it
     },
+    # Malay: the eleven names the website's 73 cities carry in site/cities.tsv that are not the English name, each
+    # checked on 4 December 2026 against the city's Wikidata label and Wikipedia title (Kaherah, Iskandariah and Singapura
+    # are Malay's own names; the rest write the English name without GeoNames' marks or in Malay's spelling). They
+    # win over the snapshot, and the snapshot's rule leaves out a label that differs from the English name by marks
+    # alone (WIKIDATA_LANGS), so the four marks-only ones are here by hand.
+    "ms": {
+        "107304": "Buraidah",  # Buraydah
+        "107968": "Taif",  # Ta’if
+        "286621": "Salalah",  # Şālālah
+        "311046": "Izmir",  # İzmir
+        "359783": "Asyut",  # Assiut
+        "359792": "Aswan",  # Aswān
+        "360630": "Kaherah",  # Cairo
+        "360761": "Mansoura",  # Al Mansurah
+        "361058": "Iskandariah",  # Alexandria
+        "1880252": "Singapura",  # Singapore
+        "2530335": "Tanjah",  # Tangier
+    },
 }
 
 
@@ -699,6 +719,23 @@ NAME_DROPS = {
         "6992326": "Mohali: the label is Ajitgarh, another name",
         "10630003": "Xuzhou: the label (Suzhou) is neither city's name",
     },
+    # Malay: the label is not the city's name, or the website's own checked name (site/cities.tsv, 4 December 2026)
+    # is the English one and the file must not say otherwise. Each was judged on 18 December 2026 from the item's
+    # English label, the label and the city's English name; the rest of the file wants a native read before release.
+    "ms": {
+        "109223": "Madinah: the website's name is Madinah; the label is its full name, Madinah al-Munawwarah",
+        "2800866": "Brussels: the website's name is Brussels; the label is Brussel, the Dutch form",
+        "2991153": "Muret: the label is the L'Herm airport's, Lapangan Terbang",
+        "3439389": "Asuncion: the label names a volcano, Gunung Berapi, not the capital",
+        "1563241": "Uong Bi: the label, Uong B, is cut short",
+        "1261012": "Dharashiv: the label is Osmanabad, its former name",
+        "1269939": "Narmadapuram: the label is Hoshangabad, its former name",
+        "1275701": "Vijayapura: the label is Bijapur, its former name",
+        "1270752": "Kalaburagi: the label is Gulbarga, its former name",
+        "1273626": "Medininagar: the label is Daltonganj, its former name",
+        "964420": "Gqeberha: the label is Port Elizabeth, its former name",
+        "616062": "Vagharshapat: the label is Echmiadzin, its former name",
+    },
 }
 
 
@@ -725,8 +762,9 @@ NAME_DROPS = {
 # city's English name as its English label, that item alone speaks for the city; the labels left must then agree.
 # A city with no label left keeps its English name, as a city with no name in GeoNames does in the other six.
 # NAME_FIXES' "fa" and "hi" win over the snapshot, as for the others.
-WIKIDATA_LANGS = ["fa", "hi"]
+WIKIDATA_LANGS = ["fa", "hi", "ms"]
 WIKIDATA_SNAPSHOT = "tools/city-names-wikidata.tsv"
+WIKIDATA_MS_SNAPSHOT = "tools/city-names-wikidata-ms.tsv"
 WIKIDATA_FAR_KM = 50
 # Where none of the items with a city's GeoNames id gives it a Persian or a Hindi name and the city is one of the 300
 # most populous or a national capital, the snapshot may also hold the city's own item found another way (its match
@@ -746,6 +784,10 @@ PERSIAN_FOLD = {chr(0x064A): chr(0x06CC), chr(0x0649): chr(0x06CC), chr(0x0643):
 # joiners a conjunct may ask for, a space and a hyphen.
 HINDI_ALLOWED = {chr(c) for c in list(range(0x0900, 0x0964)) + list(range(0x0971, 0x0980))}
 HINDI_ALLOWED |= {chr(0x200C), chr(0x200D), " ", "-"}
+# Malay: Latin letters without marks, a space, a hyphen and an apostrophe (the straight one; Wikidata's curly one is
+# not taken, and a name that needs another letter is the English name's job).
+MALAY_ALLOWED = set(string.ascii_letters) | {" ", "-", "'"}
+WIKIDATA_ALLOWED = {"fa": PERSIAN_ALLOWED, "hi": HINDI_ALLOWED, "ms": MALAY_ALLOWED}
 # Invisible direction marks some labels carry; they are left out, not a reason to drop the label.
 DIRECTION_MARKS = {chr(c) for c in (0x061C, 0x200E, 0x200F, 0x202A, 0x202B, 0x202C, 0x202D, 0x202E)}
 QUALIFIER_MARKS = set("(),/") | {chr(0x060C), chr(0x066C), chr(0xFF0C)}
@@ -758,6 +800,10 @@ WIKIDATA_UNITS = {
     "hi": {"\u091c\u093c\u093f\u0932\u093e", "\u091c\u093f\u0932\u093e", "\u092e\u0902\u0921\u0932",
            "\u092a\u094d\u0930\u093e\u0902\u0924", "\u092a\u094d\u0930\u093e\u0928\u094d\u0924", "\u0924\u0939\u0938\u0940\u0932",
            "\u0928\u0917\u0930\u092a\u093e\u0932\u093f\u0915\u093e", "\u0935\u093f\u0936\u094d\u0935\u0935\u093f\u0926\u094d\u092f\u093e\u0932\u092f"},
+    # Malay, compared in lower case: district (daerah, jajahan, and Indonesia's kabupaten and kecamatan), state
+    # (negeri), territory (wilayah), province (provinsi), council, municipality and university.
+    "ms": {"daerah", "jajahan", "negeri", "wilayah", "majlis", "perbandaran", "universiti", "kabupaten", "kecamatan",
+           "provinsi", "lapangan"},
 }
 # Words in an item's English label that make it another kind of place than a town: such an item is set aside, as a
 # far one is (the University of Bandung Raya carries Bandung's GeoNames id).
@@ -806,16 +852,23 @@ PLACE_WORDS = {
         "\u092e\u0939\u093e\u0928\u0917\u0930\u092a\u093e\u0932\u093f\u0915\u093e",
         "\u092c\u0902\u0926\u0930\u0917\u093e\u0939", "\u092a\u094b\u0930\u094d\u091f",
     },
+    # Malay, compared in lower case: city (bandar, bandaraya), town (pekan), village (kampung), fort or city (kota)
+    # and port (pelabuhan). "Bandar Seri Begawan" and "Kota Kinabalu" keep their word, as their English names hold it.
+    # Wikidata's Malay label is often the English one with a word added ("Zanzibar City", "City of Kisumu"), so the
+    # English words count too.
+    "ms": {"bandar", "bandaraya", "pekan", "kampung", "kota", "pelabuhan", "city", "town", "district", "county",
+           "province", "municipality", "village", "munisipaliti"},
 }
 PLACE_WORDS_LATIN = ("city", "town", "shahr", "shahar", "nagar", "ciudad", "cite", "madinat", "kasba", "qasba",
                      "village", "gaon", "gram", "panchayat", "commune", "cantonment", "cantt", "county", "district",
                      "province", "pradesh", "state", "municipality", "nigam", "port", "bandar", "pelabuhan", "harbour",
-                     "harbor")
+                     "harbor", "bandaraya", "pekan", "kampung", "kota")
 
 
 def adds_place_word(lang: str, name: str, english: str) -> bool:
     """True if [name] holds a word of PLACE_WORDS that the city's English name does not."""
-    if not PLACE_WORDS[lang].intersection(name.split(" ")):
+    words = name.lower().split(" ") if lang == "ms" else name.split(" ")
+    if not PLACE_WORDS[lang].intersection(words):
         return False
     key = latin_key(english)
     return not any(word in key for word in PLACE_WORDS_LATIN)
@@ -833,16 +886,24 @@ def wikidata_label(lang: str, label: str, english: str) -> tuple[str | None, str
         return None, "qualifier"
     if latin_key(s) == latin_key(english):
         return None, "english"
-    if any(c not in (PERSIAN_ALLOWED if lang == "fa" else HINDI_ALLOWED) for c in s):
+    if any(c not in WIKIDATA_ALLOWED[lang] for c in s):
         return None, "script"
-    if any(word in WIKIDATA_UNITS[lang] for word in s.split(" ")):
+    if any(word in WIKIDATA_UNITS[lang] for word in (s.lower() if lang == "ms" else s).split(" ")):
         return None, "unit"
     return s, "name"
 
 
 def read_wikidata_snapshot(path: str) -> dict:
-    """geonameId -> [{qid, fa, hi, en, lat, lon, fetched, match}] from the snapshot, in its order."""
+    """geonameId -> [{qid, fa, hi, ms, en, lat, lon, fetched, match}] from the snapshot, in its order. The ms cell is the
+    item's label in WIKIDATA_MS_SNAPSHOT, empty where that file has none or does not exist."""
     items = {}
+    malay = {}
+    if os.path.exists(WIKIDATA_MS_SNAPSHOT):
+        with open(WIKIDATA_MS_SNAPSHOT, encoding="utf-8") as fh:
+            for line in fh:
+                cells = line.rstrip("\n").split("\t")
+                if not line.startswith("#") and len(cells) > 1 and cells[0] != "qid":
+                    malay[cells[0]] = cells[1]
     with open(path, encoding="utf-8") as fh:
         lines = [line.rstrip("\n") for line in fh if not line.startswith("#")]
     header = lines[0].split("\t")
@@ -850,6 +911,7 @@ def read_wikidata_snapshot(path: str) -> dict:
         if not line:
             continue
         row = dict(zip(header, line.split("\t")))
+        row["ms"] = malay.get(row["qid"], "")
         items.setdefault(row["geonameId"], []).append(row)
     return items
 
