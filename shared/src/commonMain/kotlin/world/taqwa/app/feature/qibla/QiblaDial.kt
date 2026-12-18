@@ -127,7 +127,7 @@ fun QiblaDial(
     // every locale, which is correct: a compass does not flip because the surrounding text does.
     // Every position below is a fraction of the box, so the dial is the same drawing at any
     // diameter — [diameter] is only ever smaller than [DialSize], when a sideways screen is too
-    // short to give the full dial its room.
+    // short to give the full dial its room, or a short phone's help needs it (H3-3).
     Canvas(
         modifier
             .size(diameter)
