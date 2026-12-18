@@ -691,8 +691,10 @@ class RecitationController(
             sheetAyah = ayah
             sheetPassage = passage
             // The newest ask is the one waiting: a play still waiting on another surah would
-            // close this sheet when that surah landed, and start under it.
-            pending = null
+            // start under this sheet when that surah landed. A voice switch waiting on the surah
+            // being heard (spec §14.3) is no play asked for by name: it goes on waiting, and
+            // lands under the sheet.
+            if (pending?.follow != true) pending = null
             voice?.let { armIfArriving(it.id, surah) }
             sheetSurah.value = surah
         }
@@ -725,27 +727,32 @@ class RecitationController(
     }
 
     /**
-     * The open sheet's surah asked for, by a confirm or by the whole Quran from the sheet: [play]
-     * waits for it to land, or goes ahead now if it already has, so the sheet never fetches a
-     * surah the phone holds (a cancel that arrived after the commit leaves one behind its
-     * Download button). True when it went ahead.
+     * The open sheet's surah asked for, by a confirm, a Retry or the whole Quran from the sheet:
+     * [play] waits for it to land, or goes ahead now if it already has, so the sheet never fetches
+     * a surah the phone holds (a cancel that arrived after the commit leaves one behind its
+     * Download button). True when it went ahead. Going ahead is still the newest ask's: the
+     * library collector may have landed this very play first (the surah's commit and the tap a
+     * frame apart), or another ask replaced it, and then it does not start again.
      */
     private fun askFor(play: PendingPlay): Boolean {
         pending = play
         if (play.surah !in downloaded.value) return false
-        scope.launch { land(play) }
+        scope.launch { if (pending === play) land(play) }
         return true
     }
 
     /**
      * The play [waiting] was for, its surah now on the phone: the sheet that promised it closes,
-     * and the surah starts. [voice] is for a caller that has just written the reciter setting,
-     * which [reciter] may not have caught up with yet.
+     * and the surah starts. A sheet the reader has opened since on another surah stays (a voice
+     * switch landing under it). [voice] is for a caller that has just written the reciter
+     * setting, which [reciter] may not have caught up with yet.
      */
     private suspend fun land(waiting: PendingPlay, voice: Reciter? = null) {
         pending = null
-        sheetSurah.value = null
-        sheetPassage = null
+        if (sheetSurah.value == waiting.surah) {
+            sheetSurah.value = null
+            sheetPassage = null
+        }
         // An adhkar page's passage (adhkar spec §3.5) is played as the page asked for it,
         // whatever else is loaded: it is never a switch.
         waiting.passage?.let { passage ->
@@ -880,8 +887,7 @@ class RecitationController(
         val voice = reciter.value ?: return
         // A Retry is an ask, as a confirm is, and arms the play the sheet promises as it reads
         // now: a sheet opened on a refusal had nothing waiting on it.
-        pending = sheetPlay(voice.id, surah)
-        scope.launch { downloader.retry(DownloadKey(voice.id, surah)) }
+        if (!askFor(sheetPlay(voice.id, surah))) scope.launch { downloader.retry(DownloadKey(voice.id, surah)) }
     }
 
     /** Closes the sheet without cancelling: spec §5.4 lets the reader go on reading while a

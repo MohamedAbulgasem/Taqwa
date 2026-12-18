@@ -2972,4 +2972,48 @@ class RecitationControllerTest {
             assertEquals(listOf(Triple("ar.alafasy", 112, 3)), harness.player.loads)
             assertNull(controller.state.value.sheet)
         }
+
+    /**
+     * A voice switch waiting on its copy of the surah being heard (spec §14.3) is not a play the
+     * reader asked for by name: a sheet opened meanwhile on another surah leaves it waiting, and
+     * it lands under that sheet, which stays.
+     */
+    @Test
+    fun `a voice switch still waiting lands under a sheet opened since on another surah`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val harness = Harness()
+            harness.library.put("ar.alafasy", setOf(112))
+            val controller = controller(harness, backgroundScope)
+            controller.requestPlay(112, 1)
+            harness.player.emit(
+                PlaybackState(reciterId = "ar.alafasy", surah = 112, ayah = 3, ayahCount = 4, playing = true),
+            )
+            controller.pickReciter("ar.husary")
+            controller.confirmDownload(allowMobileOnce = false)
+            controller.dismissSheet()
+
+            controller.requestPlay(2, 255)
+            harness.library.put("ar.husary", setOf(112))
+
+            assertEquals(Triple("ar.husary", 112, 3), harness.player.loads.last())
+            assertEquals(2, controller.state.value.sheet?.surah)
+        }
+
+    /** A refusal still on record for a copy the phone has come to hold since: Retry plays it, as a
+     * confirm does, rather than fetching it again. */
+    @Test
+    fun `a retry for a surah already on the phone plays it instead of fetching it again`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val harness = Harness()
+            val controller = controller(harness, backgroundScope)
+            harness.downloader.emit(mapOf(DownloadKey("ar.alafasy", 2) to DownloadState.Failed(DownloadFailure.SERVER)))
+            controller.requestPlay(2, 255)
+            harness.library.put("ar.alafasy", setOf(2))
+
+            controller.retryDownload()
+
+            assertTrue(harness.downloader.enqueued.isEmpty())
+            assertEquals(listOf(Triple("ar.alafasy", 2, 255)), harness.player.loads)
+            assertNull(controller.state.value.sheet)
+        }
 }
