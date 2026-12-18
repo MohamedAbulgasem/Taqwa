@@ -69,6 +69,21 @@ suspend fun DownloadConditions.refusal(allowMetered: Boolean): DownloadFailure? 
 }
 
 /**
+ * The kind of network an iPhone's path is, from the interfaces it uses (bug hunt B13): mobile data
+ * only when the path runs over cellular and over neither Wi-Fi nor a wire.
+ *
+ * The interface, not the path's "expensive" flag: a personal hotspot is expensive but arrives on
+ * the Wi-Fi interface, and the owner's rule is that it counts as Wi-Fi. A path over Wi-Fi that also
+ * lists cellular is Wi-Fi, and one over another interface alone (a VPN can be) is not known to be
+ * mobile data, so neither is refused for it.
+ */
+internal fun networkKindOf(satisfied: Boolean, usesCellular: Boolean, usesWifi: Boolean, usesWired: Boolean): NetworkKind = when {
+    !satisfied -> NetworkKind.NONE
+    usesCellular && !usesWifi && !usesWired -> NetworkKind.METERED
+    else -> NetworkKind.UNMETERED
+}
+
+/**
  * The bytes the downloads already accepted still have to write: room they will take that free
  * space does not show yet (bug hunt B2).
  *
@@ -97,6 +112,25 @@ internal fun stillToLand(states: Map<DownloadKey, DownloadState>, sizeOf: (Downl
  */
 internal fun ranPastSurah(status: Int, startedAt: Long, written: Long, expected: Long): Boolean =
     (if (status == 206) startedAt + written else written) > expected
+
+/**
+ * The state a relaunched iPhone app gives a task iOS is still carrying for it (bug hunt B12):
+ * [base] is the part its Range continues, [received] what the task has had since, [total] the
+ * surah's published size. The same rule as a task's first report when it is created: Queued only
+ * when no part of it is on disk, because that is what [stillToLand] counts as the whole surah.
+ */
+internal fun adoptedState(base: Long, received: Long, total: Long): DownloadState =
+    if (base + received > 0L) DownloadState.Downloading(base + received, total) else DownloadState.Queued
+
+/**
+ * The downloader's states after the tasks read back at launch ([seeds]) are adopted: a state the
+ * process already holds ([current]) wins, because it came from the task itself or from this
+ * process's own start, and is newer than the read.
+ */
+internal fun adoptSeeds(
+    current: Map<DownloadKey, DownloadState>,
+    seeds: Map<DownloadKey, DownloadState>,
+): Map<DownloadKey, DownloadState> = seeds + current
 
 /** What iOS's start() does with one surah of a request ([admit]). */
 internal sealed interface Admission {

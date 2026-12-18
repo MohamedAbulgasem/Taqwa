@@ -190,4 +190,83 @@ class RecitationLibraryTest {
         assertEquals(emptySet(), library.downloaded("ar.alafasy").first())
         assertEquals(0L, library.bytesUsedTotal())
     }
+
+    // ── A download that lands, or a surah deleted, while reconcile scans the disk (B10) ─────
+
+    private val alafasy = SettingsKeys.recitationDownloadedKey("ar.alafasy")
+
+    /**
+     * A whole-Quran batch still running when the app was closed commits at the next launch, in
+     * the moment between reconcile's scan of the disk and its edit of the registry: the surah is
+     * at its own name and in the registry, as `commit` leaves it, and the scan never saw it.
+     */
+    @Test
+    fun reconcileKeepsASurahCommittedWhileTheDiskWasBeingScanned() = runTest {
+        val inner = dataStore()
+        writeSurah("ar.alafasy", 1)
+        inner.edit { it[alafasy] = setOf("1") }
+        val library = library(HookedStore(inner) {
+            writeSurah("ar.alafasy", 5)
+            inner.edit { it[alafasy] = setOf("1", "5") }
+        })
+        library.reconcile()
+        assertEquals(setOf(1, 5), library.downloaded("ar.alafasy").first())
+    }
+
+    /** The mirror: a surah deleted in that moment, file first and then the registry, as `delete` does. */
+    @Test
+    fun reconcileDoesNotResurrectASurahDeletedWhileTheDiskWasBeingScanned() = runTest {
+        val inner = dataStore()
+        writeSurah("ar.alafasy", 1)
+        writeSurah("ar.alafasy", 2)
+        inner.edit { it[alafasy] = setOf("1", "2") }
+        val library = library(HookedStore(inner) {
+            fs.delete(paths.surahFile("ar.alafasy", 2))
+            inner.edit { it[alafasy] = setOf("1") }
+        })
+        library.reconcile()
+        assertEquals(setOf(1), library.downloaded("ar.alafasy").first())
+        assertFalse(fs.exists(paths.surahFile("ar.alafasy", 2)))
+    }
+
+    /**
+     * What a surah the scan and the registry disagree on is decided by: the file standing up on
+     * its own (`isWhole`), never merely being there. A registered surah whose file is cut short
+     * is dropped, and the file is left where it is.
+     */
+    @Test
+    fun reconcileDropsARegisteredSurahWhoseFileIsOnlyHalfThere() = runTest {
+        val store = dataStore()
+        store.edit { it[alafasy] = setOf("7") }
+        writeSurah("ar.alafasy", 7, surah.copyOfRange(0, surah.size - 8))
+        val library = library(store)
+        library.reconcile()
+        assertEquals(emptySet(), library.downloaded("ar.alafasy").first())
+        assertTrue(fs.exists(paths.surahFile("ar.alafasy", 7)))
+    }
+}
+
+/**
+ * A registry store that runs [beforeFirstUpdate] once, just before its first edit goes through:
+ * for reconcile, the moment after its scan of the disk. The hook writes through [inner], never
+ * through this store.
+ */
+private class HookedStore(
+    private val inner: androidx.datastore.core.DataStore<androidx.datastore.preferences.core.Preferences>,
+    private val beforeFirstUpdate: suspend () -> Unit,
+) : androidx.datastore.core.DataStore<androidx.datastore.preferences.core.Preferences> {
+
+    private var fired = false
+
+    override val data: kotlinx.coroutines.flow.Flow<androidx.datastore.preferences.core.Preferences> get() = inner.data
+
+    override suspend fun updateData(
+        transform: suspend (t: androidx.datastore.preferences.core.Preferences) -> androidx.datastore.preferences.core.Preferences,
+    ): androidx.datastore.preferences.core.Preferences {
+        if (!fired) {
+            fired = true
+            beforeFirstUpdate()
+        }
+        return inner.updateData(transform)
+    }
 }

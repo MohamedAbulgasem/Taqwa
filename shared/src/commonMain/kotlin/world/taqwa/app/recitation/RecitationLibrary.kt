@@ -135,6 +135,14 @@ class RecitationLibrary(
      *
      * A half-written file is neither: it fails `isWhole`, is not adopted, and is left where it is
      * for the downloader to resume or overwrite.
+     *
+     * The disk is scanned before the registry is edited, and a download can commit, or a surah be
+     * deleted, in between: at launch, a whole-Quran batch still running in the background lands
+     * exactly then (bug hunt B10). So the scan decides only what it and the registry agree on. A
+     * surah they disagree on is decided again from the disk inside the edit, which DataStore runs
+     * one at a time with `commit`'s and `delete`'s own registry writes; `commit` moves the file
+     * before it registers the surah and `delete` removes the file before the entry, so the disk
+     * has the later word.
      */
     suspend fun reconcile() {
         val onDisk = scan()
@@ -148,7 +156,11 @@ class RecitationLibrary(
                 val was = decode(prefs[key])
                 val now = onDisk[reciterId].orEmpty()
                 if (was == now) continue
-                if (now.isEmpty()) prefs.remove(key) else prefs[key] = encode(now)
+                val agreed = was intersect now
+                val settled = ((was + now) - agreed).filterTo(HashSet()) { TaqaFile(fileFor(reciterId, it), fs).isWhole() }
+                val next = agreed + settled
+                if (next == was) continue
+                if (next.isEmpty()) prefs.remove(key) else prefs[key] = encode(next)
             }
         }
     }

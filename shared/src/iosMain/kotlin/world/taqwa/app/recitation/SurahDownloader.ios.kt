@@ -29,13 +29,19 @@ import platform.Foundation.NSHTTPURLResponse
 import platform.Foundation.NSMutableURLRequest
 import platform.Foundation.NSOperationQueue
 import platform.Foundation.NSURL
+import platform.Foundation.NSURLErrorDomain
 import platform.Foundation.NSURLSession
 import platform.Foundation.NSURLSessionConfiguration
 import platform.Foundation.NSURLSessionDownloadDelegateProtocol
 import platform.Foundation.NSURLSessionDownloadTask
 import platform.Foundation.NSURLSessionTask
+import platform.Foundation.NSURLSessionTaskStateRunning
+import platform.Foundation.NSURLSessionTaskStateSuspended
 import platform.Foundation.setValue
 import platform.darwin.NSObject
+import platform.Network.nw_interface_type_cellular
+import platform.Network.nw_interface_type_wifi
+import platform.Network.nw_interface_type_wired
 import platform.Network.nw_path_get_status
 import platform.Network.nw_path_monitor_create
 import platform.Network.nw_path_monitor_set_queue
@@ -43,6 +49,7 @@ import platform.Network.nw_path_monitor_set_update_handler
 import platform.Network.nw_path_monitor_start
 import platform.Network.nw_path_monitor_t
 import platform.Network.nw_path_status_satisfied
+import platform.Network.nw_path_uses_interface_type
 import platform.darwin.dispatch_async
 import platform.darwin.dispatch_get_main_queue
 import world.taqwa.app.quran.QuranSource
@@ -65,11 +72,13 @@ private val backgroundCompletions = mutableMapOf<String, () -> Unit>()
  * description, and the session identified by the package name so iOS hands the same tasks back
  * after the app has been suspended, killed or relaunched.
  *
- * The Wi-Fi-only rule is the configuration's `allowsCellularAccess` rather than a reachability
- * poll: iOS then refuses the transfer itself and reports `NSURLErrorDataNotAllowed`, which is
- * exactly [DownloadFailure.NEEDS_WIFI] and is the platform's own answer rather than our guess at
- * it. There is no equivalent of Android's pre-flight metered refusal, and there does not need to
- * be — nothing is transferred either way.
+ * The Wi-Fi-only rule is asked at the tap, as Android's pre-flight check asks it: on mobile data
+ * alone [IosDownloadConditions] answers [NetworkKind.METERED], so a surah the reader has not
+ * allowed onto mobile data is refused at once with [DownloadFailure.NEEDS_WIFI] and the sheet's
+ * "use mobile data this once" (bug hunt B13). iOS itself does not refuse such a task: it holds it,
+ * saying nothing, until Wi-Fi comes back, which the sheet read as waiting for a connection for
+ * good. Once a task exists, the configuration's `allowsCellularAccess` keeps it off mobile data,
+ * and the `NSURLErrorDataNotAllowed` iOS sometimes reports for that is the same refusal.
  */
 @OptIn(ExperimentalForeignApi::class)
 actual class SurahDownloader actual constructor(
@@ -168,6 +177,7 @@ actual class SurahDownloader actual constructor(
         ) {
             val wire = downloadTask.taskDescription ?: return
             val key = DownloadKey.parse(wire) ?: return
+            ended += key
             val temporary = didFinishDownloadingToURL.path?.toPath() ?: return
             val status = (downloadTask.response as? NSHTTPURLResponse)?.statusCode?.toInt() ?: 0
             // A 404 or 410 — the normal outcome once a release asset has been retagged — still
@@ -222,7 +232,6 @@ actual class SurahDownloader actual constructor(
                 // fault and is worth saying; `freeBytes` suspends, so the reason is settled off
                 // the delegate queue.
                 runCatching { fs.delete(part) }
-                val expected = sizes[wire]
                 sizes.remove(wire)
                 scope.launch {
                     // The rule a Retry's precheck applies. Measured after the part and the
@@ -239,7 +248,9 @@ actual class SurahDownloader actual constructor(
         override fun URLSession(session: NSURLSession, task: NSURLSessionTask, didCompleteWithError: NSError?) {
             val wire = task.taskDescription ?: return
             val key = DownloadKey.parse(wire) ?: return
+            ended += key
             val error = didCompleteWithError ?: return
+            val expected = sizes[wire] ?: manifests.reciter(key.reciterId)?.surah(key.surah)?.bytes
             startedAt.remove(wire)
             sizes.remove(wire)
             if (overran[wire] != null) {
@@ -248,6 +259,18 @@ actual class SurahDownloader actual constructor(
                 overran.remove(wire)
                 runCatching { fs.delete(library.partFor(key.reciterId, key.surah)) }
                 report(key, freshFailure(DownloadFailure.SERVER))
+                return
+            }
+            if (error.domain == NSURLErrorDomain && error.code in NSURL_ERROR_FILE) {
+                // iOS's own download service could not write the file it was receiving, before
+                // any of it reached us; the disk filling is the likely reason, but Apple does not
+                // say which of these codes a full disk gives. So the reason is the one a Retry's
+                // precheck would give, and a failed append's above: not enough room only when free
+                // space really is short, the server otherwise. `freeBytes` suspends.
+                scope.launch {
+                    val reason = if (expected == null) DownloadFailure.SERVER else loop.reasonForFailedWrite(expected)
+                    report(key, freshFailure(reason))
+                }
                 return
             }
             when (error.code) {
@@ -292,13 +315,34 @@ actual class SurahDownloader actual constructor(
      */
     private val delegateQueue = NSOperationQueue().apply { maxConcurrentOperationCount = 1 }
 
+    /** Whether the tasks iOS is still carrying for the app are in [reported] yet ([seedOnce]). Under [starting] only. */
+    private var seeded = false
+
+    /**
+     * The surahs whose task this process has heard end (landed, failed or cancelled), so a read of
+     * the sessions made just before cannot bring one back ([adoptTasksOf]). On the delegate queue only.
+     */
+    private val ended = mutableSetOf<DownloadKey>()
+
+    init {
+        // Both sessions from launch, not from the first tap (bug hunt B12): iOS hands a session's
+        // progress, landed files and failures only to a session with its identifier, so a download
+        // still running when the app was closed, or one that finished meanwhile, was heard from
+        // only once the reader asked for a surah again. After the delegate and its queue, which
+        // the sessions are built with: properties are set in the order they are written. Then
+        // the tasks the sessions are still carrying are read into the states ([seedOnce]).
+        attach()
+        scope.launch { starting.withLock { runCatching { seedOnce() } } }
+    }
+
     private fun makeSession(identifier: String, allowsCellular: Boolean): NSURLSession =
         NSURLSession.sessionWithConfiguration(backgroundConfiguration(identifier, allowsCellular), delegate, delegateQueue)
 
     /**
      * Rebuilds both sessions so iOS can deliver the callbacks it has been holding. Called from
      * `iOSApp.swift` when the system relaunches the app for a background session — a session's
-     * delegate callbacks only arrive once a session with that identifier exists again.
+     * delegate callbacks only arrive once a session with that identifier exists again — and,
+     * since the same is true of every launch, when the downloader is built.
      */
     fun attach() {
         wifiSession
@@ -334,7 +378,81 @@ actual class SurahDownloader actual constructor(
         runCatching { start(listOf(key.surah), key.reciterId, false) }
     }
 
+    /**
+     * Reads the downloads iOS is still carrying for the app into [reported], once per process (bug
+     * hunt B12). When the reader reopens the app during a whole Quran, its tasks are still in the
+     * sessions, most of them not started yet, and none is reported until it calls back: the
+     * Settings row offered the download again, a tap started every surah a second time on the
+     * same `.part`, and the room they would still take was not reserved (B2). Each one comes back
+     * as its surah's state, the part its Range continues and what it has received since
+     * ([adoptedState]), with the start and the size its progress is counted from.
+     *
+     * Under [starting], from the launch and from every [start] until it has worked, so a tap made
+     * as the app opens waits for the read instead of racing it. Listing a session's tasks opens no
+     * connection. A catalogue that cannot be read, or a read that has not come back within
+     * [SEED_WAIT_MS], leaves it to the next start.
+     */
+    private suspend fun seedOnce() {
+        if (seeded) return
+        val manifest = try {
+            manifests.current()
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (e: Exception) {
+            return
+        }
+        val reads = listOf(wifiSession, mobileSession).map { adoptTasksOf(it, manifest) }
+        seeded = withTimeoutOrNull(SEED_WAIT_MS) { reads.forEach { it.await() } } != null
+    }
+
+    /**
+     * Lists [session]'s tasks and adopts the live ones into [reported] ([seedOnce]); completes once
+     * they are there. The adoption runs on the delegate queue, one at a time with the delegate's
+     * own callbacks: a task listed here that lands, fails or is cancelled before it is adopted has
+     * been heard end by then ([ended]), and is left to what its callbacks reported, or a surah
+     * already committed and cleared would come back as a download on its way and stay there. A
+     * state the process already holds wins ([adoptSeeds]).
+     */
+    private fun adoptTasksOf(session: NSURLSession, manifest: RecitationManifest): CompletableDeferred<Unit> {
+        val adopted = CompletableDeferred<Unit>()
+        session.getTasksWithCompletionHandler { _, _, downloads ->
+            delegateQueue.addOperationWithBlock {
+                val seeds = mutableMapOf<DownloadKey, DownloadState>()
+                downloads?.forEach { task ->
+                    // A throw here would end the app: this is a block iOS calls.
+                    runCatching { adopt(task as? NSURLSessionDownloadTask, manifest) }.getOrNull()?.let { seeds += it }
+                }
+                reported.update { current -> adoptSeeds(current, seeds) }
+                adopted.complete(Unit)
+            }
+        }
+        return adopted
+    }
+
+    /**
+     * One task's state for [adoptTasksOf], or null when it is not one to adopt: not running (a
+     * task being cancelled or completed still has its callbacks to come), heard end already, or
+     * a surah the catalogue does not hold. Gives the task the start and the size its progress is
+     * counted from, unless this process has already given it one.
+     */
+    private fun adopt(task: NSURLSessionDownloadTask?, manifest: RecitationManifest): Pair<DownloadKey, DownloadState>? {
+        if (task == null || (task.state != NSURLSessionTaskStateRunning && task.state != NSURLSessionTaskStateSuspended)) return null
+        val wire = task.taskDescription ?: return null
+        val key = DownloadKey.parse(wire) ?: return null
+        if (key in ended) return null
+        val asset = manifest.reciter(key.reciterId)?.surah(key.surah) ?: return null
+        // The part is appended to only when a task lands, so while one is alive it is exactly what
+        // the task's Range continues from; a part as large as the surah is fetched afresh (startTask).
+        val part = fs.metadataOrNull(library.partFor(key.reciterId, key.surah))?.size ?: 0L
+        val base = if (part < asset.bytes) part else 0L
+        startedAt.setIfAbsent(wire, base)
+        sizes.setIfAbsent(wire, asset.bytes)
+        return key to adoptedState(base, task.countOfBytesReceived, asset.bytes)
+    }
+
     private suspend fun start(surahs: List<Int>, reciterId: String, allowMobileOnce: Boolean) = starting.withLock {
+        // A tap as the app opens waits for the read of what iOS is still carrying (B12).
+        seedOnce()
         if (surahs.isEmpty()) return@withLock
         val manifest = manifests.current()
         val reciter = manifest.reciter(reciterId) ?: return@withLock
@@ -354,10 +472,9 @@ actual class SurahDownloader actual constructor(
             // chooses, so free space has not moved yet, and a whole Quran used to be accepted
             // surah by surah against the same figure until it filled the phone. A refusal is
             // reported and the loop goes on, so a smaller surah further on can still fit.
-            // What this process has seen is all it counts: after iOS relaunches the app, the
-            // tasks still running in the session are not in `reported` until they call back,
-            // so the reservation holds within one process until the sessions are re-read at
-            // launch (bug hunt B12, its own later fix).
+            // The tasks iOS was still carrying when the app was opened count too, and a surah
+            // among them is on its way: [seedOnce], above, reads them into `reported` first
+            // (bug hunt B12).
             val admission = loop.admit(key, asset, allowCellular, reported.value) { other ->
                 manifest.reciter(other.reciterId)?.surah(other.surah)?.bytes
             }
@@ -479,6 +596,16 @@ actual class SurahDownloader actual constructor(
         const val NSURL_ERROR_NOT_CONNECTED = -1009L
         const val NSURL_ERROR_NETWORK_LOST = -1005L
         const val NSURL_ERROR_DATA_NOT_ALLOWED = -1020L
+
+        /** NSURLErrorCannotCreateFile (-3000) to NSURLErrorCannotMoveFile (-3005): a file the system could not write. */
+        val NSURL_ERROR_FILE = -3005L..-3000L
+
+        /**
+         * How long a start waits for the sessions' tasks to be read ([seedOnce]): the read is the
+         * phone's own list and comes back in milliseconds, and a bound keeps one that never does
+         * from holding up every later download.
+         */
+        const val SEED_WAIT_MS = 3_000L
     }
 }
 
@@ -496,14 +623,15 @@ internal fun backgroundConfiguration(identifier: String, allowsCellular: Boolean
     }
 
 /**
- * Free space on the volume Application Support lives on, and whether there is a network at all.
+ * Free space on the volume Application Support lives on, and what kind of network the phone is on.
  *
- * **Metered is still the session configuration's question**, not this one (see above): refusing
- * here as well would refuse a download iOS is perfectly willing to make over Wi-Fi. But *no
- * connection at all* has to be answered before a task is created, or the reader in a dead spot is
- * shown a progress bar for a transfer that has not begun — the same defect the Android side had.
- * So this answers only two of the three: [NetworkKind.NONE] when the path is unsatisfied,
- * [NetworkKind.UNMETERED] otherwise.
+ * The network has to be answered before a task is created. With *no connection at all* the reader
+ * in a dead spot was shown a progress bar for a transfer that had not begun, the defect the Android
+ * side had too; on *mobile data alone* a Wi-Fi-only surah was created all the same and iOS held it
+ * without a word (bug hunt B13). So this answers all three, from the interface the system's path
+ * uses ([networkKindOf]): [NetworkKind.NONE] when the path is unsatisfied, [NetworkKind.METERED] on
+ * cellular alone, and [NetworkKind.UNMETERED] otherwise, a personal hotspot included, since it
+ * arrives over Wi-Fi.
  */
 @OptIn(ExperimentalForeignApi::class)
 class IosDownloadConditions : DownloadConditions {
@@ -514,8 +642,7 @@ class IosDownloadConditions : DownloadConditions {
         IosNetworkPath.start()
     }
 
-    override suspend fun network(): NetworkKind =
-        if (IosNetworkPath.connected()) NetworkKind.UNMETERED else NetworkKind.NONE
+    override suspend fun network(): NetworkKind = IosNetworkPath.kind()
 
     override suspend fun freeBytes(): Long {
         val directory = recitationFilesDirectory().toString()
@@ -542,6 +669,8 @@ private class AtomicLongMap {
 
     operator fun set(key: String, value: Long) = mutate { it + (key to value) }
 
+    fun setIfAbsent(key: String, value: Long) = mutate { if (key in it) it else it + (key to value) }
+
     fun remove(key: String) = mutate { it - key }
 
     private fun mutate(change: (Map<String, Long>) -> Map<String, Long>) {
@@ -553,18 +682,19 @@ private class AtomicLongMap {
 }
 
 /**
- * `NWPathMonitor`, once for the process: is there a network the system would let a transfer over.
+ * `NWPathMonitor`, once for the process: what kind of network the system would let a transfer over.
  *
  * A monitor rather than a one-shot check because Network.framework has no one-shot check — the
- * path arrives on a callback. The first answer takes a few milliseconds, so [connected] waits a
- * moment for it and **defaults to connected** if it has not come: a downloader that refused
- * because it had not been told yet would refuse the first tap of every launch.
+ * path arrives on a callback. The first answer takes a few milliseconds, so [kind] waits a
+ * moment for it and **defaults to connected, not on mobile data** if it has not come: a downloader
+ * that refused because it had not been told yet would refuse the first tap of every launch.
  */
 @OptIn(ExperimentalForeignApi::class)
 private object IosNetworkPath {
 
+    /** One value rather than a flag per interface, so a change of network is never read half-made. */
     @Volatile
-    private var satisfied = true
+    private var current = NetworkKind.UNMETERED
 
     private val first = CompletableDeferred<Unit>()
 
@@ -576,17 +706,26 @@ private object IosNetworkPath {
         val made = nw_path_monitor_create() ?: return
         monitor = made
         nw_path_monitor_set_update_handler(made) { path ->
-            satisfied = path != null && nw_path_get_status(path) == nw_path_status_satisfied
+            current = if (path == null) {
+                NetworkKind.NONE
+            } else {
+                networkKindOf(
+                    satisfied = nw_path_get_status(path) == nw_path_status_satisfied,
+                    usesCellular = nw_path_uses_interface_type(path, nw_interface_type_cellular),
+                    usesWifi = nw_path_uses_interface_type(path, nw_interface_type_wifi),
+                    usesWired = nw_path_uses_interface_type(path, nw_interface_type_wired),
+                )
+            }
             first.complete(Unit)
         }
         nw_path_monitor_set_queue(made, dispatch_get_main_queue())
         nw_path_monitor_start(made)
     }
 
-    suspend fun connected(): Boolean {
+    suspend fun kind(): NetworkKind {
         start()
         withTimeoutOrNull(FIRST_ANSWER_MS) { first.await() }
-        return satisfied
+        return current
     }
 
     /** Long enough for a path that is already known, short enough not to be felt under a thumb. */
