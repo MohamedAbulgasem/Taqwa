@@ -628,6 +628,7 @@
     <string name="qibla_best_effort_title">Pusula kullanılamıyor</string>
     <string name="qibla_best_effort_calibration">Bu telefonun pusulası kalibre edilemedi. Gösterilen açı ve mesafe doğru — bunları ayrı bir pusulayla kullanın.</string>
     <string name="qibla_best_effort_interference">Buradaki manyetik girişim bu telefonun pusulası için fazla güçlü. Gösterilen açı ve mesafe doğru — bunları ayrı bir pusulayla kullanın.</string>
+    <string name="qibla_near_kaaba">Kâbe’ye yakınsınız: doğrudan ona yönelin. Pusula bu kadar yakında yönü doğru gösteremez.</string>
     <string name="qibla_distance">Mekke · %1$s km uzakta</string>
     <string name="qibla_bearing">%1$s°</string>
     <string name="qibla_cardinal_north">K</string>

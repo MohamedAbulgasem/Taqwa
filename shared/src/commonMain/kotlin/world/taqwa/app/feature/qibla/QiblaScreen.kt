@@ -61,6 +61,7 @@ import world.taqwa.app.resources.qibla_facing_qibla
 import world.taqwa.app.resources.qibla_hold_flat
 import world.taqwa.app.resources.qibla_interference_help
 import world.taqwa.app.resources.qibla_interference_title
+import world.taqwa.app.resources.qibla_near_kaaba
 import world.taqwa.app.resources.qibla_needs_calibrating
 import world.taqwa.app.resources.qibla_no_sensor_body
 import world.taqwa.app.resources.qibla_no_sensor_title
@@ -120,8 +121,10 @@ fun QiblaScreen(state: QiblaUiState, onBack: () -> Unit, modifier: Modifier = Mo
                 // Not amber: nothing here is going to be fixed by doing something, so this is a
                 // statement of fact in the secondary colour rather than a call to action.
                 is QiblaUiState.BestEffort -> SubtitleLook(Res.string.qibla_best_effort_title, colors.textSecondary)
+                // Near the Kaaba the compass has no state worth a word: the line below says it all.
+                QiblaUiState.NearKaaba -> null
             }
-            Subtitle(stringResource(subtitle.text), subtitle.color, subtitle.weight)
+            if (subtitle != null) Subtitle(stringResource(subtitle.text), subtitle.color, subtitle.weight)
 
             // The dial and its readout sit as one block in the middle of what is left, rather than
             // riding at the top of a mostly empty screen.
@@ -132,6 +135,9 @@ fun QiblaScreen(state: QiblaUiState, onBack: () -> Unit, modifier: Modifier = Mo
             // node draws nothing differently.
             val dial = when (state) {
                 is QiblaUiState.NoSensor -> null
+                // Nothing that points (H3-1): the place the app holds can be kilometres from the
+                // phone, and this close that turns the bearing anywhere.
+                QiblaUiState.NearKaaba -> null
                 is QiblaUiState.Searching -> DialLook(state.headingDegrees, state.bearingDegrees, aligned = false, dimmed = false)
                 is QiblaUiState.Aligned -> DialLook(state.headingDegrees, state.bearingDegrees, aligned = true, dimmed = false)
                 // No needle, as in best effort: a heading the gate does not trust is no
@@ -169,6 +175,12 @@ fun QiblaScreen(state: QiblaUiState, onBack: () -> Unit, modifier: Modifier = Mo
                 }
 
                 is QiblaUiState.Searching -> Readout(state.bearingDegrees, state.distanceKm)
+
+                // In the dial's place, one line: the owner's words, 18 December 2026. No bearing
+                // and no distance, the two numbers the place gets wrong this close. A polite live
+                // region on the text itself, so a screen reader is told it as it comes; it never
+                // changes, so it is told once.
+                QiblaUiState.NearKaaba -> Help(stringResource(Res.string.qibla_near_kaaba), live = true)
 
                 is QiblaUiState.Aligned -> Readout(state.bearingDegrees, state.distanceKm)
 
@@ -263,15 +275,21 @@ private fun turnWords(guidance: Guidance): String = pluralStringResource(
     LocalPlatformFormat.current.localizedDigits(guidance.degrees),
 )
 
-/** The one paragraph of body copy the non-pointing states share, so they stay identical. */
+/**
+ * The one paragraph of body copy the non-pointing states share, so they stay identical. [live]
+ * makes it a polite live region, on the text's own node: CMP 1.12.1's iOS mediator announces a live
+ * region only from that node's own label.
+ */
 @Composable
-private fun Help(text: String) {
+private fun Help(text: String, live: Boolean = false) {
     Text(
         text,
         style = TaqwaText.caption.copy(fontSize = 15.sp, lineHeight = 24.sp),
         color = LocalTaqwaColors.current.textSecondary,
         textAlign = TextAlign.Center,
-        modifier = Modifier.padding(horizontal = 36.dp),
+        modifier = Modifier
+            .padding(horizontal = 36.dp)
+            .then(if (live) Modifier.semantics { liveRegion = LiveRegionMode.Polite } else Modifier),
     )
 }
 

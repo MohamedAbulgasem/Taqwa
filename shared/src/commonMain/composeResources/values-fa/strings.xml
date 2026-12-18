@@ -614,6 +614,7 @@
     <string name="qibla_best_effort_title">قطب‌نما در دسترس نیست</string>
     <string name="qibla_best_effort_calibration">قطب‌نمای این تلفن کالیبره نشد. جهت و فاصلهٔ نمایش‌داده‌شده درست است — آن‌ها را با یک قطب‌نمای جداگانه به کار ببرید.</string>
     <string name="qibla_best_effort_interference">تداخل مغناطیسی اینجا برای قطب‌نمای این تلفن بیش از حد قوی است. جهت و فاصلهٔ نمایش‌داده‌شده درست است — آن‌ها را با یک قطب‌نمای جداگانه به کار ببرید.</string>
+    <string name="qibla_near_kaaba">شما نزدیک کعبه هستید: مستقیم رو به آن بایستید. قطب‌نما از این فاصلهٔ نزدیک نمی‌تواند جهت را دقیق نشان دهد.</string>
     <string name="qibla_distance">مکه · %1$s کیلومتر</string>
     <string name="qibla_bearing">%1$s°</string>
     <string name="qibla_cardinal_north">ش</string>

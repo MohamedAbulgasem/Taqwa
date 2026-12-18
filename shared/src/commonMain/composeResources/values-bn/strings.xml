@@ -609,6 +609,7 @@
     <string name="qibla_best_effort_title">কম্পাস পাওয়া যাচ্ছে না</string>
     <string name="qibla_best_effort_calibration">এই ফোনের কম্পাস ক্যালিব্রেট করা যায়নি। দেখানো দিক ও দূরত্ব সঠিক — আলাদা একটি কম্পাসের সঙ্গে সেগুলো কাজে লাগান।</string>
     <string name="qibla_best_effort_interference">এখানকার চৌম্বকীয় প্রভাব এই ফোনের কম্পাসের জন্য খুব বেশি। দেখানো দিক ও দূরত্ব সঠিক — আলাদা একটি কম্পাসের সঙ্গে সেগুলো কাজে লাগান।</string>
+    <string name="qibla_near_kaaba">আপনি কাবার কাছে আছেন: সরাসরি কাবার দিকে মুখ করুন। এত কাছে কম্পাস সঠিকভাবে দিক দেখাতে পারে না।</string>
     <string name="qibla_distance">মক্কা · %1$s কিমি দূরে</string>
     <string name="qibla_bearing">%1$s°</string>
     <string name="qibla_cardinal_north">উ</string>

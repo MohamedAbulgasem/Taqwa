@@ -604,6 +604,7 @@
     <string name="qibla_best_effort_title">Kompas tidak tersedia</string>
     <string name="qibla_best_effort_calibration">Kompas ponsel ini tidak bisa dikalibrasi. Arah dan jarak yang ditampilkan sudah benar — gunakan keduanya bersama kompas lain.</string>
     <string name="qibla_best_effort_interference">Gangguan magnet di sini terlalu kuat untuk kompas ponsel ini. Arah dan jarak yang ditampilkan sudah benar — gunakan keduanya bersama kompas lain.</string>
+    <string name="qibla_near_kaaba">Anda berada di dekat Ka’bah: menghadaplah langsung ke arahnya. Kompas tidak bisa menunjukkan arah dengan tepat dari jarak sedekat ini.</string>
     <string name="qibla_distance">Makkah · %1$s km dari sini</string>
     <string name="qibla_bearing">%1$s°</string>
     <string name="qibla_cardinal_north">U</string>
