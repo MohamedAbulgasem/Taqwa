@@ -108,8 +108,11 @@ interface DownloaderPort {
     fun cancel(key: DownloadKey)
     suspend fun retry(key: DownloadKey)
 
-    /** "Download the whole Quran for this reciter" (spec §12.8) and the Cancel beside it. */
-    fun enqueueReciter(reciterId: String, allowMobileOnce: Boolean)
+    /**
+     * "Download the whole Quran for this reciter" (spec §12.8) and the Cancel beside it.
+     * [firstSurah] is the surah whose sheet asked, fetched ahead of the rest, or null.
+     */
+    fun enqueueReciter(reciterId: String, allowMobileOnce: Boolean, firstSurah: Int?)
     fun cancelReciter(reciterId: String)
 }
 
@@ -165,8 +168,8 @@ fun SurahDownloader.asPort(): DownloaderPort = object : DownloaderPort {
     override fun enqueue(key: DownloadKey, allowMobileOnce: Boolean) = this@asPort.enqueue(key, allowMobileOnce)
     override fun cancel(key: DownloadKey) = this@asPort.cancel(key)
     override suspend fun retry(key: DownloadKey) = this@asPort.retry(key)
-    override fun enqueueReciter(reciterId: String, allowMobileOnce: Boolean) =
-        this@asPort.enqueueReciter(reciterId, allowMobileOnce)
+    override fun enqueueReciter(reciterId: String, allowMobileOnce: Boolean, firstSurah: Int?) =
+        this@asPort.enqueueReciter(reciterId, allowMobileOnce, firstSurah)
     override fun cancelReciter(reciterId: String) = this@asPort.cancelReciter(reciterId)
 }
 

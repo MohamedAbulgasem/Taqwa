@@ -102,13 +102,13 @@ actual class SurahDownloader actual constructor(
         }
     }
 
-    actual fun enqueueReciter(reciterId: String, allowMobileOnce: Boolean) {
+    actual fun enqueueReciter(reciterId: String, allowMobileOnce: Boolean, firstSurah: Int?) {
         scope.launch {
             runCatching {
                 val manifest = manifests.current()
                 val reciter = manifest.reciter(reciterId) ?: return@runCatching
                 val owned = library.downloaded(reciterId).first()
-                val wanted = reciter.surahs.map { it.n }.sorted().filter { it !in owned }
+                val wanted = wholeQuranOrder(reciter.surahs.map { it.n }, owned, firstSurah)
                 if (wanted.isEmpty()) return@runCatching
                 submit(reciterId, wanted, allowMobileOnce, ExistingWorkPolicy.KEEP)
             }

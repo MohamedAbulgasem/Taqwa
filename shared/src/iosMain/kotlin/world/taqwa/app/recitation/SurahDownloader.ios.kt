@@ -353,12 +353,12 @@ actual class SurahDownloader actual constructor(
         scope.launch { runCatching { start(listOf(key.surah), key.reciterId, allowMobileOnce) } }
     }
 
-    actual fun enqueueReciter(reciterId: String, allowMobileOnce: Boolean) {
+    actual fun enqueueReciter(reciterId: String, allowMobileOnce: Boolean, firstSurah: Int?) {
         scope.launch {
             runCatching {
                 val reciter = manifests.current().reciter(reciterId) ?: return@runCatching
                 val owned = library.downloaded(reciterId).first()
-                start(reciter.surahs.map { it.n }.sorted().filter { it !in owned }, reciterId, allowMobileOnce)
+                start(wholeQuranOrder(reciter.surahs.map { it.n }, owned, firstSurah), reciterId, allowMobileOnce)
             }
         }
     }

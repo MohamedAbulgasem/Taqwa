@@ -132,6 +132,18 @@ internal fun adoptSeeds(
     seeds: Map<DownloadKey, DownloadState>,
 ): Map<DownloadKey, DownloadState> = seeds + current
 
+/**
+ * The surahs a whole-Quran request asks for, in the order it asks for them: every one of [surahs]
+ * the reader does not own ([owned]), in surah order, except that [firstSurah], the surah whose
+ * download sheet the request came from, goes ahead of the rest, so the play that sheet promises
+ * waits for one surah rather than for every surah before it (Q5, 18 Dec 2026). A [firstSurah] the
+ * reader owns, or one this voice does not have, changes nothing.
+ */
+internal fun wholeQuranOrder(surahs: List<Int>, owned: Set<Int>, firstSurah: Int?): List<Int> {
+    val wanted = surahs.sorted().filter { it !in owned }
+    return if (firstSurah == null || firstSurah !in wanted) wanted else listOf(firstSurah) + (wanted - firstSurah)
+}
+
 /** What iOS's start() does with one surah of a request ([admit]). */
 internal sealed interface Admission {
     /** Already on its way: left to the task carrying it. */

@@ -204,8 +204,12 @@ class RecitationControllerTest {
         val batches = mutableListOf<Pair<String, Boolean>>()
         val batchesCancelled = mutableListOf<String>()
 
-        override fun enqueueReciter(reciterId: String, allowMobileOnce: Boolean) {
+        /** The surah each whole-Quran request named to go first, in order (Q5): null from Settings. */
+        val firstSurahs = mutableListOf<Int?>()
+
+        override fun enqueueReciter(reciterId: String, allowMobileOnce: Boolean, firstSurah: Int?) {
             batches += reciterId to allowMobileOnce
+            firstSurahs += firstSurah
         }
 
         override fun cancelReciter(reciterId: String) {
@@ -3445,5 +3449,36 @@ class RecitationControllerTest {
             harness.library.put("ar.alafasy", setOf(112))
 
             assertEquals(listOf(Triple("ar.alafasy", 112, 1)), harness.player.loads)
+        }
+
+    // ── WP1b: the sheet's surah first (Q5) ──────────────────────────────────────────────
+
+    /**
+     * The whole Quran asked for from a surah's sheet (Q5, 18 Dec 2026): the downloader is told
+     * which surah the sheet's play waits for, and fetches it ahead of the rest, so the play waits
+     * for one surah rather than for every surah before it.
+     */
+    @Test
+    fun `the whole Quran asked for from a sheet names the sheet's surah first`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val harness = Harness()
+            val controller = controller(harness, backgroundScope)
+            controller.requestPlay(2, 255)
+
+            controller.downloadWholeQuran()
+
+            assertEquals(listOf<Int?>(2), harness.downloader.firstSurahs)
+        }
+
+    /** Characterisation: from Settings no sheet is up, and the batch keeps surah order. */
+    @Test
+    fun `the whole Quran asked for from settings names no surah first`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val harness = Harness()
+            val controller = controller(harness, backgroundScope)
+
+            controller.downloadWholeQuran()
+
+            assertEquals(listOf<Int?>(null), harness.downloader.firstSurahs)
         }
 }
