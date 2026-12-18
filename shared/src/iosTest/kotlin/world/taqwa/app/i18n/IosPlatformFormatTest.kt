@@ -7,6 +7,9 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.hours
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
 
 /**
  * The real iOS formatter on the simulator, the iOS twin of `AndroidPlatformFormatTest`, and the only
@@ -151,6 +154,52 @@ class IosPlatformFormatTest {
         assertEquals(Char(0x0660).toString(), format("ar_IQ", "ar-IQ", ClockFormat.TWENTY_FOUR_HOUR).localizedDigits(0))
         assertEquals(Char(0x06F0).toString(), format("ur_IN@numbers=arabext", "ur-IN", ClockFormat.TWENTY_FOUR_HOUR).localizedDigits(0))
         assertEquals("0", format("ar_AE", "ar-AE", ClockFormat.TWENTY_FOUR_HOUR).localizedDigits(0))
+    }
+
+    // An iPhone in Urdu (India) set to Urdu's own digits (Language & Region, Numbers: Urdu, the
+    // locale ur_IN@numbers=arabext) once seemed to draw «۲۰۲٦» and a countdown of mixed digits. The
+    // formatters write every number in the Extended Arabic-Indic digits, U+06F0 to U+06F9, none in the
+    // Arabic-Indic ones, U+0660 to U+0669, and none Western: no line mixes two forms, and the six is
+    // U+06F6, which an Urdu face draws in Urdu's own shape. The countdown ring is the one exception,
+    // by the owner's yes of 18 December 2026: Western there, every digit (CountdownDigits). A guard,
+    // which held when it was written; the mix was not reproduced.
+
+    private val urduDigits = format("ur_IN@numbers=arabext", "ur-IN", ClockFormat.TWENTY_FOUR_HOUR)
+
+    /** The digit sets [text] writes its digits in. */
+    private fun digitSets(text: String): Set<String> = text.filter { it.isDigit() }.map {
+        when (it.code) {
+            in 0x30..0x39 -> "Western"
+            in 0x0660..0x0669 -> "Arabic-Indic"
+            in 0x06F0..0x06F9 -> "Extended Arabic-Indic"
+            else -> "U+" + it.code.toString(16)
+        }
+    }.toSet()
+
+    @Test
+    fun urduIndiaWithUrduDigitsWritesEveryNumberInThoseDigits() {
+        val extended = setOf("Extended Arabic-Indic")
+        val date = urduDigits.longDate(LocalDate(2026, 12, 18))
+        assertEquals(extended, digitSets(date), "longDate: $date")
+        assertEquals(6, date.count { it.isDigit() }, "longDate: $date")
+        for (n in (0..99) + 2026) assertEquals(extended, digitSets(urduDigits.localizedDigits(n)), "localizedDigits($n)")
+        for (clock in ClockFormat.entries) {
+            val time = format("ur_IN@numbers=arabext", "ur-IN", clock).clockTime(18, 5)
+            assertEquals(extended, digitSets(time), "$clock clockTime: $time")
+        }
+        val left = 1.hours + 5.minutes + 6.seconds
+        val ring = CountdownFormatter.countdown(left, urduDigits, tabularDigitsVerified = false)
+        assertEquals(setOf("Western"), digitSets(ring), "the ring: $ring")
+        // Should the glyphs ever be verified tabular, the ring takes the phone's digits, every one.
+        val own = CountdownFormatter.countdown(left, urduDigits, tabularDigitsVerified = true)
+        assertEquals(extended, digitSets(own), "the ring in the phone's digits: $own")
+    }
+
+    @Test
+    fun urduIndiaWritesItsOwnSix() {
+        assertEquals(Char(0x06F6).toString(), urduDigits.localizedDigits(6))
+        val date = urduDigits.longDate(LocalDate(2026, 12, 26))
+        assertTrue(Char(0x06F6) in date && Char(0x0666) !in date, "longDate: $date")
     }
 
     // A language's name inside a sentence. The Malay and Indonesian sentences say "bahasa" before
