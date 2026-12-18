@@ -54,6 +54,11 @@ This is what keeps the memory cost proportional to use: a reader in Arabic pays 
 
 The regression guard for all three is a test over the real bundle: no English name in `cities.csv` may still contain a non-ASCII character once folded.
 
+*Amended 19 December 2026:* two more corrections to amendments 2 and 3, from the same measurement against `cities.csv`.
+
+4. **More apostrophes are dropped.** The backtick (U+0060, in Al-`Ula and Giv`at H̱ananya), the acute accent (U+00B4) and the modifier half rings ʾ and ʿ (U+02BE, U+02BF) join the five of amendment 2, in every language, so the city search drops exactly what the Quran translation search drops (`TranslationSearchFold.APOSTROPHES`) and a name is found typed with the mark or without it. Under Persian and Hindi the query had already lost its backtick through that search's fold while the names kept theirs, so "al`ula" found nothing there.
+5. **A full stop after a letter, a digit or a combining mark becomes a space**, beside the hyphen of amendment 3: "st louis" finds St. Louis, "sault ste marie" Sault Ste. Marie, "jose c paz" José C. Paz (45 bundled names carry one), and "st.james" is two words. A full stop with no such character before it still survives, so a query of "..." stays "..." and is not read as blank; this narrows amendment 3's note that "everything else still does". The regression guard: no folded English name in `cities.csv` keeps a backtick, or a full stop after a letter or digit.
+
 A city matches when its folded English name **or** its folded name in the loaded language starts with the folded query, keeping today's prefix rule and today's ranking. `search` returns at most `limit` as before.
 
 *Since 25 November 2026 (the owner's decision), a match has three tiers, each tried on both names: the name's start (the rule above), then the start of a later word, then the name's start with every space left out of both. Results list the first tier, then the second, then the third, each in the list's order, each city once, at most `limit`, so "york" lists York before New York City and "georgetown" finds George Town. The fold also drops Bengali's nukta and folds its three precomposed nukta letters (rra, rha and ya) to their bare letters, and the city build writes every name in Unicode's composed form (NFC), so a name typed either way finds the other.*

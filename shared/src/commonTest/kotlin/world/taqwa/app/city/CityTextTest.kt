@@ -117,7 +117,8 @@ class CityTextTest {
         // non-empty and simply matches no city — it must not fold to "" and be read as blank.
         assertEquals("...", CityText.fold("..."))
         assertTrue(CityText.fold("...").isNotEmpty())
-        assertEquals("st. johns", CityText.fold("St. John's"))
+        // A full stop after a letter reads as a space (spec §4, amendment 4): "st johns" below.
+        assertEquals("st johns", CityText.fold("St. John's"))
     }
 
     // Amended 10 September 2026 (spec §4). The bundle spells the apostrophe four different ways
@@ -244,5 +245,29 @@ class CityTextTest {
             assertEquals(CityText.fold("Al-\u0060Ula"), CityText.fold("Al-\u0060Ula", language), language)
             assertEquals(CityText.fold("Al-\u0060Ula"), CityText.fold("al ula", language), language)
         }
+    }
+
+    @Test
+    fun aFullStopAfterALetterOrDigitReadsAsASpace() {
+        assertEquals(CityText.fold("St Louis"), CityText.fold("St. Louis"))
+        assertEquals("st louis", CityText.fold("St. Louis"))
+        assertEquals("st james", CityText.fold("St.James"))
+        assertEquals("sault ste marie", CityText.fold("Sault Ste. Marie"))
+        assertEquals("jose c paz", CityText.fold("Jos\u00E9 C. Paz"))
+        assertEquals("route 66 city", CityText.fold("Route 66. City"))
+    }
+
+    @Test
+    fun aFullStopAfterAMarkedLetterOrAVowelSignReadsAsASpaceToo() {
+        // A Devanagari vowel sign is a mark, not a letter, and ends many Hindi abbreviations.
+        assertEquals("\u0938\u0947 \u092C\u0940", CityText.fold("\u0938\u0947.\u092C\u0940"))
+        assertEquals("zurich a", CityText.fold("Z\u00FCrich. A"))
+    }
+
+    @Test
+    fun aFullStopWithNoLetterBeforeItSurvives() {
+        assertEquals("...", CityText.fold("..."))
+        assertEquals(".5", CityText.fold(".5"))
+        assertEquals("st", CityText.fold("St."))
     }
 }
