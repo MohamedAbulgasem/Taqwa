@@ -1,0 +1,965 @@
+id,name
+41466,Malekabad-e Hammanlu
+41548,Kamal Shahr
+52867,Qoryoley
+56335,Jowhar
+56399,Jamame
+57289,Hargeisa
+59611,Galkayo
+62691,Erigavo
+63949,Bu'ale
+65170,Bardera
+70225,Ta'izz
+71334,Saada
+78751,Makha
+87205,Derna
+88903,Marj
+94220,Koy Sanjaq
+95446,Arbil
+96309,Haditha
+96994,Dahuk
+98530,Samawah
+99039,Musayyib
+99135,Kufah
+99350,Al-Hay
+99454,Fallujah
+99532,Basra
+100077,Abu Ghraib
+102318,Saihat
+107304,Buraidah
+107744,Badar
+107968,Taif
+108841,Al-'Ula
+112646,Torbat-e Heydarieh
+115770,Shahrekord
+116326,Siah Cheshmeh
+121795,Oshnavieh
+121801,Urmia
+122787,Nakhl Taqi
+124082,Meyaneh
+124665,Mashad
+126972,Khoy
+127014,Khvormuj
+127613,Kharameh
+127992,Bandar Khamir
+128847,Bandar Kangan
+129904,Kabudrahang
+132938,Gonbad-e Qabus
+134217,Bandar Ganaveh
+134282,Galikash
+136280,Bandar Deyr
+140380,Bojnord
+141653,Bandar Torkaman
+141665,Bandar Lengeh
+141666,Kong
+141676,Bandar Deylam
+143122,Aran va Bidgol
+144038,Aliabad-e Katul
+147429,Nakhchivan
+148565,Shirvan
+148619,Agdam
+169023,Jisr al-Shughur
+169304,Jableh
+170017,Hama
+170592,Douma
+170654,Damsyik
+170905,Daraa
+172374,Al-Thawrah
+172408,Al-Suwayda
+172955,Raqqa
+173334,Quneitra
+173377,Qamishli
+201521,Ruhengeri
+225284,Ali Sabieh
+248875,Jerash
+250198,Tafilah
+250258,Al-Salt
+250799,Ajloun
+252910,Thebai
+255377,Petroupoli
+255683,Patras
+256750,Moschato
+258576,Larissa
+259289,Corinth
+260172,Chalandri
+261249,Kamatero
+261745,Heraklion
+262752,Eleusis
+265533,Egaleo
+278913,Nabatieh
+281161,Bureij
+281184,Baitulmaqdis
+281292,Yaththa
+283506,Jenin
+284315,Baitul Laham
+285787,Bandar Kuwait
+286621,Salalah
+288955,Suwayq
+288967,As Sib
+289317,Al-Buraimi
+289888,Al Rayyan
+292913,Al Ain
+293703,Rishon LeZion
+293918,Petah Tikva
+294098,Nazerath
+294421,Ludd
+294514,Kefar Sava
+294778,Herzliyya
+295620,Ashqelon
+295721,Akko
+311046,Izmir
+330186,Adama
+335288,Ambo
+336014,Gondar
+339708,Debre Marqos
+339734,Debre Berhan
+343370,Asella
+344420,Axum
+347796,Suhaj
+347863,Wahah Siwa
+348548,Sidi Barrani
+349058,Shubra Khit
+349158,Shibin El Kom
+350203,Rasyid
+352733,Mersa Matruh
+353223,Sadat City
+354502,Kafr El Sheikh
+358108,Desouk
+359173,Beni Suef
+359783,Asyut
+359792,Aswan
+360630,Kaherah
+360761,Mansoura
+361058,Iskandariah
+361320,Faiyum
+363533,Zalingei
+364103,Wad Madani
+371712,Kuajok
+373141,Kaduqli
+378231,Atbarah
+378699,En Nahud
+379303,Geneina
+379416,El Hawata
+379555,Al-Fashir
+380129,Ed Dueim
+380148,Ed Daein
+384945,Darbandikhan
+385038,Riffa
+400769,Las Anod
+418830,Gaz
+418838,Fuladshahr
+418911,Chamgardan
+428219,Karuzi
+463829,Zelenogradsky
+487928,Stary Oskol
+498817,Sankt Petersburg
+511359,Pereslavl-Zalessky
+515012,Oryol
+516716,Norlat
+519336,Veliky Novgorod
+520555,Nizhny Novgorod
+523750,Naberezhnye Chelny
+554233,Korolyov
+565614,Dolgoprudny
+584717,Khachmaz
+584923,Sumqayit
+585225,Hajiqabul
+585226,Qazax
+585802,Qovlar
+585838,Qobu
+586427,Goychay
+587361,Agsu
+608359,Shalkar
+609123,Kulsary
+609655,Karaganda
+610445,Balyqshy
+611847,Sukhumi
+616062,Echmiadzin
+618800,Zhodzina
+620127,Viciebsk
+621741,Sluck
+622428,Salihorsk
+624784,Navapolatsk
+627904,Grodno
+627907,Gomel
+630468,Babruysk
+688105,Yevpatoria
+689558,Vinnytsia
+691374,Chistyakove
+691999,Sievierodonetsk
+693468,Sloviansk
+698740,Odessa
+700569,Mykolaiv
+702320,Makiivka
+703656,Kupiansk
+703845,Kryvyi Rih
+706950,Kamianets-Podilskyi
+709932,Kamianske
+712451,Berdiansk
+725993,Veliko Tarnovo
+785485,Stimlje
+788731,Leposavic
+791122,Dragas
+791580,Decani
+791646,Gjakova
+921753,Mutsamudu
+964420,Port Elizabeth
+980595,Mahikeng
+1037390,Pulau Mozambique
+1125444,Sheberghan
+1127110,Sar-e Pol
+1127768,Samangan
+1130490,Puli Khumri
+1133574,Mihtarlam
+1133616,Mazari Sharif
+1162813,Vehari
+1165221,Sheikhupura
+1165638,Shahdadkot
+1169027,Mirpur
+1170486,Mian Channu
+1175892,Jhang Sadar
+1179757,Dir
+1180825,Dhadar
+1183090,Batkhela
+1205733,Chittagong
+1210565,Barahanuddin
+1214204,Pematang Siantar
+1215957,Termez
+1220253,Istarawshan
+1220826,Farkhar
+1220981,Mujum
+1234393,Mullaitivu
+1238992,Sri Jayawardenapura-Kotte
+1240935,Katunayake
+1246924,Eravur
+1252646,Keelakarai
+1252744,Yellapura
+1252773,Yawal
+1252797,Yamunanagar
+1252930,Warisaliganj
+1252946,Wara Seoni
+1252956,Wanaparthi
+1253113,Virudhunagar
+1253127,Veeravanallur
+1253166,Viluppuram
+1253182,Vicarabad
+1253219,Vettaikaranpudur
+1253330,Vedaranyam
+1253352,Batlagundu
+1253482,Vallabh Vidhyanagar
+1253544,Vaikom
+1253591,Balasinor
+1253605,Vadakkuvalliyur
+1253635,Uthamapalayam
+1253860,Umarkote
+1253880,Uluberia
+1253944,Udumalaipettai
+1253985,Udaipurwati
+1253993,Udhagamandalam
+1254000,Uchana
+1254043,Thuraiyur
+1254163,Trivandrum
+1254249,Thondi
+1254317,Thisayanvilai
+1254329,Thiruvithankodu
+1254331,Thiruvallur
+1254335,Thiruvalla
+1254342,Tiruttani
+1254343,Thiruthangal
+1254347,Thirupuvanam
+1254390,Tiruchendur
+1254675,Thangadh
+1254744,Tenkasi
+1254757,Tenali
+1254780,Thalassery
+1254795,Tekkalakota
+1254910,Tharamangalam
+1255104,Talode
+1255344,Suryapet
+1255346,Suriyawan
+1255349,Surendranagar Dudhrej
+1255437,Sundargarh
+1255482,Sulya
+1255488,Sultanpur Lodhi
+1255619,Shrivardhan
+1255712,Surada
+1255714,Sopore
+1255763,Sonapur
+1255955,Suri
+1256025,Shirur
+1256075,Sirkali
+1256087,Sirhind-Fategarh
+1256329,Sikandrabad
+1256382,Sidhpur
+1256414,Shupiyan
+1256421,Srirangapatna
+1256422,Serampore
+1256435,Sholingur
+1256436,Solapur
+1256515,Shimoga
+1256639,Santipur
+1256750,Shahade
+1256752,Shahbad
+1256857,Senthamangalam
+1256968,Sawantwadi
+1256983,Saundatti-Yellamma
+1257093,Sarwar
+1257198,Sardarshahar
+1257219,Sirauli
+1257268,Sarai Aquil
+1257307,Savner
+1257313,Sawer
+1257409,Sangole
+1257431,Sangareddy
+1257477,Sanchore
+1257565,Samalkota
+1257762,Sailu
+1257845,Sagar
+1257936,Rosera
+1257951,Rupnagar
+1258109,Robertson Pet
+1258207,Renukoot
+1258270,Rajam
+1258290,Rayadurg
+1258294,Raxaul Bazar
+1258315,Raurkela
+1258451,Ranipettai
+1258474,Ranibennur
+1258581,Rampurhat
+1258584,Rampura Phul
+1258598,Rampur Maniharan
+1258619,Redhakhol
+1258662,Ramagundam
+1258686,Ramgarh Cantonment
+1258744,Ramanagaram
+1258831,Rajnandgaon
+1258891,Rajauri
+1258932,Rajahmundry
+1259056,Raghogarh -Vijaypur
+1259064,Rae Bareli
+1259083,Rabkavi Banhatti
+1259158,Purusottampur
+1259210,Janakpur Road
+1259222,Punjaipuliampatti
+1259228,Punganur
+1259400,Poonamallee
+1259508,Pitapuram
+1259608,Piparcity
+1259630,Pinjore
+1259680,Pilkhuwa
+1259688,Pilibanga
+1259756,Phulabani
+1259878,Periyanaickenpalayam
+1259881,Perinthalmanna
+1259892,Pernampattu
+1259994,Payyannur
+1260014,Pavagada
+1260022,Pauni
+1260178,Pattamundai
+1260221,Parbatsar
+1260222,Parvathipuram
+1260290,Parli
+1260313,Parikshitgarh
+1260354,Paravoor
+1260368,Dongar Parasia
+1260387,Paramakudi
+1260393,Paradip
+1260406,Pappinisseri
+1260553,Pandavapura
+1260556,Pandariya
+1260607,Panaji
+1260667,Palwancha
+1260694,Pallapatti
+1260792,Palacole
+1260824,Pakaur
+1261008,Ottappalam
+1261012,Osmanabad
+1261122,Noorpur
+1261162,Nabarangapur
+1261164,Nowgaon
+1261375,Nimapada
+1261401,Nilakkottai
+1261415,Nehtaur
+1261531,Nellimaria
+1261532,Nellikuppam
+1261539,Nelmangala
+1261669,Nabadwip
+1261721,Nasrullaganj
+1261852,Narsapur
+1262140,Naharkatiya
+1262321,Mysore
+1262374,Mussoori
+1262382,Musabani
+1262410,Murtizapur
+1262591,Mukhed
+1262624,Mohammadabad
+1262634,Mughalsarai
+1262710,Motihari
+1262740,Morshi
+1262794,Murum
+1262988,Misrikh-cum-Neemsar
+1262995,Mirzapur-cum-Vindhyachal
+1263012,Miryalguda
+1263021,Katra
+1263185,Mehdawal
+1263285,Mavelikkara
+1263306,Mau Aima
+1263331,Mattannur
+1263395,Mathabhanga
+1263427,Masaurhi
+1263567,Marehra
+1263684,Manjlegaon
+1263730,Maniyar
+1263744,Mangrulpir
+1263780,Mangalore
+1263787,Mangaldoi
+1263997,Mamallapuram
+1264007,Malwan
+1264075,Malkangiri
+1264111,Malerkotla
+1264383,Mehgaon
+1264520,Maduranthakam
+1264588,Margao
+1264700,Lunawada
+1264735,Lakhisarai
+1264793,Lonavala
+1264949,Lateri
+1265220,Loyabad
+1265331,Ladnu
+1265354,Lachhmangarh
+1265400,Kouthanallur
+1265504,Kurinjipadi
+1265539,Kurundvad
+1265605,Savarkundla
+1265613,Kundarki
+1265709,Kullu
+1265716,Kul Pahar
+1265723,Kulithalai
+1265767,Kukatpalle
+1265811,Kudchi
+1265938,Kothagudem
+1266029,Kotpad
+1266031,Kothamangalam
+1266073,Kosi Kalan
+1266092,Kurwai
+1266220,Konark
+1266322,Kolachal
+1266372,Koilwar
+1266433,Kochinda
+1266452,Chalakudy
+1266461,Kithaur
+1266794,Khekada
+1266924,Khariar
+1266945,Khardaha
+1267091,Khambhalia
+1267173,Kheragarh
+1267195,Kirkee
+1267202,Khadda
+1267226,Keshoraipatan
+1267267,Kendujhar
+1267283,Kendrapara
+1267385,Kaveripattinam
+1267457,Katwa
+1267617,Kasara Budruk
+1267739,Karkal
+1267911,Kapurthala
+1267923,Kaprain
+1268035,Kankavli
+1268095,Kangeyam
+1268159,Kancheepuram
+1268205,Kamptee
+1268246,Kambam
+1268259,Kamareddy
+1268279,Kamakshyanagar
+1268327,Kalpetta
+1268344,Kalameshwar
+1268376,Kallakkurichi
+1268469,Kalan Wali
+1268495,Kalakkad
+1268615,Kymore
+1268622,Kailasahar
+1268775,Jhumri Tilaiya
+1268785,Julana
+1268810,Jawai
+1268823,Joura
+1268834,Jolarpet
+1268936,Jhunjhunu
+1269023,Zalod
+1269026,Jhalda
+1269065,Jetpur Navagadh
+1269092,Jeypur
+1269102,Jayankondam
+1269406,Jalgaon
+1269413,Jaleswar
+1269477,Jajapur
+1269488,Jaitu
+1269502,Jaysingpur
+1269557,Jehanabad
+1269570,Jaggayyapet
+1269573,Jagdishpur
+1269723,English Bazar
+1269819,Edappadi
+1269849,Hoovina Hadagalli
+1269862,Hussainabad
+1269910,Hugli-Chinsurah
+1269935,Hospet
+1269939,Hoshangabad
+1269943,Hosdurga
+1269976,Honavar
+1269985,Holenarsipur
+1270164,Hazaribag
+1270396,Haora
+1270598,Guskara
+1270603,Guruvayoor
+1270642,Gurgaon
+1270718,Gummidipoondi
+1270750,Guledgudda
+1270752,Gulbarga
+1270845,Gairkata
+1270990,Gondiya
+1270996,Gonda
+1271212,Gidderbaha
+1271250,Ghoti Budruk
+1271319,Ghatshila
+1271396,Gairatganj
+1271413,Georai
+1271464,Gaurella
+1271538,Garhshanker
+1271543,Garhmukteshwar
+1271662,Gangawati
+1271688,Gangakhed
+1271881,Ferozepur Jhirka
+1271883,Fiozpur
+1271888,Feroke
+1271892,Fatwah
+1271929,Fatehganj Pashchimi
+1271940,Farooqnagar
+1271942,Farrukhabad-cum-Fatehgarh
+1271976,Faizabad
+1272008,Yerraguntla
+1272045,Yemmiganur
+1272052,Eloor
+1272207,Ganj Dundawara
+1272242,Doom Dooma
+1272243,Dumdum
+1272375,Daroha
+1272396,Dongragarh
+1272411,Dondaicha-Warwade
+1272473,Dod Ballapur
+1272546,Dina Nagar
+1272639,Deeg
+1272674,Dhupguri
+1272802,Dhaurehra
+1272805,Dholpur
+1272856,Dharmadom
+1273104,Devgadbaria
+1273109,Devarakonda
+1273123,Devanhalli
+1273191,Deori
+1273246,Debagarh
+1273272,Denkanikottai
+1273368,Davanagere
+1273397,Dattapur Dhamangaon
+1273410,Dasua
+1273434,Daryapur Banosa
+1273626,Daltonganj
+1273628,Dalsinghsarai
+1273642,Dalkhola
+1273745,Mandi Dabwali
+1273788,Curchorem Cacora
+1273800,Cuddapah
+1274032,Chittur-Thathamangalam
+1274040,Chittaurgarh
+1274102,Chirawa
+1274146,Chinnasalem
+1274195,Barhalganj
+1274213,Chilakaluripet
+1274285,Chhota Udaipur
+1274346,Chharra Rafatpur
+1274389,Chettipalayam
+1274468,Chavakkad
+1274560,Charthaval
+1274640,Channarayapattana
+1274664,Changanassery
+1274674,Chandurbazar
+1274693,Chandrapur
+1274767,Chandausi
+1275191,Brahmapuri
+1275506,Biramitrapur
+1275539,Bid
+1275701,Bijapur
+1275804,Bhum
+1275814,Budhgaon
+1275925,Bhinder
+1275930,Bheemunipatnam
+1275971,Bhilai Nagar
+1276249,Bhainsa
+1276371,Bhabua
+1276416,Bethamcheria
+1276437,Beri
+1276478,Bemetra
+1276509,Bellary
+1276533,Belgaum
+1276642,Bajpur
+1276686,Baudhgarh
+1276754,Basni Belima
+1276757,Basmath
+1276759,Basirhat
+1276764,Bassi Pathana
+1276765,Dera Bassi
+1276817,Barwaha
+1276870,Barapali
+1276897,Badnagar
+1276927,Barkakana
+1276954,Barahiya
+1277005,Baraily
+1277038,Barbigha
+1277085,Baramulla
+1277100,Barrackpur
+1277200,Banaur
+1277201,Bantwal
+1277202,Bantwa
+1277240,Bansberia
+1277333,Bangalore
+1277358,Bandipore
+1277599,Baleshwar
+1277666,Balachaur
+1277684,Bakhtiarpur
+1277745,Bairat
+1277748,Bairgania
+1277799,Bahraich
+1277924,Bagasara
+1277930,Baggar
+1278023,Vadakara
+1278026,Barbil
+1278124,Avanashi
+1278204,Adiramapattinam
+1278208,Athni
+1278216,Athagad
+1278297,Ashok Nagar
+1278320,Assandh
+1278345,Arookutty
+1278448,Aranthangi
+1278454,Arani
+1278466,Arambag
+1278471,Arakonam
+1278532,Antah
+1278546,Annamalai Nagar
+1278553,Anklesvar
+1278593,Anugul
+1278602,Angamaly
+1278676,Anandpur Sahib
+1278698,Amadalavalasa
+1278842,Ambassa
+1278862,Ambejogai
+1278941,Aluva
+1279003,Alipurduar
+1279005,Ali Pur
+1279126,Akhnoor
+1279147,Akkalkot
+1279154,Ajra
+1279228,Ahmadnagar
+1279323,Adoor
+1279396,Mount Abu
+1279681,Gonggar Xoi
+1279715,Shigatse
+1279891,Tengchong
+1280003,Shiquanhe
+1280570,Ruili
+1280797,Kunggar
+1282616,Waling
+1282931,Lalitpur
+1283095,Mahendranagar
+1283368,Gularia
+1321218,Kalay
+1336137,Barisal
+1348739,Domjur
+1445378,Ghatkeser
+1465594,Madavaram
+1496511,Novy Urengoy
+1503277,Kiselyovsk
+1504826,Kamensk-Uralsky
+1512473,Urgench
+1512979,Kokand
+1513243,Margilan
+1513604,Khiva
+1513886,Jizzakh
+1514588,Andijan
+1515007,Uliastai
+1516589,Jezkazgan
+1518518,Talgar
+1519230,Chilik
+1519691,Sarkand
+1519843,Rudniy
+1519948,Kapchagay
+1520316,Oskemen
+1524308,Otegen batyr
+1524958,Boralday
+1529660,Aksu
+1566083,Bandar Raya Ho Chi Minh
+1582926,Dong Ha
+1584071,Da Lat
+1586896,Ban Me Thuot
+1608133,Nonthaburi
+1624917,Kota Bandar Lampung
+1625958,Sungai Liat
+1632654,Pangkal Pinang
+1642858,Kota Jambi
+1649539,Baucau
+1649541,Bau-Bau
+1655123,Phonsavan
+1674504,Hualien
+1682812,Bandar Tarlac
+1692192,Bandar Quezon
+1696165,Palayan
+1696899,Ozamiz
+1700925,Marikina
+1701053,Merawi
+1701947,Mandaue
+1701966,Mandaluyong
+1704703,Mabalacat
+1706090,Lipa
+1706889,Legazpi
+1710519,Bandar Isabela
+1710544,Iriga
+1711082,Iligan
+1720402,Calbayog
+1721906,Cabanatuan
+1729085,Bago
+1729564,Bandar Bacolod
+1732667,Bentong
+1732672,Tanjung Malim
+1732676,Kuala Kubu Bharu
+1732741,Senai
+1732892,Bestari Jaya
+1732945,Chukai
+1734316,Kerteh
+1734793,Jenjarom
+1734881,Batu Enam
+1735074,Batu Ferringhi
+1736366,Wakaf Bharu
+1767021,Masjid Tanah
+1782366,Air Itam
+1785710,Jinghong
+1785777,Yulin
+1788406,Guixi
+1793036,Tengzhou
+1797438,Qixia
+1798480,Pumiao
+1799471,Haidong
+1803449,Lingwu
+1809412,Yongkang
+1812621,Haiyang
+1816858,Dongfang
+1821274,Makau
+1830194,Poipet
+1834885,Dangjin
+1841598,Gyeongsan
+1841988,Guri
+1842485,Goyang
+1842939,Gimje
+1843847,Hwaseong
+1845604,Cheongju
+1846052,Jinju
+1846918,Ansan
+1848482,Yasugi
+1849183,Ureshino
+1849661,Tsukumi
+1849892,Tottori
+1850692,Nishitokyo
+1850878,Taketa
+1851170,Bungotakada
+1852736,Satsumasendai
+1853008,Sanda
+1853190,Sakaide
+1854022,Onojo
+1854665,Ogawa
+1854774,Oda
+1854807,Nagayo
+1856881,Joso
+1857046,Mino
+1858902,Komatsushima
+1859951,Kashihara
+1859998,Kasamatsu
+1860095,Kanzaki
+1860704,Kakogawa
+1860748,Kashima
+1861677,Imari
+1862612,Himi
+1863905,Funabashi
+1863985,Fukui
+1864572,Chikushino
+1880176,Toa Payoh
+1880252,Singapura
+1881953,Jurong
+1882101,Seranggong
+1882115,Tampines
+1884385,Pasir Ris
+1926101,Masaki
+2027456,Artyom
+2029656,Chinggis
+2031517,Zuunmod
+2031964,Darkhan
+2032007,Dalanzadgad
+2032533,Bayankhongor
+2033225,Zalantun
+2034312,Ulan Hot
+2036109,Liaoyuan
+2037201,Beizhen
+2041442,Samjiyon
+2111425,Hitachiomiya
+2111836,Moka
+2127383,Bihoro
+2129003,Nanae
+2129262,Memuro
+2130146,Kazuno
+2148876,Yarra Selatan
+2185018,Palmerston Utara
+2188164,Hutt Bawah
+2212771,Sabratha
+2219905,Khoms
+2220139,El Azizia
+2241623,Kuimba
+2241668,Cuango
+2242584,Kangandala
+2242885,Kamabatela
+2296606,Obuasi
+2304121,Ashiaman
+2317397,Bandundu
+2327735,Ogbomosho
+2338900,Ife
+2376115,Timbedra
+2380670,Boutilimit
+2394092,Godomey
+2395870,Adjara
+2407656,Koidutown-Sefadu
+2437732,Birni-N'Konni
+2443623,Guidanroumdji
+2473654,El Djem
+2474399,Zighoud Youcef
+2474638,Zemmoura
+2475752,Tizi N'Thlata
+2475764,Tizi Ghenif
+2478216,Tamanrasset
+2479161,Sour El Ghouzlane
+2480618,Sidi Chami
+2481639,Sfissef
+2483968,Ras Ei Aioun
+2485926,Wahran
+2487620,Metlili
+2487772,Messad
+2491042,Larba Nait Irathen
+2491323,Ksar Boukhari
+2492920,Djidioua
+2494554,Hammam Bouhadjar
+2495524,El Guerrara
+2495846,Grarem Gouga
+2498954,Chettia
+2501525,Chellalat El Adhaoura
+2503033,Bou Hanifia
+2504486,Ben Mehdi
+2506519,Aghrib
+2506623,Larbatache
+2509031,Abou El Hassen
+2511994,Los Realejos
+2530335,Tanjah
+2618425,Kopenhagen
+2624652,Aarhus
+2643734,Derry
+2747351,Den Bosch
+2747373,Den Haag
+2774326,Klagenfurt
+2925177,Freiburg im Breisgau
+2925533,Frankfurt
+2925535,Frankfurt an der Oder
+2962361,Mullingar
+2965353,Clonmel
+2977824,Saint-Ouen-sur-Seine
+2988394,Passy
+3026613,Charleville
+3029374,Montmartre
+3067696,Praha
+3169070,Rom
+3345668,Ukuma
+3346598,Kibala
+3347019,Namibe
+3348078,Kuito
+3349181,Kuemba
+3350917,Cambundy
+3351307,Kahama
+3432555,Gregorio de Laferrere
+3515001,Tuxtla Gutierrez
+3522210,Pachuca
+3523466,Matamoros
+3526617,Xalapa
+3530103,San Miguel de Cozumel
+3530597,Bandar Raya Mexico
+3533462,Acapulco
+3582677,Bandaraya Belize
+3583747,San Francisco Gotera
+3598132,Bandar Guatemala
+3617095,El Rama
+3645527,Ciudad Urdaneta
+3651297,Santo Domingo
+3651694,San Lorenzo
+3703443,Kota Panama
+3837702,San Fernando del Valle de Catamarca
+3868626,Balparaiso
+3874997,Puerto Aisen
+3882428,Villa Los Angeles
+3904906,Santa Cruz
+3979802,Zamora
+3983058,Silao
+3985604,San Luis Roo Colorado
+3998655,Leon
+4004867,Parral
+4004885,Zitacuaro
+4011743,Durango
+4013720,Delicias
+4013724,Camargo
+4026082,Lazaro Cardenas
+4297999,Lexington
+5128581,Bandar Raya New York
+5336477,Pekan Cina
+5851030,Mililani
+6244895,Hutt Atas
+6254845,Dipayal Silgadhi
+6611854,Naypyidaw
+6615604,Pergunungan Biru
+6648023,Xiangjiaba
+6653052,Shahrak-e Sadara
+6691831,Vatikan
+6694821,Nanto
+6822107,Hitachiota
+6822122,Uda
+6822126,Kurobe
+6822148,Aizuwakamatsu
+6822168,Sammu
+6825499,Osakasayama
+6941099,Nepalganj
+6945291,Kota Lama Baitulmaqdis
+6989891,Zirakpur
+7279734,Kot Kapura
+7284820,Jaygaon
+7290466,Pasig
+7302806,Bellampalle
+7302836,Manugur
+7302854,Marigaon
+7302859,Lumding
+7303419,Baitulmaqdis Timur
+7329809,Aqqala
+7451505,Aizumisato
+7498240,Baitulmaqdis Barat
+7602670,Zhucheng
+7619704,Taman Johor Jaya
+7647071,Qanaqer-Zeytun
+7910929,Pattran
+8199699,Singampuneri
+8224728,Sankari
+8358544,Zografou
+8457516,Mahidpur
+8541672,Kaghaznagar
+8629640,Thoothukkudi
+8740017,Gadag-Betigeri
+12165956,Kallakkurichi
+13512505,Lyuliang

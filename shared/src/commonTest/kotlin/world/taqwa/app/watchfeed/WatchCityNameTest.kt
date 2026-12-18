@@ -16,6 +16,7 @@ class WatchCityNameTest {
         id,name,region,country,countryCode,lat,lon,tz
         1,Cape Town,Western Cape,South Africa,ZA,-33.92584,18.42322,Africa/Johannesburg
         2,London,England,United Kingdom,GB,51.50853,-0.12574,Europe/London
+        3,Cairo,Cairo Governorate,Egypt,EG,30.06263,31.24967,Africa/Cairo
     """.trimIndent()
 
     private val arabicNames = """
@@ -29,12 +30,19 @@ class WatchCityNameTest {
         1,केपटाउन
     """.trimIndent()
 
+    // Cairo's name in the bundle's Malay file (city-names-ms.csv); Cape Town has none there.
+    private val malayNames = """
+        id,name
+        3,Kaherah
+    """.trimIndent()
+
     private fun cities() = CityRepository(
         loadCsv = { csv },
         loadNames = { language ->
             when (language) {
                 "ar" -> arabicNames
                 "hi" -> hindiNames
+                "ms" -> malayNames
                 else -> null
             }
         },
@@ -77,5 +85,14 @@ class WatchCityNameTest {
     @Test
     fun aHindiPhoneSendsTheHindiName() = runTest {
         assertEquals("केपटाउन", watchCityName(capeTown, format("hi-IN"), cities()))
+    }
+
+    /** A Malay phone's watch names Cairo Kaherah, as the phone's Prayer screen does, and a city with no Malay name in English. */
+    @Test
+    fun aMalayPhoneSendsTheMalayName() = runTest {
+        val cairo = GeoLocation(30.0444, 31.2357, "Africa/Cairo", cityName = "Cairo", cityId = 3)
+        assertEquals("Kaherah", watchCityName(cairo, format("ms-MY"), cities()))
+        assertEquals("Cape Town", watchCityName(capeTown, format("ms-MY"), cities()))
+        assertEquals("Cairo", watchCityName(cairo, format("en-US"), cities()))
     }
 }
