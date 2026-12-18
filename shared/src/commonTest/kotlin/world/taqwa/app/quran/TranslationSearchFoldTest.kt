@@ -4,8 +4,10 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 /**
- * [TranslationSearchFold] on its own: what a Hindi or Persian query and row are both turned into.
- * The words are written as escapes, since a precomposed and a decomposed nukta letter look alike.
+ * [TranslationSearchFold] on its own: what a query and a row are both turned into, in Hindi,
+ * Persian, Bengali and Urdu, and in every language for the apostrophes. The words are written as
+ * escapes, since a precomposed and a decomposed letter look alike, and so do a presentation form
+ * and its letters.
  */
 class TranslationSearchFoldTest {
 
@@ -47,12 +49,13 @@ class TranslationSearchFoldTest {
             "ur" to "\u0632\u06CC\u0627\u062F\u0647 \u0633\u0648\u0631\u06C2 \u0632\u06A9\u0648\u0670\u0629 \u06CC\u062D\u064A\u0670 \u0645\u0648\u0633\u0649 \u0643\u062A\u0627\u0628 \u0631\u062D\u0645\u0670\u0646",
             "tr" to "Hayat\u0131n ilki de sonu da Allah'\u0131nd\u0131r. Qur\u2019an \u02BFAli",
             "ur" to "\u0628\u062E\u0634\u0646\u06D2 \u0648\u0627\uFEFB \uFEC7\uFEC6\uFE9B\uFE9A\uFB57\uFB8A\uFE82\uFEA6\uFECE \uFD3E\uFD3F",
+            "hi" to "\u0914\u0930 \u092C\u0921\u093C\u0940 \u0906\u0901\u0916\u094B\u0902\u0935\u093E\u0932\u0940 \u0939\u0942\u0930\u0947\u0902, \u0915\u093C\u0941\u0930\u0906\u0928 \u0958",
         ).forEach { (code, row) ->
             assertEquals(TranslationSearchFold.fold(code, row), row.map { TranslationSearchFold.fold(code, it.toString()) }.joinToString(""))
         }
     }
 
-    // Every other translation is compared as it is written, beyond case.
+    // Every other translation is compared as it is written, beyond case and its apostrophes.
     @Test
     fun aLatinScriptTranslationIsLeftAsTyped() {
         assertEquals("caf\u00E9", TranslationSearchFold.fold("fr", "caf\u00E9"))
@@ -136,6 +139,17 @@ class TranslationSearchFoldTest {
         }
         for (bracket in listOf(0xFD3E, 0xFD3F)) {
             assertEquals(Char(bracket).toString(), TranslationSearchFold.fold("ur", Char(bracket).toString()))
+        }
+    }
+
+
+    // hi.farooq writes the candrabindu (U+0901) 2,836 times, in its words for eye, here and mother,
+    // where a Hindi keyboard is often typed with the anusvara (U+0902): each folds alike either way.
+    @Test
+    fun aHindiWordFoldsAlikeWithItsCandrabinduOrAnAnusvara() {
+        for (typed in listOf("\u0906\u0902\u0916", "\u092F\u0939\u093E\u0902", "\u092E\u093E\u0902")) {
+            val written = typed.replace(Char(0x0902), Char(0x0901))
+            assertEquals(TranslationSearchFold.fold("hi", typed), TranslationSearchFold.fold("hi", written), typed)
         }
     }
 }

@@ -14,11 +14,12 @@ import kotlin.test.assertTrue
 
 /**
  * What a reader types against what the bundled translations write, on the real `quran.db`: the
- * Bengali vowel signs and nukta letters a keyboard spells another way than the translation
- * ([TranslationSearchFold]), and the words a result row lights for each. Membership and "as many as
- * the other spelling" rather than totals, so a rebuilt quran.db cannot break these. JVM-only for the
- * same reason as [QuranRepositoryDbTest]. The words are escapes: the typed ones built from the code
- * points a keyboard gives, the stored ones copied out of the database.
+ * Bengali, Urdu and Hindi letters a keyboard spells another way than the translation, and the
+ * apostrophes a reader leaves out ([TranslationSearchFold]), and the words a result row lights for
+ * each. Membership and "as many as the other spelling" rather than totals, so a rebuilt quran.db
+ * cannot break these. JVM-only for the same reason as [QuranRepositoryDbTest]. The words are
+ * escapes: the typed ones built from the code points a keyboard gives, the stored ones copied out
+ * of the database.
  */
 class TranslationSearchFoldDbTest {
 
@@ -206,7 +207,27 @@ class TranslationSearchFoldDbTest {
         }
     }
 
+    // hi.farooq writes its words for eye, here and mother with the candrabindu, and a Hindi keyboard
+    // is often typed with the anusvara in its place: typed so, each finds what the written word
+    // finds (70, 173 and 123 ayahs, where they found 0, 0 and 10).
+    @Test
+    fun aHindiWordTypedWithAnAnusvaraFindsWhatItsCandrabinduSpellingFinds() = runTest {
+        for (typed in listOf(HI_EYE_TYPED, HI_HERE_TYPED, HI_MOTHER_TYPED)) {
+            val hits = found("hi.farooq", typed)
+            assertTrue(hits.isNotEmpty(), "hi.farooq found nothing for $typed")
+            assertEquals(found("hi.farooq", typed.replace(Char(0x0902), Char(0x0901))), hits, typed)
+        }
+    }
+
+    @Test
+    fun everyAyahAHindiSearchWithAnAnusvaraFindsHasTheWordsItMatchedLit() = runTest {
+        for (query in listOf(HI_EYE_TYPED, HI_HERE_TYPED, HI_MOTHER_TYPED)) assertEveryHitIsLit("hi.farooq", query)
+    }
+
     private companion object {
+        const val HI_EYE_TYPED = "\u0906\u0902\u0916"
+        const val HI_HERE_TYPED = "\u092F\u0939\u093E\u0902"
+        const val HI_MOTHER_TYPED = "\u092E\u093E\u0902"
         const val UR_FORGIVING_TYPED = "\u0628\u062E\u0634\u0646\u06D2 \u0648\u0627\u0644\u0627"
         const val UR_MERCIFUL_TYPED = "\u0631\u062D\u0645 \u06A9\u0631\u0646\u06D2 \u0648\u0627\u0644\u0627"
         const val LAM_ALEF_TYPED = "\u0644\u0627"

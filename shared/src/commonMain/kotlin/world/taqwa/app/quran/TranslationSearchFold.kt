@@ -13,7 +13,9 @@ import world.taqwa.app.i18n.lowercaseIn
  *   `CityText.fold` holds for city names. The nukta U+093C is dropped on both sides, and a
  *   precomposed nukta letter (क़ U+0958 to य़ U+095F, which a pasted text or some keyboards give)
  *   becomes its bare letter, so कुरआन finds every ayah क़ुरआन does. The text is stored in NFC
- *   (`tools/build-quran-db.py`), which writes each nukta letter as the letter and U+093C.
+ *   (`tools/build-quran-db.py`), which writes each nukta letter as the letter and U+093C. It also
+ *   writes the candrabindu U+0901 2,836 times (आँख, यहाँ, माँ), where a keyboard is often typed with the
+ *   anusvara U+0902: it is read as the anusvara, so आंख finds the 70 ayahs आँख does.
  * - Persian: `fa.khorramdel` writes the Persian ی and ک throughout. An Arabic keyboard's ي, ى and ك
  *   become those letters, and the zero-width non-joiner inside a word (می‌گویند), which many
  *   keyboards never type, is dropped on both sides. So are the harakat, the superscript alef and the
@@ -45,6 +47,11 @@ import world.taqwa.app.i18n.lowercaseIn
 internal object TranslationSearchFold {
 
     private const val NUKTA = '\u093C'
+
+    // The candrabindu the Hindi translation writes, searched as the anusvara a keyboard is often
+    // typed with in its place.
+    private const val CANDRABINDU = '\u0901'
+    private const val ANUSVARA = '\u0902'
 
     // Each precomposed nukta letter and the bare letter it is searched as.
     private val NUKTA_LETTERS = mapOf(
@@ -111,8 +118,8 @@ internal object TranslationSearchFold {
         if (none { it in APOSTROPHES }) this else filterNot { it in APOSTROPHES }
 
     private fun foldLetters(languageCode: String, text: String): String = when (languageCode) {
-        "hi" -> if (text.none { it == NUKTA || it in NUKTA_LETTERS }) text else buildString(text.length) {
-            for (c in text) if (c != NUKTA) append(NUKTA_LETTERS[c] ?: c)
+        "hi" -> if (text.none { it == NUKTA || it == CANDRABINDU || it in NUKTA_LETTERS }) text else buildString(text.length) {
+            for (c in text) if (c != NUKTA) append(if (c == CANDRABINDU) ANUSVARA else NUKTA_LETTERS[c] ?: c)
         }
         "fa" -> QuranText.HARAKAT.replace(text, "")
             .replace('\u064A', '\u06CC').replace('\u0649', '\u06CC').replace('\u0643', '\u06A9').replace("\u200C", "")

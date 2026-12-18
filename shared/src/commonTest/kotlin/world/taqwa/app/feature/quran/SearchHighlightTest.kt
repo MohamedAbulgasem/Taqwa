@@ -8,10 +8,10 @@ import kotlin.test.assertTrue
 
 /**
  * The translation snippet's highlight, which lights what the translation search matched, in the
- * search's own terms: case as the translation's language lowers it, and the Hindi and Persian
- * letters and marks [world.taqwa.app.quran.TranslationSearchFold] folds, each match lit with every
- * mark it carries. The Hindi and Persian words are written as escapes, since a precomposed and a
- * decomposed nukta letter look alike, and so do the Arabic and the Persian yeh and kaf.
+ * search's own terms: case as the translation's language lowers it, and the letters, marks and
+ * apostrophes [world.taqwa.app.quran.TranslationSearchFold] folds, each match lit with every mark it
+ * carries. The Hindi, Persian, Bengali and Urdu words are written as escapes, since a precomposed
+ * and a decomposed letter look alike, and so do the Arabic and the Persian or Urdu yeh and kaf.
  */
 class SearchHighlightTest {
     private val style = SpanStyle(fontWeight = FontWeight.SemiBold)
@@ -203,5 +203,14 @@ class SearchHighlightTest {
     fun anUrduPhraseLightsAWordWrittenWithALamAlefFormWhole() {
         val ayah = "\u0628\u0691\u0627 \u0645\u06C1\u0631\u0628\u0627\u0646 \u0646\u06C1\u0627\u06CC\u062A \u0631\u062D\u0645 \u06A9\u0631\u0646\u06D2 \u0648\u0627\uFEFB"
         assertEquals(listOf("\u0631\u062D\u0645 \u06A9\u0631\u0646\u06D2 \u0648\u0627\uFEFB"), highlighted(ayah, "\u0631\u062D\u0645 \u06A9\u0631\u0646\u06D2 \u0648\u0627\u0644\u0627", "ur"))
+    }
+
+
+    // hi.farooq's 56:22 writes its word for "wide-eyed" with the candrabindu: the word for eye typed
+    // with the anusvara lights its written spelling.
+    @Test
+    fun aHindiWordTypedWithAnAnusvaraLightsItsCandrabinduSpelling() {
+        val ayah = "\u0914\u0930 \u092C\u0921\u093C\u0940 \u0906\u0901\u0916\u094B\u0902\u0935\u093E\u0932\u0940 \u0939\u0942\u0930\u0947\u0902,"
+        assertEquals(listOf("\u0906\u0901\u0916"), highlighted(ayah, "\u0906\u0902\u0916", "hi"))
     }
 }
