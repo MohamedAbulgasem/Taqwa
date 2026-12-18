@@ -24,7 +24,8 @@ Every accessibility change in Taqwa keeps these.
    of them sees the app as it was.
 2. **The Quran is voiced only by its reciters.** A screen reader is never given the Quran's Arabic,
    and the phone's text-to-speech voice never reads it. An ayah is named by its number, and its
-   translation is read. Surah names and the adhkar stay readable.
+   translation is read. Surah names and the words of a dhikr stay readable. Where the adhkar quote
+   the Quran, a screen reader is given its reference, and its translation where one is shown.
 
 ## What works
 
@@ -41,16 +42,18 @@ Taqwa works with TalkBack on Android and VoiceOver on iPhone.
   5:52", and it changes once a minute.
 - **The Quran.** In the reader an ayah is read as its number and its translation, with Play,
   Bookmark, Copy and Share among its actions. Each ayah on a Mushaf page is one stop, named by its
-  number. The search field says what it is for, and the number of results is read. The reader's
-  Mushaf button is a switch.
+  number. The search field says what it is for, and the number of results is a stop of its own
+  right after it, which TalkBack reads when you start typing. The reader's Mushaf button is a
+  switch.
 - **Recitation.** The player bar says the surah and the ayah when paused, and the surah alone while
   it plays, so it does not talk over the reciter. The seek line says the position in whole minutes,
-  and a swipe moves it a minute at a time.
-- **Tasbeeh.** The counting area is one stop that says the dhikr and the count, such as "1 of 100",
-  and each new count is read, up to "100 of 100. Round complete".
+  and with TalkBack a swipe moves it a minute at a time.
+- **Tasbeeh.** The counting area is one stop that says the dhikr and the count, such as "1 of 100".
+  With TalkBack each new count is read, up to "100 of 100. Round complete".
 - **Settings.** A row such as City is one stop with its value. A downloaded surah says its number,
   name and size, and its Delete says which surah it deletes. A prayer's manual adjustment is one
-  control with the prayer's name, its offset and the time it gives, and a swipe moves it a minute.
+  control with the prayer's name, its offset and the time it gives, and with TalkBack a swipe moves
+  it a minute.
 - **Widgets.** On Android a prayer widget is one stop: the next prayer and how long until it, and
   on the larger widgets the day's prayers too. The ayah widget reads its reference and translation.
 
@@ -70,7 +73,7 @@ Taqwa works with TalkBack on Android and VoiceOver on iPhone.
 ### More contrast
 
 Android's colour contrast at High or its high-contrast text, and the iPhone's Increase Contrast,
-switch Taqwa at once to darker greys and edges, and in the light theme to a deeper amber. The
+switch Taqwa at once to stronger greys and edges, and in the light theme to a deeper amber. The
 prayer widgets follow the same settings.
 
 ## Not yet
@@ -102,6 +105,9 @@ and what you heard or saw. Taqwa is made by one person, and every report is read
 TalkBack was run on an Android 16 emulator, and what it said was read from its log. The Mushaf at
 large text was also checked on an Android phone. The iPhone was checked in the simulator, where
 VoiceOver itself cannot run: its accessibility tree, which is what VoiceOver reads, and its Larger
-Text and Increase Contrast settings. Each round compared the app before and after its changes, and
-at the default settings the screens were the same, pixel for pixel, but for what moves by itself,
-such as the countdown.
+Text and Increase Contrast settings. So what VoiceOver says when something changes, such as a new
+count, is not covered by these checks. Of the larger-text points, the Mushaf, the compass letters,
+the sideways Prayer screen and onboarding's scrolling were seen on Android only; on the iPhone the
+last three are covered by tests run in the simulator. Each round compared the app before and after
+its changes, and at the default settings the screens were the same, pixel for pixel, but for what
+moves by itself, such as the countdown.
