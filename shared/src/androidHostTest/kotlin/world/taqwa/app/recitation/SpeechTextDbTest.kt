@@ -106,4 +106,63 @@ class SpeechTextDbTest {
         val fatiha = SpeechText.prepare(TextKind.TRANSLATION, "en", 1, repo.translationTexts("en.sahih", 1))
         assertEquals("All praise is due to Allah, Lord of the worlds", fatiha.getValue(2))
     }
+
+    // ── The Quran's opening letters in translations (WP16; read-aloud spec §3.1) ─────────
+
+    /** The 20 ayahs that are the disjoined letters and nothing else, in every translation. */
+    private val lettersOnly = listOf(
+        2 to 1, 3 to 1, 7 to 1, 19 to 1, 20 to 1, 26 to 1, 28 to 1, 29 to 1, 30 to 1, 31 to 1, 32 to 1,
+        36 to 1, 40 to 1, 41 to 1, 42 to 1, 43 to 1, 44 to 1, 45 to 1, 46 to 1, 42 to 2,
+    )
+
+    /** The 10 ayahs that open with the letters and go on in words: surah to how the words begin. */
+    private val afterTheLetters: Map<String, Map<Int, String>> = mapOf(
+        "ur" to mapOf(10 to "یہ پرحکمت کتاب", 11 to "یہ ایک ایسی کت", 12 to "یہ روشن کتاب ک", 13 to "یہ قرآن کی آیت", 14 to "یہ عالی شان کت", 15 to "یہ کتاب الٰہی ", 27 to "یہ آیتیں ہیں ق", 38 to "اس نصیحت والے ", 50 to "بہت بڑی شان وا", 68 to "قسم ہے قلم کی "),
+    )
+
+    private val opening = lettersOnly + afterTheLetters.values.first().keys.map { it to 1 }
+
+    private fun readAloudTexts() = texts.filter { it.third == TextKind.TRANSLATION && it.second in afterTheLetters }
+
+    @Test
+    fun aLettersOnlyAyahReadsNothing() = runTest {
+        readAloudTexts().forEach { (id, language, kind) ->
+            lettersOnly.forEach { (surah, ayah) ->
+                val text = repo.translationTexts(id, surah).getValue(ayah)
+                assertEquals("", SpeechText.speakable(kind, language, surah, ayah, text), "$id $surah:$ayah")
+            }
+            val first = SpeechText.prepare(kind, language, 2, repo.translationTexts(id, 2))
+            assertFalse(1 in first, "$id 2:1 has an entry")
+        }
+    }
+
+    @Test
+    fun anAyahThatOpensWithLettersIsReadFromItsFirstWord() = runTest {
+        readAloudTexts().forEach { (id, language, kind) ->
+            afterTheLetters.getValue(language).forEach { (surah, start) ->
+                val text = repo.translationTexts(id, surah).getValue(1)
+                val spoken = SpeechText.speakable(kind, language, surah, 1, text)
+                assertTrue(spoken.startsWith(start), "$id $surah:1 is read from: ${spoken.take(30)}")
+                assertTrue(spoken.length < text.length, "$id $surah:1 was not shortened")
+            }
+        }
+    }
+
+    @Test
+    fun everyOtherAyahIsReadAsBefore() = runTest {
+        readAloudTexts().forEach { (id, language, kind) ->
+            (1..114).forEach { surah ->
+                repo.translationTexts(id, surah).forEach { (ayah, text) ->
+                    if ((surah to ayah) !in opening) {
+                        // Surah 999 is outside every opening, so it is the pipeline without the letters rule.
+                        assertEquals(
+                            SpeechText.speakable(kind, language, 999, 1, text),
+                            SpeechText.speakable(kind, language, surah, ayah, text),
+                            "$id $surah:$ayah",
+                        )
+                    }
+                }
+            }
+        }
+    }
 }

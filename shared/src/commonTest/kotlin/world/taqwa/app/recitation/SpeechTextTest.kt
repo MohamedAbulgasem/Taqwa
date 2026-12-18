@@ -128,4 +128,37 @@ class SpeechTextTest {
         assertEquals(10_000L, SpeechText.estimateMs("a".repeat(120), "hi"))
         assertEquals(1_000L, SpeechText.estimateMs("short", "en"))
     }
+
+    // ── The Quran's opening letters in translations (WP16; read-aloud spec §3.1) ─────────
+
+    @Test
+    fun `urdu's opening letters are never read and a letters-only ayah reads nothing`() {
+        assertEquals("", translation("ur", "الم", 2, 1))
+        assertEquals("", translation("ur", "یٰس", 36, 1))
+        assertEquals("", translation("ur", "کہیعص", 19, 1))
+        assertEquals("", translation("ur", "عسق", 42, 2))
+        assertEquals(emptyMap(), SpeechText.prepare(TextKind.TRANSLATION, "ur", 2, mapOf(1 to "الم")))
+    }
+
+    @Test
+    fun `urdu's mixed opening ayah is read from its first word`() {
+        assertEquals("یہ پرحکمت کتاب کی آیتیں ہیں", translation("ur", "الرٰ۔ یہ پرحکمت کتاب کی آیتیں ہیں", 10, 1))
+        assertEquals("یہ قرآن کی آیتیں ہیں، اور جو کچھ آپ کی طرف آپ کے رب کی جانب سے اتارا جاتا ہے، سب حق ہے لیکن اکثر لوگ ایمان نہیں ﻻتے", translation("ur", "ا ل م رٰ۔ یہ قرآن کی آیتیں ہیں، اور جو کچھ آپ کی طرف آپ کے رب کی جانب سے اتارا جاتا ہے، سب حق ہے لیکن اکثر لوگ ایمان نہیں ﻻتے", 13, 1))
+        assertEquals("اس نصیحت والے قرآن کی قسم", translation("ur", "ص! اس نصیحت والے قرآن کی قسم", 38, 1))
+    }
+
+    @Test
+    fun `urdu's letters elsewhere are read`() {
+        assertEquals("الم", translation("ur", "الم", 2, 2))
+        assertEquals("الم", translation("ur", "الم", 5, 1))
+        assertEquals("الم کا ذکر", translation("ur", "الم کا ذکر", 5, 1))
+    }
+
+    @Test
+    fun `urdu's ayah after a letters-only opening keeps its entry`() {
+        assertEquals(
+            mapOf(2 to "ذٰلک"),
+            SpeechText.prepare(TextKind.TRANSLATION, "ur", 2, mapOf(1 to "الم", 2 to "ذٰلک")),
+        )
+    }
 }
