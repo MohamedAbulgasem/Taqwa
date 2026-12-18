@@ -672,7 +672,7 @@
     <string name="quran_juz_n">%1$s. cüz</string>
     <string name="quran_juz_range">%1$s %2$s – %3$s %4$s</string>
     <string name="quran_next_surah">Sonraki: %1$s</string>
-    <string name="quran_juz_page">%1$s. cüz · %2$s. sayfa</string>
+    <string name="quran_juz_page">%1$s. cüz · %2$s. sayfa</string>
     <string name="quran_reader_aa">Okuma ayarları</string>
     <string name="quran_reader_mushaf">Mushaf görünümü</string>
     <string name="quran_sheet_size">Arapça yazı boyutu</string>

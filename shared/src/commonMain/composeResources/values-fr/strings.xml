@@ -673,7 +673,7 @@
     <string name="quran_juz_n">Juz %1$s</string>
     <string name="quran_juz_range">%1$s %2$s à %3$s %4$s</string>
     <string name="quran_next_surah">Suivante : %1$s</string>
-    <string name="quran_juz_page">Juz %1$s · page %2$s</string>
+    <string name="quran_juz_page">Juz %1$s · page %2$s</string>
     <string name="quran_reader_aa">Options de lecture</string>
     <string name="quran_reader_mushaf">Mushaf</string>
     <string name="quran_sheet_size">Taille de l’arabe</string>

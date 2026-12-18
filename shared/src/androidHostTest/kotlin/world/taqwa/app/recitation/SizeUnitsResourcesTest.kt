@@ -4,6 +4,7 @@ import org.w3c.dom.Element
 import java.io.File
 import javax.xml.parsers.DocumentBuilderFactory
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
@@ -72,13 +73,18 @@ class SizeUnitsResourcesTest {
     @Test
     fun aPageKeepsItsNumber() {
         // At twice the size under Persian the reader's header left «۴۲» alone under «جزء ۳ · صفحهٔ».
-        // The three new languages only: the system Arabic face draws a no-break space narrower than
-        // a space, and Arabic, Urdu and Bengali keep the header 1.7.0 drew (spec rule 2).
-        for (folder in listOf("values-fa", "values-ms", "values-hi")) {
+        // The three new languages, and the Latin-script ones too: Manrope draws a no-break space
+        // exactly as wide as a space, so their captions look at the default size as they did wherever
+        // they fit their line; on a 320 dp screen Indonesian's, already cut in 1.9.0, is cut at its dot
+        // instead of after "Halaman" (ReaderCaptionNoBreakSpaceTest). Not Arabic, Urdu and Bengali: the
+        // system Arabic face draws a no-break space narrower than a space, and they keep the header
+        // 1.7.0 drew (spec rule 2).
+        val misses = PAGE_FOLDERS.mapNotNull { folder ->
             val page = string(folder, "quran_juz_page")
             val parts = page.split(" · ")
-            assertTrue(parts.size == 2 && parts.none { ' ' in it } && parts.all { NBSP in it }, "$folder quran_juz_page: $page")
+            if (parts.size == 2 && parts.none { ' ' in it } && parts.all { NBSP in it }) null else "$folder: $page"
         }
+        assertEquals(emptyList(), misses, "a juz or a page apart from its word by a plain space")
     }
 
     private companion object {
@@ -87,6 +93,11 @@ class SizeUnitsResourcesTest {
         val FOLDERS = listOf(
             "values", "values-ar", "values-fr", "values-tr", "values-id", "values-in", "values-ur", "values-bn",
             "values-fa", "values-ms", "values-hi",
+        )
+
+        /** The languages whose `quran_juz_page` joins each number to its word with a no-break space. */
+        val PAGE_FOLDERS = listOf(
+            "values", "values-fr", "values-tr", "values-id", "values-in", "values-fa", "values-ms", "values-hi",
         )
 
         /** Each language's word for the surahs in recitation_on_phone, as the string writes it. */

@@ -643,7 +643,7 @@
     <string name="quran_juz_n">Juz %1$s</string>
     <string name="quran_juz_range">%1$s %2$s sampai %3$s %4$s</string>
     <string name="quran_next_surah">Berikutnya: %1$s</string>
-    <string name="quran_juz_page">Juz %1$s · Halaman %2$s</string>
+    <string name="quran_juz_page">Juz %1$s · Halaman %2$s</string>
     <string name="quran_reader_aa">Pengaturan baca</string>
     <string name="quran_reader_mushaf">Mushaf</string>
     <string name="quran_sheet_size">Ukuran teks Arab</string>
