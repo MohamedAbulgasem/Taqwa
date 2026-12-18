@@ -34,10 +34,10 @@ data class PlaybackState(
     /**
      * True when the reader paused on the way from a surah that played out to the next one (spec
      * §16.1): a pause from the lock screen or a headset, the headphones pulled out, another app
-     * taking the audio for good or, on the iPhone, a call, while the ended surah was held or the
-     * next one was loading. The ended surah had already stopped, so nothing else shows that pause.
-     * A load then puts the next surah in without playing it; a play, by any route, or a stop
-     * clears this.
+     * taking the audio for good or for a call, while the ended surah was held or the next one was
+     * loading. The ended surah had already stopped, so nothing else shows that pause. A load then
+     * puts the next surah in without playing it; a play, by any route, the end of the call that
+     * held it back, or a stop clears this.
      */
     val pausedAtEnd: Boolean = false,
 ) {
