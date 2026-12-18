@@ -10,6 +10,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import org.jetbrains.compose.resources.stringResource
 import world.taqwa.app.design.components.CardDivider
 import world.taqwa.app.design.components.RowToggle
@@ -54,13 +57,22 @@ fun LocationSettingsScreen(
     onChooseCity: () -> Unit,
     onBack: () -> Unit,
 ) {
-    var permission by remember { mutableStateOf(LocationPermission.NOT_REQUESTED) }
-    LaunchedEffect(location) { permission = locationRepository.permission() }
+    // Read on every return to the screen, not only when the place changes (H6-2): a grant lapses while Taqwa is
+    // away and comes back from the system's settings, and the switch and the note follow it. Null until the first
+    // read has answered.
+    var permission by remember { mutableStateOf<LocationPermission?>(null) }
+    val lifecycleOwner = LocalLifecycleOwner.current
+    LaunchedEffect(location, lifecycleOwner) {
+        lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            permission = rereadPermission(permission, locationRepository.permission())
+        }
+    }
 
     val requestLocation = rememberLocationPermissionRequester(locationRepository) { granted ->
         permission = granted
         onLocationPermission(granted)
     }
+    val useMyLocation = useMyLocation(locationSource, permission)
 
     SettingsScaffold(stringResource(Res.string.settings_location), onBack) {
         SettingsCard {
@@ -69,12 +81,16 @@ fun LocationSettingsScreen(
                 // Read from the stored preference, not guessed from the location: a fix taken
                 // near a bundled city carries that city's name too, which is why the old
                 // guess ("no city name means GPS") read OFF for almost everyone who had it on.
-                toggle = RowToggle(locationSource == LocationSource.GPS) { wantsGps ->
+                // And on only while the grant is held ([useMyLocation]).
+                toggle = RowToggle(useMyLocation.on) {
                     // There is always a location in force, so switching off is not "no
                     // location" — it is "a city I pick myself", which is the same
                     // destination as the row below. The source flips to MANUAL only when a
                     // city is actually picked, so backing out of the search leaves this on.
-                    if (wantsGps) requestLocation() else onChooseCity()
+                    when (useMyLocation.tap) {
+                        UseMyLocationTap.ASK_FOR_LOCATION -> requestLocation()
+                        UseMyLocationTap.CHOOSE_CITY -> onChooseCity()
+                    }
                 },
             )
         }
@@ -108,7 +124,7 @@ fun LocationSettingsScreen(
         Spacer(Modifier.height(16.dp))
         SettingsNote(stringResource(Res.string.location_privacy_note))
 
-        if (permission == LocationPermission.DENIED) {
+        if (useMyLocation.note == LocationNote.DENIED) {
             Spacer(Modifier.height(12.dp))
             // Each phone's own word for the setting it sends the reader to (see the _ios strings).
             SettingsNote(stringResource(if (isIosPlatform) Res.string.location_denied_note_ios else Res.string.location_denied_note))
