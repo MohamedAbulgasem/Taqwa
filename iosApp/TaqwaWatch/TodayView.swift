@@ -43,8 +43,10 @@ struct TodayPage: View {
 struct TodayView: View {
     let model: TodayModel
     /// The watch's text size, for the rows alone, which grow with it up to 1.3 times as the Galaxy's
-    /// do (plan 3's call 15); the ring keeps its size.
-    @ScaledMetric(relativeTo: .body) private var textScale: CGFloat = 1
+    /// do (plan 3's call 15); the ring keeps its size. It is read from a base of 100 points, which
+    /// the pixel grid's rounding cannot hide a step of (`TasbeehType.scaleBase`): a base of 1 read
+    /// 1.0 at every standard size, so the rows never grew.
+    @ScaledMetric(relativeTo: .body) private var bodyPoints = CGFloat(TasbeehType.scaleBase)
 
     var body: some View {
         GeometryReader { box in
@@ -52,7 +54,7 @@ struct TodayView: View {
             VStack(spacing: 0) {
                 TodayRing(model: model, k: k)
                     .frame(width: box.size.width, height: TodayLayout.listTop * k, alignment: .top)
-                TodayRows(model: model, k: k, grow: min(max(textScale, 1), 1.3))
+                TodayRows(model: model, k: k, grow: CGFloat(TodayType.grow(points: Double(bodyPoints))))
             }
         }
         .ignoresSafeArea(edges: [.top, .bottom])

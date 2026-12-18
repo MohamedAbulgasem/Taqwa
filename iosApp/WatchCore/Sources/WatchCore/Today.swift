@@ -101,6 +101,17 @@ enum TodayScreen: Equatable {
     case ready(TodayModel)
 }
 
+/// How far Today's rows grow with the watch's text size: up to the Galaxy's 1.3 (plan 3's call 15),
+/// from the drawing's size at the watch's own default, as Tasbeeh's lines do (`TasbeehType`). The
+/// size is [points], what a `@ScaledMetric(relativeTo: .body)` of `TasbeehType.scaleBase` reads.
+enum TodayType {
+    static let rows = 1.3
+
+    static func grow(points: Double) -> Double {
+        TasbeehType.grow(TasbeehType.scale(points), cap: rows)
+    }
+}
+
 /// Today's rules (plan 4 Task 7): plan 3's `today` and `dayRows` (`wearApp`'s `TodayModel.kt`),
 /// restated, with the list lit by the Prayer screen's rule (`WatchRules.litOnList`). Every word is
 /// the feed's, every time the feed's string, and every number goes through `WatchRules`.

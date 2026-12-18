@@ -1,3 +1,4 @@
+import WatchKit
 import XCTest
 
 /// Today as VoiceOver reads it (plan 4 Task 7, Ruling 42: the prayer first): the ring is one
@@ -100,6 +101,36 @@ final class TodayReadingOrderTests: XCTestCase {
             XCTAssertFalse(app.staticTexts["Open Taqwa on your phone"].exists, "the notice comes first (plan 3's call 5)")
             if page != "qibla" { app.swipeLeft() }
         }
+    }
+
+    /// The standard text sizes above the watch's own default grow Today's rows, as they grow
+    /// Tasbeeh's lines (H2-1): the Dhuhr row is taller at the first size above the default (XL on a
+    /// watch whose default is L, XXL on one whose default is XL) than at the default, and taller
+    /// again at XXXL, which the cap (1.3) still holds. The default's own rows are the drawing's: as
+    /// tall as at XS. The size is the app's process's alone (`-UIPreferredContentSizeCategoryName`).
+    /// Runs on the Mac mini or in Mohamed's pass: no simulator by hand this week.
+    func testTheRowsGrowWithTheStandardTextSizes() {
+        let own = WKInterfaceDevice.current().preferredContentSizeCategory
+        XCTAssertTrue(["UICTContentSizeCategoryL", "UICTContentSizeCategoryXL"].contains(own), "the watch is at its default text size, not \(own)")
+        let next = own == "UICTContentSizeCategoryL" ? "UICTContentSizeCategoryXL" : "UICTContentSizeCategoryXXL"
+        let atDefault = rowHeight(nil)
+        XCTAssertEqual(rowHeight("UICTContentSizeCategoryXS"), atDefault, accuracy: 0.5, "at the default the rows are the drawing's")
+        let atNext = rowHeight(next)
+        let atXXXL = rowHeight("UICTContentSizeCategoryXXXL")
+        XCTAssertGreaterThan(atNext, atDefault * 1.03, "\(next) grows the rows")
+        XCTAssertGreaterThan(atXXXL, atNext * 1.03, "XXXL grows them further")
+        XCTAssertLessThanOrEqual(atXXXL, atDefault * 1.3 + 1, "and the cap holds")
+    }
+
+    /// The height of Dhuhr's row at the text size [size] (nil: the watch's own), in points.
+    private func rowHeight(_ size: String?) -> CGFloat {
+        let app = launch(["-taqwaSampleFeed", "capetown", "-taqwaAt", "14:57", "-taqwaFrozen", "1", "-taqwaPage", "today"]
+            + (size.map { ["-UIPreferredContentSizeCategoryName", $0] } ?? []))
+        let dhuhr = app.descendants(matching: .any)["today.row.DHUHR"]
+        XCTAssertTrue(dhuhr.waitForExistence(timeout: 30), "Today has drawn its rows at \(size ?? "the default")")
+        let height = dhuhr.frame.height
+        app.terminate()
+        return height
     }
 
     /// Every element of [snapshot]'s tree, depth first, each before its children.
