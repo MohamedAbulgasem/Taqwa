@@ -1,16 +1,20 @@
 """Tests of the policy pages' auto-links (a full stop that ends a sentence is not part of the
-address) and of the check that fails an address ending in punctuation. Standard library only (build.py itself imports markdown, which the
+address), of the check that fails an address ending in punctuation and of the stylesheet's
+Increase contrast block. Standard library only (build.py itself imports markdown, which the
 Pages workflow installs); the workflow can run it before the build, and so can anyone:
 
     python3 site/test_build.py
 """
 import os
+import re
 import sys
 import tempfile
 import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import build  # noqa: E402
+
+CSS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "assets", "style.css")
 
 
 def render(markdown_text: str) -> str:
@@ -62,6 +66,85 @@ class LinkCheck(unittest.TestCase):
         doc = ('<a href="https://github.com/x/issues">a</a><a href="https://example.com/a.b">b</a>'
                '<a href="mailto:support@taqwa.world">c</a><a href="/privacy/">d</a>')
         self.assertEqual([], build.punctuated_links(doc))
+
+
+def channel(value: str) -> int:
+    value = value.lstrip("#")
+    return int(value[0:2], 16), int(value[2:4], 16), int(value[4:6], 16)
+
+
+def luminance(value: str) -> float:
+    def lin(c):
+        c /= 255
+        return c / 12.92 if c <= 0.03928 else ((c + 0.055) / 1.055) ** 2.4
+    r, g, b = (lin(c) for c in channel(value))
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b
+
+
+def contrast(a: str, b: str) -> float:
+    hi, lo = sorted((luminance(a), luminance(b)), reverse=True)
+    return (hi + 0.05) / (lo + 0.05)
+
+
+def block(css: str, header: str) -> str:
+    """The text inside the first rule that opens with header, by brace matching."""
+    start = css.find(header)
+    if start < 0:
+        return ""
+    depth, i = 0, css.index("{", start)
+    begin = i + 1
+    while True:
+        depth += css[i] == "{"
+        depth -= css[i] == "}"
+        if depth == 0:
+            return css[begin:i]
+        i += 1
+
+
+class IncreaseContrast(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        with open(CSS, encoding="utf-8") as f:
+            cls.css = f.read()
+        root = block(cls.css, ":root")
+        cls.light = dict(re.findall(r"--([\w-]+):\s*(#[0-9A-Fa-f]{6})", root))
+        dark = block(block(cls.css, "@media (prefers-color-scheme: dark)"), ":root")
+        cls.dark = {**cls.light, **dict(re.findall(r"--([\w-]+):\s*(#[0-9A-Fa-f]{6})", dark))}
+        cls.more = block(cls.css, "@media (prefers-contrast: more)")
+
+    def test_the_block_exists_before_the_print_section(self):
+        self.assertTrue(self.more, "no @media (prefers-contrast: more) block")
+        self.assertLess(self.css.index("prefers-contrast: more"), self.css.index("@media print"))
+
+    def rule(self, selector: str) -> str:
+        match = re.search(re.escape(selector) + r"[^{]*\{([^}]*)\}", self.more)
+        self.assertTrue(match, f"no rule for {selector}")
+        return match.group(1)
+
+    def resolve(self, palette: dict, declaration: str) -> str:
+        name = re.search(r"var\(--([\w-]+)\)", declaration).group(1)
+        return palette[name]
+
+    def test_the_faint_text_reaches_4_5_to_1_in_light_and_dark(self):
+        text = self.rule(".row span")
+        for selector in (".prose .meta", ".foot"):
+            self.assertIn(selector, self.more)
+        colour = re.search(r"color:\s*([^;]+)", text).group(1)
+        for palette in (self.light, self.dark):
+            for ground in ("bg", "surface"):
+                self.assertGreaterEqual(contrast(self.resolve(palette, colour), palette[ground]), 4.5, ground)
+
+    def test_the_focus_ring_reaches_3_to_1_in_light_and_dark(self):
+        ring = self.rule("a:focus-visible")
+        colour = re.search(r"outline-color:\s*([^;]+)", ring).group(1)
+        for palette in (self.light, self.dark):
+            for ground in ("bg", "surface"):
+                self.assertGreaterEqual(contrast(self.resolve(palette, colour), palette[ground]), 3.0, ground)
+
+    def test_the_default_tokens_are_unchanged(self):
+        self.assertEqual("#A5A498", self.light["t3"])
+        self.assertEqual("#E3A21C", self.light["ring"])
+        self.assertEqual("#5A625D", self.dark["t3"])
 
 
 if __name__ == "__main__":
