@@ -110,9 +110,10 @@ sealed interface QuranRootUiState {
             val queryLower = query.lowercase()
             val queryArabic = QuranText.normaliseSurahName(query)
             val queryCollapsed = query.collapseLatin()
+            val queryDigits = query.asciiDigits()
             return surahs.filter { surah ->
                 surah.meaning.lowercase().contains(queryLower) ||
-                    surah.number.toString().contains(query) ||
+                    surah.number.toString().contains(queryDigits) ||
                     QuranText.normaliseSurahName(surah.nameArabic).contains(queryArabic) ||
                     (queryCollapsed.isNotEmpty() && (listOf(surah.nameLatin) + surah.aliases).any {
                         it.collapseLatin().contains(queryCollapsed)
@@ -134,6 +135,14 @@ internal fun String.collapseLatin(): String {
     letters.forEach { c -> if (!(c in "aeiou" && folded.endsWith(c))) folded.append(c) }
     return folded.toString().removeSuffix("h")
 }
+
+/**
+ * Every decimal digit of any script (Arabic-Indic, Persian, Bengali, Devanagari, full-width...)
+ * written as its ASCII digit, the rest untouched: a keyboard that types ١٨ finds surah 18. Applied
+ * to the filter's number match only.
+ */
+internal fun String.asciiDigits(): String =
+    map { c -> c.digitToIntOrNull()?.let { '0' + it } ?: c }.joinToString("")
 
 /**
  * Every juz's end, one ayah before [nextStartSurah]:[nextStartAyah] — within the same surah when
