@@ -177,4 +177,22 @@ class SearchHighlightTest {
         assertEquals(listOf("\u0645\u0648\u0633\u06CC\u0670"), highlighted(urdu, "\u0645\u0648\u0633\u06CC", "ur"))
         assertEquals(listOf("\u0648\u0639\u062F\u0647"), highlighted(urdu, "\u0648\u0639\u062F\u06C1", "ur"))
     }
+
+    // The opening of Saheeh's 2:185: a reader's quran, or a phone's curly qur’an, lights the written
+    // Qur'an whole, the apostrophe inside it too.
+    @Test
+    fun aWordTypedWithoutItsApostropheLightsTheWrittenWordWhole() {
+        val saheeh = "The month of Ramadhan [is that] in which was revealed the Qur'an, a guidance for the people"
+        assertEquals(listOf("Qur'an"), highlighted(saheeh, "quran"))
+        assertEquals(listOf("Qur'an"), highlighted(saheeh, "qur\u2019an"))
+    }
+
+    // Diyanet's 53:25: an apostrophe ends the word before it, so allah lights Allah and not the
+    // apostrophe after it, while allah(dotless i)n lights the written Allah'(dotless i)n.
+    @Test
+    fun aMatchEndingAtAnApostropheLightsTheWordWithoutIt() {
+        val diyanet = "Hayat\u0131n ilki de sonu da Allah'\u0131nd\u0131r."
+        assertEquals(listOf("Allah"), highlighted(diyanet, "allah", "tr"))
+        assertEquals(listOf("Allah'\u0131n"), highlighted(diyanet, "allah\u0131n", "tr"))
+    }
 }

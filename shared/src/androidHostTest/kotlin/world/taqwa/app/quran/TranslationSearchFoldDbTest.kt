@@ -50,7 +50,8 @@ class TranslationSearchFoldDbTest {
 
     /**
      * In every ayah of [id], the first word the fold changes, typed as the fold reads it, is lit
-     * whole, from its first letter to its last mark. At least [atLeast] ayahs hold such a word.
+     * whole, from its first letter to its last mark, short of a closing apostrophe (which the fold
+     * drops and which ends the word). At least [atLeast] ayahs hold such a word.
      */
     private suspend fun assertEveryChangedWordIsLitWhole(id: String, atLeast: Int) {
         val code = id.substringBefore('.')
@@ -65,9 +66,10 @@ class TranslationSearchFoldDbTest {
                     if (typed != word && typed.isNotEmpty()) {
                         // From the word's first character the fold keeps, should a word open with a mark.
                         val first = start + word.indexOfFirst { TranslationSearchFold.fold(code, it.toString()).isNotEmpty() }
+                        val last = start + word.trimEnd { it in TranslationSearchFold.APOSTROPHES }.length
                         val lit = highlightMatches(text, typed, code, style).spanStyles
                         assertTrue(
-                            lit.any { it.start == first && it.end == end },
+                            lit.any { it.start == first && it.end == last },
                             "$id surah $surah ayah $ayah: $word is not lit whole for $typed",
                         )
                         checked++
@@ -153,6 +155,41 @@ class TranslationSearchFoldDbTest {
     @Test
     fun anUrduWordTypedAsTheFoldReadsItIsLitWholeInEveryAyah() = runTest {
         assertEveryChangedWordIsLitWhole("ur.junagarhi", atLeast = 3_000)
+    }
+
+    // Saheeh writes Qur'an in 121 ayahs, and a reader types quran, or a phone's curly apostrophe:
+    // each finds what the written spelling finds, 2:185 among them.
+    @Test
+    fun anEnglishWordTypedWithoutItsApostropheFindsWhatTheWrittenOneFinds() = runTest {
+        val written = found("en.sahih", "qur'an")
+        assertTrue((2 to 185) in written, written.toString())
+        assertEquals(written, found("en.sahih", "quran"))
+        assertEquals(written, found("en.sahih", "qur\u2019an"))
+    }
+
+    // Diyanet writes Allah'(dotless i)n in 693 ayahs, and a reader types it without the apostrophe.
+    @Test
+    fun aTurkishWordTypedWithoutItsApostropheFindsWhatTheWrittenOneFinds() = runTest {
+        val written = found("tr.diyanet", "allah'\u0131n")
+        assertTrue(written.isNotEmpty())
+        assertEquals(written, found("tr.diyanet", "allah\u0131n"))
+    }
+
+    // Hamidullah writes the straight apostrophe, and an iPhone's smart punctuation may type the
+    // curly one.
+    @Test
+    fun aFrenchWordTypedWithACurlyApostropheFindsWhatTheStraightOneFinds() = runTest {
+        val written = found("fr.hamidullah", "qu'il")
+        assertTrue(written.isNotEmpty())
+        assertEquals(written, found("fr.hamidullah", "qu\u2019il"))
+    }
+
+    @Test
+    fun everyAyahASearchWithoutItsApostropheFindsHasTheWordsItMatchedLit() = runTest {
+        assertEveryHitIsLit("en.sahih", "quran")
+        assertEveryHitIsLit("en.sahih", "qur\u2019an")
+        assertEveryHitIsLit("tr.diyanet", "allah\u0131n")
+        assertEveryHitIsLit("fr.hamidullah", "qu\u2019il")
     }
 
     private companion object {

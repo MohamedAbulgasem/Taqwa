@@ -32,6 +32,9 @@ import world.taqwa.app.i18n.lowercaseIn
  *   keyboard gives ي, ى and ك. Those are read as the Urdu letters, a heh goal with a hamza ۂ
  *   as a plain one, and the harakat and the superscript alef (1,925 of them) are dropped, as in
  *   Persian: روزہ (the fast) finds 2:185, and موسی finds موسیٰ.
+ * - Every language: the [APOSTROPHES] are dropped before the language's own rules, so quran finds
+ *   Saheeh's Qur'an (121 ayahs, none before), allahın Diyanet's Allah'ın (693), and a phone's
+ *   curly qu’il Hamidullah's straight qu'il.
  *
  * Every rule takes one character at a time: a character is dropped, or read as another or as two
  * (a Bengali vowel sign), and never read with its neighbours. So a row folded a character at a time
@@ -75,8 +78,26 @@ internal object TranslationSearchFold {
         '\u0643' to "\u06A9", // the Arabic kaf, read as the keheh
     )
 
-    /** [text] folded for a search in the translation whose language code is [languageCode]. */
-    fun fold(languageCode: String, text: String): String = when (languageCode) {
+    /**
+     * The apostrophes every language's search drops, before its own rules: the straight one and
+     * the curly ones (a phone's smart punctuation types those), the modifier letter apostrophe, the
+     * half rings a transliteration writes for ayn and hamza, and the grave and acute accents typed
+     * in their place. Saheeh writes Qur'an (121 ayahs), Diyanet Allah'ın (693) and Hamidullah
+     * qu'il, where a reader types quran, allahın or a curly qu’il. Internal for the tests,
+     * which place a word's lit end before its closing apostrophe.
+     */
+    internal const val APOSTROPHES = "\u0027\u2018\u2019\u02BC\u02BE\u02BF\u0060\u00B4"
+
+    /**
+     * [text] folded for a search in the translation whose language code is [languageCode]: its
+     * [APOSTROPHES] dropped, then the language's own rules.
+     */
+    fun fold(languageCode: String, text: String): String = foldLetters(languageCode, text.withoutApostrophes())
+
+    private fun String.withoutApostrophes(): String =
+        if (none { it in APOSTROPHES }) this else filterNot { it in APOSTROPHES }
+
+    private fun foldLetters(languageCode: String, text: String): String = when (languageCode) {
         "hi" -> if (text.none { it == NUKTA || it in NUKTA_LETTERS }) text else buildString(text.length) {
             for (c in text) if (c != NUKTA) append(NUKTA_LETTERS[c] ?: c)
         }
@@ -111,8 +132,9 @@ internal object TranslationSearchFold {
      * कुरआन is found in क़ुरआन and a Persian محمد in محمّد, and each match is carried back to the
      * characters it was folded from. A match runs on over what the fold dropped after its last
      * letter (the nukta under it, its harakat, a tatweel, a non-joiner), so no mark is lit apart from
-     * its letter; what was dropped inside a match is inside its range anyway. Matches never overlap:
-     * the scan resumes after each one. None for a [query] that folds to nothing.
+     * its letter; what was dropped inside a match is inside its range anyway. An apostrophe stops
+     * it, since it ends the word: allah lights Allah in Allah'ın, not the apostrophe. Matches never
+     * overlap: the scan resumes after each one. None for a [query] that folds to nothing.
      */
     fun matchedRanges(languageCode: String, text: String, query: String): List<IntRange> {
         val needle = searchForm(languageCode, query.trim())
@@ -146,8 +168,11 @@ internal object TranslationSearchFold {
         while (at >= 0) {
             val after = at + needle.length
             val start = maxOf(starts[at], litTo)
-            // On to the next character the fold kept, or to the row's end when none follows.
-            val end = if (after < form.length) maxOf(ends[after - 1], starts[after]) else text.length
+            // On to the next character the fold kept, or to the row's end when none follows, but
+            // never over an apostrophe: the fold drops it too, and it ends the word.
+            val runOn = if (after < form.length) maxOf(ends[after - 1], starts[after]) else text.length
+            var end = ends[after - 1]
+            while (end < runOn && text[end] !in APOSTROPHES) end++
             if (end > start) {
                 ranges += start until end
                 litTo = end

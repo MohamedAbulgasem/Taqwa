@@ -45,6 +45,7 @@ class TranslationSearchFoldTest {
             "en" to "In the name of Allah",
             "bn" to "\u0995\u09B0\u09BE \u09B9\u09DF\u09C7\u099B\u09C7 \u0995\u09C7\u09BE\u09B0\u0986\u09A8 \u0995\u09CB\u09B0\u0986\u09A8 \u09B9\u09AF\u09BC \u09A6\u09C3\u09DD \u09AA\u09CC\u099B\u09C7",
             "ur" to "\u0632\u06CC\u0627\u062F\u0647 \u0633\u0648\u0631\u06C2 \u0632\u06A9\u0648\u0670\u0629 \u06CC\u062D\u064A\u0670 \u0645\u0648\u0633\u0649 \u0643\u062A\u0627\u0628 \u0631\u062D\u0645\u0670\u0646",
+            "tr" to "Hayat\u0131n ilki de sonu da Allah'\u0131nd\u0131r. Qur\u2019an \u02BFAli",
         ).forEach { (code, row) ->
             assertEquals(TranslationSearchFold.fold(code, row), row.map { TranslationSearchFold.fold(code, it.toString()) }.joinToString(""))
         }
@@ -94,5 +95,21 @@ class TranslationSearchFoldTest {
         ).forEach { (typed, written) ->
             assertEquals(TranslationSearchFold.fold("ur", written), TranslationSearchFold.fold("ur", typed), typed)
         }
+    }
+
+    // A word typed without the apostrophe its translation writes, or with another one: Saheeh's
+    // Qur'an typed as quran or with a phone's curly apostrophe, Ka'bah with each mark a keyboard or a
+    // transliteration puts there, Diyanet's Allah'(dotless i)n typed without it, and Hamidullah's
+    // qu'il with the curly one. Each folds alike, as the search lowers and folds it.
+    @Test
+    fun aWordFoldsAlikeWithItsApostropheOrWithout() {
+        val quran = TranslationSearchFold.searchForm("en", "Qur'an")
+        for (typed in listOf("quran", "qur\u2019an", "qur\u2018an")) assertEquals(quran, TranslationSearchFold.searchForm("en", typed), typed)
+        val kabah = TranslationSearchFold.searchForm("en", "kabah")
+        for (mark in "\u0027\u2018\u2019\u02BC\u02BE\u02BF\u0060\u00B4") {
+            assertEquals(kabah, TranslationSearchFold.searchForm("en", "Ka" + mark + "bah"), mark.code.toString(16))
+        }
+        assertEquals(TranslationSearchFold.searchForm("tr", "Allah'\u0131n"), TranslationSearchFold.searchForm("tr", "allah\u0131n"))
+        assertEquals(TranslationSearchFold.searchForm("fr", "qu'il"), TranslationSearchFold.searchForm("fr", "qu\u2019il"))
     }
 }
