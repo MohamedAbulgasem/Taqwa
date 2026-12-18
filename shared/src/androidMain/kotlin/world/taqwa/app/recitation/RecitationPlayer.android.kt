@@ -104,6 +104,19 @@ actual class RecitationPlayer actual constructor(
      */
     private var ending = false
 
+    /**
+     * True once the reader has paused on the way from a surah that played out to the next one
+     * (spec §16.1): a headset's, a car's or the Assistant's pause, the headphones pulled out, or
+     * another app taking the audio, for good or for a call ([heldBack]), while the ended surah is
+     * held, the hold standing through the load that answers it. The surah has already stopped, so
+     * nothing else would show the pause, and the next surah would start: on the loudspeaker after
+     * an unplug, over the ringing of a call. A load then puts the next surah in without playing it
+     * ([PlaybackState.pausedAtEnd]); a play, by any route, or a stop clears it. Under a call the
+     * player's own play still stands, held back, and it starts the next surah once the call is
+     * over, as in the middle of a surah; that clears it too.
+     */
+    private var pausedAtEnd = false
+
     private val listener = object : Player.Listener {
         override fun onEvents(player: Player, events: Player.Events) = publish()
     }
@@ -119,6 +132,7 @@ actual class RecitationPlayer actual constructor(
             if (controller !== this@RecitationPlayer.controller) return
             stopTicker()
             leaveHold()
+            pausedAtEnd = false
             queue = null
             reciterId = null
             speech = null
@@ -161,16 +175,19 @@ actual class RecitationPlayer actual constructor(
         ayahs: List<Int>?,
     ) {
         // A load that comes to nothing leaves the queue before it loaded. But one that answered
-        // the hold has taken the hold away, and the ended surah would then stand with nothing to
-        // lapse it: the service, its notification and the session. So it stops instead, as the
-        // lapse would have.
+        // the hold has taken the hold's lapse away, and the ended surah would then stand with
+        // nothing to lapse it: the service, its notification and the session. So it stops
+        // instead, as the lapse would have.
         val wasEnding = ending
         fun failed() {
             if (wasEnding) stop()
         }
         // First of all, before the container is even read: a load is the answer the hold was
-        // waiting for, and the hold must not lapse into a stop while the answer is under way.
-        leaveHold()
+        // waiting for, and the hold must not lapse into a stop while the answer is under way. The
+        // hold itself stands until the next surah is in, so what the session says meanwhile is
+        // still the ended surah's: no second end, and a pause among it is the reader's.
+        holdJob?.cancel()
+        holdJob = null
         val opened = withContext(Dispatchers.IO) {
             runCatching {
                 val taqa = TaqaFile(library.fileFor(reciter.id, surah), FileSystem.SYSTEM)
@@ -193,6 +210,7 @@ actual class RecitationPlayer actual constructor(
         val startIndex = built.indexOfAyah(startAyah) ?: 0
         val bound = runCatching { connect() }.getOrNull() ?: return failed()
 
+        leaveHold()
         queue = built
         timeline = clock
         reciterId = reciter.id
@@ -207,7 +225,10 @@ actual class RecitationPlayer actual constructor(
         sendNowPlaying(bound, text, clock)
         bound.setMediaItems(built.items.map { item(reciter.id, surah, it) }, startIndex, 0L)
         bound.prepare()
-        bound.play()
+        // Paused on the way here: the next surah stands, paused, and a play starts it. Nothing
+        // sounds, and no audio focus is asked back from an app that took it. Under a call the
+        // player's own play stands, and it starts the next surah when the call is over.
+        if (!pausedAtEnd) bound.play()
         publish()
     }
 
@@ -276,6 +297,7 @@ actual class RecitationPlayer actual constructor(
 
     actual fun play() {
         val bound = live ?: return
+        pausedAtEnd = false
         bound.play()
     }
 
@@ -350,6 +372,7 @@ actual class RecitationPlayer actual constructor(
         ticker?.cancel()
         ticker = null
         leaveHold()
+        pausedAtEnd = false
         queue = null
         timeline = null
         reciterId = null
@@ -421,12 +444,15 @@ actual class RecitationPlayer actual constructor(
         val built = queue
         if (bound == null || built == null || bound.mediaItemCount == 0) return
         if (bound.playbackState == Player.STATE_ENDED) {
-            hold(built)
+            hold(built, bound)
             return
         }
         // A seek back into the surah during the hold — the lock screen's previous, a tap on an
         // ayah — has the surah playing again; the hold must not lapse into a stop under it.
         if (ending) leaveHold()
+        // A play, from the bar, the notification or a headset, is the answer to a pause made on
+        // the way here, and so is the end of the call that held the next surah back.
+        if (bound.playWhenReady && !heldBack(bound)) pausedAtEnd = false
         // Never a gap or a translation: the session's `AyahPlayer` reports the ayah either follows
         // as the current item, so the app never sees their index. Meanwhile the clock sits inside
         // their slot, which the arithmetic below reads as the ayah's end — the line of an ayah
@@ -467,6 +493,7 @@ actual class RecitationPlayer actual constructor(
             surahPositionMs = surahPositionMs,
             surahDurationMs = surahDurationMs,
             speaking = phase() == RecitationService.PHASE_SPEECH,
+            pausedAtEnd = pausedAtEnd,
         )
         if (bound.isPlaying) startTicker() else stopTicker()
     }
@@ -486,8 +513,17 @@ actual class RecitationPlayer actual constructor(
      * re-entrancy Media3's listener set is not there to survive; `Dispatchers.Main` (not the
      * scope's `immediate`) is what makes it the next thing the main thread does instead of a
      * nested one.
+     *
+     * Reached again with each event while the surah is held, and through the load that answers
+     * the hold: a pause among them is the reader's ([pausedAtEnd]). The player's own handling
+     * pauses an ended player too, when the headphones are pulled out or another app takes the
+     * audio for good, and so does a pause from a headset; a call holds it back ([heldBack]).
      */
-    private fun hold(built: RecitationQueue) {
+    private fun hold(built: RecitationQueue, bound: MediaController) {
+        if ((!bound.playWhenReady || heldBack(bound)) && !pausedAtEnd) {
+            pausedAtEnd = true
+            if (ending) _state.value = _state.value.copy(pausedAtEnd = true)
+        }
         if (ending) return
         ending = true
         stopTicker()
@@ -504,6 +540,7 @@ actual class RecitationPlayer actual constructor(
             buffering = false,
             surahPositionMs = clock?.totalMs ?: _state.value.surahPositionMs,
             surahDurationMs = clock?.totalMs ?: _state.value.surahDurationMs,
+            pausedAtEnd = pausedAtEnd,
         )
         _surahEnds.tryEmit(built.surah)
         holdJob = scope.launch(Dispatchers.Main) {
@@ -511,6 +548,15 @@ actual class RecitationPlayer actual constructor(
             if (ending) stop()
         }
     }
+
+    /**
+     * Another app has the audio for a while — a call ringing or under way, the Assistant
+     * listening — and the player waits for it back, its play standing. A play now would ask for
+     * the audio focus again: while a call holds it Android answers "delayed", which the player
+     * takes as granted, and the sound comes over the call.
+     */
+    private fun heldBack(bound: MediaController): Boolean =
+        bound.playbackSuppressionReason == Player.PLAYBACK_SUPPRESSION_REASON_TRANSIENT_AUDIO_FOCUS_LOSS
 
     private fun leaveHold() {
         ending = false

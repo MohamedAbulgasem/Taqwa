@@ -126,9 +126,23 @@ actual class RecitationPlayer actual constructor(
     private val _surahEnds = MutableSharedFlow<Int>(extraBufferCapacity = 4)
     actual val surahEnds: SharedFlow<Int> = _surahEnds.asSharedFlow()
 
-    /** True from the last ayah's end until a `load` takes the session on or the hold lapses. */
+    /**
+     * True from the last ayah's end until a `load` takes the session on or the hold lapses. A load
+     * that answers the hold leaves it standing until the next surah is in: through Al-Baqarah's
+     * split, what the lock screen shows is still the ended surah.
+     */
     private var ended = false
     private var holdJob: Job? = null
+
+    /**
+     * True once the reader has paused on the way from a surah that played out to the next one
+     * (spec §16.1): a pause from the lock screen, Siri or AirPods, the headphones pulled out, a
+     * call, while the ended surah is held. The surah has already stopped, so nothing else would
+     * show the pause, and the next surah would start, out loud in the room after an unplug, or in
+     * silence under the call. A load then puts the next surah in without playing it
+     * ([PlaybackState.pausedAtEnd]); a play, by any route, or a stop clears it.
+     */
+    private var pausedAtEnd = false
 
     /**
      * Keeps the process running across the breath and the next container's split when a surah
@@ -251,16 +265,18 @@ actual class RecitationPlayer actual constructor(
         ayahs: List<Int>?,
     ) {
         // A load that comes to nothing leaves the queue before it loaded. But one that answered
-        // the hold has taken the hold away, and the ended surah would then stand for good: the
-        // audio session, the lock screen's entry, and a play that resumes its finished item or
+        // the hold has taken the hold's lapse away, and the ended surah would then stand for good:
+        // the audio session, the lock screen's entry, and a play that resumes its finished item or
         // reads its last translation again. So it stops instead, as the lapse would have.
         val wasEnded = ended
         fun failed() {
             if (wasEnded) stop()
         }
         // First of all, before the split: a load is the answer the hold was waiting for, and the
-        // hold must not lapse into a stop while Al-Baqarah is still being written out.
-        leaveHold()
+        // hold must not lapse into a stop while Al-Baqarah is still being written out. The hold
+        // itself stands until the next surah is in, so a pause meanwhile is still marked.
+        holdJob?.cancel()
+        holdJob = null
         val file = library.fileFor(reciter.id, surah)
         // A passage (adhkar spec §3.5) splits out only its own ayahs: Ayat al-Kursi is one file,
         // not Al-Baqarah's 286. It is never read aloud.
@@ -278,6 +294,8 @@ actual class RecitationPlayer actual constructor(
         )
         val clock = SurahTimeline.of(built, { split.durationsMs[it] ?: 0L }) { reads?.estimateMs(it) ?: 0L }
         withContext(Dispatchers.Main) {
+            // Before `go`, which would take an ended surah up again, playing.
+            leaveHold()
             queue = built
             timeline = clock
             this@RecitationPlayer.speech = reads
@@ -288,13 +306,15 @@ actual class RecitationPlayer actual constructor(
             this@RecitationPlayer.text = text
             ayahPositionMs = 0L
             ayahDurationMs = 0L
-            wantsPlay = true
+            // Paused on the way here: the next surah stands, paused, and a play starts it. The
+            // audio session is not asked for either, so a call or another app keeps it.
+            wantsPlay = !pausedAtEnd
             ensurePlayer()
             // Not inside `ensurePlayer`: `stop` removes the observers but keeps the `AVPlayer`, so
             // a second `load` would have found the player already built and gone on deaf to
             // interruptions and to the headphones being pulled out.
             observe()
-            activateSession()
+            if (wantsPlay) activateSession()
             wireCommands()
             go(built.indexOfAyah(startAyah) ?: 0)
             endTransition()
@@ -337,6 +357,7 @@ actual class RecitationPlayer actual constructor(
         val built = queue ?: return
         wantsPlay = true
         pausedByInterruption = false
+        pausedAtEnd = false
         activateSession()
         when {
             // A gap is playing silence: there is no item to start, the wait simply resumes — from
@@ -381,6 +402,9 @@ actual class RecitationPlayer actual constructor(
     }
 
     actual fun pause() {
+        // In the hold, or the load answering it: the surah has already stopped, and the pause
+        // must reach the next one.
+        if (ended) pausedAtEnd = true
         wantsPlay = false
         gapJob?.cancel()
         gapJob = null
@@ -421,6 +445,7 @@ actual class RecitationPlayer actual constructor(
 
     actual fun stop() {
         leaveHold()
+        pausedAtEnd = false
         gapJob?.cancel()
         gapJob = null
         stopSpeaking()
@@ -477,6 +502,7 @@ actual class RecitationPlayer actual constructor(
         if (ended) {
             leaveHold()
             wantsPlay = true
+            pausedAtEnd = false
         }
         gapJob?.cancel()
         gapJob = null
@@ -786,7 +812,8 @@ actual class RecitationPlayer actual constructor(
             val reason = (notification?.userInfo?.get(AVAudioSessionRouteChangeReasonKey) as? NSNumber)
                 ?.unsignedLongValue
             // Headphones pulled out. Never resume by itself: recitation out loud in a room is
-            // exactly what the person unplugging did not ask for.
+            // exactly what the person unplugging did not ask for. In the breath between surahs
+            // too, where nothing is playing yet: `pause` marks the next surah paused.
             if (reason == AVAudioSessionRouteChangeReasonOldDeviceUnavailable) pause()
         }
     }
@@ -794,12 +821,19 @@ actual class RecitationPlayer actual constructor(
     /**
      * A call, an alarm, the app's own adhan. Pause when it begins; resume when it ends only if
      * the system says we may — `shouldResume` is false when the interrupting app is still playing.
+     *
+     * One that begins in the breath between surahs (spec §16.1), with the ended surah held or the
+     * next one loading, pauses that too: the next surah is put in paused rather than started in
+     * silence under the call. One that is over before the next surah is in leaves the breath to
+     * go on as it would have; after it, the next surah is resumed like any other.
      */
     private fun onInterruption(notification: NSNotification?) {
         val info = notification?.userInfo ?: return
         when ((info[AVAudioSessionInterruptionTypeKey] as? NSNumber)?.unsignedLongValue) {
             AVAudioSessionInterruptionTypeBegan -> {
-                if (_state.value.playing) {
+                // A pause the reader made in the breath is theirs: an interruption that finds one
+                // has paused nothing, and its end must not undo it.
+                if (_state.value.playing || (ended && !pausedAtEnd)) {
                     pausedByInterruption = true
                     pause()
                 }
@@ -809,7 +843,14 @@ actual class RecitationPlayer actual constructor(
                     ?.unsignedLongValue ?: 0uL
                 val shouldResume =
                     (options and AVAudioSessionInterruptionOptionShouldResume) != 0uL
-                if (pausedByInterruption && shouldResume) play()
+                if (pausedByInterruption && shouldResume) {
+                    if (ended) {
+                        pausedAtEnd = false
+                        publish()
+                    } else {
+                        play()
+                    }
+                }
                 pausedByInterruption = false
             }
             else -> Unit
@@ -994,6 +1035,7 @@ actual class RecitationPlayer actual constructor(
             // The hold after the surah's last translation rests on that translation's item, but
             // nothing is being read, and the bar must not go on saying "· Translation".
             speaking = speaking && !ended,
+            pausedAtEnd = pausedAtEnd,
         )
         nowPlaying()
     }
