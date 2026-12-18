@@ -441,16 +441,19 @@ internal fun OnboardingWidgetPage(
         },
         belowDots = {
             if (offer == WidgetStepOffer.ANDROID_STEPS) {
-                // A polite live region only after a refused tap: the button TalkBack was on has
-                // just gone, and this is what took its place. On a phone that cannot pin at all
-                // the steps are there from the first frame and are read like the rest.
-                Body(
-                    stringResource(Res.string.onboarding_widget_steps_android),
-                    Modifier
-                        .bringIntoViewRequester(stepsInView)
-                        .then(if (pinRefused) Modifier.semantics { liveRegion = LiveRegionMode.Polite } else Modifier),
-                )
-                Spacer(Modifier.height(20.dp))
+                // Brought into view with the room under them, down to the end of the copy: the
+                // steps alone stopped 20 dp short of it, and above 100 % the scroll cue stayed
+                // over them.
+                Column(Modifier.bringIntoViewRequester(stepsInView)) {
+                    // A polite live region only after a refused tap: the button TalkBack was on has
+                    // just gone, and this is what took its place. On a phone that cannot pin at all
+                    // the steps are there from the first frame and are read like the rest.
+                    Body(
+                        stringResource(Res.string.onboarding_widget_steps_android),
+                        if (pinRefused) Modifier.semantics { liveRegion = LiveRegionMode.Polite } else Modifier,
+                    )
+                    Spacer(Modifier.height(20.dp))
+                }
             }
         },
         roomForLink = if (offer == WidgetStepOffer.PIN) 0.dp else RoomForLink,
