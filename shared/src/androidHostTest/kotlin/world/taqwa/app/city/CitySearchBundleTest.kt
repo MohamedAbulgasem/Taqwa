@@ -244,6 +244,25 @@ class CitySearchBundleTest {
         assertTrue(offenders.isEmpty(), "$offenders")
     }
 
+    @Test
+    fun bracketedAndSlashedNamesAreFoundByEachOfTheirParts() = runTest {
+        for ((query, id) in listOf(
+            "frankfurt oder" to FRANKFURT_ODER, "frankfurt (oder)" to FRANKFURT_ODER, "oder" to FRANKFURT_ODER,
+            "halle saale" to HALLE_SAALE,
+            "bienne" to BIEL_BIENNE, "biel bienne" to BIEL_BIENNE, "biel/bienne" to BIEL_BIENNE,
+            "vitoria" to GASTEIZ,
+        )) {
+            assertTrue(id in ids("en", query), query)
+        }
+    }
+
+    @Test
+    fun noFoldedEnglishNameKeepsABracketOrASlash() {
+        val offenders = File(files(), "cities.csv").readLines().drop(1).filter { it.isNotBlank() }
+            .map { it.split(",")[1] }.filter { name -> CityText.fold(name).any { it == '(' || it == ')' || it == '/' } }
+        assertTrue(offenders.isEmpty(), "$offenders")
+    }
+
     private companion object {
         const val NO_MATCH = 4
 
@@ -259,6 +278,10 @@ class CitySearchBundleTest {
         const val ST_LOUIS = 4407066
         const val SAULT_STE_MARIE = 6141439
         const val JOSE_C_PAZ = 12076997
+        const val FRANKFURT_ODER = 2925535
+        const val HALLE_SAALE = 2911522
+        const val BIEL_BIENNE = 2661513
+        const val GASTEIZ = 3104499
         const val AL_ULA = 108841
         const val GIVAT_HANANYA = 281187
         const val CAIRO = 360630

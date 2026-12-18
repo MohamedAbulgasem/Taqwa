@@ -33,7 +33,7 @@ object CityText {
      * dot), drops the combining marks that lowercasing leaves behind, maps the marked Latin
      * letters, the Arabic letter variants (Persian's and Urdu's yeh and keheh among them) and
      * Bengali's and Devanagari's nukta letters to their bare forms, drops apostrophes, turns
-     * hyphens and the full stop after a letter into spaces and collapses whitespace.
+     * hyphens, brackets, slashes and the full stop after a letter into spaces and collapses whitespace.
      */
     fun fold(s: String): String {
         val out = StringBuilder(s.length)
@@ -55,9 +55,10 @@ object CityText {
             // characters. Dropped rather than spaced, so "xian" finds «Xi’an».
             if (APOSTROPHES.indexOf(raw) >= 0) continue
             // A hyphen is a word break to a searcher: "saint denis" has to find Saint-Denis.
+            // So are brackets and a slash: "frankfurt oder" finds Frankfurt (Oder), "bienne" Biel/Bienne.
             // So is a full stop after a letter, a digit or a mark: "st louis" has to find St. Louis, and "st.james" is
             // two words. A full stop with nothing of the kind before it (a query of dots) still survives.
-            val ch = if (raw == '-' || raw == '\u2013' || (raw == '.' && out.isNotEmpty() && out.last().endsAWord())) ' ' else raw
+            val ch = if (raw == '-' || raw == '\u2013' || raw == '(' || raw == ')' || raw == '/' || (raw == '.' && out.isNotEmpty() && out.last().endsAWord())) ' ' else raw
             if (ch.isWhitespace()) {
                 if (out.isNotEmpty()) pendingSpace = true
                 continue

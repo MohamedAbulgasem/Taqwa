@@ -270,4 +270,19 @@ class CityTextTest {
         assertEquals(".5", CityText.fold(".5"))
         assertEquals("st", CityText.fold("St."))
     }
+
+    @Test
+    fun bracketsAndSlashesReadAsSpaces() {
+        assertEquals("frankfurt oder", CityText.fold("Frankfurt (Oder)"))
+        assertEquals(CityText.fold("Frankfurt (Oder)"), CityText.fold("frankfurt oder"))
+        assertEquals("biel bienne", CityText.fold("Biel/Bienne"))
+        assertEquals("gasteiz vitoria", CityText.fold("Gasteiz / Vitoria"))
+        assertEquals("halle saale", CityText.fold("Halle (Saale)"))
+    }
+
+    @Test
+    fun aQueryOfNothingButBracketsAndSlashesFoldsToNothing() {
+        assertEquals("", CityText.fold("()/"))
+        assertEquals("", CityText.fold(" ( ) "))
+    }
 }
