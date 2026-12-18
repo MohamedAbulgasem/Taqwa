@@ -117,6 +117,14 @@ class SpeechTextDbTest {
 
     /** The 10 ayahs that open with the letters and go on in words: surah to how the words begin. */
     private val afterTheLetters: Map<String, Map<Int, String>> = mapOf(
+        "en" to mapOf(10 to "These are the ", 11 to "This is a Book", 12 to "These are the ", 13 to "These are the ", 14 to "This is a Book", 15 to "These are the ", 27 to "These are the ", 38 to "By the Qur'an ", 50 to "By the honored", 68 to "By the pen and"),
+        "fr" to mapOf(10 to "Voici les vers", 11 to "C'est un Livre", 12 to "Tels sont les ", 13 to "Voici les vers", 14 to "(Voici) un liv", 15 to "Voici les vers", 27 to "Voici les vers", 38 to "Par le Coran, ", 50 to "Par le Coran g", 68 to "Par la plume e"),
+        "tr" to mapOf(10 to "İşte bunlar hi", 11 to "Bu Kitap, haki", 12 to "Bunlar, gerçeğ", 13 to "Bunlar Kitap'ı", 14 to "Bu, Allah'ın i", 15 to "Bunlar Kitap'ı", 27 to "Bunlar Kuran'ı", 38 to "Öğüt veren Kur", 50 to "Şanlı Kuran'a ", 68 to "kalem ve onunl"),
+        "id" to mapOf(10 to "Inilah ayat-ay", 11 to "(inilah) suatu", 12 to "Ini adalah aya", 13 to "Ini adalah aya", 14 to "(Ini adalah) K", 15 to "(Surat) ini ad", 27 to "(Surat) ini ad", 38 to "demi Al Quran ", 50 to "Demi Al Quran ", 68 to "demi kalam dan"),
+        "bn" to mapOf(10 to "এগুলো হেকমতপূ", 11 to "এটি এমন এক কিত", 12 to "এগুলো সুস্পষ্", 13 to "এগুলো কিতাবের", 14 to "এটি একটি গ্রন্", 15 to "এগুলো পরিপূর্", 27 to "এগুলো আল-কোর", 38 to "শপথ উপদেশপূর্ণ", 50 to "সম্মানিত কোরআ", 68 to "শপথ কলমের এবং "),
+        "fa" to mapOf(10 to "این آیه\u200Cهای کت", 11 to "(این قرآن) کتا", 12 to "این، آیه\u200Cهای ک", 13 to "اینها، آیه\u200Cهائ", 14 to "(این قرآن) کتا", 15 to "این آیه\u200Cهای کت", 27 to "این (کلام که آ", 38 to "سوگند به قرآن ", 50 to "سوگند به قرآن ", 68 to "سوگند به قلم! "),
+        "ms" to mapOf(10 to "ini ialah ayat", 11 to "Al-Quran sebua", 12 to "Ini ialah ayat", 13 to "Ini ialah ayat", 14 to "Ini ialah Kita", 15 to "Ini ialah ayat", 27 to "Ini ialah ayat", 38 to "demi Al-Quran ", 50 to "Demi Al-Quran ", 68 to "Demi Pena dan "),
+        "hi" to mapOf(10 to "ये तत्वदर्शिता", 11 to "यह एक किताब है", 12 to "ये स्पष्ट किता", 13 to "ये किताब की आय", 14 to "यह एक किताब है", 15 to "यह किताब अर्था", 27 to "ये आयतें है क़", 38 to "क़सम है, याददि", 50 to "गवाह है क़ुरआन", 68 to "गवाह है क़लम औ"),
         "ur" to mapOf(10 to "یہ پرحکمت کتاب", 11 to "یہ ایک ایسی کت", 12 to "یہ روشن کتاب ک", 13 to "یہ قرآن کی آیت", 14 to "یہ عالی شان کت", 15 to "یہ کتاب الٰہی ", 27 to "یہ آیتیں ہیں ق", 38 to "اس نصیحت والے ", 50 to "بہت بڑی شان وا", 68 to "قسم ہے قلم کی "),
     )
 

@@ -192,6 +192,48 @@ object SpeechText {
      * is not cut short. Read out of quran.db, not typed. A language missing here reads as before.
      */
     private val LETTER_NAMES: Map<String, List<String>> = mapOf(
+        "en" to listOf(
+            "'Ayn", "Alif", "Meem", "Seen", "Kaf", "Lam",
+            "Nun", "Qaf", "Sad", "Ha", "Ra", "Ta",
+            "Ya",
+        ),
+        "fr" to listOf(
+            "'Aîn", "Alif", "Aîn", "H'â", "Hâ'", "Kâf",
+            "Lâm", "Mim", "Mîm", "Nûn", "Qâf", "Sâd",
+            "Sîn", "T'â", "Yâ'", "Hâ", "Râ", "Tâ",
+            "Yâ",
+        ),
+        "tr" to listOf(
+            "Elif", "Ayn", "Kaf", "Lam", "Mim", "Nun",
+            "Sad", "Sin", "Ha", "Ra", "Ta", "Ya",
+        ),
+        "id" to listOf(
+            "Thaahaa", "Shaad", "shaad", "'Ain", "Alif", "Kaaf",
+            "Laam", "Miim", "Qaaf", "Siim", "Siin", "Thaa",
+            "laam", "miim", "siin", "Haa", "Nun", "Raa",
+            "Yaa", "mim",
+        ),
+        "bn" to listOf(
+            "ছোয়াদ", "ক্বাফ", "তোয়া", "আলিফ", "ক্বা", "ত্বা",
+            "আইন", "ইয়া", "কাফ", "নূন", "মীম", "লাম",
+            "সাদ", "সীন", "রা", "লা", "হা", "ফ",
+            "ম", "র",
+        ),
+        "fa" to listOf(
+            "الف", "سین", "صاد", "عین", "قاف", "لام",
+            "میم", "نون", "کاف", "حا", "را", "طا",
+            "ها", "یا",
+        ),
+        "ms" to listOf(
+            "Alif", "Kaaf", "Laam", "Miim", "Nuun", "Qaaf",
+            "Raa'", "Saad", "Siin", "Taa'", "Ain", "Haa",
+            "Taa", "Yaa",
+        ),
+        "hi" to listOf(
+            "अलिफ़", "अलीफ़", "क़ाफ़", "काफ", "नून", "मीम",
+            "लाम", "साद", "सीन", "ऐन", "ता", "या",
+            "रा", "हा",
+        ),
         "ur" to listOf(
             "کہیعص", "الرٰ", "المص", "طٰسم", "طٰہٰ", "الم",
             "حٰم", "طٰس", "عسق", "یٰس", "رٰ", "ا",
