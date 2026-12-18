@@ -3756,4 +3756,60 @@ class RecitationControllerTest {
 
             assertEquals(Triple("ar.husary", 112, 4), harness.player.loads.last())
         }
+
+    // ── WP22: a download whose bytes stand still is not moving (R1-1) ───────────────────
+
+    /**
+     * An iPhone's background download that loses its network does not fail: it waits, still
+     * Downloading at the bytes it had. Counted as moving, it kept a surah queued behind it saying
+     * "playback starts as soon as it lands" for the whole outage (R1-1, B24 on the iPhone). Once
+     * its bytes have stood still for [WAITING_MS] it no longer counts, and when they move again
+     * it does.
+     */
+    @Test
+    fun `a surah queued behind a download whose bytes stand still is said to wait for a connection`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val harness = Harness()
+            val controller = controller(harness, backgroundScope)
+            controller.requestPlay(2, 255)
+            val waiting = DownloadKey("ar.alafasy", 2) to DownloadState.Queued
+            val frozen = DownloadKey("ar.alafasy", 1)
+            val inTurn = SheetPhase.Downloading(0L, 58_538_153L, queued = false)
+            val forConnection = SheetPhase.Downloading(0L, 58_538_153L, queued = true)
+
+            harness.downloader.emit(mapOf(waiting, frozen to DownloadState.Downloading(1L, 381_780L)))
+            assertEquals(inTurn, controller.state.value.sheet?.phase)
+            advanceTimeBy(WAITING_MS - 1)
+            assertEquals(inTurn, controller.state.value.sheet?.phase)
+            advanceTimeBy(2)
+            assertEquals(forConnection, controller.state.value.sheet?.phase)
+
+            // The connection back: the bytes move, and the surah is waiting its turn again.
+            harness.downloader.emit(mapOf(waiting, frozen to DownloadState.Downloading(2L, 381_780L)))
+            assertEquals(inTurn, controller.state.value.sheet?.phase)
+        }
+
+    /**
+     * Guard: a slow download is not a stalled one. Bytes that move a little within every
+     * [WAITING_MS] keep it moving however long it takes, so the surah behind it never tells the
+     * reader to wait for a connection they have.
+     */
+    @Test
+    fun `a download whose bytes keep moving slowly still counts as moving`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val harness = Harness()
+            val controller = controller(harness, backgroundScope)
+            controller.requestPlay(2, 255)
+            val waiting = DownloadKey("ar.alafasy", 2) to DownloadState.Queued
+            val slow = DownloadKey("ar.alafasy", 1)
+            val inTurn = SheetPhase.Downloading(0L, 58_538_153L, queued = false)
+
+            harness.downloader.emit(mapOf(waiting, slow to DownloadState.Downloading(1L, 381_780L)))
+            for (bytes in 2L..5L) {
+                advanceTimeBy(WAITING_MS - 1)
+                assertEquals(inTurn, controller.state.value.sheet?.phase, "after ${bytes - 1} slow steps")
+                harness.downloader.emit(mapOf(waiting, slow to DownloadState.Downloading(bytes, 381_780L)))
+                assertEquals(inTurn, controller.state.value.sheet?.phase)
+            }
+        }
 }

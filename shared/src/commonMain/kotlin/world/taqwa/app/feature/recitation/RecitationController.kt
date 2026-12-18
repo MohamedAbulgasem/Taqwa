@@ -18,6 +18,7 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import world.taqwa.app.i18n.UiLanguage
@@ -212,6 +213,19 @@ class RecitationController(
     private val batchSeen = mutableSetOf<String>()
 
     /**
+     * The downloads whose bytes have stood still for [WAITING_MS], each at the state it stands at
+     * (R1-1). An iPhone's background download that loses its network does not fail: it waits,
+     * still Downloading at the bytes it had, for as long as the outage lasts. Counted as moving,
+     * it kept every surah queued behind it from ever saying it was waiting for a connection.
+     * [assemble] counts a download as stalled only while it still stands at the state recorded
+     * here, so one whose bytes move again is moving at once. Kept by [watchStalls].
+     */
+    private val stalled = MutableStateFlow<Map<DownloadKey, DownloadState.Downloading>>(emptyMap())
+
+    /** Each Downloading key's last state, and the clock that runs out on it ([stalled]). */
+    private val stallClocks = mutableMapOf<DownloadKey, Pair<DownloadState.Downloading, Job>>()
+
+    /**
      * The bar's progress line, held across emissions. Exactly one collector writes it — the
      * `state` pipeline below — which is what makes a `var` in a class honest here rather than a
      * race waiting to happen.
@@ -342,8 +356,8 @@ class RecitationController(
         combine(manifest, reciter, downloaded, allDownloaded) { catalogue, current, owned, byReciter ->
             Catalogue(catalogue, current, owned, byReciter)
         },
-        combine(player.state, downloader.states, loading) { playback, downloads, busy ->
-            Playing(playback, downloads, busy)
+        combine(player.state, downloader.states, loading, stalled) { playback, downloads, busy, still ->
+            Playing(playback, downloads, busy, still)
         },
         combine(
             sheetSurah,
@@ -384,6 +398,7 @@ class RecitationController(
         val playback: PlaybackState,
         val downloads: Map<DownloadKey, DownloadState>,
         val loading: Boolean,
+        val stalled: Map<DownloadKey, DownloadState.Downloading>,
     )
 
     private class Surface(
@@ -412,9 +427,14 @@ class RecitationController(
                     surface.downloadOnMobileData,
                     total,
                     // Another surah moving, in any voice: there is a connection, and this one is
-                    // waiting its turn behind it rather than waiting for a network.
+                    // waiting its turn behind it rather than waiting for a network. Not one whose
+                    // bytes have stood still for WAITING_MS (R1-1): that is waiting for one too.
                     othersMoving = playing.downloads.any { (other, state) ->
-                        other != key && (state is DownloadState.Downloading || state == DownloadState.Verifying)
+                        other != key && when (state) {
+                            DownloadState.Verifying -> true
+                            is DownloadState.Downloading -> playing.stalled[other] != state
+                            else -> false
+                        }
                     },
                 ),
                 playingMeanwhile = bar?.takeIf { it.surah == surah && it.reciter.id != voice.id }?.reciter,
@@ -574,6 +594,8 @@ class RecitationController(
                 land(waiting)
             }
         }
+        // A download whose bytes stand still for WAITING_MS is no longer moving (R1-1).
+        scope.launch { downloader.states.collect { watchStalls(it) } }
         scope.launch { translationInfos.value = runCatching { quran.translations() }.getOrDefault(emptyList()) }
         // Read-aloud changes while a surah is loaded (read-aloud spec §2): the switch, the
         // translation, or its voice arriving — rebuild around the ayah being heard.
@@ -803,6 +825,25 @@ class RecitationController(
             ?.takeIf { it.attempt != 0L }
             ?.let { surfacedFailures[key] = it }
         if (pending?.let { DownloadKey(it.reciterId, it.surah) } == key) refusedSinceAsked = false
+    }
+
+    /**
+     * Keeps [stalled] (R1-1): a clock for each download moving bytes, run from the moment its
+     * bytes last moved. A download whose bytes move again, or that lands, fails or goes, is
+     * clocked afresh or not at all, and a stall it had is over.
+     */
+    private fun watchStalls(states: Map<DownloadKey, DownloadState>) {
+        stallClocks.filter { (key, clock) -> states[key] != clock.first }.keys.forEach { key ->
+            stallClocks.remove(key)?.second?.cancel()
+        }
+        stalled.update { stalls -> stalls.filter { (key, at) -> states[key] == at } }
+        for ((key, state) in states) {
+            if (state !is DownloadState.Downloading || key in stallClocks) continue
+            stallClocks[key] = state to scope.launch {
+                delay(WAITING_MS)
+                stalled.update { it + (key to state) }
+            }
+        }
     }
 
     /**
