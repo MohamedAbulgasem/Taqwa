@@ -143,10 +143,13 @@ class IosPlatformFormatTest {
     @Test
     fun theZeroTheRingAsksForIsTheLocalesOwnWhereNoTagRuleNamesIt() {
         // The countdown ring's Western fallback reads this zero (CountdownDigits.westernFallback):
-        // Iraqi Arabic and Indian Urdu write their own digits at their defaults, though the tag
-        // rule names neither, and Emirati Arabic writes Western ones.
+        // Iraqi Arabic writes its own digits at its default, though the tag rule does not name it,
+        // and Emirati Arabic writes Western ones. Apple's Indian Urdu writes Western digits at its
+        // default, unlike Android's (whose own digits AndroidPlatformFormatTest holds), so the
+        // iPhone's ring is Western there anyway; an Urdu iPhone set to its own digits asks for
+        // their zero.
         assertEquals(Char(0x0660).toString(), format("ar_IQ", "ar-IQ", ClockFormat.TWENTY_FOUR_HOUR).localizedDigits(0))
-        assertEquals(Char(0x06F0).toString(), format("ur_IN", "ur-IN", ClockFormat.TWENTY_FOUR_HOUR).localizedDigits(0))
+        assertEquals(Char(0x06F0).toString(), format("ur_IN@numbers=arabext", "ur-IN", ClockFormat.TWENTY_FOUR_HOUR).localizedDigits(0))
         assertEquals("0", format("ar_AE", "ar-AE", ClockFormat.TWENTY_FOUR_HOUR).localizedDigits(0))
     }
 

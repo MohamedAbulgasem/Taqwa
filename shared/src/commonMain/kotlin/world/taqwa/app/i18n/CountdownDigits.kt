@@ -34,10 +34,11 @@ object CountdownDigits {
      * The same answer for a caller that can ask the platform which digits it writes: [ownZero] is
      * the format's own zero (`PlatformFormat.localizedDigits(0)`). Every locale whose zero is not the
      * Western one counts down in Western digits until the glyphs are verified tabular, so the ring
-     * does not shift each second: Arabic in Iraq, Jordan or Kuwait, Urdu in India, any phone set to
-     * its own numbering (`-u-nu-`), and the tags [defaultsToArabicIndicDigits] names, which it reads
-     * without asking (the owner's yes of 18 December 2026, Urdu in India included). The
-     * one-argument form is that tag rule alone, for a caller with no format to ask.
+     * does not shift each second: Arabic in Iraq, Jordan or Kuwait, Urdu in India on Android (an
+     * iPhone's writes Western digits there anyway), any phone set to its own numbering (`-u-nu-`),
+     * and the tags [defaultsToArabicIndicDigits] names, which it reads without asking (the owner's
+     * yes of 18 December 2026, Urdu in India included). The one-argument form is that tag rule
+     * alone, for a caller with no format to ask.
      */
     fun westernFallback(languageTag: String, ownZero: String, tabularDigitsVerified: Boolean = ARABIC_INDIC_DIGITS_VERIFIED_TABULAR): Boolean =
         !tabularDigitsVerified && (defaultsToArabicIndicDigits(languageTag) || ownZero != "0")
