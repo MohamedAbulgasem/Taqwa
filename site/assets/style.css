@@ -896,6 +896,11 @@ html[dir="rtl"] .index-checks a { direction: rtl; }
   @supports (box-decoration-break: clone) and (not (font: -apple-system-body)) {
     /* 26 mm: the tallest foot (two lines of whose times these are) is 16 mm, set 8 mm up. */
     main.city { padding-bottom: 26mm; box-decoration-break: clone; }
+    /* The text pages get the same: each sheet keeps its 12 mm at the top (the print padding above) and
+       gains 12 mm at the bottom, where most printers cannot print. The checks and index pages are the
+       timetable lane's and print as they were. Home has no class and no print padding of its own. */
+    main.prose:not(.checks), main.get { padding-bottom: 12mm; box-decoration-break: clone; }
+    body > main:not([class]) { padding: 12mm 14mm; box-decoration-break: clone; }
     .month ~ .month { padding-top: 0; }
     .print-foot { position: fixed; left: 14mm; right: 14mm; bottom: 8mm; margin: 0; }
     /* Chrome prints a right-to-left page shifted sideways at any Scale but 100 %, its first or

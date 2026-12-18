@@ -1,7 +1,8 @@
 """Tests of the policy pages' auto-links (a full stop that ends a sentence is not part of the
-address), of the check that fails an address ending in punctuation and of the stylesheet's
-Increase contrast block. Standard library only (build.py itself imports markdown, which the
-Pages workflow installs); the workflow can run it before the build, and so can anyone:
+address), of the check that fails an address ending in punctuation, of the stylesheet's Increase
+contrast block and of the print rules that give the text pages their margins. Standard library
+only (build.py itself imports markdown, which the Pages workflow installs); the workflow can run
+it before the build, and so can anyone:
 
     python3 site/test_build.py
 """
@@ -145,6 +146,43 @@ class IncreaseContrast(unittest.TestCase):
         self.assertEqual("#A5A498", self.light["t3"])
         self.assertEqual("#E3A21C", self.light["ring"])
         self.assertEqual("#5A625D", self.dark["t3"])
+
+
+class PrintMargins(unittest.TestCase):
+    """The measurement of the printed sheets is in the work package's report (print-measure.py);
+    this holds the rules that make it pass, so a later edit of the stylesheet cannot drop them."""
+
+    @classmethod
+    def setUpClass(cls):
+        with open(CSS, encoding="utf-8") as f:
+            css = f.read()
+        printed = block(css, "@media print")
+        cls.supported = block(printed, "@supports (box-decoration-break: clone)")
+
+    def rules(self, selector: str) -> str:
+        match = re.search(re.escape(selector) + r"\s*\{([^}]*)\}", self.supported)
+        self.assertTrue(match, f"no rule for {selector} inside the @supports block")
+        return match.group(1)
+
+    def test_the_text_pages_keep_a_cloned_bottom_margin(self):
+        rule = self.rules("main.prose:not(.checks), main.get")
+        self.assertIn("padding-bottom: 12mm", rule)
+        self.assertIn("box-decoration-break: clone", rule)
+
+    def test_home_gets_the_sheet_margins(self):
+        rule = self.rules("body > main:not([class])")
+        self.assertIn("padding: 12mm 14mm", rule)
+        self.assertIn("box-decoration-break: clone", rule)
+
+    def test_the_city_rule_is_unchanged(self):
+        self.assertIn("main.city { padding-bottom: 26mm; box-decoration-break: clone; }", self.supported)
+
+    def test_no_page_margin_is_set_on_paper(self):
+        self.assertIn("@page { margin: 0; }", self.css_print())
+
+    def css_print(self) -> str:
+        with open(CSS, encoding="utf-8") as f:
+            return block(f.read(), "@media print")
 
 
 if __name__ == "__main__":
