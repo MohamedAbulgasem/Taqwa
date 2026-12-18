@@ -34,6 +34,8 @@ import platform.Foundation.NSURLSessionConfiguration
 import platform.Foundation.NSURLSessionDownloadDelegateProtocol
 import platform.Foundation.NSURLSessionDownloadTask
 import platform.Foundation.NSURLSessionTask
+import platform.Foundation.NSURLSessionTaskStateRunning
+import platform.Foundation.NSURLSessionTaskStateSuspended
 import platform.Foundation.setValue
 import platform.darwin.NSObject
 import platform.Network.nw_interface_type_cellular
@@ -174,6 +176,7 @@ actual class SurahDownloader actual constructor(
         ) {
             val wire = downloadTask.taskDescription ?: return
             val key = DownloadKey.parse(wire) ?: return
+            ended += key
             val temporary = didFinishDownloadingToURL.path?.toPath() ?: return
             val status = (downloadTask.response as? NSHTTPURLResponse)?.statusCode?.toInt() ?: 0
             // A 404 or 410 — the normal outcome once a release asset has been retagged — still
@@ -244,6 +247,7 @@ actual class SurahDownloader actual constructor(
         override fun URLSession(session: NSURLSession, task: NSURLSessionTask, didCompleteWithError: NSError?) {
             val wire = task.taskDescription ?: return
             val key = DownloadKey.parse(wire) ?: return
+            ended += key
             val error = didCompleteWithError ?: return
             startedAt.remove(wire)
             sizes.remove(wire)
@@ -297,13 +301,24 @@ actual class SurahDownloader actual constructor(
      */
     private val delegateQueue = NSOperationQueue().apply { maxConcurrentOperationCount = 1 }
 
+    /** Whether the tasks iOS is still carrying for the app are in [reported] yet ([seedOnce]). Under [starting] only. */
+    private var seeded = false
+
+    /**
+     * The surahs whose task this process has heard end (landed, failed or cancelled), so a read of
+     * the sessions made just before cannot bring one back ([adoptTasksOf]). On the delegate queue only.
+     */
+    private val ended = mutableSetOf<DownloadKey>()
+
     init {
         // Both sessions from launch, not from the first tap (bug hunt B12): iOS hands a session's
         // progress, landed files and failures only to a session with its identifier, so a download
         // still running when the app was closed, or one that finished meanwhile, was heard from
         // only once the reader asked for a surah again. After the delegate and its queue, which
-        // the sessions are built with: properties are set in the order they are written.
+        // the sessions are built with: properties are set in the order they are written. Then
+        // the tasks the sessions are still carrying are read into the states ([seedOnce]).
         attach()
+        scope.launch { starting.withLock { runCatching { seedOnce() } } }
     }
 
     private fun makeSession(identifier: String, allowsCellular: Boolean): NSURLSession =
@@ -349,7 +364,81 @@ actual class SurahDownloader actual constructor(
         runCatching { start(listOf(key.surah), key.reciterId, false) }
     }
 
+    /**
+     * Reads the downloads iOS is still carrying for the app into [reported], once per process (bug
+     * hunt B12). When the reader reopens the app during a whole Quran, its tasks are still in the
+     * sessions, most of them not started yet, and none is reported until it calls back: the
+     * Settings row offered the download again, a tap started every surah a second time on the
+     * same `.part`, and the room they would still take was not reserved (B2). Each one comes back
+     * as its surah's state, the part its Range continues and what it has received since
+     * ([adoptedState]), with the start and the size its progress is counted from.
+     *
+     * Under [starting], from the launch and from every [start] until it has worked, so a tap made
+     * as the app opens waits for the read instead of racing it. Listing a session's tasks opens no
+     * connection. A catalogue that cannot be read, or a read that has not come back within
+     * [SEED_WAIT_MS], leaves it to the next start.
+     */
+    private suspend fun seedOnce() {
+        if (seeded) return
+        val manifest = try {
+            manifests.current()
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (e: Exception) {
+            return
+        }
+        val reads = listOf(wifiSession, mobileSession).map { adoptTasksOf(it, manifest) }
+        seeded = withTimeoutOrNull(SEED_WAIT_MS) { reads.forEach { it.await() } } != null
+    }
+
+    /**
+     * Lists [session]'s tasks and adopts the live ones into [reported] ([seedOnce]); completes once
+     * they are there. The adoption runs on the delegate queue, one at a time with the delegate's
+     * own callbacks: a task listed here that lands, fails or is cancelled before it is adopted has
+     * been heard end by then ([ended]), and is left to what its callbacks reported, or a surah
+     * already committed and cleared would come back as a download on its way and stay there. A
+     * state the process already holds wins ([adoptSeeds]).
+     */
+    private fun adoptTasksOf(session: NSURLSession, manifest: RecitationManifest): CompletableDeferred<Unit> {
+        val adopted = CompletableDeferred<Unit>()
+        session.getTasksWithCompletionHandler { _, _, downloads ->
+            delegateQueue.addOperationWithBlock {
+                val seeds = mutableMapOf<DownloadKey, DownloadState>()
+                downloads?.forEach { task ->
+                    // A throw here would end the app: this is a block iOS calls.
+                    runCatching { adopt(task as? NSURLSessionDownloadTask, manifest) }.getOrNull()?.let { seeds += it }
+                }
+                reported.update { current -> adoptSeeds(current, seeds) }
+                adopted.complete(Unit)
+            }
+        }
+        return adopted
+    }
+
+    /**
+     * One task's state for [adoptTasksOf], or null when it is not one to adopt: not running (a
+     * task being cancelled or completed still has its callbacks to come), heard end already, or
+     * a surah the catalogue does not hold. Gives the task the start and the size its progress is
+     * counted from, unless this process has already given it one.
+     */
+    private fun adopt(task: NSURLSessionDownloadTask?, manifest: RecitationManifest): Pair<DownloadKey, DownloadState>? {
+        if (task == null || (task.state != NSURLSessionTaskStateRunning && task.state != NSURLSessionTaskStateSuspended)) return null
+        val wire = task.taskDescription ?: return null
+        val key = DownloadKey.parse(wire) ?: return null
+        if (key in ended) return null
+        val asset = manifest.reciter(key.reciterId)?.surah(key.surah) ?: return null
+        // The part is appended to only when a task lands, so while one is alive it is exactly what
+        // the task's Range continues from; a part as large as the surah is fetched afresh (startTask).
+        val part = fs.metadataOrNull(library.partFor(key.reciterId, key.surah))?.size ?: 0L
+        val base = if (part < asset.bytes) part else 0L
+        startedAt.setIfAbsent(wire, base)
+        sizes.setIfAbsent(wire, asset.bytes)
+        return key to adoptedState(base, task.countOfBytesReceived, asset.bytes)
+    }
+
     private suspend fun start(surahs: List<Int>, reciterId: String, allowMobileOnce: Boolean) = starting.withLock {
+        // A tap as the app opens waits for the read of what iOS is still carrying (B12).
+        seedOnce()
         if (surahs.isEmpty()) return@withLock
         val manifest = manifests.current()
         val reciter = manifest.reciter(reciterId) ?: return@withLock
@@ -369,10 +458,9 @@ actual class SurahDownloader actual constructor(
             // chooses, so free space has not moved yet, and a whole Quran used to be accepted
             // surah by surah against the same figure until it filled the phone. A refusal is
             // reported and the loop goes on, so a smaller surah further on can still fit.
-            // What this process has seen is all it counts: after iOS relaunches the app, the
-            // tasks still running in the session are not in `reported` until they call back,
-            // so the reservation holds within one process until the sessions are re-read at
-            // launch (bug hunt B12, its own later fix).
+            // The tasks iOS was still carrying when the app was opened count too, and a surah
+            // among them is on its way: [seedOnce], above, reads them into `reported` first
+            // (bug hunt B12).
             val admission = loop.admit(key, asset, allowCellular, reported.value) { other ->
                 manifest.reciter(other.reciterId)?.surah(other.surah)?.bytes
             }
@@ -494,6 +582,13 @@ actual class SurahDownloader actual constructor(
         const val NSURL_ERROR_NOT_CONNECTED = -1009L
         const val NSURL_ERROR_NETWORK_LOST = -1005L
         const val NSURL_ERROR_DATA_NOT_ALLOWED = -1020L
+
+        /**
+         * How long a start waits for the sessions' tasks to be read ([seedOnce]): the read is the
+         * phone's own list and comes back in milliseconds, and a bound keeps one that never does
+         * from holding up every later download.
+         */
+        const val SEED_WAIT_MS = 3_000L
     }
 }
 
@@ -556,6 +651,8 @@ private class AtomicLongMap {
     operator fun get(key: String): Long? = ref.value[key]
 
     operator fun set(key: String, value: Long) = mutate { it + (key to value) }
+
+    fun setIfAbsent(key: String, value: Long) = mutate { if (key in it) it else it + (key to value) }
 
     fun remove(key: String) = mutate { it - key }
 

@@ -113,6 +113,25 @@ internal fun stillToLand(states: Map<DownloadKey, DownloadState>, sizeOf: (Downl
 internal fun ranPastSurah(status: Int, startedAt: Long, written: Long, expected: Long): Boolean =
     (if (status == 206) startedAt + written else written) > expected
 
+/**
+ * The state a relaunched iPhone app gives a task iOS is still carrying for it (bug hunt B12):
+ * [base] is the part its Range continues, [received] what the task has had since, [total] the
+ * surah's published size. The same rule as a task's first report when it is created: Queued only
+ * when no part of it is on disk, because that is what [stillToLand] counts as the whole surah.
+ */
+internal fun adoptedState(base: Long, received: Long, total: Long): DownloadState =
+    if (base + received > 0L) DownloadState.Downloading(base + received, total) else DownloadState.Queued
+
+/**
+ * The downloader's states after the tasks read back at launch ([seeds]) are adopted: a state the
+ * process already holds ([current]) wins, because it came from the task itself or from this
+ * process's own start, and is newer than the read.
+ */
+internal fun adoptSeeds(
+    current: Map<DownloadKey, DownloadState>,
+    seeds: Map<DownloadKey, DownloadState>,
+): Map<DownloadKey, DownloadState> = seeds + current
+
 /** What iOS's start() does with one surah of a request ([admit]). */
 internal sealed interface Admission {
     /** Already on its way: left to the task carrying it. */

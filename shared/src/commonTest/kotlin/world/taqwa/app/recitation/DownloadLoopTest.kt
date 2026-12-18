@@ -572,6 +572,39 @@ class DownloadLoopTest {
         }
     }
 
+    /**
+     * After a relaunch (B12), characterisation: once the surahs iOS is still carrying are back in
+     * the states, a whole Quran asked for again starts none of them a second time.
+     */
+    @Test
+    fun everySeededSurahIsOnItsWaySoAWholeQuranRequestStartsNone() = runTest {
+        val loop = loop(conditions = FakeConditions(free = Long.MAX_VALUE))
+        val states = mutableMapOf<DownloadKey, DownloadState>()
+        for (n in 1..10) states[DownloadKey(reciter, n)] = if (n <= 3) DownloadState.Downloading(n * MIB, 10 * MIB) else DownloadState.Queued
+        val answers = (1..114).map { n ->
+            val at = DownloadKey(reciter, n)
+            loop.admit(at, sized(n, 10), false, states) { 10 * MIB }.also { if (it == Admission.Start) states[at] = DownloadState.Queued }
+        }
+        assertEquals(List(10) { Admission.OnItsWay }, answers.take(10))
+        assertEquals(List(104) { Admission.Start }, answers.drop(10))
+    }
+
+    /** B2's reservation after a relaunch (B12), characterisation: what the read-back tasks still have to fetch is kept free. */
+    @Test
+    fun seededDownloadsStillReserveTheirRoom() = runTest {
+        val seeds = mapOf(
+            DownloadKey(reciter, 2) to DownloadState.Downloading(30 * MIB, 100 * MIB),
+            DownloadKey(reciter, 3) to DownloadState.Queued,
+        )
+        val sizes = mapOf(DownloadKey(reciter, 2) to 100 * MIB, DownloadKey(reciter, 3) to 50 * MIB)
+        val next = DownloadKey(reciter, 4)
+        val stillToCome = 70 * MIB + 50 * MIB
+        val short = loop(conditions = FakeConditions(free = HEADROOM + 40 * MIB + stillToCome - 1))
+        assertEquals(Admission.Refused(DownloadFailure.NOT_ENOUGH_SPACE), short.admit(next, sized(4, 40), false, seeds) { sizes[it] })
+        val enough = loop(conditions = FakeConditions(free = HEADROOM + 40 * MIB + stillToCome))
+        assertEquals(Admission.Start, enough.admit(next, sized(4, 40), false, seeds) { sizes[it] })
+    }
+
     private companion object {
         const val URL = "https://example.test/ar.alafasy-112.taqa"
         const val MIB = 1024L * 1024L
