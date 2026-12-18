@@ -2,6 +2,9 @@ package world.taqwa.app.feature.recitation
 
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -11,6 +14,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withContext
 import world.taqwa.app.feature.quran.FakeQuranSource
 import world.taqwa.app.quran.TextKind
 import world.taqwa.app.quran.TranslationInfo
@@ -93,9 +97,23 @@ class RecitationControllerTest {
         /** The surah reading itself out: the platform holds it, paused at its end, and says so. */
         fun playOut() {
             val surah = _state.value.surah ?: return
+            holding = true
             _state.value = _state.value.copy(playing = false)
             _surahEnds.tryEmit(surah)
         }
+
+        /**
+         * True from a play-out until a load puts the next surah in, a play or a stop: the platforms
+         * hold the ended surah until then, through the load that answers it (spec §16.1).
+         */
+        private var holding = false
+
+        /**
+         * Per surah: a load of it waits here before it loads anything, as a container still being
+         * split or read does, and the wait cannot be cancelled, as the split cannot. A load
+         * cancelled meanwhile learns it once the wait is over, and loads nothing.
+         */
+        val splitGates = mutableMapOf<Int, CompletableDeferred<Unit>>()
 
         fun emit(value: PlaybackState) {
             _state.value = value
@@ -121,17 +139,25 @@ class RecitationControllerTest {
             speech: SpokenTranslation?,
             ayahs: List<Int>?,
         ) {
+            splitGates[surah]?.let { gate ->
+                withContext(NonCancellable) { gate.await() }
+                currentCoroutineContext().ensureActive()
+            }
             if (surah in unreadable || (reciter.id to surah) in unreadableCopies) return
             loads += Triple(reciter.id, surah, startAyah)
             speeches += speech
             passages += ayahs
             lastText = text
+            // Paused on the way here from a surah that played out: put in, and not played.
+            val paused = _state.value.pausedAtEnd
+            holding = false
             _state.value = PlaybackState(
                 reciterId = reciter.id,
                 surah = surah,
                 ayah = startAyah,
                 ayahCount = ayahs?.size ?: 7,
-                playing = true,
+                playing = !paused,
+                pausedAtEnd = paused,
             )
             loadGate?.await()
         }
@@ -147,11 +173,13 @@ class RecitationControllerTest {
         var pauses = 0
         override fun play() {
             plays++
-            _state.value = _state.value.copy(playing = true)
+            _state.value = _state.value.copy(playing = true, pausedAtEnd = false)
         }
+
+        /** A pause, by any route: the headphones pulled out and a call come here too. */
         override fun pause() {
             pauses++
-            _state.value = _state.value.copy(playing = false)
+            _state.value = _state.value.copy(playing = false, pausedAtEnd = _state.value.pausedAtEnd || holding)
         }
         override fun toggle() { toggles++ }
         override fun seekToAyah(n: Int) = Unit
@@ -175,6 +203,7 @@ class RecitationControllerTest {
         override fun previous() = Unit
         override fun stop() {
             stops++
+            holding = false
             _state.value = PlaybackState.EMPTY
         }
     }
@@ -1791,6 +1820,73 @@ class RecitationControllerTest {
 
         assertEquals(1, harness.player.loads.size)
         assertEquals(1, harness.player.stops)
+    }
+
+    /**
+     * The headphones pulled out, a call, or pause pressed on a headset in the breath after a surah
+     * (H5-1). The ended surah has already stopped, so the pause shows nowhere but in the player's
+     * word for it: the next surah is put in and left paused, and Play starts it.
+     */
+    @Test
+    fun `a pause in the breath between surahs leaves the next one paused`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val harness = Harness()
+            harness.library.put("ar.alafasy", setOf(1, 2))
+            val controller = controller(harness, backgroundScope)
+            controller.requestPlay(1, 1)
+
+            harness.player.playOut()
+            harness.player.pause()
+            advanceTimeBy(SURAH_BREATH_MS + 1)
+
+            assertEquals(Triple("ar.alafasy", 2, 1), harness.player.loads.last())
+            assertEquals(1, harness.player.plays)
+            assertFalse(harness.player.state.value.playing)
+            val bar = assertNotNull(controller.state.value.bar)
+            assertEquals(2, bar.surah)
+            assertFalse(bar.playing)
+            assertEquals(0, harness.player.stops)
+        }
+
+    /** The same pause made while the next surah is still loading: on the iPhone, Al-Baqarah's split. */
+    @Test
+    fun `a pause while the next surah is still loading leaves it paused`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val harness = Harness()
+            harness.library.put("ar.alafasy", setOf(1, 2))
+            val split = CompletableDeferred<Unit>()
+            harness.player.splitGates[2] = split
+            val controller = controller(harness, backgroundScope)
+            controller.requestPlay(1, 1)
+
+            harness.player.playOut()
+            advanceTimeBy(SURAH_BREATH_MS + 1)
+            harness.player.pause()
+            split.complete(Unit)
+
+            assertEquals(Triple("ar.alafasy", 2, 1), harness.player.loads.last())
+            assertEquals(1, harness.player.plays)
+            assertFalse(harness.player.state.value.playing)
+            assertEquals(2, controller.state.value.bar?.surah)
+        }
+
+    /** A tap after such a pause is a new play: it plays, wherever it lands. */
+    @Test
+    fun `a tap after a pause in the breath still plays`() = runTest(UnconfinedTestDispatcher()) {
+        val harness = Harness()
+        harness.library.put("ar.alafasy", setOf(1, 2, 112))
+        val controller = controller(harness, backgroundScope)
+        controller.requestPlay(1, 1)
+
+        harness.player.playOut()
+        harness.player.pause()
+        controller.requestPlay(112, 1)
+        advanceTimeBy(SURAH_BREATH_MS + 1)
+
+        assertEquals(Triple("ar.alafasy", 112, 1), harness.player.loads.last())
+        assertEquals(2, harness.player.loads.size)
+        assertTrue(harness.player.state.value.playing)
+        assertFalse(harness.player.state.value.pausedAtEnd)
     }
 
     // ── Read-aloud (read-aloud spec §4, §5.4, §6) ───────────────────────────────────────

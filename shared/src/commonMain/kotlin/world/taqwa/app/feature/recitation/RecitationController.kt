@@ -865,7 +865,10 @@ class RecitationController(
      * explicitly, so the hold never has to run out.
      *
      * A move during the breath — a seek back into the surah from the lock screen, a tap on another
-     * ayah — leaves the player playing something, and that wins: the breath then ends nothing.
+     * ayah — leaves the player playing something, and that wins: the breath then ends nothing. A
+     * pause in the breath, or while the next surah loads — the headphones pulled out, a headset's
+     * pause, a call on the iPhone — leaves the next surah loaded and paused, and Play starts it
+     * ([start]'s onward).
      *
      * An adhkar page's passage (adhkar spec §3.5) never goes on: it was the whole of what was
      * asked for, and its end stops the player. An end reported for some other surah while a
@@ -896,7 +899,7 @@ class RecitationController(
                 if (live.surah != ended || live.playing) return@launch
                 // A next surah that cannot be loaded ends it, as An-Nas does: the ended surah
                 // would otherwise stand in the player, its hold gone, for nothing to play.
-                if (!start(next, 1)) player.stop()
+                if (!start(next, 1, onward = true)) player.stop()
                 return@launch
             }
             if (settings.settings.first().autoDownload) {
@@ -1326,8 +1329,12 @@ class RecitationController(
      * took. A container that cannot be read loads nothing and leaves what was loaded before (the
      * player's `load`): that recitation stays exactly as it was, paused or playing, and its speech
      * is not rebuilt for a surah that never arrived. No message: the reader taps again or not.
+     *
+     * [onward] is the move on from a surah that played out ([advance]), the one load nobody asked
+     * for: when the reader paused on its way ([PlaybackState.pausedAtEnd]), the surah is left
+     * loaded and paused, and Play starts it. Every other caller is a play asked for, and plays.
      */
-    private suspend fun start(surah: Int, ayah: Int, voice: Reciter? = null): Boolean {
+    private suspend fun start(surah: Int, ayah: Int, voice: Reciter? = null, onward: Boolean = false): Boolean {
         val playWith = voice ?: reciter.value ?: return false
         // A whole surah, whatever was loaded before: its end goes on to the next one again.
         val passageBefore = adhkarSurah.value
@@ -1346,7 +1353,7 @@ class RecitationController(
             if (took) {
                 speechKind = speech?.kind
                 appliedSpeech = keyOf(surah, speech)
-                player.play()
+                if (!onward || !loaded.pausedAtEnd) player.play()
             } else {
                 // The passage before is still what is loaded, and its end is still the end.
                 adhkarSurah.value = passageBefore
