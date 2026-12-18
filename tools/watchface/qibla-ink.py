@@ -108,7 +108,7 @@ ROOT = os.path.join(os.path.dirname(__file__), "..", "..")
 STRINGS = os.path.join(ROOT, "shared", "src", "commonMain", "composeResources")
 WATCH_WORDS = os.path.join(ROOT, "shared", "src", "commonMain", "kotlin", "world", "taqwa", "app", "watchfeed", "WatchWords.kt")
 CAPTION_KEYS = ["qibla_facing_qibla", "qibla_best_effort_title", "qibla_no_sensor_title"]
-LANGUAGES = {"naskh": [("values-ar", "ARABIC"), ("values-ur", "URDU")], "bengali": [("values-bn", "BENGALI")],
+LANGUAGES = {"naskh": [("values-ar", "ARABIC"), ("values-ur", "URDU"), ("values-fa", "PERSIAN")], "bengali": [("values-bn", "BENGALI")],
              "devanagari": [("values-hi", "HINDI")]}
 CARDINAL_KEYS = ["qibla_cardinal_north", "qibla_cardinal_east", "qibla_cardinal_south", "qibla_cardinal_west"]
 SHORT_FORMS = ["distanceOnDial", "qiblaDetailOnDial"]
@@ -136,9 +136,20 @@ def watch_word(language, field):
     return re.sub(r"\\u([0-9A-Fa-f]{4})", lambda m: chr(int(m.group(1), 16)), found.group(1))
 
 
+ZWNJ = "\u200c"
+
+
 def inked(text):
-    """[text] without its format characters (a direction mark, the Arabic letter mark), which Android draws with no ink and no advance."""
-    return "".join(c for c in text if unicodedata.category(c) != "Cf")
+    """[text] without its format characters (a direction mark, the Arabic letter mark), which Android draws with no ink and no advance.
+
+    Except the zero-width non-joiner: it has no ink and no advance either, but it ends a word's shaping
+    (Persian writes "compass" as two words joined by one), so it stays for [words] to split at."""
+    return "".join(c for c in text if c == ZWNJ or unicodedata.category(c) != "Cf")
+
+
+def words(phrase):
+    """[phrase]'s runs, each shaped alone: it is cut at every space and at every U+200C, which draws as nothing."""
+    return [w for w in re.split("[ " + ZWNJ + "]", phrase) if w]
 
 
 def captions(script):
@@ -161,7 +172,7 @@ def dial_words(script):
     """The script's words the dial draws whole: each short form's unit in that script, then the dial's letters."""
     out = []
     for folder, language in LANGUAGES[script]:
-        units = [inked(w) for field in SHORT_FORMS for w in PLACE.sub(" ", watch_word(language, field)).split() if in_script(w, script)]
+        units = [u for field in SHORT_FORMS for w in PLACE.sub(" ", watch_word(language, field)).split() if in_script(w, script) for u in words(inked(w))]
         for word in units + [phone_string(folder, key) for key in CARDINAL_KEYS]:
             if word not in out:
                 out.append(word)
@@ -179,7 +190,7 @@ def set_from(runs, phrase, space=" "):
     With the no-break space it is how HostInk sets a run that holds one (its Modelled.shape)."""
     pieces = []
     for i, word in enumerate(phrase.split(space)):
-        pieces += ([space] if i else []) + [word]
+        pieces += ([space] if i else []) + [w for w in word.split(ZWNJ) if w]
     if any(is_arabic_letter(c) for c in phrase):
         pieces.reverse()
     pen, glyphs = 0.0, []
@@ -235,7 +246,7 @@ def build():
         runs = {c: shape(path, variation, c) for c in singles}
         runs.update({w: shape(path, variation, w) for w in wholes})
         phrases = captions(script_of(name)) if name in CAPTION_FONTS else []
-        runs.update({w: shape(path, variation, w) for phrase in phrases for w in phrase.split(" ")})
+        runs.update({w: shape(path, variation, w) for phrase in phrases for w in words(phrase)})
         model["fonts"][name] = {"file": file, "variation": variation, "runs": runs,
                                 "sticky": "".join(c for c in STICKY if ord(c) in cmap(path))}
         # The captions, by U+0020; and each dial word on both sides of a no-break space, by it.

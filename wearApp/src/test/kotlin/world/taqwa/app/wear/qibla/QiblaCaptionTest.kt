@@ -14,7 +14,7 @@ import world.taqwa.app.wear.qibla.QiblaSweep.letters
  * Ruling 68 item 4, T9: every caption the page draws over a dial that turns (the bearing, "Facing
  * qibla" and the tilt notice) keeps [QiblaFit.LETTER_AIR] from every turning letter's ink at every
  * heading, judged by Ruling 66 item 3's exact geometry ([Judge]), each of its lines as the page
- * breaks it, in the seven languages, Malay and Hindi and each digit set, in both system-font
+ * breaks it, in the seven languages, Malay, Hindi and Persian and each digit set, in both system-font
  * variants, at every font size from 0.85 to 2.0 in hundredths, measured as the host measures and 3 % wider. Ruling 62 item 5
  * saw the turning "E" meet the last "l" of "Hold your wrist level" on emulator-5558 (P3.9's
  * `qibla-minors/`); the remedy is the half anchor's rule or the words, never clearing the dial.
