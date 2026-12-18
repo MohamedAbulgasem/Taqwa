@@ -2947,4 +2947,29 @@ class RecitationControllerTest {
             )
             assertEquals(SheetPhase.Downloading(0L, 58_538_153L, queued = true), controller.state.value.sheet?.phase)
         }
+
+    /**
+     * A refusal seen and its sheet closed, then the surah asked for again: the sheet reopens on
+     * the refusal, and its Retry arms the play as a confirm would, however the sheet came to open.
+     */
+    @Test
+    fun `a retry on a reopened refusal sheet plays the surah when it lands`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val harness = Harness()
+            val controller = controller(harness, backgroundScope)
+            val key = DownloadKey("ar.alafasy", 112)
+            controller.requestPlay(112, 3)
+            controller.confirmDownload(allowMobileOnce = false)
+            harness.downloader.emit(mapOf(key to DownloadState.Failed(DownloadFailure.NO_NETWORK, 1)))
+            controller.dismissSheet()
+
+            controller.requestPlay(112, 3)
+            assertEquals(SheetPhase.Failed(DownloadFailure.NO_NETWORK), controller.state.value.sheet?.phase)
+            controller.retryDownload()
+            harness.downloader.emit(mapOf(key to DownloadState.Queued))
+            harness.library.put("ar.alafasy", setOf(112))
+
+            assertEquals(listOf(Triple("ar.alafasy", 112, 3)), harness.player.loads)
+            assertNull(controller.state.value.sheet)
+        }
 }
