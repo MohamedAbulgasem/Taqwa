@@ -93,8 +93,11 @@ class OneTimeCardSession {
 }
 
 /**
- * A one-time card (mockup §2): a title, one sentence and two text actions, the first in the accent
- * and "OK" quiet, on a card whose edge carries a little accent. Either action answers the card.
+ * A one-time card (mockup §2): a title, one sentence and two text actions, the first in amber and
+ * "OK" quiet, on a card whose edge carries a little accent. Either action answers the card. The
+ * amber is the words' own ([world.taqwa.app.design.TaqwaColors.accentText]), as on the watch card:
+ * in light the deeper amber, 4.5 : 1 or better on the card where the accent is 3.4 : 1 (accessibility
+ * round 3, item 8.3e, Mohamed's yes of 18 Dec 2026); in dark the accent itself.
  */
 @Composable
 internal fun OneTimeCardView(
@@ -138,7 +141,7 @@ internal fun OneTimeCardView(
             color = colors.textSecondary,
         )
         FlowRow(horizontalArrangement = Arrangement.spacedBy(20.dp)) {
-            CardAction(stringResource(action), colors.accent, onAction)
+            CardAction(stringResource(action), colors.accentText, onAction)
             CardAction(stringResource(Res.string.prayer_card_ok), colors.textSecondary, onOk)
         }
     }
