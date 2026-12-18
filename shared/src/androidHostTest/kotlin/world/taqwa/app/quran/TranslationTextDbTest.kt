@@ -238,12 +238,54 @@ class TranslationTextDbTest {
             }
             return count
         }
-        assertEquals(setOf("bn.bengali", "id.indonesian", "ms.basmeih", "hi.farooq"), TRANSLATION_REPAIR_TABLE.map { it.translationId }.toSet())
+        assertEquals(setOf("en.sahih", "bn.bengali", "id.indonesian", "ms.basmeih", "hi.farooq"), TRANSLATION_REPAIR_TABLE.map { it.translationId }.toSet())
         val texts = TRANSLATION_REPAIR_TABLE.map { it.translationId }.distinct().associateWith { rows(it).toMap() }
         val unrepaired = TRANSLATION_REPAIR_TABLE.filter { repair ->
             val row = texts.getValue(repair.translationId).getValue("${repair.surah}:${repair.ayah}")
             repair.repaired !in row || row.occurrences(repair.damaged) != repair.repaired.occurrences(repair.damaged)
         }
         assertEquals(emptyList(), unrepaired.map { "${it.translationId} ${it.surah}:${it.ayah} ${it.damaged}" })
+    }
+
+    // 18 Dec 2026: ten rows of Tanzil's en.sahih write "Allah 's" with a space before the apostrophe, a
+    // conversion artefact: Saheeh International's own text (Quran.com's copy, the print) writes
+    // "Allah's", as the text does for every other possessive.
+    @Test fun englishTranslationHasNoSpaceBeforeAnApostropheInAllahs() = runTest {
+        val text = rows("en.sahih")
+        assertEquals(emptyList(), text.filter { (_, row) -> "Allah 's" in row }.map { it.first })
+        val byRef = text.toMap()
+        assertTrue("[to Allah's Messenger]" in byRef.getValue("2:104"), byRef.getValue("2:104"))
+        assertTrue("And Allah's punishment" in byRef.getValue("11:83"), byRef.getValue("11:83"))
+    }
+
+    // Tanzil's Bengali puts a vowel sign after a space (11:79 "বলল ু তুমি", 37:35 "উপাস্য েনই": a
+    // visual-order slip of the conversion). A dependent vowel sign or virama follows a letter.
+    @Test fun bengaliTranslationHasNoVowelSignAfterASpace() = runTest {
+        val stray = Regex("(?<=\\s)[\\u09BE-\\u09CD]")
+        assertEquals(emptyList(), rows("bn.bengali").filter { (_, row) -> stray.containsMatchIn(row) }.map { it.first })
+    }
+
+    // A "?" between two Bengali letters is a lost glyph (4:11 "দু?জন", 2:138 "পারে?আমরা"); a question
+    // mark ends a sentence and a space follows it.
+    @Test fun bengaliTranslationHasNoQuestionMarkInsideAWord() = runTest {
+        val inside = Regex("[\\u0980-\\u09FF]\\?[\\u0980-\\u09FF]")
+        assertEquals(emptyList(), rows("bn.bengali").filter { (_, row) -> inside.containsMatchIn(row) }.map { it.first })
+    }
+
+    // 66:3 "নবী বললেন,ঃ যিনি": a comma glued to the visarga that the print writes alone (as in "স্ত্রী বললেনঃ").
+    @Test fun bengaliTranslationHasNoCommaBeforeAVisarga() = runTest {
+        assertEquals(emptyList(), rows("bn.bengali").filter { (_, row) -> ",\u0983" in row }.map { it.first })
+    }
+
+    // The five rows read as the 1992 King Fahd print does (pp. 236, 638, 1145, 1386, 69). Tanzil stores
+    // ো decomposed (ে + া), so 37:35 is matched from "উপাস্য" on.
+    @Test fun bengaliFiveRepairedRowsReadAsThePrintDoes() = runTest {
+        val text = rows("bn.bengali").toMap()
+        assertTrue("দু জন নারীর" in text.getValue("4:11"), text.getValue("4:11"))
+        assertTrue("আল্লাহ কর্তৃক নির্ধারিত" in text.getValue("4:11"), text.getValue("4:11"))
+        assertTrue(text.getValue("11:79").startsWith("তারা বলল, তুমি"), text.getValue("11:79"))
+        assertTrue("উপাস্য নেই, তখন" in text.getValue("37:35"), text.getValue("37:35"))
+        assertTrue("নবী বললেনঃ যিনি" in text.getValue("66:3"), text.getValue("66:3"))
+        assertTrue("পারে? আমরা" in text.getValue("2:138"), text.getValue("2:138"))
     }
 }

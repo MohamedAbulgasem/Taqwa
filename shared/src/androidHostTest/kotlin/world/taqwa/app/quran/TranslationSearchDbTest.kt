@@ -154,4 +154,12 @@ class TranslationSearchDbTest {
             assertTrue(checked > 3_000, "$id: only $checked ayahs checked")
         }
     }
+
+    // The ten "Allah 's" rows of Tanzil's English read "Allah's" (user_version 8), so a reader's own
+    // spelling finds them: 2:104 "[to Allah's Messenger]".
+    @Test
+    fun anEnglishSearchForAllahsFindsTheRepairedPossessive() = runTest {
+        val hits = repo.searchTranslation("en.sahih", "Allah's", 400).map { it.surah to it.ayah }
+        assertTrue((2 to 104) in hits && (11 to 83) in hits, hits.toString())
+    }
 }
