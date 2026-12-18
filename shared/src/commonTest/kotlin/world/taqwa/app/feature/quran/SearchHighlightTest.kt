@@ -213,4 +213,13 @@ class SearchHighlightTest {
         val ayah = "\u0914\u0930 \u092C\u0921\u093C\u0940 \u0906\u0901\u0916\u094B\u0902\u0935\u093E\u0932\u0940 \u0939\u0942\u0930\u0947\u0902,"
         assertEquals(listOf("\u0906\u0901\u0916"), highlighted(ayah, "\u0906\u0902\u0916", "hi"))
     }
+
+
+    // An English reader's ramadan lights Saheeh's Ramadhan in 2:185, and the phrase around it too.
+    @Test
+    fun anEnglishReadersRamadanLightsSaheehsRamadhan() {
+        val saheeh = "The month of Ramadhan [is that] in which was revealed the Qur'an, a guidance for the people"
+        assertEquals(listOf("Ramadhan"), highlighted(saheeh, "ramadan"))
+        assertEquals(listOf("month of Ramadhan"), highlighted(saheeh, "month of ramadan"))
+    }
 }

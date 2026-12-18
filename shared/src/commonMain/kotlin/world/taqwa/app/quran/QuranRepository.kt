@@ -140,11 +140,12 @@ class QuranRepository(
         // harakat a reader leaves out are dropped. One rule for the query, the rows and the words a
         // result row lights (TranslationSearchFold.searchForm).
         val code = translationId.substringBefore('.')
-        val needle = TranslationSearchFold.searchForm(code, query.trim())
-        if (needle.isEmpty()) return@withContext emptyList()
+        // What was typed, and its spelling in the translation where that differs (Saheeh's Ramadhan).
+        val needles = TranslationSearchFold.needles(code, query)
+        if (needles.isEmpty()) return@withContext emptyList()
         val hits = q.translationTextsAll(translationId).executeAsList()
             .asSequence()
-            .filter { TranslationSearchFold.searchForm(code, it.text).contains(needle) }
+            .filter { row -> TranslationSearchFold.searchForm(code, row.text).let { form -> needles.any { it in form } } }
             .take(limit)
             .toList()
         val arabicBySurah = hits.map { it.surah.toInt() }.distinct().associateWith { surah ->

@@ -33,11 +33,11 @@ class TranslationSearchFoldDbTest {
     private suspend fun found(id: String, query: String): List<Pair<Int, Int>> =
         repo.searchTranslation(id, query, 7_000).map { it.surah to it.ayah }
 
-    /** Every ayah [query] finds in [id] shows lit words, and each lit word is what was searched. */
+    /** Every ayah [query] finds in [id] shows lit words, and each lit word is what was searched or its alias. */
     private suspend fun assertEveryHitIsLit(id: String, query: String) {
         val code = id.substringBefore('.')
         val language = UiLanguage.of(code)
-        val searched = TranslationSearchFold.fold(code, query.lowercaseIn(language))
+        val searched = TranslationSearchFold.needles(code, query)
         val hits = repo.searchTranslation(id, query, 7_000)
         assertTrue(hits.isNotEmpty(), "$id found nothing for $query")
         hits.forEach { hit ->
@@ -45,7 +45,7 @@ class TranslationSearchFoldDbTest {
             val lit = highlightMatches(text, query, code, style).spanStyles.map { text.substring(it.start, it.end) }
             val where = "$id surah ${hit.surah} ayah ${hit.ayah} for $query"
             assertTrue(lit.isNotEmpty(), "nothing lit in $where")
-            lit.forEach { assertEquals(searched, TranslationSearchFold.fold(code, it.lowercaseIn(language)), where) }
+            lit.forEach { assertTrue(TranslationSearchFold.fold(code, it.lowercaseIn(language)) in searched, "$where: $it") }
         }
     }
 
@@ -222,6 +222,16 @@ class TranslationSearchFoldDbTest {
     @Test
     fun everyAyahAHindiSearchWithAnAnusvaraFindsHasTheWordsItMatchedLit() = runTest {
         for (query in listOf(HI_EYE_TYPED, HI_HERE_TYPED, HI_MOTHER_TYPED)) assertEveryHitIsLit("hi.farooq", query)
+    }
+
+    // Saheeh spells the month of fasting Ramadhan, in 2:185 alone, and an English reader types
+    // ramadan: it finds what the written spelling finds, the word lit.
+    @Test
+    fun anEnglishReadersRamadanFindsTheAyahOfTheMonthOfFasting() = runTest {
+        val written = found("en.sahih", "ramadhan")
+        assertTrue((2 to 185) in written, written.toString())
+        assertEquals(written, found("en.sahih", "ramadan"))
+        assertEveryHitIsLit("en.sahih", "ramadan")
     }
 
     private companion object {

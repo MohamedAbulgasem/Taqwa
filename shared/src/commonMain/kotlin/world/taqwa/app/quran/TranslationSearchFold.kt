@@ -147,6 +147,27 @@ internal object TranslationSearchFold {
         fold(languageCode, text.lowercaseIn(UiLanguage.of(languageCode)))
 
     /**
+     * Another spelling of a word, by language, that the search looks for beside the one typed:
+     * Saheeh spells the month of fasting Ramadhan (2:185), where an English reader types ramadan.
+     * Each pair is in search form, the typed spelling first. Neither spelling holds the other, so
+     * their matches never share a letter.
+     */
+    private val ALIASES = mapOf("en" to listOf("ramadan" to "ramadhan"))
+
+    /**
+     * What the search looks for when [query] is typed into the translation whose language code is
+     * [languageCode]: its [searchForm], then that form with each [ALIASES] spelling it holds written
+     * the translation's way. Empty for a query that folds to nothing.
+     */
+    fun needles(languageCode: String, query: String): List<String> {
+        val needle = searchForm(languageCode, query.trim())
+        if (needle.isEmpty()) return emptyList()
+        return listOf(needle) + ALIASES[languageCode].orEmpty()
+            .filter { (typed, _) -> typed in needle }
+            .map { (typed, written) -> needle.replace(typed, written) }
+    }
+
+    /**
      * Where the search finds [query] in [text], as ranges of [text] as it is written, for the result
      * row's highlight (`highlightMatches`). Both are compared in their [searchForm], so a Hindi
      * कुरआन is found in क़ुरआन and a Persian محمد in محمّد, and each match is carried back to the
@@ -154,11 +175,12 @@ internal object TranslationSearchFold {
      * letter (the nukta under it, its harakat, a tatweel, a non-joiner), so no mark is lit apart from
      * its letter; what was dropped inside a match is inside its range anyway. An apostrophe stops
      * it, since it ends the word: allah lights Allah in Allah'ın, not the apostrophe. Matches never
-     * overlap: the scan resumes after each one. None for a [query] that folds to nothing.
+     * overlap: the scan resumes after each one. An alias ([needles]) is lit as the query is, its
+     * matches in reading order among the query's. None for a [query] that folds to nothing.
      */
     fun matchedRanges(languageCode: String, text: String, query: String): List<IntRange> {
-        val needle = searchForm(languageCode, query.trim())
-        if (needle.isEmpty()) return emptyList()
+        val needles = needles(languageCode, query)
+        if (needles.isEmpty()) return emptyList()
         // The row's search form built a character at a time (a surrogate pair as one), each folded
         // character remembering where the character of [text] it came from starts and ends. A
         // character can fold to nothing (a nukta, a haraka) or, lowered, to two (a dotted capital İ
@@ -183,22 +205,24 @@ internal object TranslationSearchFold {
         }
         val form = folded.toString()
         val ranges = mutableListOf<IntRange>()
-        var litTo = 0
-        var at = form.indexOf(needle)
-        while (at >= 0) {
-            val after = at + needle.length
-            val start = maxOf(starts[at], litTo)
-            // On to the next character the fold kept, or to the row's end when none follows, but
-            // never over an apostrophe: the fold drops it too, and it ends the word.
-            val runOn = if (after < form.length) maxOf(ends[after - 1], starts[after]) else text.length
-            var end = ends[after - 1]
-            while (end < runOn && text[end] !in APOSTROPHES) end++
-            if (end > start) {
-                ranges += start until end
-                litTo = end
+        for (needle in needles) {
+            var litTo = 0
+            var at = form.indexOf(needle)
+            while (at >= 0) {
+                val after = at + needle.length
+                val start = maxOf(starts[at], litTo)
+                // On to the next character the fold kept, or to the row's end when none follows, but
+                // never over an apostrophe: the fold drops it too, and it ends the word.
+                val runOn = if (after < form.length) maxOf(ends[after - 1], starts[after]) else text.length
+                var end = ends[after - 1]
+                while (end < runOn && text[end] !in APOSTROPHES) end++
+                if (end > start) {
+                    ranges += start until end
+                    litTo = end
+                }
+                at = form.indexOf(needle, after)
             }
-            at = form.indexOf(needle, after)
         }
-        return ranges
+        return if (needles.size == 1) ranges else ranges.sortedBy { it.first }
     }
 }

@@ -152,4 +152,16 @@ class TranslationSearchFoldTest {
             assertEquals(TranslationSearchFold.fold("hi", typed), TranslationSearchFold.fold("hi", written), typed)
         }
     }
+
+
+    // Saheeh spells the month Ramadhan (2:185), and an English reader types ramadan: the search looks
+    // for both, in English only, and for what was typed alone when it holds no alias.
+    @Test
+    fun anEnglishReadersRamadanIsLookedForAsSaheehSpellsItToo() {
+        assertEquals(listOf("ramadan", "ramadhan"), TranslationSearchFold.needles("en", "Ramadan"))
+        assertEquals(listOf("month of ramadan", "month of ramadhan"), TranslationSearchFold.needles("en", " month of ramadan "))
+        assertEquals(listOf("ramadhan"), TranslationSearchFold.needles("en", "ramadhan"))
+        assertEquals(listOf("ramadan"), TranslationSearchFold.needles("ms", "ramadan"))
+        assertEquals(emptyList(), TranslationSearchFold.needles("en", "  "))
+    }
 }
