@@ -43,6 +43,7 @@ class TranslationSearchFoldTest {
             "hi" to "\u091C\u092C \u0915\u093C\u0941\u0930\u0906\u0928 \u092A\u0922\u093C\u093E \u091C\u093E\u090F \u095B\u0915\u093E\u0924",
             "fa" to "\u0645\u062D\u0645\u0651\u062F \u0641\u0631\u0633\u062A\u0627\u062F\u0647\u200C\u06CC \u062E\u062F\u0627 \u0627\u0633\u062A\u060C \u0645\u0640\u062D\u0645\u0651\u062F \u0631\u062D\u0645\u0670\u0646 \u0643\u062A\u0627\u0628 \u064A\u0643\u0649",
             "en" to "In the name of Allah",
+            "bn" to "\u0995\u09B0\u09BE \u09B9\u09DF\u09C7\u099B\u09C7 \u0995\u09C7\u09BE\u09B0\u0986\u09A8 \u0995\u09CB\u09B0\u0986\u09A8 \u09B9\u09AF\u09BC \u09A6\u09C3\u09DD \u09AA\u09CC\u099B\u09C7",
         ).forEach { (code, row) ->
             assertEquals(TranslationSearchFold.fold(code, row), row.map { TranslationSearchFold.fold(code, it.toString()) }.joinToString(""))
         }
@@ -53,5 +54,23 @@ class TranslationSearchFoldTest {
     fun aLatinScriptTranslationIsLeftAsTyped() {
         assertEquals("caf\u00E9", TranslationSearchFold.fold("fr", "caf\u00E9"))
         assertEquals("Al-Quran", TranslationSearchFold.fold("ms", "Al-Quran"))
+    }
+
+    // Bengali as a keyboard types it and as bn.bengali writes it. A keyboard types the vowel signs
+    // o and au as one code point each (U+09CB, U+09CC), where the translation mostly writes the two
+    // Unicode decomposes them into; and it types ya, rra and rha with a nukta as the letter and the
+    // nukta U+09BC, where the translation writes one code point (U+09DF, U+09DC, U+09DD). Each pair,
+    // words of the translation, folds alike.
+    @Test
+    fun aBengaliWordFoldsAlikeAsTypedAndAsTheTranslationWritesIt() {
+        listOf(
+            "\u09B0\u09CB\u09AF\u09BE" to "\u09B0\u09C7\u09BE\u09AF\u09BE",
+            "\u09AA\u09CC\u099B\u09C7" to "\u09AA\u09C7\u09D7\u099B\u09C7",
+            "\u09B9\u09AF\u09BC" to "\u09B9\u09DF",
+            "\u099B\u09BE\u09A1\u09BC\u09BE" to "\u099B\u09BE\u09DC\u09BE",
+            "\u09A6\u09C3\u09A2\u09BC" to "\u09A6\u09C3\u09DD",
+        ).forEach { (typed, written) ->
+            assertEquals(TranslationSearchFold.fold("bn", written), TranslationSearchFold.fold("bn", typed), typed)
+        }
     }
 }

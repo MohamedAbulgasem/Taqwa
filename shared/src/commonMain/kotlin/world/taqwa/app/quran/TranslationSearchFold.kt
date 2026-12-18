@@ -20,10 +20,17 @@ import world.taqwa.app.i18n.lowercaseIn
  *   tatweel ([QuranText.HARAKAT]): 4,978 of Khorramdel's words carry a haraka or the superscript
  *   alef, 3,842 shaddas among them (محمّد, سنّت), which a reader seldom types.
  *
- * Every rule takes one character at a time: a character is dropped, or read as another, and never
- * read with its neighbours. So a row folded a character at a time is the row folded whole, which is
- * how [matchedRanges] knows where in the written row each match lies. A rule that read a character
- * with its neighbours would need that function rethought.
+ * - Bengali: `bn.bengali` mostly writes the vowel signs o and au (কো, কৌ) as the two
+ *   characters Unicode decomposes them into (e then aa, 8,701 times), and ya, rra and rha with a
+ *   nukta (য় ড় ঢ়) as one code point each (10,957 times). A keyboard, like the app's own
+ *   strings, types the vowel signs as one code point and those letters as the letter and the nukta
+ *   U+09BC. Each of the five is read as its two characters on both sides, so রোযা (the
+ *   fast) finds 2:185 however it is typed. The text stays as Tanzil publishes it.
+ *
+ * Every rule takes one character at a time: a character is dropped, or read as another or as two
+ * (a Bengali vowel sign), and never read with its neighbours. So a row folded a character at a time
+ * is the row folded whole, which is how [matchedRanges] knows where in the written row each match
+ * lies. A rule that read a character with its neighbours would need that function rethought.
  */
 internal object TranslationSearchFold {
 
@@ -41,6 +48,16 @@ internal object TranslationSearchFold {
         '\u095F' to '\u092F', // य़
     )
 
+    // Each Bengali vowel sign and nukta letter a keyboard types as one code point, and the two
+    // characters it is searched as: its canonical decomposition, which the translation mostly writes.
+    private val BENGALI_PAIRS = mapOf(
+        '\u09CB' to "\u09C7\u09BE", // the vowel sign o
+        '\u09CC' to "\u09C7\u09D7", // the vowel sign au
+        '\u09DC' to "\u09A1\u09BC", // rra
+        '\u09DD' to "\u09A2\u09BC", // rha
+        '\u09DF' to "\u09AF\u09BC", // ya with its nukta
+    )
+
     /** [text] folded for a search in the translation whose language code is [languageCode]. */
     fun fold(languageCode: String, text: String): String = when (languageCode) {
         "hi" -> if (text.none { it == NUKTA || it in NUKTA_LETTERS }) text else buildString(text.length) {
@@ -48,8 +65,18 @@ internal object TranslationSearchFold {
         }
         "fa" -> QuranText.HARAKAT.replace(text, "")
             .replace('\u064A', '\u06CC').replace('\u0649', '\u06CC').replace('\u0643', '\u06A9').replace("\u200C", "")
+        "bn" -> text.spelled(BENGALI_PAIRS)
         else -> text
     }
+
+    /** This text with each character [table] holds written as its entry, every other one as it is. */
+    private fun String.spelled(table: Map<Char, String>): String =
+        if (none { it in table }) this else buildString(length + 8) {
+            for (c in this@spelled) {
+                val entry = table[c]
+                if (entry == null) append(c) else append(entry)
+            }
+        }
 
     /**
      * What the search compares, of a query and of a row alike: [text] lowered as the translation's
@@ -75,8 +102,8 @@ internal object TranslationSearchFold {
         // The row's search form built a character at a time (a surrogate pair as one), each folded
         // character remembering where the character of [text] it came from starts and ends. A
         // character can fold to nothing (a nukta, a haraka) or, lowered, to two (a dotted capital İ
-        // outside Turkish lowers to i and a combining dot). A row repeats its letters, so each
-        // distinct one is folded once.
+        // outside Turkish lowers to i and a combining dot; a Bengali vowel sign o folds to e and aa).
+        // A row repeats its letters, so each distinct one is folded once.
         val folded = StringBuilder(text.length)
         val starts = ArrayList<Int>(text.length)
         val ends = ArrayList<Int>(text.length)

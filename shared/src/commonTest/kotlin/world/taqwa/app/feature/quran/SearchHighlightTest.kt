@@ -156,4 +156,15 @@ class SearchHighlightTest {
         assertEquals(listOf("\u091C\u0939\u093E\u091C\u093C"), highlighted("\u0924\u0930\u0939 \u0909\u0920\u0947 \u0939\u0941\u090F \u091C\u0939\u093E\u091C\u093C", "\u091C\u0939\u093E\u091C", "hi"))
         assertEquals(listOf("\u062D\u062C\u0651"), highlighted("\u0645\u0646\u0627\u0633\u06A9 \u062D\u062C\u0651", "\u062D\u062C", "fa"))
     }
+
+    // The opening of bn.bengali's ayah 185 of al-Baqarah, as stored: its Quran with the vowel sign o
+    // written as e then aa (U+09C7 U+09BE), and its hoyeche with ya-nukta as one code point
+    // (U+09DF). A keyboard's Quran, its o one code point (U+09CB), lights the stored word whole, and
+    // its hoy, the ya typed as ya and the nukta, lights the stored hoy.
+    @Test
+    fun aBengaliQueryTypedOnAKeyboardLightsTheStoredWordWhole() {
+        val bengali = "\u09B0\u09AE\u09AF\u09BE\u09A8 \u09AE\u09BE\u09B8\u0987 \u09B9\u09B2 \u09B8\u09C7 \u09AE\u09BE\u09B8, \u09AF\u09BE\u09A4\u09C7 \u09A8\u09BE\u09AF\u09BF\u09B2 \u0995\u09B0\u09BE \u09B9\u09DF\u09C7\u099B\u09C7 \u0995\u09C7\u09BE\u09B0\u0986\u09A8,"
+        assertEquals(listOf("\u0995\u09C7\u09BE\u09B0\u0986\u09A8"), highlighted(bengali, "\u0995\u09CB\u09B0\u0986\u09A8", "bn"))
+        assertEquals(listOf("\u09B9\u09DF"), highlighted(bengali, "\u09B9\u09AF\u09BC", "bn"))
+    }
 }
