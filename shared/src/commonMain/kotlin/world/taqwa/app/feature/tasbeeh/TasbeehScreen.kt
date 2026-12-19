@@ -108,8 +108,10 @@ import world.taqwa.app.design.focusedStateChangesAreSpoken
 import world.taqwa.app.design.mixed
 import world.taqwa.app.design.mixedTyping
 import world.taqwa.app.feature.settings.BackChevron
+import world.taqwa.app.i18n.LocalDigitsTransformation
 import world.taqwa.app.i18n.LocalPlatformFormat
 import world.taqwa.app.i18n.UiLanguage
+import world.taqwa.app.i18n.foldDigits
 import world.taqwa.app.i18n.isLatinScriptUi
 import world.taqwa.app.i18n.lineSeparator
 import world.taqwa.app.i18n.uiLanguage
@@ -1162,7 +1164,7 @@ private fun CustomDhikrSheet(
                 value = target,
                 // Four digits is 1000, the largest target the store keeps; anything longer
                 // could only be typed to be clamped away on the way in.
-                onValueChange = { typed -> target = typed.filter { it.isDigit() }.take(4) },
+                onValueChange = { typed -> target = foldDigits(typed, 4) },
                 numeric = true,
             )
             TaqwaPrimaryButton(
@@ -1189,6 +1191,9 @@ private fun CustomDhikrSheet(
 @Composable
 internal fun SheetField(label: String, value: String, onValueChange: (String) -> Unit, numeric: Boolean) {
     val colors = LocalTaqwaColors.current
+    val format = LocalPlatformFormat.current
+    // A number is kept as ASCII and drawn in the interface's own digits; a phrase keeps its faces.
+    val transformation = if (numeric) remember(format) { LocalDigitsTransformation(format) } else TaqwaText.mixedTyping()
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Text(label, style = TaqwaText.sectionLabel, color = colors.accent)
         Box(
@@ -1206,7 +1211,7 @@ internal fun SheetField(label: String, value: String, onValueChange: (String) ->
                 value = value,
                 onValueChange = onValueChange,
                 textStyle = TaqwaText.faced(TextStyle(fontSize = 17.sp, color = colors.textPrimary)),
-                visualTransformation = TaqwaText.mixedTyping(),
+                visualTransformation = transformation,
                 singleLine = true,
                 cursorBrush = SolidColor(colors.accent),
                 keyboardOptions = KeyboardOptions(
