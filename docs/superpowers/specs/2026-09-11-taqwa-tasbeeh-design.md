@@ -126,7 +126,7 @@ the hundred it was and rolls over after the same hold. Rolling over is not a cou
   it), so the dhikr, the reminder row and the hint all keep their place rather than being pushed off
   the bottom edge.
 - **Haptics.** `Haptics` gains three calls beside the compass's `tick()`: `count()` — the lightest available (Android `EFFECT_TICK` on API 29+, else 20 ms; iOS light impact); `partComplete()` — two pulses (Android waveform 0/40/60/40 ms; iOS two medium impacts 70 ms apart); `setComplete()` — three, the last long (Android 0/60/70/60/70/140 ms; iOS notification success then a heavy impact 120 ms later). Each event maps to exactly one call; a tap that starts a new round is a `count()`.
-- **Screen stays awake** while this screen is shown: a `KeepScreenOn()` composable, `expect`/`actual` — Android sets `LocalView.current.keepScreenOn` for the composition's life, iOS sets `UIApplication.sharedApplication.idleTimerDisabled` and restores it on dispose.
+- **Screen stays awake** while this screen is shown, until 30 minutes pass without a touch or a count (the reader's rule, recitation spec §20.1; `keepScreenOnUntilIdle`, December 2026): a `KeepScreenOn()` composable, `expect`/`actual` — Android sets `LocalView.current.keepScreenOn` for the composition's life, iOS sets `UIApplication.sharedApplication.idleTimerDisabled` and restores it on dispose.
 - **Arabic interface** mirrors everything as the rest of the app does; the count's digits follow the app's digit choice like every other number.
 
 ## 5. The entry point

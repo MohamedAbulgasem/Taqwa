@@ -105,8 +105,10 @@ import world.taqwa.app.design.components.drawPlus
 import world.taqwa.app.design.contentWidth
 import world.taqwa.app.design.faced
 import world.taqwa.app.design.focusedStateChangesAreSpoken
+import world.taqwa.app.design.keepScreenOnUntilIdle
 import world.taqwa.app.design.mixed
 import world.taqwa.app.design.mixedTyping
+import world.taqwa.app.design.screenOnTouches
 import world.taqwa.app.feature.settings.BackChevron
 import world.taqwa.app.i18n.LocalDigitsTransformation
 import world.taqwa.app.i18n.LocalPlatformFormat
@@ -241,8 +243,9 @@ fun TasbeehScreen(
     onLeave: () -> Unit,
 ) {
     // A set counted in the hand is minutes of no touch input at all; the display staying on is
-    // the difference between finishing a tasbeeh and unlocking the phone at 67.
-    KeepScreenOn()
+    // the difference between finishing a tasbeeh and unlocking the phone at 67. Until 30 minutes
+    // pass without a touch or a count: a phone left on the counter goes dark at its own timeout.
+    val awake = keepScreenOnUntilIdle()
 
     TasbeehContent(
         state = state,
@@ -254,10 +257,15 @@ fun TasbeehScreen(
         onUpdateCustom = onUpdateCustom,
         onRemoveCustom = onRemoveCustom,
         onLeave = onLeave,
+        onTouched = awake::touched,
     )
 }
 
-/** The screen without [KeepScreenOn], which cannot be composed under the iOS UI tests. */
+/**
+ * The screen without [KeepScreenOn], which cannot be composed under the iOS UI tests. [onTouched]
+ * is every touch on the screen and every count, a screen reader's included: what TasbeehScreen's
+ * hold on the display counts its 30 minutes from.
+ */
 @Composable
 internal fun TasbeehContent(
     state: TasbeehUiState,
@@ -269,6 +277,7 @@ internal fun TasbeehContent(
     onUpdateCustom: (String, String, Int) -> Unit,
     onRemoveCustom: (String) -> Unit,
     onLeave: () -> Unit,
+    onTouched: () -> Unit = {},
 ) {
     val colors = LocalTaqwaColors.current
     val scope = rememberCoroutineScope()
@@ -298,6 +307,8 @@ internal fun TasbeehContent(
     val spoken = remember(spokenName, spokenState, spokenAction) { SpokenCount(spokenName, spokenState, spokenAction) }
 
     fun count() {
+        // A screen reader's double tap counts without a touch on the window.
+        onTouched()
         onTap()
         scope.launch {
             bump.snapTo(1f)
@@ -306,7 +317,7 @@ internal fun TasbeehContent(
         }
     }
 
-    Box(Modifier.fillMaxSize().background(colors.background)) {
+    Box(Modifier.fillMaxSize().background(colors.background).screenOnTouches(onTouched)) {
         // Sideways the upright column has nowhere to go: the dhikr, a 196 dp ring, the reminder
         // and the chips want some 470 dp of height and a landscape phone has about 430 of it, so
         // the column crushed everything it could and dropped what it could not. Two panes, as the
