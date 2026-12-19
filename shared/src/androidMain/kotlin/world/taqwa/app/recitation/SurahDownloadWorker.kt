@@ -12,6 +12,7 @@ import androidx.work.ForegroundInfo
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import androidx.work.workDataOf
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
@@ -19,6 +20,7 @@ import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.withTimeoutOrNull
 import world.taqwa.app.di.appContainer
@@ -84,7 +86,10 @@ class SurahDownloadWorker(
             return androidx.work.ListenableWorker.Result.retry()
         }
 
+        val transfer = transfers.computeIfAbsent(key) { Mutex() }
         try {
+            // Then the surah's own turn, which only a replacement ever waits for ([transfers]).
+            transfer.lock(this)
             // The refusals — no room, or mobile data the reader has not allowed — come before
             // the worker says anything. Forty queued surahs on a phone that has just run out of
             // room each used to post "downloading", fail a millisecond later and hand over to
@@ -161,6 +166,7 @@ class SurahDownloadWorker(
                 is DownloadOutcome.Failed -> failure(outcome.reason)
             }
         } finally {
+            if (transfer.holdsLock(this)) transfer.unlock(this)
             if (holding) holders.decrementAndGet()
             slots.release()
         }
@@ -271,6 +277,16 @@ class SurahDownloadWorker(
          * 114 does not open 114 sockets against one CDN.
          */
         private val slots = Semaphore(2)
+
+        /**
+         * One transfer per surah at a time. A work replaced while it is moving bytes (the mobile
+         * data switch turned, settings-data-1, or a Retry over a stalled attempt) stops only at
+         * its next chunk, and the replacement resumes from the `.part`'s length: measured before
+         * that chunk lands, the chunk would sit behind the point it resumes from, and the surah
+         * would fail its hash and start again from nothing. Taken after a slot, and held until the
+         * worker is done with the part.
+         */
+        private val transfers = ConcurrentHashMap<DownloadKey, Mutex>()
 
         /** One gate for every worker in the process; see [postProgress]. */
         private val gate = PostGate(minIntervalMs = 2_000L)

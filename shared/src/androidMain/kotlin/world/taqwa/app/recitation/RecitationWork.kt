@@ -1,6 +1,7 @@
 package world.taqwa.app.recitation
 
 import androidx.work.Data
+import androidx.work.NetworkType
 import androidx.work.WorkInfo
 import java.util.UUID
 
@@ -29,6 +30,19 @@ internal object RecitationWork {
 
     /** Spec: unique work name `recitation-<reciter>-<surah>`. */
     fun uniqueName(key: DownloadKey) = "$TAG_ALL-${key.reciterId}-${key.surah}"
+
+    /**
+     * The network a work may run on: any connection when it may use mobile data, Wi-Fi alone
+     * otherwise. Fixed when the work is enqueued; [allowsMobile] reads it back.
+     */
+    fun networkTypeOf(allowsMobile: Boolean): NetworkType =
+        if (allowsMobile) NetworkType.CONNECTED else NetworkType.UNMETERED
+
+    /**
+     * Whether a work may use mobile data, read back from its constraint when the mobile data switch
+     * is turned (settings-data-1): only `UNMETERED` keeps it to Wi-Fi.
+     */
+    fun allowsMobile(network: NetworkType): Boolean = network != NetworkType.UNMETERED
 
     const val KEY_RECITER = "reciter"
     const val KEY_SURAH = "surah"
@@ -67,6 +81,8 @@ internal object RecitationWork {
         val reason: DownloadFailure? = null,
         /** The work's id, which numbers its failure ([attemptOf]). */
         val id: UUID? = null,
+        /** Whether it may use mobile data ([allowsMobile]): what the mobile data switch changes. */
+        val allowsMobile: Boolean = false,
     )
 
     fun snapshotOf(info: WorkInfo): Snapshot? {
@@ -82,6 +98,7 @@ internal object RecitationWork {
             verifying = info.progress.getBoolean(KEY_VERIFYING, false),
             reason = reasonOf(info.outputData),
             id = info.id,
+            allowsMobile = allowsMobile(info.constraints.requiredNetworkType),
         )
     }
 

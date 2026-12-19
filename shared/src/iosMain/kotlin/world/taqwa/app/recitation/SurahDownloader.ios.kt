@@ -12,6 +12,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -333,6 +334,12 @@ actual class SurahDownloader actual constructor(
         // the tasks the sessions are still carrying are read into the states ([seedOnce]).
         attach()
         scope.launch { starting.withLock { runCatching { seedOnce() } } }
+        // The mobile data switch reaches the tasks already on their way, not only the next tap
+        // (settings-data-1): see [followSwitch].
+        scope.launch {
+            settings.recitationSettings.map { it.downloadOnMobileData }.switchChanges()
+                .collect { allowed -> runCatching { followSwitch(allowed) } }
+        }
     }
 
     private fun makeSession(identifier: String, allowsCellular: Boolean): NSURLSession =
@@ -493,6 +500,114 @@ actual class SurahDownloader actual constructor(
             }
             startTask(key, asset, reciter, manifest, session)
         }
+    }
+
+    /**
+     * Settings › Recitation's mobile data switch, turned (settings-data-1). [start] picks a task's
+     * session once, by the switch as it stood, and a background session's `allowsCellularAccess`
+     * is fixed for its life, so a change used to reach only the next tap: turned off, a whole Quran
+     * already in the mobile session went on over mobile data; turned on, surahs in the Wi-Fi
+     * session went on waiting for Wi-Fi, and asking again changed nothing, since a surah on its way
+     * is left to its task. Now every task not yet landed gets what [mobileDataSwitched] decides:
+     * moved to the other session, or stopped with the refusal a tap gets on mobile data. A task
+     * whose bytes are arriving finishes its surah (decision 3): the part grows only when a task
+     * lands ([adopt]), so a cancel would throw away what it has received.
+     *
+     * Each task is moved or stopped on the delegate queue, one at a time with its own callbacks,
+     * and [disown]ed there first, so nothing it reports afterwards touches its surah. Then each
+     * moved surah starts again from its part, in surah order, under [starting] as every start
+     * is, so its report keeps its room booked. A download allowed "this once" is in the mobile
+     * session like the rest, and follows the switch too.
+     */
+    private suspend fun followSwitch(allowed: Boolean) = starting.withLock {
+        seedOnce()
+        val manifest = manifests.current()
+        val network = conditions.network()
+        val moves = mutableListOf<Move>()
+        for ((session, allowsMobile) in listOf(wifiSession to false, mobileSession to true)) {
+            val tasks = downloadTasksOf(session)
+            moves += onDelegateQueue {
+                // A throw here would end the app: this is a block iOS calls.
+                tasks.mapNotNull { task ->
+                    runCatching { switchTask(task, allowsMobile, allowed, network, manifest) }.getOrNull()
+                }
+            }
+        }
+        for (move in moves.sortedBy { it.key.surah }) {
+            startTask(move.key, move.asset, move.reciter, manifest, if (move.allowsMobile) mobileSession else wifiSession)
+        }
+    }
+
+    /** A surah [followSwitch] restarts, in the session [allowsMobile] names. */
+    private class Move(val key: DownloadKey, val asset: SurahAsset, val reciter: Reciter, val allowsMobile: Boolean)
+
+    /**
+     * [followSwitch]'s answer for one [task] of the session that [allowsMobile] names, on the
+     * delegate queue: null when it stays as it is or is stopped here, the move otherwise. A task
+     * not running, not one of ours any more, cancelled for running past its surah, or with every
+     * byte in (its hand-over is on its way to this queue) is left alone, and so is one whose surah
+     * the catalogue no longer holds, which could not be started again.
+     */
+    private fun switchTask(
+        task: NSURLSessionDownloadTask,
+        allowsMobile: Boolean,
+        allowed: Boolean,
+        network: NetworkKind,
+        manifest: RecitationManifest,
+    ): Move? {
+        if (task.state != NSURLSessionTaskStateRunning && task.state != NSURLSessionTaskStateSuspended) return null
+        val wire = task.taskDescription ?: return null
+        val key = DownloadKey.parse(wire) ?: return null
+        if (overran[wire] != null) return null
+        val received = task.countOfBytesReceived
+        val expected = task.countOfBytesExpectedToReceive
+        if (expected > 0L && received >= expected) return null
+        val outcome = mobileDataSwitched(allowed, network, reported.value[key], allowsMobile, received = received > 0L)
+        return when (outcome) {
+            SwitchOutcome.Unchanged -> null
+            SwitchOutcome.NeedsWifi -> {
+                disown(task, wire)
+                report(key, freshFailure(DownloadFailure.NEEDS_WIFI))
+                null
+            }
+            is SwitchOutcome.Requeued -> {
+                val reciter = manifest.reciter(key.reciterId) ?: return null
+                val asset = reciter.surah(key.surah) ?: return null
+                disown(task, wire)
+                Move(key, asset, reciter, outcome.allowsMobile)
+            }
+        }
+    }
+
+    /**
+     * Cancels a task that is no longer its surah's, on the delegate queue. Its description goes
+     * first: every delegate callback reads the key from it, so nothing still to come for this task
+     * (its cancellation, a late `didWriteData`) can clear or overwrite its surah's state, drop the
+     * start and size the next task records, or append to the part the next task continues.
+     */
+    private fun disown(task: NSURLSessionDownloadTask, wire: String) {
+        task.taskDescription = null
+        startedAt.remove(wire)
+        sizes.remove(wire)
+        task.cancel()
+    }
+
+    /** [session]'s download tasks, or none if the list has not come back within [SEED_WAIT_MS]. */
+    private suspend fun downloadTasksOf(session: NSURLSession): List<NSURLSessionDownloadTask> {
+        val listed = CompletableDeferred<List<NSURLSessionDownloadTask>>()
+        session.getTasksWithCompletionHandler { _, _, downloads ->
+            listed.complete(downloads?.mapNotNull { it as? NSURLSessionDownloadTask }.orEmpty())
+        }
+        return withTimeoutOrNull(SEED_WAIT_MS) { listed.await() }.orEmpty()
+    }
+
+    /** Runs [block] on the delegate queue, one at a time with the sessions' callbacks, and waits for it. */
+    private suspend fun <T> onDelegateQueue(block: () -> T): T {
+        val done = CompletableDeferred<T>()
+        delegateQueue.addOperationWithBlock {
+            runCatching(block).fold(onSuccess = { done.complete(it) }, onFailure = { done.completeExceptionally(it) })
+        }
+        return done.await()
     }
 
     /** Deletes [key]'s part when it is as large as the surah or larger (see [start]). */
