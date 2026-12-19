@@ -22,6 +22,13 @@ final class WatchQiblaTests: XCTestCase {
         samples(magnetic: magnetic, accuracy: accuracy, millis: millis, from: &start).map(tracker.sample)
     }
 
+    /// No step points, lights the rim or buzzes: the watch has trusted none of these headings.
+    private func assertNothingPoints(_ steps: [QiblaStep], file: StaticString = #filePath, line: UInt = #line) {
+        let pointing = steps.indices.filter { steps[$0].model.needle || steps[$0].model.marker || steps[$0].model.lit }
+        XCTAssertEqual(pointing, [], "the steps that point or light the rim", file: file, line: line)
+        XCTAssertEqual(steps.indices.filter { steps[$0].buzz }, [], "the steps that buzz", file: file, line: line)
+    }
+
     func testTheSampleIsCapeTownAsTheUITestsTakeIt() throws {
         // QiblaTests.swift's -taqwaHeading figures are magnetic, worked out from these: facing is
         // 50, true 340 is 7, true 120 is 147. A sample that changes these changes them.
@@ -41,15 +48,15 @@ final class WatchQiblaTests: XCTestCase {
 
         let tracker = QiblaTracker(feed: try Vectors.feed("sample"))
         var t: Int64 = 0
-        // Two seconds of nothing but the sentinel: the gate's first second trusts it, and still no
-        // needle; then Low.
+        // Two seconds of nothing but the sentinel, which is low: in the gate's first second the watch
+        // has trusted no heading, so the page rests as the start left it, with no needle; then Low.
         let blind = steps(tracker, magnetic: -1, millis: 2_000, from: &t)
         for (index, step) in blind.enumerated() {
             XCTAssertFalse(step.model.needle, "step \(index)")
             XCTAssertFalse(step.model.marker, "step \(index)")
             XCTAssertFalse(step.buzz, "step \(index)")
         }
-        XCTAssertEqual(blind.first?.model.caption, "23°", "searching, with no heading to draw")
+        XCTAssertEqual(blind.first?.model.caption, "23°", "at rest, with no heading to draw")
         XCTAssertEqual(blind.last?.model.caption, "Compass needs calibrating")
 
         // Facing the Qibla, then one sentinel among good headings: that one draws no needle.
@@ -65,9 +72,12 @@ final class WatchQiblaTests: XCTestCase {
     }
 
     func testANegativeAccuracyIsLowAfterTheGatesSecond() throws {
+        // Facing the Qibla, with headings Core Location cannot vouch for: the gate calls them low
+        // only a second in, and until then the watch has trusted none, so nothing points or buzzes.
         let tracker = QiblaTracker(feed: try Vectors.feed("sample"))
         var t: Int64 = 0
         let steps = steps(tracker, magnetic: 50, accuracy: -1, millis: 1_050, from: &t)
+        assertNothingPoints(steps)
         XCTAssertEqual(steps.last?.model.caption, "Compass needs calibrating")
         XCTAssertFalse(steps.last?.model.needle ?? true)
     }
@@ -172,7 +182,9 @@ final class WatchQiblaTests: XCTestCase {
     func testALowCompassDimsAndDropsTheMarker() throws {
         let tracker = QiblaTracker(feed: try Vectors.feed("sample"))
         var t: Int64 = 0
-        let low = steps(tracker, magnetic: 50, accuracy: 60, millis: 1_050, from: &t).last!.model
+        let steps = steps(tracker, magnetic: 50, accuracy: 60, millis: 1_050, from: &t)
+        assertNothingPoints(steps)
+        let low = steps.last!.model
         XCTAssertEqual(low.caption, "Compass needs calibrating")
         XCTAssertEqual(low.spoken, "Compass needs calibrating")
         XCTAssertTrue(low.dimmed)
@@ -186,6 +198,7 @@ final class WatchQiblaTests: XCTestCase {
         let tracker = QiblaTracker(feed: try Vectors.feed("sample"))
         var t: Int64 = 0
         let steps = steps(tracker, magnetic: 50, accuracy: 60, millis: 20_050, from: &t)
+        assertNothingPoints(steps)
         let model = steps.last!.model
         XCTAssertEqual(steps[steps.count - 2].model.caption, "Compass needs calibrating")
         XCTAssertEqual(model.caption, "Compass unavailable")

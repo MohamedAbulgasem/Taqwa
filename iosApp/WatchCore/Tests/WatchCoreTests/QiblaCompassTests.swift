@@ -168,6 +168,26 @@ final class QiblaCompassTests: XCTestCase {
         XCTAssertEqual(compass.take(HeadingSample(magnetic: 50, accuracy: 10, millis: t), crownOnLeft: false)?.announcement, "Facing qibla")
     }
 
+    func testALowFirstSecondRestsTheDialAndAnnouncesNothing() throws {
+        // Facing the Qibla, with headings Core Location cannot vouch for (accuracy −1), every 50 ms
+        // for 950 ms: inside the second the gate takes to call them low. Until a heading the watch
+        // trusts comes, the page rests as the start left it, so nothing flickers, buzzes or is told.
+        let compass = QiblaCompass(feed: try sample(), available: true)
+        compass.start()
+        var t: Int64 = 0
+        for index in 0..<19 {
+            let change = compass.take(HeadingSample(magnetic: 50, accuracy: -1, millis: t), crownOnLeft: false)
+            t += 50
+            XCTAssertEqual(change, QiblaChange(buzz: false, announcement: nil), "sample \(index)")
+            assertResting(compass.model)
+        }
+        // The first heading the watch trusts, facing the Qibla: "Facing qibla", told once, with one buzz.
+        let trusted = run(compass, magnetic: 50, from: &t)
+        XCTAssertEqual(trusted.first ?? nil, QiblaChange(buzz: true, announcement: "Facing qibla"))
+        XCTAssertEqual(trusted.compactMap { $0?.announcement }, ["Facing qibla"])
+        XCTAssertEqual(trusted.filter { $0?.buzz == true }.count, 1)
+    }
+
     // MARK: - The crown on the left (review round 1, Important 2)
 
     func testACrownOnTheLeftTurnsTheHeadingHalfRound() {

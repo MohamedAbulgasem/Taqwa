@@ -419,6 +419,10 @@ class CompassVectorsTest {
                 DialRun("resetForgetsTheHeadingAndTheGuidance", bearing).good(340.0, 500).reset().good(300.0),
                 DialRun("resetForgetsTheAlignment", bearing).good(23.0).reset().good(23.0),
                 DialRun("resetForgetsTheGate", bearing).low(0.0, calibration, 1_050).reset().good(23.0),
+                DialRun("lowReadingsAtTheBearingBeforeAGoodOneNeverBuzzOrAlign", bearing)
+                    .low(23.0, calibration, 1_050).reset().good(23.0),
+                DialRun("theFirstTrustedHeadingIsTakenAsItIs", bearing).low(300.0, calibration, 600).good(60.0, 1_050),
+                DialRun("aResetStartsUntrustedAgain", bearing).good(23.0).reset().low(23.0, calibration, 950),
                 DialRun("aScriptedRunThroughEveryStateOnCapeTownsBearing", 23.0)
                     .good(200.0, 1_000).good(23.0, 2_000).good(300.0, 2_000).good(23.0, 2_000)
                     .low(23.0, calibration, 1_200).good(23.0, 2_000).low(23.0, interference, 21_000).good(23.0, 3_000),

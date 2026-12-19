@@ -80,7 +80,9 @@ enum DialState: Equatable {
     /// No magnetometer: the bearing and the distance, with no needle. The screen's to choose,
     /// before any reading; `WatchQibla` never answers it.
     case noSensor
-    /// A trusted heading away from the bearing, and the turn a screen reader is told, if any.
+    /// A trusted heading away from the bearing, and the turn a screen reader is told, if any. At NaN
+    /// with no turn it is also the dial before the compass has given a reading it trusts: no needle,
+    /// and nothing to tell.
     case searching(heading: Double, guidance: Guidance?)
     /// A trusted heading facing the bearing: the rim lights.
     case aligned(heading: Double)
@@ -100,6 +102,11 @@ struct DialStep: Equatable {
 /// body restated over a bearing, so the watch judges its compass with the phone's own rules.
 ///
 /// - The gate first, then the filter on every sample.
+/// - Nothing points until the compass vouches for a reading (`trusted`), as on the phone: the gate
+///   starts at Good and calls a run of low readings low only after a second of them, so until a
+///   reading not marked low comes, Good is Searching at NaN with no turn and no buzz. That first
+///   trusted reading resets the filter before it is fed, so it is taken as it is and the needle does
+///   not sweep in from the untrusted headings. After it the gate's own rules hold.
 /// - BestEffort and Low clear the alignment.
 /// - Good is Aligned while `QiblaAngles.isAligned` holds with the last step's answer as its memory
 ///   (in within 5°, out only beyond 7°), and buzzes only on entry; otherwise Searching, with the
@@ -112,6 +119,9 @@ final class WatchQibla {
     private let gate: CompassAccuracyGate
     private let guidance: QiblaGuidanceTracker
     private var wasAligned = false
+    /// Whether a reading not marked low has come since the dial was made or last `reset`: until one
+    /// does, nothing points.
+    private(set) var trusted = false
 
     init(bearing: Double, filter: HeadingFilter = .init(), gate: CompassAccuracyGate = .init(), guidance: QiblaGuidanceTracker = .init()) {
         self.bearing = bearing
@@ -120,17 +130,24 @@ final class WatchQibla {
         self.guidance = guidance
     }
 
-    /// Forgets the heading, the gate's runs, the guidance and the alignment: on every entry to the
-    /// page, as the phone resets on every `collectWhileActive`.
+    /// Forgets the heading, the gate's runs, the guidance, the alignment and the trust: on every
+    /// entry to the page, as the phone resets on every `collectWhileActive`.
     func reset() {
         filter.reset()
         gate.reset()
         guidance.reset()
         wasAligned = false
+        trusted = false
     }
 
     func onReading(_ reading: CompassReading) -> DialStep {
         let accuracy = gate.update(reading.timestampMillis, low: reading.isLowAccuracy, reason: reading.lowReason)
+        // The first reading the compass vouches for is taken as it is: a filter still holding the
+        // untrusted headings before it would sweep from them to it, across the bearing.
+        if !trusted && !reading.isLowAccuracy {
+            trusted = true
+            filter.reset()
+        }
         let smoothed = filter.update(reading.trueHeadingDegrees)
         switch accuracy {
         case let .bestEffort(reason):
@@ -138,6 +155,9 @@ final class WatchQibla {
         case let .low(reason):
             return notPointing(reading, .low(reason))
         case .good:
+            // The gate starts at Good and calls a run of low readings low only after a second of
+            // them, so until the compass vouches for one, Good is no direction.
+            guard trusted else { return notPointing(reading, .searching(heading: .nan, guidance: nil)) }
             if QiblaAngles.isAligned(smoothed, bearing, wasAligned: wasAligned) {
                 let buzz = !wasAligned
                 wasAligned = true
