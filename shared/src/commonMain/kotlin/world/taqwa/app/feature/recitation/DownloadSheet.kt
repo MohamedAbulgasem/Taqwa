@@ -43,6 +43,7 @@ import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.stringResource
 import world.taqwa.app.design.LocalTaqwaColors
 import world.taqwa.app.design.TaqwaText
+import world.taqwa.app.design.maxLinesAtDefaultSize
 import world.taqwa.app.design.components.TaqwaCard
 import world.taqwa.app.design.components.TaqwaPrimaryButton
 import world.taqwa.app.design.components.TaqwaToggle
@@ -100,10 +101,12 @@ fun DownloadSheet(
     // Scrolls: at twice the text size the sheet holds more than a phone's screen, and its last
     // controls ("Download the whole Quran") were below the edge with no way to reach them.
     Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 24.dp)) {
+        // One line at the default size; larger text lets a long surah name wrap whole.
+        val titleLines = maxLinesAtDefaultSize(1)
         if (arabic) {
-            Text(surahName, fontFamily = mushafFamily(), fontSize = 26.sp, color = colors.textPrimary, maxLines = 1)
+            Text(surahName, fontFamily = mushafFamily(), fontSize = 26.sp, color = colors.textPrimary, maxLines = titleLines)
         } else {
-            Text(surahName, style = TaqwaText.screenTitle, color = colors.textPrimary, maxLines = 1)
+            Text(surahName, style = TaqwaText.screenTitle, color = colors.textPrimary, maxLines = titleLines)
         }
         TaqwaCard(Modifier.padding(top = 16.dp)) {
             ReciterRow(sheet, onChangeReciter)
@@ -147,12 +150,12 @@ private fun ReciterRow(sheet: DownloadSheetState, onChangeReciter: () -> Unit) {
     ) {
         ReciterMonogram(sheet.reciter, 44.dp)
         Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
-            Text(reciterName(sheet.reciter), style = TaqwaText.rowLabel, color = colors.textPrimary, maxLines = 1)
+            Text(reciterName(sheet.reciter), style = TaqwaText.rowLabel, color = colors.textPrimary, maxLines = maxLinesAtDefaultSize(1))
             Text(
                 reciterStyleAndBitrate(sheet.reciter),
                 style = TaqwaText.caption,
                 color = colors.textSecondary,
-                maxLines = 1,
+                maxLines = maxLinesAtDefaultSize(1),
             )
         }
         Canvas(Modifier.size(18.dp)) { drawChevron(colors.textTertiary, pointsForward = forward) }
