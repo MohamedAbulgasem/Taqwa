@@ -254,4 +254,29 @@ class IosPlatformFormatTest {
             }
         }
     }
+
+    // Direction marks (LRM, RLM, ALM) come and go with the platform's data; digits, sign and order
+    // are what the rule is about. A narrow no-break space reads as the plain one.
+    private fun plain(text: String) = text
+        .filterNot { it == '\u200E' || it == '\u200F' || it == '\u061C' }
+        .replace('\u202F', ' ').replace('\u00A0', ' ')
+
+    @Test
+    fun aPercentIsWrittenTheWayTheLanguageWritesIt() {
+        val arabicIndic = "\u0664\u0665"
+        val persian = "\u06F4\u06F5"
+        val arabicPercent = "\u066A"
+        assertEquals("45%", plain(format("en_US", "en-US", ClockFormat.TWENTY_FOUR_HOUR).percent(45)))
+        assertEquals("%45", plain(format("tr_TR", "tr-TR", ClockFormat.TWENTY_FOUR_HOUR).percent(45)))
+        assertEquals("45 %", plain(format("fr_FR", "fr-FR", ClockFormat.TWENTY_FOUR_HOUR).percent(45)))
+        assertEquals(arabicIndic + arabicPercent, plain(format("ar_EG", "ar-EG", ClockFormat.TWENTY_FOUR_HOUR).percent(45)))
+        assertEquals(persian + arabicPercent, plain(format("fa_IR", "fa-IR", ClockFormat.TWENTY_FOUR_HOUR).percent(45)))
+    }
+
+    @Test
+    fun aPercentKeepsEveryWholeNumberFromNoneToAll() {
+        for (n in 0..100) {
+            assertEquals(format("en_US", "en-US", ClockFormat.TWENTY_FOUR_HOUR).localizedDigits(n) + "%", plain(format("en_US", "en-US", ClockFormat.TWENTY_FOUR_HOUR).percent(n)), "$n")
+        }
+    }
 }

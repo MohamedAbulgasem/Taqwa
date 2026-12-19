@@ -12,6 +12,13 @@ interface PlatformFormat {
     fun localizedDigits(number: Int): String
 
     /**
+     * A whole percentage the way the locale writes it: "45%", "%45" (Turkish), "45 %" (French, with
+     * a narrow no-break space), "٤٥٪" (Arabic). Defaulted so the test fakes, which never show one,
+     * need not implement it.
+     */
+    fun percent(number: Int): String = "${localizedDigits(number)}%"
+
+    /**
      * A clock time using the platform's own locale formatting and digit set: 24-hour, or the
      * 12-hour form ("6:32 pm", marker from the platform's own symbols) when the formatter was
      * created with [ClockFormat.TWELVE_HOUR].

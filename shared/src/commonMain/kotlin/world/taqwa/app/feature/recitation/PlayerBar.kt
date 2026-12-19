@@ -545,7 +545,7 @@ private fun IncomingStrip(name: String, nextSurah: Boolean, fraction: Float) {
     val colors = LocalTaqwaColors.current
     val format = LocalPlatformFormat.current
     val largeText = LocalDensity.current.fontScale > 1f
-    val percent = stringResource(Res.string.recitation_percent, format.localizedDigits((fraction * 100).toInt().coerceIn(0, 100)))
+    val percent = format.percent((fraction * 100).toInt().coerceIn(0, 100))
     val template = separated(stringResource(if (nextSurah) Res.string.recitation_arriving_next else Res.string.recitation_arriving_voice, name, percent))
     // The name in the accent, the rest secondary: built by splitting the resolved sentence on
     // the name, so the words around it stay whatever the language put there.
