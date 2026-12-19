@@ -79,3 +79,20 @@ internal suspend fun Lifecycle.eachTimeInFront(
     yield()
     openPlaying(left.requests)
 }
+
+/**
+ * Calls [stop] each time the app leaves the front (bug hunt perf-battery-2). A sound preview is a
+ * bare player at the app's root: Home and the lock leave the screen composed, so nothing ends the
+ * full adhan, up to three and a half minutes, while Taqwa is out of sight. On iOS, STARTED is the
+ * app in front, so Control Center and a system alert, which only make it inactive, stop nothing.
+ * Leaving the watcher's own composition stops it too, which is what the sheets do anyway.
+ */
+internal suspend fun Lifecycle.stopOnLeavingFront(stop: () -> Unit) {
+    repeatOnLifecycle(Lifecycle.State.STARTED) {
+        try {
+            awaitCancellation()
+        } finally {
+            stop()
+        }
+    }
+}
