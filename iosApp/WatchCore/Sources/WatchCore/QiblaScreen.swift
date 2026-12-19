@@ -195,12 +195,20 @@ final class QiblaTracker {
         dial = WatchQibla(bearing: feed.place.qiblaBearing)
     }
 
+    /// One heading, judged and drawn. Until the compass gives a heading the watch trusts
+    /// (`WatchQibla.trusted`), the dial's searching step is drawn as the resting dial the start drew,
+    /// `QiblaScreen.model(feed, nil)` (dimmed, no needle, the bearing over the distance), so the dial
+    /// does not flicker and VoiceOver is told nothing new. Low, BestEffort and every step after the
+    /// first trusted heading are drawn as the dial answered them.
     func sample(_ sample: HeadingSample) -> QiblaStep {
         let declination: Double? = feed.place.declination
         let step = QiblaScreen.drawn(
             dial.onReading(HeadingReading.reading(sample, declination: declination)),
             hasDirection: HeadingReading.hasDirection(sample, declination: declination)
         )
+        if !dial.trusted, case .searching = step.state {
+            return QiblaStep(model: QiblaScreen.model(feed, nil), buzz: false)
+        }
         return QiblaStep(model: QiblaScreen.model(feed, step.state), buzz: step.buzz)
     }
 
@@ -236,12 +244,13 @@ struct QiblaChange: Equatable {
 /// `QiblaTracker` on the feed's bearing and declination, and drawn.
 ///
 /// While it is off the page draws the resting dial, `QiblaScreen.model(feed, nil)` (no needle, no
-/// marker, no lit rim, the bearing over the distance), and from each start until its first heading:
-/// no heading is known then. A lowered wrist on an Always On watch leaves the app frontmost, dimmed
-/// and inactive, and the wearer may turn meanwhile, so the dimmed page must not keep an old needle
-/// or "Facing qibla", drawn or heard; the Galaxy draws its resting dial on every start too
-/// (`NO_HEADING_YET`). Only a heading is announced, and only when it changes the label: a stop, a
-/// start and a new feed tell VoiceOver nothing, since the page may not be on the screen.
+/// marker, no lit rim, the bearing over the distance), and from each start until its first heading
+/// the watch trusts (`QiblaTracker.sample`): no heading is known then. A lowered wrist on an Always
+/// On watch leaves the app frontmost, dimmed and inactive, and the wearer may turn meanwhile, so the
+/// dimmed page must not keep an old needle or "Facing qibla", drawn or heard; the Galaxy draws its
+/// resting dial on every start too (`NO_HEADING_YET`). Only a heading is announced, and only when it
+/// changes the label: a stop, a start and a new feed tell VoiceOver nothing, since the page may not
+/// be on the screen.
 final class QiblaCompass {
     /// Whether the watch has a compass: with none the page says "No compass sensor" and nothing
     /// starts.
@@ -264,8 +273,8 @@ final class QiblaCompass {
     }
 
     /// Starts afresh: the last heading is stale after a spell away, so the tracker forgets it and
-    /// takes its first sample as it is, and the page rests until it comes. True when the heading
-    /// source is to be started: never on a watch with no compass, or twice.
+    /// takes its first trusted sample as it is, and the page rests until that comes. True when the
+    /// heading source is to be started: never on a watch with no compass, or twice.
     @discardableResult
     func start() -> Bool {
         guard !running, available else { return false }

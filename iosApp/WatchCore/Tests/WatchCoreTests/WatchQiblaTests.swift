@@ -49,14 +49,14 @@ final class WatchQiblaTests: XCTestCase {
         let tracker = QiblaTracker(feed: try Vectors.feed("sample"))
         var t: Int64 = 0
         // Two seconds of nothing but the sentinel, which is low: in the gate's first second the watch
-        // has trusted no heading, so no needle; then Low.
+        // has trusted no heading, so the page rests as the start left it, with no needle; then Low.
         let blind = steps(tracker, magnetic: -1, millis: 2_000, from: &t)
         for (index, step) in blind.enumerated() {
             XCTAssertFalse(step.model.needle, "step \(index)")
             XCTAssertFalse(step.model.marker, "step \(index)")
             XCTAssertFalse(step.buzz, "step \(index)")
         }
-        XCTAssertEqual(blind.first?.model.caption, "23°", "searching, with no heading to draw")
+        XCTAssertEqual(blind.first?.model.caption, "23°", "at rest, with no heading to draw")
         XCTAssertEqual(blind.last?.model.caption, "Compass needs calibrating")
 
         // Facing the Qibla, then one sentinel among good headings: that one draws no needle.
