@@ -246,6 +246,36 @@ class RecitationLibraryTest {
     }
 }
 
+// ---- WP43: deleting forgets the player's second copy (begin) ---------------------------------
+
+class RecitationLibraryForgetCopiesTest {
+
+    private val fs = FakeFileSystem()
+    private val paths = RecitationPaths("/files".toPath())
+    private val calls = mutableListOf<Pair<String, Int?>>()
+
+    private fun library() = RecitationLibrary(
+        paths,
+        PreferenceDataStoreFactory.createWithPath { "/tmp/taqwa-recitation-${Random.nextULong()}.preferences_pb".toPath() },
+        fs,
+        forgetCopies = { reciterId, surah -> calls += reciterId to surah },
+    )
+
+    @Test
+    fun deleteAsksTheCopiesOfThatSurahToGo() = runTest {
+        library().delete("ar.alafasy", 2)
+        assertEquals(listOf<Pair<String, Int?>>("ar.alafasy" to 2), calls)
+    }
+
+    @Test
+    fun deleteReciterAsksTheWholeReciterToGo() = runTest {
+        library().deleteReciter("ar.alafasy")
+        assertEquals(listOf<Pair<String, Int?>>("ar.alafasy" to null), calls)
+    }
+}
+
+// ---- WP43 (end) -------------------------------------------------------------------------------
+
 /**
  * A registry store that runs [beforeFirstUpdate] once, just before its first edit goes through:
  * for reconcile, the moment after its scan of the disk. The hook writes through [inner], never

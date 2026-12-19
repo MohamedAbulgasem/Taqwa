@@ -40,6 +40,7 @@ class RecitationLibrary(
     private val paths: RecitationPaths,
     private val store: DataStore<Preferences>,
     private val fs: FileSystem = FileSystem.SYSTEM,
+    private val forgetCopies: (reciterId: String, surah: Int?) -> Unit = ::forgetPlayableCopies,
 ) {
 
     /** The surahs of [reciterId] the reader owns, smallest first. */
@@ -104,12 +105,14 @@ class RecitationLibrary(
     suspend fun delete(reciterId: String, surah: Int) {
         runCatching { fs.delete(fileFor(reciterId, surah)) }
         runCatching { fs.delete(partFor(reciterId, surah)) }
+        runCatching { forgetCopies(reciterId, surah) }
         record(reciterId) { it - surah }
     }
 
     /** Forgets everything of one reciter — the Downloads screen's per-reciter delete. */
     suspend fun deleteReciter(reciterId: String) {
         runCatching { fs.deleteRecursively(paths.reciterDir(reciterId)) }
+        runCatching { forgetCopies(reciterId, null) }
         store.edit { it.remove(SettingsKeys.recitationDownloadedKey(reciterId)) }
     }
 

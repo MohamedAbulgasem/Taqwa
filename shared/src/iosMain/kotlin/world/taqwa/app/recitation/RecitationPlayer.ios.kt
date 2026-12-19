@@ -20,7 +20,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import okio.FileSystem
 import okio.Path
-import okio.Path.Companion.toPath
 import platform.AVFAudio.AVAudioSession
 import platform.AVFAudio.AVAudioSessionCategoryPlayback
 import platform.AVFAudio.AVAudioSessionInterruptionNotification
@@ -52,14 +51,11 @@ import platform.AVFoundation.play
 import platform.AVFoundation.replaceCurrentItemWithPlayerItem
 import platform.CoreGraphics.CGSize
 import platform.CoreMedia.CMTimeGetSeconds
-import platform.Foundation.NSCachesDirectory
 import platform.Foundation.NSNotification
 import platform.Foundation.NSNotificationCenter
 import platform.Foundation.NSNumber
 import platform.Foundation.NSOperationQueue
-import platform.Foundation.NSSearchPathForDirectoriesInDomains
 import platform.Foundation.NSURL
-import platform.Foundation.NSUserDomainMask
 import world.taqwa.app.audio.IosAudioSession
 import platform.MediaPlayer.MPChangePlaybackPositionCommandEvent
 import platform.MediaPlayer.MPMediaItemArtwork
@@ -768,15 +764,6 @@ actual class RecitationPlayer actual constructor(
                 }
             }
         }
-    }
-
-    private fun cachesRoot(): Path {
-        val caches = NSSearchPathForDirectoriesInDomains(
-            NSCachesDirectory,
-            NSUserDomainMask,
-            true,
-        ).first() as String
-        return caches.toPath() / "recitation"
     }
 
     // ---- the session, the lock screen and the interruptions -----------------------------------
