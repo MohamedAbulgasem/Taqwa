@@ -28,9 +28,9 @@ import java.io.File
  * A clip holds the audio focus (`AUDIOFOCUS_GAIN_TRANSIENT`, speech) while it plays, so music in
  * another app gives way to it, and lets go of it when the clip ends or is stopped. It also gives
  * way itself: another app's sound taking the focus, or the headphones coming out
- * (`ACTION_AUDIO_BECOMING_NOISY`), stops it and calls `onInterrupted`, never `onEnd`, so the
- * recitation it paused is not given back into the room. The focus being refused at the start
- * (a call is on) is the same: nothing sounds, and `onInterrupted` is called.
+ * (`ACTION_AUDIO_BECOMING_NOISY`), stops it, and so does the focus being refused at the start (a
+ * call is on). Each of those is reported through `onEnd`, as a clip that cannot play is, so no
+ * caller waits for a silent clip.
  */
 actual class ClipPlayer actual constructor() {
 
@@ -44,7 +44,7 @@ actual class ClipPlayer actual constructor() {
         appContext.getSystemService(Context.AUDIO_SERVICE) as? AudioManager
     }
 
-    actual fun play(bytes: ByteArray, onInterrupted: () -> Unit, onEnd: () -> Unit) {
+    actual fun play(bytes: ByteArray, onEnd: () -> Unit) {
         stop()
         val path = runCatching {
             file.writeBytes(bytes)
@@ -67,7 +67,7 @@ actual class ClipPlayer actual constructor() {
         val interrupt = {
             if (player === started) {
                 stop()
-                onInterrupted()
+                onEnd()
             }
         }
         try {
@@ -92,9 +92,9 @@ actual class ClipPlayer actual constructor() {
         // The focus is asked for once the clip is known to play, so a clip that cannot be prepared
         // never makes another app pause and resume for nothing.
         if (!takeFocus(attributes) { change -> if (clipStopsOnFocusChange(change)) interrupt() }) {
-            // Refused: a call, say. Nothing sounds, and nothing paused for it is given back.
+            // Refused: a call, say. Nothing sounds, and the clip ends at once.
             runCatching { started.release() }
-            onInterrupted()
+            onEnd()
             return
         }
         player = started
