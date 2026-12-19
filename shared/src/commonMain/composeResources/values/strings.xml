@@ -675,6 +675,10 @@
     <string name="qibla_near_kaaba">You’re near the Kaaba: face it directly. The compass can’t point accurately this close.</string>
     <string name="qibla_distance">Makkah · %1$s km away</string>
     <string name="qibla_bearing">%1$s°</string>
+    <!-- Qibla, under the bearing where the phone has no compass or gave up on it (spec §10): what
+         a separate, magnetic compass reads, the bearing less the declination the World Magnetic
+         Model gives. A compass reads from magnetic north, 27 degrees from true north in Cape Town. -->
+    <string name="qibla_compass_bearing">On a compass: %1$s°</string>
     <string name="qibla_cardinal_north">N</string>
     <string name="qibla_cardinal_east">E</string>
     <string name="qibla_cardinal_south">S</string>

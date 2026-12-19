@@ -625,6 +625,7 @@
     <string name="qibla_near_kaaba">أنت قريب من الكعبة: توجّه إليها مباشرة. لا تستطيع البوصلة تحديد اتجاهها بدقة على هذا القرب.</string>
     <string name="qibla_distance">مكة · على بُعد %1$s كم</string>
     <string name="qibla_bearing">%1$s°</string>
+    <string name="qibla_compass_bearing">على البوصلة: %1$s°</string>
     <string name="qibla_cardinal_north">ش</string>
     <string name="qibla_cardinal_east">ق</string>
     <string name="qibla_cardinal_south">ج</string>

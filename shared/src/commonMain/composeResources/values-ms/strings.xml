@@ -614,6 +614,7 @@
     <string name="qibla_near_kaaba">Anda berada dekat Kaabah: hadaplah terus ke arahnya. Kompas tidak dapat menunjukkan arah dengan tepat pada jarak sedekat ini.</string>
     <string name="qibla_distance">Makkah · %1$s km dari sini</string>
     <string name="qibla_bearing">%1$s°</string>
+    <string name="qibla_compass_bearing">Pada kompas: %1$s°</string>
     <string name="qibla_cardinal_north">U</string>
     <string name="qibla_cardinal_east">T</string>
     <string name="qibla_cardinal_south">S</string>

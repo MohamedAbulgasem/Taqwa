@@ -13,8 +13,10 @@ import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.v2.runComposeUiTest
@@ -26,6 +28,7 @@ import world.taqwa.app.i18n.LocalPlatformFormat
 import world.taqwa.app.qibla.CompassLowReason
 import world.taqwa.app.resources.Res
 import world.taqwa.app.resources.qibla_bearing
+import world.taqwa.app.resources.qibla_compass_bearing
 import world.taqwa.app.resources.qibla_distance
 import kotlin.math.roundToInt
 import kotlin.test.Test
@@ -49,11 +52,16 @@ class QiblaScreenTest {
         )
     }
 
-    /** "Use a physical compass together with the bearing below", in all seven languages. */
+    /**
+     * "Use a physical compass together with the bearing below", in all seven languages, and under
+     * the bearing what that compass reads for it (spec §10): London's 119.4° from true north is
+     * 118.2 on a magnetic compass, shown whole as the bearing is.
+     */
     @Test
     fun theNoSensorScreenShowsTheBearingAndDistanceItSendsTheReaderTo() = runComposeUiTest {
-        setContent { Themed { QiblaScreen(QiblaUiState.NoSensor(119.4, 4_790.4), onBack = {}) } }
+        setContent { Themed { QiblaScreen(QiblaUiState.NoSensor(119.4, 4_790.4, compassBearingDegrees = 118.2), onBack = {}) } }
         onNodeWithText(getString(Res.string.qibla_bearing, "119")).assertIsDisplayed()
+        onNodeWithText(getString(Res.string.qibla_compass_bearing, "118")).assertIsDisplayed()
         onNodeWithText(
             getString(Res.string.qibla_distance, localizedGroupedKm(4_790.4, EnglishPlatformFormat)),
         ).assertIsDisplayed()
@@ -80,6 +88,26 @@ class QiblaScreenTest {
             one.buffer.indices.count { one.buffer[it] != other.buffer[it] },
             "pixels that move with the bearing",
         )
+    }
+
+    /**
+     * Best effort sends the reader to a separate compass too, so it gives the figure one reads
+     * (spec §10), under the bearing. Where the model gives a compass no north to read there is no
+     * figure, and no line: not one that starts "On a compass" and ends in nothing.
+     */
+    @Test
+    fun theBestEffortScreenGivesTheCompassFigureWhereThereIsOne() = runComposeUiTest {
+        var state by mutableStateOf<QiblaUiState>(
+            QiblaUiState.BestEffort(23.4, 9_000.0, CompassLowReason.INTERFERENCE, compassBearingDegrees = 50.2),
+        )
+        setContent { Themed { QiblaScreen(state, onBack = {}) } }
+        onNodeWithText(getString(Res.string.qibla_bearing, "23")).assertIsDisplayed()
+        onNodeWithText(getString(Res.string.qibla_compass_bearing, "50")).assertIsDisplayed()
+        val words = getString(Res.string.qibla_compass_bearing, "50").substringBefore("50").trim()
+        state = QiblaUiState.BestEffort(23.4, 9_000.0, CompassLowReason.INTERFERENCE, compassBearingDegrees = null)
+        waitForIdle()
+        onNodeWithText(getString(Res.string.qibla_bearing, "23")).assertIsDisplayed()
+        onAllNodes(hasText(words, substring = true)).assertCountEquals(0)
     }
 
     /** The dial: the live node with no text of its own (the subtitle is the live node with text). */

@@ -3,6 +3,9 @@ package world.taqwa.app.feature.qibla
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toLocalDateTime
 import world.taqwa.app.domain.GeoLocation
 import world.taqwa.app.qibla.CompassAccuracyGate
 import world.taqwa.app.qibla.CompassAccuracyState
@@ -13,14 +16,24 @@ import world.taqwa.app.qibla.Haptics
 import world.taqwa.app.qibla.HeadingFilter
 import world.taqwa.app.qibla.QiblaGuidanceTracker
 import world.taqwa.app.qibla.QiblaMath
+import world.taqwa.app.qibla.WorldMagneticModel
+import kotlin.math.hypot
+import kotlin.time.Clock
 
 sealed interface QiblaUiState {
     /**
      * There is no compass to read: a phone with no magnetometer, and every iOS simulator. The
      * bearing and the distance are arithmetic on the location, exactly as right here as anywhere,
      * and the copy sends the reader to them ("the bearing below"), so the state carries both.
+     *
+     * [compassBearingDegrees] is what a separate, magnetic compass reads for the same direction
+     * (spec §10, 19 December 2026), null where the model gives a compass no north to read.
      */
-    data class NoSensor(val bearingDegrees: Double, val distanceKm: Double) : QiblaUiState
+    data class NoSensor(
+        val bearingDegrees: Double,
+        val distanceKm: Double,
+        val compassBearingDegrees: Double? = null,
+    ) : QiblaUiState
     /**
      * A trusted heading away from the qibla. [guidance] is the turn a screen reader is told
      * (accessibility round 2, spec §2), null before the first reading and while there is no
@@ -51,12 +64,14 @@ sealed interface QiblaUiState {
     /**
      * The compass has been untrustworthy long enough that asking again would be a lie. The
      * bearing and the distance are still exactly right — they are computed from the location, not
-     * measured — so they are shown, under a caveat, with no needle.
+     * measured — so they are shown, under a caveat, with no needle. The caveat sends the reader to a
+     * separate compass, so [compassBearingDegrees] is what one reads, as in [NoSensor].
      */
     data class BestEffort(
         val bearingDegrees: Double,
         val distanceKm: Double,
         val reason: CompassLowReason,
+        val compassBearingDegrees: Double? = null,
     ) : QiblaUiState
 
     /**
@@ -78,6 +93,26 @@ sealed interface QiblaUiState {
 internal val QiblaUiState.keepsScreenOn: Boolean
     get() = this is QiblaUiState.LowAccuracy || this is QiblaUiState.BestEffort
 
+/**
+ * The horizontal field, in nanotesla, under which the World Magnetic Model's makers call a compass
+ * unreliable: their blackout zone, around the magnetic poles.
+ */
+private const val COMPASS_BLACKOUT_NANOTESLA = 2_000.0
+
+/**
+ * What a magnetic compass reads for [bearingDegrees] at [location] on [today] (spec §10, 19 December
+ * 2026): the bearing from true north less the declination there, as the iOS compass corrects its
+ * own heading the other way. Null inside the model's blackout zone, where a compass's north means
+ * nothing.
+ */
+private fun magneticBearing(location: GeoLocation, bearingDegrees: Double, today: LocalDate): Double? {
+    val year = WorldMagneticModel.decimalYear(today)
+    val field = WorldMagneticModel.field(location.latitude, location.longitude, 0.0, year)
+    if (hypot(field.northNanoTesla, field.eastNanoTesla) < COMPASS_BLACKOUT_NANOTESLA) return null
+    val declination = WorldMagneticModel.declinationDegrees(location.latitude, location.longitude, 0.0, year)
+    return (bearingDegrees - declination + 360.0) % 360.0
+}
+
 class QiblaViewModel(
     location: GeoLocation,
     private val compassSource: CompassSource,
@@ -85,9 +120,13 @@ class QiblaViewModel(
     private val filter: HeadingFilter = HeadingFilter(),
     private val gate: CompassAccuracyGate = CompassAccuracyGate(),
     private val guidance: QiblaGuidanceTracker = QiblaGuidanceTracker(),
+    today: LocalDate = Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault()).date,
 ) {
     private val bearing = QiblaMath.bearing(location)
     private val distance = QiblaMath.distanceKm(location)
+
+    /** For the two states that send the reader to a separate compass: what it reads here. */
+    private val compassBearing = magneticBearing(location, bearing, today)
 
     /** Near the Kaaba nothing points (H3-1): the state never leaves [QiblaUiState.NearKaaba]. */
     private val nearKaaba = QiblaMath.isNearKaaba(location)
@@ -99,7 +138,7 @@ class QiblaViewModel(
         when {
             nearKaaba -> QiblaUiState.NearKaaba
             compassSource.hasSensor() -> untrusted
-            else -> QiblaUiState.NoSensor(bearing, distance)
+            else -> QiblaUiState.NoSensor(bearing, distance, compassBearing)
         },
     )
     val state: StateFlow<QiblaUiState> = _state.asStateFlow()
@@ -164,7 +203,7 @@ class QiblaViewModel(
                 is CompassAccuracyState.BestEffort -> {
                     wasAligned = false
                     guidance.update(reading.timestampMillis, null)
-                    QiblaUiState.BestEffort(bearing, distance, accuracy.reason)
+                    QiblaUiState.BestEffort(bearing, distance, accuracy.reason, compassBearing)
                 }
 
                 is CompassAccuracyState.Low -> {

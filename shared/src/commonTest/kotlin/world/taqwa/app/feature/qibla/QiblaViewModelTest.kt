@@ -8,6 +8,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import kotlinx.datetime.LocalDate
 import world.taqwa.app.domain.GeoLocation
 import world.taqwa.app.qibla.CompassLowReason
 import world.taqwa.app.qibla.CompassReading
@@ -17,11 +18,13 @@ import world.taqwa.app.qibla.Haptics
 import world.taqwa.app.qibla.HeadingFilter
 import world.taqwa.app.qibla.QiblaMath
 import world.taqwa.app.qibla.Turn
+import world.taqwa.app.qibla.WorldMagneticModel
 import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -384,6 +387,70 @@ class QiblaViewModelTest {
         val first = assertIs<QiblaUiState.Searching>(shown.getValue(600L), "the first good reading")
         assertTrue(first.trusted, "the first good reading is trusted")
         assertEquals(60.0, first.headingDegrees, absoluteTolerance = 1e-9)
+    }
+
+    // --- The figure a separate compass reads (qibla-phone-1). Where the phone has no compass, or
+    // gave up on its own, the screen sends the reader to another one with a bearing from true north,
+    // and a magnetic compass reads from magnetic north: 27° apart in Cape Town.
+
+    private val capeTown = GeoLocation(-33.9249, 18.4241, "Africa/Johannesburg", "Cape Town", "ZA")
+    private val today = LocalDate(2026, 12, 19)
+
+    /** The model's own figure: the bearing at [place], less the declination there on [today]. */
+    private fun onACompass(place: GeoLocation): Double {
+        val declination = WorldMagneticModel.declinationDegrees(
+            place.latitude,
+            place.longitude,
+            0.0,
+            WorldMagneticModel.decimalYear(today),
+        )
+        return (QiblaMath.bearing(place) - declination + 360.0) % 360.0
+    }
+
+    private fun noSensorAt(place: GeoLocation) = assertIs<QiblaUiState.NoSensor>(
+        QiblaViewModel(place, FakeCompassSource(sensorPresent = false), FakeHaptics(), today = today).state.value,
+    )
+
+    @Test
+    fun withNoCompassCapeTownIsToldWhatACompassReads() {
+        // The qibla at 23° from true north, and magnetic north 27° west of it: 50 on a compass.
+        val state = noSensorAt(capeTown)
+        assertEquals(23, state.bearingDegrees.toInt())
+        val figure = assertNotNull(state.compassBearingDegrees, "the compass figure")
+        assertEquals(onACompass(capeTown), figure, absoluteTolerance = 1e-9)
+        assertEquals(50, figure.toInt())
+    }
+
+    @Test
+    fun withNoCompassLondonIsToldWhatACompassReads() {
+        // 118.99° from true north and 1.24° of east declination: 117.75 on a compass. Shown whole,
+        // as the bearing is shown (118), that is 117.
+        val state = noSensorAt(london)
+        assertEquals(118, state.bearingDegrees.toInt())
+        val figure = assertNotNull(state.compassBearingDegrees, "the compass figure")
+        assertEquals(onACompass(london), figure, absoluteTolerance = 1e-9)
+        assertEquals(117, figure.toInt())
+    }
+
+    @Test
+    fun bestEffortCarriesTheCompassFigure() = runTest {
+        val source = FakeCompassSource()
+        val vm = QiblaViewModel(capeTown, source, FakeHaptics(), today = today)
+        backgroundScope.startCollecting(vm)
+        source.readingsFlow.emit(low(at = 0, reason = CompassLowReason.INTERFERENCE))
+        source.readingsFlow.emit(low(at = 20_000, reason = CompassLowReason.INTERFERENCE))
+        val state = vm.state.first { it is QiblaUiState.BestEffort } as QiblaUiState.BestEffort
+        val figure = assertNotNull(state.compassBearingDegrees, "the compass figure")
+        assertEquals(onACompass(capeTown), figure, absoluteTolerance = 1e-9)
+        assertEquals(50, figure.toInt())
+    }
+
+    @Test
+    fun whereACompassHasNoNorthToReadThereIsNoFigure() {
+        // 89° N, 121° W: a horizontal field of about 1,580 nT, under the 2,000 nT the model's makers
+        // call its blackout zone, where a compass is unreliable. 80° N, 96° W is about 2,290 nT.
+        assertNull(noSensorAt(GeoLocation(89.0, -121.0, "America/Edmonton")).compassBearingDegrees)
+        assertNotNull(noSensorAt(GeoLocation(80.0, -96.0, "America/Edmonton")).compassBearingDegrees)
     }
 
     // --- The turn a screen reader is told (accessibility round 2, spec §2): :watchcore's
