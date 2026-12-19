@@ -64,6 +64,9 @@ interface PlayerPort {
     fun seekToMinute(minute: Int, forward: Boolean)
     fun next()
     fun previous()
+
+    /** The ended surah ([surahEnds]) held until a [load] or a [stop]. See [RecitationPlayer.keepHolding]. */
+    fun keepHolding()
     fun stop()
 }
 
@@ -160,6 +163,7 @@ fun RecitationPlayer.asPort(): PlayerPort = object : PlayerPort {
     override fun seekToMinute(minute: Int, forward: Boolean) = this@asPort.seekToMinute(minute, forward)
     override fun next() = this@asPort.next()
     override fun previous() = this@asPort.previous()
+    override fun keepHolding() = this@asPort.keepHolding()
     override fun stop() = this@asPort.stop()
 }
 

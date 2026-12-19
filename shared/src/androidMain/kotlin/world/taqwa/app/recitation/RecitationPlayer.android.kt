@@ -368,6 +368,21 @@ actual class RecitationPlayer actual constructor(
         return if (onSurahClock(bound, clock)) (position - clock.startOf(at)).coerceAtLeast(0L) else position
     }
 
+    /**
+     * The ended surah stands until the controller's [load] or [stop] (WP38): the next surah is
+     * being fetched, and the service and its notification stay in the foreground meanwhile —
+     * Media3 keeps a service whose player has ended there for ten minutes — so the next surah,
+     * when it lands, starts inside them. Let go, the session would be released and the service
+     * stopped, and the load that answers would have to bring a new one into the foreground from
+     * the background, which Android 12 and later refuse: the surah would play with no
+     * notification, no lock screen and no headset controls.
+     */
+    actual fun keepHolding() {
+        if (!ending) return
+        holdJob?.cancel()
+        holdJob = null
+    }
+
     actual fun stop() {
         ticker?.cancel()
         ticker = null
@@ -506,7 +521,8 @@ actual class RecitationPlayer actual constructor(
      * a [stop]. Should neither arrive within [SURAH_END_HOLD_MS] the hold lapses into [stop] on
      * its own: a surah that simply ended once left a `NO_CLEAR` notification and a foreground
      * service standing indefinitely for a player with nothing to play, and that must not come
-     * back by way of a controller that never answered.
+     * back by way of a controller that never answered. The controller calls this lapse off only
+     * while the next surah is fetched ([keepHolding]), and lapses the hold itself.
      *
      * The lapse is posted rather than run here. This is reached from a `Player.Listener`
      * callback, and stopping the controller and dropping it from inside one is exactly the

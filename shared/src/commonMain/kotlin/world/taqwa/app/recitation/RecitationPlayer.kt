@@ -102,7 +102,8 @@ expect class RecitationPlayer(library: RecitationLibrary) {
      * for [SURAH_END_HOLD_MS] and reports the surah here, so the controller can [load] the next
      * one into the same session or [stop]. Should neither arrive, the hold lapses into [stop] by
      * itself, and a surah that ended never leaves a session standing for a player with nothing
-     * left to play.
+     * left to play — unless the controller has called that lapse off ([keepHolding]) and keeps
+     * one of its own.
      */
     val surahEnds: SharedFlow<Int>
 
@@ -177,6 +178,14 @@ expect class RecitationPlayer(library: RecitationLibrary) {
      * playing — the behaviour every media player has, and the one the lock-screen button needs.
      */
     fun previous()
+
+    /**
+     * The surah held at its end ([surahEnds]) stands until the controller's [load] or [stop],
+     * however long that takes: the hold's own lapse is called off. The controller asks for this
+     * while the next surah is fetched onward, and lapses the hold itself, within Media3's ten
+     * minutes (WP38). Nothing while no surah is held.
+     */
+    fun keepHolding()
 
     /** Stops, clears the queue and tears the session and its notification down. */
     fun stop()
