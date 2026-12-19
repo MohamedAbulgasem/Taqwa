@@ -4,7 +4,6 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.work.BackoffPolicy
 import androidx.work.Constraints
 import androidx.work.ExistingWorkPolicy
-import androidx.work.NetworkType
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.workDataOf
@@ -20,6 +19,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import world.taqwa.app.i18n.UiLanguage
 import world.taqwa.app.i18n.createPlatformFormat
@@ -96,6 +96,15 @@ actual class SurahDownloader actual constructor(
             .catch { }
             .stateIn(scope, SharingStarted.Eagerly, emptyMap())
 
+    init {
+        // The mobile data switch reaches the works already queued or running, not only the next
+        // tap (settings-data-1). Here, below [refusals], which [followSwitch] writes.
+        scope.launch {
+            settings.recitationSettings.map { it.downloadOnMobileData }.switchChanges()
+                .collect { allowed -> runCatching { followSwitch(allowed) } }
+        }
+    }
+
     actual fun enqueue(key: DownloadKey, allowMobileOnce: Boolean) {
         scope.launch {
             runCatching { submit(key.reciterId, listOf(key.surah), allowMobileOnce, ExistingWorkPolicy.KEEP) }
@@ -162,7 +171,71 @@ actual class SurahDownloader actual constructor(
             refusals.value = refusals.value + keys.associateWith { freshFailure(reason) }
             return
         }
-        forget(keys)
+        enqueueWorks(manifest, reciter, surahs, allowMetered, policy)
+    }
+
+    /**
+     * Settings › Recitation's mobile data switch, turned (settings-data-1). [submit] fixes the
+     * switch into each work, its network constraint and its input, so a change used to reach only
+     * the next tap: turned off, a whole Quran already queued with mobile data allowed went on over
+     * mobile data; turned on, surahs waiting for Wi-Fi went on waiting, and asking again changed
+     * nothing (KEEP). Now every work not yet landed gets what [mobileDataSwitched] decides, the
+     * rule a tap gets:
+     * - enqueued again under the new rule with REPLACE, the surahs that were moving first and the
+     *   rest in surah order. Each resumes from its `.part`, so Android stops at once rather than
+     *   finishing a surah under the old rule (decision 3);
+     * - or stopped with the refusal a tap gets on mobile data. The refusals are laid down first, in
+     *   one write, so neither the sheet nor the Settings row sees the batch vanish between the
+     *   cancel and the sentence. A stop cannot go through [submit]: a refused submit enqueues
+     *   nothing, so its REPLACE would never run, and the old work would go on.
+     *
+     * A download allowed "this once" is a work like the rest here, and follows the switch too.
+     */
+    private suspend fun followSwitch(allowed: Boolean) {
+        val network = conditions.network()
+        val stopped = mutableListOf<RecitationWork.Snapshot>()
+        val moved = mutableListOf<Pair<RecitationWork.Snapshot, Boolean>>()
+        val works = workManager.getWorkInfosByTagFlow(RecitationWork.TAG_ALL).first()
+            .filter { !it.state.isFinished }
+            .mapNotNull(RecitationWork::snapshotOf)
+        for (work in works) {
+            val state = RecitationWork.statesOf(listOf(work))[work.key]
+            when (val outcome = mobileDataSwitched(allowed, network, state, work.allowsMobile)) {
+                SwitchOutcome.Unchanged -> Unit
+                SwitchOutcome.NeedsWifi -> stopped += work
+                is SwitchOutcome.Requeued -> moved += work to outcome.allowsMobile
+            }
+        }
+        if (stopped.isNotEmpty()) {
+            refusals.update { refused ->
+                refused + stopped.associate { it.key to freshFailure(DownloadFailure.NEEDS_WIFI) }
+            }
+            stopped.forEach { work -> work.id?.let(workManager::cancelWorkById) }
+        }
+        if (moved.isEmpty()) return
+        val manifest = manifests.current()
+        moved.sortedWith(compareBy({ (work, _) -> work.total <= 0L }, { (work, _) -> work.key.surah }))
+            .groupBy({ (work, allowsMobile) -> work.key.reciterId to allowsMobile }, { (work, _) -> work.key.surah })
+            .forEach { (rule, surahs) ->
+                val reciter = manifest.reciter(rule.first) ?: return@forEach
+                enqueueWorks(manifest, reciter, surahs, rule.second, ExistingWorkPolicy.REPLACE)
+            }
+    }
+
+    /**
+     * One work per surah of [surahs], under [allowMetered]'s network rule and [policy]: [submit]'s,
+     * once the network has allowed it, and [followSwitch]'s, which asks nothing. Any refusal on
+     * record for these surahs goes, since each is on its way again.
+     */
+    private suspend fun enqueueWorks(
+        manifest: RecitationManifest,
+        reciter: Reciter,
+        surahs: List<Int>,
+        allowMetered: Boolean,
+        policy: ExistingWorkPolicy,
+    ) {
+        val reciterId = reciter.id
+        forget(surahs.map { DownloadKey(reciterId, it) })
         val wording = wording()
         val names = runCatching {
             quran.surahs().associate { it.number to if (wording.arabicScript) it.nameArabic else it.nameLatin }
@@ -170,8 +243,8 @@ actual class SurahDownloader actual constructor(
         val constraints = Constraints.Builder()
             // This is the rule that holds mid-transfer: a download running when the reader walks
             // out of Wi-Fi is stopped by the constraint and resumes from its `.part` when they
-            // come back. The refusal above is the same rule asked once, at the moment of the tap.
-            .setRequiredNetworkType(if (allowMetered) NetworkType.CONNECTED else NetworkType.UNMETERED)
+            // come back. The refusal in [submit] is the same rule asked once, at the moment of the tap.
+            .setRequiredNetworkType(RecitationWork.networkTypeOf(allowMetered))
             .build()
         for (surah in surahs) {
             val asset = reciter.surah(surah) ?: continue

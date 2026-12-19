@@ -1,9 +1,11 @@
 package world.taqwa.app.recitation
 
+import androidx.work.NetworkType
 import androidx.work.WorkInfo
 import java.util.UUID
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
@@ -143,5 +145,23 @@ class RecitationWorkTest {
     @Test
     fun theSameFailedWorkReadAgainIsTheSameFailure() {
         assertEquals(failedWork(one), failedWork(one))
+    }
+
+    // ── WP48: a work's network rule, read back when the mobile data switch is turned ────────
+
+    /**
+     * The switch is followed by reading each work's rule back from its constraint
+     * (settings-data-1), so the rule written and the rule read must be one and the same.
+     */
+    @Test
+    fun aWorkAllowedOntoMobileDataRunsOnAnyConnectionAndReadsBackAsAllowed() {
+        assertEquals(NetworkType.CONNECTED, RecitationWork.networkTypeOf(allowsMobile = true))
+        assertTrue(RecitationWork.allowsMobile(NetworkType.CONNECTED))
+    }
+
+    @Test
+    fun aWifiOnlyWorkRunsOnUnmeteredAloneAndReadsBackAsWifiOnly() {
+        assertEquals(NetworkType.UNMETERED, RecitationWork.networkTypeOf(allowsMobile = false))
+        assertFalse(RecitationWork.allowsMobile(NetworkType.UNMETERED))
     }
 }
