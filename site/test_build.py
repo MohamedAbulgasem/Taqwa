@@ -207,6 +207,23 @@ class CompassAnswer(unittest.TestCase):
     def test_every_language_names_the_compass_line(self):
         self.assertEqual([], build.check_compass_answer())
 
+    def test_a_longer_word_that_begins_with_the_line_does_not_name_it(self):
+        # Bengali's answer before the line (141a208b) says «অন্য যেকোনো কম্পাসের সঙ্গে», "with any other
+        # compass": «কম্পাসের» ("of a compass") begins with the line's «কম্পাসে» ("on a compass").
+        before = '<h2 id="compass">…</h2>\n  <p>দেখানো দিক ও দূরত্ব তবুও সঠিক, এবং অন্য যেকোনো কম্পাসের সঙ্গে ব্যবহার করা যায়।</p>\n'
+        self.assertEqual(["bn/support.html: the compass answer does not name the Qibla screen's compass line, 'কম্পাসে'"],
+                         build.compass_answer_problems("bn", before))
+        after = '<h2 id="compass">…</h2>\n  <p>দিকের নিচে দেখানো সংখ্যাটি, “কম্পাসে”, কাজে লাগান।</p>\n'
+        self.assertEqual([], build.compass_answer_problems("bn", after))
+
+    def test_a_mark_after_the_line_carries_the_word_on(self):
+        # Hindi «कोई भी कंपास पर्याप्त है», "any compass will do": «पर्याप्त» ("enough") begins with the line's
+        # «पर» ("on"), carried on by a virama. A virama is a mark, not a letter, so Python's \w, and a
+        # word boundary made of it, would take this for the line.
+        page = '<h2 id="compass">…</h2>\n  <p>फिर भी दिखाई गई दिशा और दूरी बिलकुल सही हैं, और कोई भी कंपास पर्याप्त है।</p>\n'
+        self.assertEqual(["hi/support.html: the compass answer does not name the Qibla screen's compass line, 'कंपास पर'"],
+                         build.compass_answer_problems("hi", page))
+
 
 if __name__ == "__main__":
     unittest.main()

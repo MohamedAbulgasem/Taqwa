@@ -48,6 +48,7 @@ import posixpath
 import re
 import shutil
 import sys
+import unicodedata
 import xml.etree.ElementTree as ET
 
 import markdown
@@ -1165,9 +1166,41 @@ def compass_line(lang: str) -> str:
     return found.group(1).replace("%1$s°", "").replace("%1$s", "").strip().rstrip(":").strip()
 
 
+def names_whole(words: str, text: str) -> bool:
+    """Whether text holds words whole, not as part of a longer word. A letter, a mark, a digit or a
+    zero-width joiner or non-joiner beside them carries the word on: Bengali «কম্পাসের» ("of a
+    compass") begins with «কম্পাসে» ("on a compass"), and Hindi «पर्याप्त» ("enough") with «पर» ("on")
+    and a virama, which is a mark, so not a word character to Python's re."""
+    def carries(ch: str) -> bool:
+        return unicodedata.category(ch)[0] in "LMN" or ch in (chr(0x200C), chr(0x200D))
+
+    at = text.find(words)
+    while at >= 0:
+        end = at + len(words)
+        if (at == 0 or not carries(text[at - 1])) and (end == len(text) or not carries(text[end])):
+            return True
+        at = text.find(words, at + 1)
+    return False
+
+
+def compass_answer_problems(lang: str, page: str) -> list:
+    """What check_compass_answer finds wrong with page, lang's support page as HTML."""
+    start = page.find('<h2 id="compass">')
+    if start < 0:
+        return [f"{lang}/support.html: no compass answer (h2 id=compass)"]
+    end = page.find("<h2", start + 1)
+    answer = re.sub(r"<[^>]*>", " ", page[start:end if end > 0 else len(page)])
+    line = compass_line(lang)
+    if not line:
+        return [f"{lang}: the app's strings have no qibla_compass_bearing for the compass answer to name"]
+    if not names_whole(line, answer):
+        return [f"{lang}/support.html: the compass answer does not name the Qibla screen's compass line, '{line}'"]
+    return []
+
+
 def check_compass_answer() -> list:
-    """Each language's support answer #compass names the Qibla screen's compass line in the app's
-    own words for it: where the phone has no compass, or gave up on its own, the bearing shown is
+    """Each language's support answer #compass names the Qibla screen's compass line, whole, in the
+    app's own words for it: where the phone has no compass, or gave up on its own, the bearing shown is
     from true north, and a separate, magnetic compass should be set by that line instead. A missing
     support page is check_watch_answer's to report."""
     problems = []
@@ -1176,18 +1209,7 @@ def check_compass_answer() -> list:
         if not os.path.exists(path):
             continue
         with open(path, encoding="utf-8") as f:
-            page = f.read()
-        start = page.find('<h2 id="compass">')
-        if start < 0:
-            problems.append(f"{lang}/support.html: no compass answer (h2 id=compass)")
-            continue
-        end = page.find("<h2", start + 1)
-        answer = re.sub(r"<[^>]*>", " ", page[start:end if end > 0 else len(page)])
-        line = compass_line(lang)
-        if not line:
-            problems.append(f"{lang}: the app's strings have no qibla_compass_bearing for the compass answer to name")
-        elif line not in answer:
-            problems.append(f"{lang}/support.html: the compass answer does not name the Qibla screen's compass line, '{line}'")
+            problems += compass_answer_problems(lang, f.read())
     return problems
 
 
