@@ -757,6 +757,12 @@ NAME_DROPS = {
         "1269406": "Jalgaon Jamod: the label is Jalgaon, another bundled city's name, 101 km away",
         "1257093": "Sawar: the label is Sarwar, a bundled town 55 km away; the item is Sarwar's",
         "1854022": "Ono: the label is Onojo, the name of Onojo, a bundled city in Fukuoka",
+        "3985604": "San Luis Rio Colorado: the label reads San Luis Roo Colorado",
+        "1271883": "Firozpur: the label reads Fiozpur",
+        "2483968": "Ras el Aioun: the label reads Ras Ei Aioun",
+        "1261531": "Nellimarla: the label reads Nellimaria",
+        "1276416": "Betamcherla: the label reads Bethamcheria",
+        "1272375": "Doraha: the label reads Daroha",
     },
 }
 
