@@ -1,6 +1,7 @@
 package world.taqwa.app.location
 
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.datetime.TimeZone
 import world.taqwa.app.city.CityRepository
 import world.taqwa.app.domain.GeoLocation
@@ -29,6 +30,11 @@ class LocationRefresher(
     private val currentZoneId: () -> String = { TimeZone.currentSystemDefault().id },
 ) {
 
+    private companion object {
+        /** How long a zone change waits for a new fix; the Android receiver's budget is 8 s for all its steps. */
+        const val ZONE_CHANGE_FIX_BUDGET_MILLIS = 3_000L
+    }
+
     /**
      * Asks for a fresh fix on the two triggers that mean "the world may have moved under us":
      * returning to the foreground, and the system telling us the zone changed. The background
@@ -50,11 +56,19 @@ class LocationRefresher(
      * override it.
      */
     suspend fun refreshFor(trigger: RescheduleTrigger): GeoLocation? = when (trigger) {
-        RescheduleTrigger.APP_FOREGROUND, RescheduleTrigger.TIMEZONE_CHANGED ->
+        RescheduleTrigger.APP_FOREGROUND ->
             if (settings.locationSource.first() == LocationSource.MANUAL) {
                 settings.location.first()
             } else {
                 refresh()
+            }
+        // The receiver's one budget (8 s) covers the widgets, the ayah widget's midnight alarm and the watch after
+        // this, so a fix that does not come is waited for only ZONE_CHANGE_FIX_BUDGET_MILLIS.
+        RescheduleTrigger.TIMEZONE_CHANGED ->
+            if (settings.locationSource.first() == LocationSource.MANUAL) {
+                settings.location.first()
+            } else {
+                refresh(fixBudgetMillis = ZONE_CHANGE_FIX_BUDGET_MILLIS)
             }
         // The wake-ups the app gets while closed (spec §16.5): iOS's refresh task, Android's
         // prayer alarm and top-up. No fix is asked for — a closed app may not be allowed one —
@@ -92,12 +106,17 @@ class LocationRefresher(
      * the phone was before a journey, and writing it under the zone the phone is in now would hold the old place to
      * the new zone's clock, as GPS.
      */
-    suspend fun refresh(fresh: Boolean = true): GeoLocation? {
+    suspend fun refresh(fresh: Boolean = true, fixBudgetMillis: Long? = null): GeoLocation? {
         val stored = settings.location.first() ?: return null
         val fix = if (fresh) {
-            locationRepository.currentFix()
+            if (fixBudgetMillis == null) {
+                locationRepository.currentFix()
+            } else {
+                // Past the budget, the last known position stands in, marked stale as a background read is.
+                withTimeoutOrNull(fixBudgetMillis) { locationRepository.currentFix() } ?: lastKnownFix()
+            }
         } else {
-            locationRepository.lastKnownCoordinates()?.let { (latitude, longitude) -> LocationFix(latitude, longitude, fresh = false) }
+            lastKnownFix()
         } ?: return stored
         val coordinates = fix.latitude to fix.longitude
         val zoneId = currentZoneId()
@@ -117,6 +136,9 @@ class LocationRefresher(
         // engine's Automatic timetable already follows the move on its own.
         return next
     }
+
+    private suspend fun lastKnownFix(): LocationFix? =
+        locationRepository.lastKnownCoordinates()?.let { (latitude, longitude) -> LocationFix(latitude, longitude, fresh = false) }
 
     /**
      * A fix stored before rulings R256 and R259 took its country from the nearest city alone, and a user who has not

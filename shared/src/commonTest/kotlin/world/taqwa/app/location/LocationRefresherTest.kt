@@ -1,7 +1,9 @@
 package world.taqwa.app.location
 
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.currentTime
 import kotlinx.coroutines.test.runTest
 import okio.Path.Companion.toPath
 import world.taqwa.app.city.CityRepository
@@ -11,6 +13,7 @@ import world.taqwa.app.notifications.RescheduleTrigger
 import world.taqwa.app.settings.SettingsRepository
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 import kotlin.test.assertNull
 
 private class FixedProvider(
@@ -36,6 +39,27 @@ private class FixedProvider(
 
     override suspend fun currentFix(): LocationFix? =
         currentCoordinates()?.let { (latitude, longitude) -> LocationFix(latitude, longitude, fresh) }
+
+    override suspend fun lastKnownCoordinates(): Pair<Double, Double>? {
+        lastKnownReads++
+        return lastKnown
+    }
+}
+
+/** A provider whose fresh fix takes [fixMillis] of (virtual) time, with a last known position beside it. */
+private class SlowFixProvider(
+    private val fixMillis: Long,
+    private val lastKnown: Pair<Double, Double>?,
+) : LocationProvider {
+    var lastKnownReads = 0
+        private set
+
+    override suspend fun permission(): LocationPermission = LocationPermission.GRANTED
+    override suspend fun requestPermission(): LocationPermission = LocationPermission.GRANTED
+    override suspend fun currentCoordinates(): Pair<Double, Double>? {
+        delay(fixMillis)
+        return lastKnown
+    }
 
     override suspend fun lastKnownCoordinates(): Pair<Double, Double>? {
         lastKnownReads++
@@ -127,6 +151,49 @@ class LocationRefresherTest {
 
         assertEquals("Africa/Maputo", refreshed?.timeZoneId)
         assertEquals("Africa/Maputo", settings.location.first()?.timeZoneId)
+    }
+
+    // ── The fix's budget on a zone change (WP42): the receiver's 8 s is shared with the steps after it ──
+
+    @Test
+    fun aZoneChangeWaitsAtMostThreeSecondsForAFix() = runTest {
+        val settings = settings("zone-budget")
+        settings.setLocation(capeTown)
+        settings.setLocationSource(LocationSource.GPS)
+        val before = settings.location.first()
+        // The phone changed zone, and no provider answers for 9 s: the cache is all there is by 3 s.
+        val provider = SlowFixProvider(fixMillis = 9_000, lastKnown = -33.9258 to 18.4232)
+        val refreshed = LocationRefresher(
+            locationRepository = LocationRepository(provider),
+            cityRepository = CityRepository(loadCsv = { CITIES }),
+            settings = settings,
+            currentZoneId = { "Africa/Maputo" },
+        ).refreshFor(RescheduleTrigger.TIMEZONE_CHANGED)
+
+        assertTrue(currentTime <= 3_000, "waited ${currentTime} ms")
+        assertEquals(1, provider.lastKnownReads)
+        // The cache is stale, so it never re-zones the place it did not move (H6-3).
+        assertEquals(before, refreshed)
+        assertEquals(before, settings.location.first())
+        assertEquals(LocationSource.GPS, settings.locationSource.first())
+    }
+
+    @Test
+    fun aForegroundStillWaitsForItsFullFix() = runTest {
+        val settings = settings("foreground-budget")
+        settings.setLocation(capeTown)
+        settings.setLocationSource(LocationSource.GPS)
+        // A fix that takes 5 s is past the zone change's 3 s but inside the foreground's own limit.
+        val provider = SlowFixProvider(fixMillis = 5_000, lastKnown = 41.0138 to 28.9496)
+        val refreshed = LocationRefresher(
+            locationRepository = LocationRepository(provider),
+            cityRepository = CityRepository(loadCsv = { CITIES }),
+            settings = settings,
+            currentZoneId = { "Europe/Istanbul" },
+        ).refreshFor(RescheduleTrigger.APP_FOREGROUND)
+
+        assertEquals(5_000, currentTime)
+        assertEquals("Istanbul", refreshed?.cityName)
     }
 
     // ── A stale position (H6-3): it may move the place, never re-zone a place it did not move ──
