@@ -128,6 +128,14 @@ interface DownloaderPort {
     suspend fun retry(key: DownloadKey)
 
     /**
+     * Whether [key]'s surah would fit on the phone now, by the rule a download's own check applies
+     * (WP54): asked when a sheet opens over a refusal for room, which stays on record after room
+     * has been freed. Asks no network and changes nothing. By default it never would, which keeps
+     * the refusal's sentence, so an implementer that cannot tell need not say anything new.
+     */
+    suspend fun fits(key: DownloadKey): Boolean = false
+
+    /**
      * "Download the whole Quran for this reciter" (spec §12.8) and the Cancel beside it.
      * [firstSurah] is the surah whose sheet asked, fetched ahead of the rest, or null.
      */
@@ -190,6 +198,7 @@ fun SurahDownloader.asPort(): DownloaderPort = object : DownloaderPort {
     override fun enqueue(key: DownloadKey, allowMobileOnce: Boolean) = this@asPort.enqueue(key, allowMobileOnce)
     override fun cancel(key: DownloadKey) = this@asPort.cancel(key)
     override suspend fun retry(key: DownloadKey) = this@asPort.retry(key)
+    override suspend fun fits(key: DownloadKey): Boolean = this@asPort.fits(key)
     override fun enqueueReciter(reciterId: String, allowMobileOnce: Boolean, firstSurah: Int?) =
         this@asPort.enqueueReciter(reciterId, allowMobileOnce, firstSurah)
     override fun cancelReciter(reciterId: String) = this@asPort.cancelReciter(reciterId)

@@ -447,6 +447,52 @@ class DownloadLoopTest {
         )
     }
 
+    // ── WP54: the room a sheet asks about when it opens over a refusal for room ────────
+
+    /** The line [DownloadLoop.precheck] draws: room at the headroom plus the surah, none a byte under it. */
+    @Test
+    fun hasRoomDrawsTheLinePrecheckDraws() = runTest {
+        val size = content.size.toLong()
+        val enough = loop(conditions = FakeConditions(free = HEADROOM + size))
+        val short = loop(conditions = FakeConditions(free = HEADROOM + size - 1))
+        assertTrue(enough.hasRoom(key, asset()))
+        assertNull(enough.precheck(asset(), allowMetered = false))
+        assertFalse(short.hasRoom(key, asset()))
+        assertEquals(DownloadFailure.NOT_ENOUGH_SPACE, short.precheck(asset(), allowMetered = false))
+    }
+
+    /**
+     * A part as large as the surah counts as room, because a download drops it before its own
+     * check (N8), and asking deletes nothing: the part is still there afterwards.
+     */
+    @Test
+    fun hasRoomCountsAWholeStalePartAsRoomAndDeletesNothing() = runTest {
+        writePart(content)
+        val size = content.size.toLong()
+        assertTrue(loop(conditions = FakeConditions(free = HEADROOM + size - 1)).hasRoom(key, asset()))
+        assertEquals(size, sizeOf(part))
+    }
+
+    /** What other accepted downloads still have to write counts against it, as iOS's admit reserves it. */
+    @Test
+    fun hasRoomCountsWhatIsReservedForOtherDownloads() = runTest {
+        val loop = loop(conditions = FakeConditions(free = HEADROOM + content.size + 1_000))
+        assertTrue(loop.hasRoom(key, asset(), reservedBytes = 1_000L))
+        assertFalse(loop.hasRoom(key, asset(), reservedBytes = 1_001L))
+    }
+
+    /** Free space that cannot be read is no room: the refusal on record stands. */
+    @Test
+    fun hasRoomIsFalseWhenFreeSpaceCannotBeRead() = runTest {
+        assertFalse(loop(conditions = FakeConditions(freeError = IOException("statfs"))).hasRoom(key, asset()))
+    }
+
+    /** Room is all it asks about: with no network at all, a surah that fits still fits. */
+    @Test
+    fun hasRoomAsksNothingOfTheNetwork() = runTest {
+        assertTrue(loop(conditions = FakeConditions(kind = NetworkKind.NONE)).hasRoom(key, asset()))
+    }
+
     // ── B11: a commit that throws is a reason, never an exception ───────────────────────
 
     private fun libraryOver(store: DataStore<Preferences>, files: okio.FileSystem = fs) = RecitationLibrary(paths, store, files)
