@@ -40,6 +40,7 @@ import world.taqwa.app.i18n.PlatformFormat
 import world.taqwa.app.i18n.lineSeparator
 import world.taqwa.app.prayer.PrayerTimesEngine
 import world.taqwa.app.qibla.Haptics
+import world.taqwa.app.quran.PassageTranslation
 import world.taqwa.app.quran.QuranSource
 import world.taqwa.app.quran.ReadingSettings
 import world.taqwa.app.quran.TranslationInfo
@@ -509,8 +510,7 @@ class AdhkarViewModel(
             if (ayah != null) {
                 quran.translationText(info.id, ref.surah, ayah)
             } else {
-                quran.translationTexts(info.id, ref.surah).entries.sortedBy { it.key }
-                    .joinToString(" ") { it.value }.ifEmpty { null }
+                PassageTranslation.join(quran.translationTexts(info.id, ref.surah))
             }
         }
         return QuranPageText(prefix, lines, translated, translation?.language ?: "en", followedBy, ref.surah)

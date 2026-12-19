@@ -37,6 +37,7 @@ import world.taqwa.app.i18n.EnglishPlatformFormat
 import world.taqwa.app.prayer.PrayerTimesEngine
 import world.taqwa.app.qibla.Haptics
 import world.taqwa.app.quran.Ayah
+import world.taqwa.app.quran.QuranSource
 import world.taqwa.app.quran.ReadingSettings
 import world.taqwa.app.settings.AdhkarStore
 import world.taqwa.app.settings.SettingsRepository
@@ -168,6 +169,7 @@ class AdhkarViewModelTest {
         at: (DayPrayerTimes) -> Instant,
         location: GeoLocation? = tripoli,
         catalogue: suspend () -> List<AdhkarItem> = { items },
+        quran: QuranSource = this@AdhkarViewModelTest.quran,
     ): Rig {
         val path = "/tmp/taqwa-test-adhkar-$name.preferences_pb".toPath()
         FileSystem.SYSTEM.delete(path, mustExist = false)
@@ -678,6 +680,32 @@ class AdhkarViewModelTest {
         assertEquals((1..4).map { "ikhlas-$it" to it }, ikhlas.lines)
         assertEquals((1..4).joinToString(" ") { "ikhlas translation $it" }, ikhlas.translation)
         assertEquals(3, pages[1].target)
+    }
+
+    @Test fun `a surah whose translation repeats one paragraph shows it once`() = runTest {
+        val paragraph = "a paragraph the source repeats on every ayah"
+        val repeating = FakeQuranSource(
+            ayahsBySurah = mapOf(
+                1 to listOf(Ayah(1, 1, basmala, 1, 1, 1, 0)),
+                2 to listOf(Ayah(2, 255, kursi, 42, 3, 9, 0)),
+                112 to (1..4).map { Ayah(112, it, "ikhlas-$it", 604, 30, 240, 0) },
+                113 to (1..5).map { Ayah(113, it, "falaq-$it", 604, 30, 240, 0) },
+                114 to (1..6).map { Ayah(114, it, "nas-$it", 604, 30, 240, 0) },
+            ),
+            translationTextsById = mapOf(
+                "en.sahih" to mapOf(
+                    2 to mapOf(255 to "Allah - there is no deity except Him"),
+                    112 to (1..4).associateWith { "ikhlas translation $it" },
+                    113 to (1..5).associateWith { paragraph },
+                    114 to (1..6).associateWith { "nas translation $it" },
+                ),
+            ),
+        )
+        val rig = rig("repeat", ::tenPastFajr, quran = repeating)
+        rig.viewModel.open(AdhkarSet.MORNING)
+        loaded(rig, AdhkarSet.MORNING)
+        val falaq = rig.viewModel.state.value.pages.first { it.quran?.surah == 113 }.quran!!
+        assertEquals(paragraph, falaq.translation)
     }
 
     @Test fun `the speaker plays ayat al-kursi alone and each qul whole`() = runTest {
