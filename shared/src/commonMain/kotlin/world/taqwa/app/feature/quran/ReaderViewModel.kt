@@ -49,6 +49,9 @@ sealed interface ReaderUiState {
         /** The language of [translation]'s current text, for the reading direction the translation
          * paragraph itself is drawn in (spec §5.1) — never the UI's own direction. */
         val translationLanguage: String,
+        /** What [translation] is, a translation or the tafsir: each card leaves out the Quran words
+         * that kind of text carries when it speaks it. */
+        val translationKind: TextKind = TextKind.TRANSLATION,
         /** Ayah 1:2 with the ayah marker, read from the database like [basmala] — the reading-settings
          * sheet's (task 7) live size preview, never a literal. */
         val previewAyah: String,
@@ -223,6 +226,7 @@ class ReaderViewModel(
             // either NO_TRANSLATION (and then the language is never read, the cards having no
             // translation to lay out) or an id this same catalogue was just checked to contain.
             translationLanguage = translations.firstOrNull { it.id == translationId }?.language ?: "en",
+            translationKind = translations.firstOrNull { it.id == translationId }?.kind ?: TextKind.TRANSLATION,
             previewAyah = previewAyahText!!,
             previewFollowedBy = previewFollowedBy,
             translations = sheetTranslations,

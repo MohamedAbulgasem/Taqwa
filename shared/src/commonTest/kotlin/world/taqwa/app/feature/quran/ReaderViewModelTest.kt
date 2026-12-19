@@ -177,6 +177,20 @@ class ReaderViewModelTest {
     }
 
     @Test
+    fun theCardsAreToldWhetherTheirTextIsTheTafsirOrATranslation() = runTest {
+        val repo = settingsRepo("translation-kind")
+        repo.setReadingSettings(ReadingSettings(translationId = "ar.muyassar"))
+        val vm = reader(source(translationsList = listOf(sahih, tafsir)), repo, bookmarks("translation-kind"), surah = 2)
+        vm.start(backgroundScope)
+        // The card speaks a tafsir without the ayah it quotes, and a translation without its letters.
+        assertEquals(TextKind.TAFSIR, vm.awaitReady().translationKind)
+
+        repo.setReadingSettings(ReadingSettings(translationId = "en.sahih"))
+        val switched = vm.state.first { (it as? ReaderUiState.Ready)?.settings?.translationId == "en.sahih" } as ReaderUiState.Ready
+        assertEquals(TextKind.TRANSLATION, switched.translationKind)
+    }
+
+    @Test
     fun translationOffLeavesTheCardsArabicOnlyAndLoadsNoText() = runTest {
         val repo = settingsRepo("translation-off")
         repo.setReadingSettings(ReadingSettings(translationId = ReadingSettings.NO_TRANSLATION))

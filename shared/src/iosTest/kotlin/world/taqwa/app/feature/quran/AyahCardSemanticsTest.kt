@@ -23,6 +23,7 @@ import world.taqwa.app.design.LightColors
 import world.taqwa.app.design.LocalTaqwaColors
 import world.taqwa.app.i18n.EnglishPlatformFormat
 import world.taqwa.app.i18n.LocalPlatformFormat
+import world.taqwa.app.quran.TextKind
 import world.taqwa.app.resources.Res
 import world.taqwa.app.resources.quran_a11y_read_aloud
 import world.taqwa.app.resources.quran_a11y_selected
@@ -127,6 +128,73 @@ class AyahCardSemanticsTest {
         onAllNodesWithText(transliteration, substring = true).assertCountEquals(0)
         // The translation is spoken once, as part of the card, not again as a node of its own.
         onAllNodesWithText(translation, substring = true).assertCountEquals(1)
+    }
+
+    // ── The Quran's own words in the translation's place: the card never speaks them ─────────
+
+    /** Junagarhi's Urdu at 2:1: the disjoined letters, in the Quran's own script. From quran.db. */
+    private val urduAlifLamMeem = "الم"
+
+    /** Tafsir al-Muyassar at 1:2, up to its first comma: the ayah, quoted fully voweled in
+     * parentheses, then the tafsir's own words. From quran.db. */
+    private val muyassarOneTwo = "(الحَمْدُ للهِ رَبِّ العَالَمِينَ) الثناء على الله بصفاته التي كلُّها أوصاف كمال"
+
+    /** Diyanet's Turkish at Hud 11:1, up to its second full stop. Diyanet gives the one text to
+     * 11:1, 11:2 and 11:3, and quran.db stores it under each. From quran.db. */
+    private val turkishElifLamRa = "Elif, Lam, Ra. Bu Kitap, hakim ve haberdar olan Allah tarafından, Allah'tan başkasına kulluk etmeyesiniz diye ayetleri kesin kılınmış, sonra da uzun uzadıya açıklanmış bir Kitap'dır."
+
+    /** A plain card of [surah]:[ayah] with [text] in the translation's place, the text belonging to
+     * [translationAyah] (the first of a run that shares it, or the card's own ayah). */
+    @Composable
+    private fun CardWith(surah: Int, ayah: Int, text: String, language: String, kind: TextKind, translationAyah: Int = ayah) {
+        CompositionLocalProvider(
+            LocalTaqwaColors provides LightColors,
+            LocalPlatformFormat provides EnglishPlatformFormat,
+        ) {
+            AyahCard(
+                text = arabic,
+                followedBy = null,
+                surah = surah,
+                ayahNumber = ayah,
+                transliteration = null,
+                translation = text,
+                translationLanguage = language,
+                translationKind = kind,
+                translationAyah = translationAyah,
+                sizeSp = 28,
+                selected = false,
+                bookmarked = false,
+                actions = null,
+                onClick = {},
+            )
+        }
+    }
+
+    @Test
+    fun aCardWhoseTranslationIsOnlyTheOpeningLettersIsFoundByItsLabelAlone() = runComposeUiTest {
+        setContent { CardWith(surah = 2, ayah = 1, text = urduAlifLamMeem, language = "ur", kind = TextKind.TRANSLATION) }
+        val label = getString(Res.string.quran_ayah_n, "1")
+        assertEquals(listOf(label), onNodeWithText(label).fetchSemanticsNode().config[SemanticsProperties.Text].map { it.text })
+        onAllNodesWithText(urduAlifLamMeem, substring = true).assertCountEquals(0)
+    }
+
+    @Test
+    fun aTafsirCardSpeaksItsWordsButNotTheAyahItQuotes() = runComposeUiTest {
+        setContent { CardWith(surah = 1, ayah = 2, text = muyassarOneTwo, language = "ar", kind = TextKind.TAFSIR) }
+        val label = getString(Res.string.quran_ayah_n, "2")
+        val quotation = muyassarOneTwo.substringAfter('(').substringBefore(')')
+        onNodeWithText("$label. ${muyassarOneTwo.substringAfter(") ")}").assertExists()
+        onAllNodesWithText(quotation, substring = true).assertCountEquals(0)
+    }
+
+    @Test
+    fun aCardInARunSpeaksTheRunsTextWithoutTheLettersOfItsFirstAyah() = runComposeUiTest {
+        setContent {
+            CardWith(surah = 11, ayah = 2, text = turkishElifLamRa, language = "tr", kind = TextKind.TRANSLATION, translationAyah = 1)
+        }
+        val label = getString(Res.string.quran_ayah_n, "2")
+        onNodeWithText("$label. ${turkishElifLamRa.substringAfter(". ")}").assertExists()
+        onAllNodesWithText(turkishElifLamRa.substringBefore("."), substring = true).assertCountEquals(0)
     }
 
     @Test
