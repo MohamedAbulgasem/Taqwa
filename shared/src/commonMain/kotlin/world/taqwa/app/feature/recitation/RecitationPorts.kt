@@ -105,6 +105,19 @@ interface RecitationSettingsPort {
 /** The picker's fifteen-second audition. [onEnd] fires when the clip plays out, not on [stop]. */
 interface ClipPort {
     fun play(bytes: ByteArray, onEnd: () -> Unit)
+
+    /**
+     * [play], for the adhkar's clips too, with the phone's own cuts told apart (WP39): instead of
+     * [onEnd], [onInterrupted] fires when the phone took the audio from the clip (another app's
+     * sound, the headphones pulled out, a call) and the clip has already been stopped. Whoever
+     * paused a recitation for the clip leaves it paused: the phone, not the reader, has just made
+     * the room quiet, or loud, again.
+     *
+     * By default every end comes through [onEnd], as it always has, so an implementer that cannot
+     * tell the two apart need not say anything new.
+     */
+    fun play(bytes: ByteArray, onInterrupted: () -> Unit, onEnd: () -> Unit) = play(bytes, onEnd)
+
     fun stop()
 }
 
@@ -142,6 +155,8 @@ fun SettingsRepository.asRecitationPort(): RecitationSettingsPort = object : Rec
 
 fun ClipPlayer.asPort(): ClipPort = object : ClipPort {
     override fun play(bytes: ByteArray, onEnd: () -> Unit) = this@asPort.play(bytes, onEnd)
+    override fun play(bytes: ByteArray, onInterrupted: () -> Unit, onEnd: () -> Unit) =
+        this@asPort.play(bytes, onInterrupted, onEnd)
     override fun stop() = this@asPort.stop()
 }
 

@@ -28,5 +28,17 @@ expect class ClipPlayer() {
      */
     fun play(bytes: ByteArray, onEnd: () -> Unit = {})
 
+    /**
+     * [play], with a clip the phone cuts short told apart from one that ends (WP39): instead of
+     * [onEnd], [onInterrupted] is called, once and on the main thread, and the clip has already
+     * been stopped. An end gives a paused recitation back, and a clip the phone cut short must
+     * not. On Android that is the audio focus taken by another app's sound or by the recitation
+     * itself, the headphones pulled out, or the focus refused at the start (a call). On the
+     * iPhone it is an interruption beginning (a call, Siri, an alarm), the headphones pulled out,
+     * or the recitation starting to sound. A clip that cannot be played at all still ends through
+     * [onEnd].
+     */
+    fun play(bytes: ByteArray, onInterrupted: () -> Unit, onEnd: () -> Unit)
+
     fun stop()
 }

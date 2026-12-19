@@ -1484,7 +1484,8 @@ class RecitationController(
      *
      * A recitation that is playing is paused for the audition and resumed when the clip ends
      * (spec §14.5): the clip used to play straight over the surah, two voices at once, which is
-     * not what a person auditioning a reciter wants to hear.
+     * not what a person auditioning a reciter wants to hear. A clip the phone cuts short resumes
+     * nothing (WP39).
      */
     fun previewReciter(id: String) {
         scope.launch {
@@ -1510,9 +1511,13 @@ class RecitationController(
                 pausedForPreview = true
                 player.pause()
             }
-            clips.play(bytes) {
-                scope.launch { if (previewing.value == id) endPreview() }
-            }
+            clips.play(
+                bytes,
+                // The phone took the audio (another app's sound, the headphones out, a call): the
+                // recitation it paused stays paused, and the row goes back to its triangle.
+                onInterrupted = { scope.launch { if (previewing.value == id) endPreview(resume = false) } },
+                onEnd = { scope.launch { if (previewing.value == id) endPreview() } },
+            )
             previewTimeout?.cancel()
             previewTimeout = scope.launch {
                 delay(PREVIEW_MILLIS)
@@ -1671,7 +1676,8 @@ class RecitationController(
      * player, so it has no lock screen, no bar and no end to go on from — it plays out and that is
      * all ([adhkarClip]). A recitation that was playing is paused for it and given back at its
      * end, the way an audition does ([previewReciter]); one the reader had already paused stays
-     * paused. Nothing it plays is counted.
+     * paused, and so does one under a clip the phone cuts short (WP39). Nothing it plays is
+     * counted.
      *
      * @return true when the request has been answered: the clip is playing, or the page turned
      * while it was being read and there is nothing to play and nothing to offer. False when there
@@ -1706,9 +1712,14 @@ class RecitationController(
         }
         adhkarClip.value = true
         val run = ++adhkarClipRun
-        clips.play(bytes) {
-            scope.launch { if (adhkarClipRun == run) endAdhkarClip(cut = false) }
-        }
+        clips.play(
+            bytes,
+            // The phone took the audio: what the clip paused stays paused.
+            onInterrupted = {
+                scope.launch { if (adhkarClipRun == run) endAdhkarClip(cut = true, giveBack = false) }
+            },
+            onEnd = { scope.launch { if (adhkarClipRun == run) endAdhkarClip(cut = false) } },
+        )
         return true
     }
 
@@ -1717,14 +1728,18 @@ class RecitationController(
      * back the recitation the clip paused — once, and only if there is still one loaded to give
      * it back to: the reader may have dismissed the bar in the meantime. Nothing at all when no
      * clip is playing, so a stop for a passage in the player leaves an audition's clip alone.
+     *
+     * With [giveBack] false the phone cut the clip short (another app took the audio, the
+     * headphones came out, a call): the recitation stays paused, as the reader's own pause would
+     * leave it.
      */
-    private fun endAdhkarClip(cut: Boolean) {
+    private fun endAdhkarClip(cut: Boolean, giveBack: Boolean = true) {
         if (!adhkarClip.value) return
         adhkarClip.value = false
         if (cut) clips.stop()
         val paused = pausedForClip
         pausedForClip = false
-        if (paused && player.state.value.surah != null) player.play()
+        if (giveBack && paused && player.state.value.surah != null) player.play()
     }
 
     /**
