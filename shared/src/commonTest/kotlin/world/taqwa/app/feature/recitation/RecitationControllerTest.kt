@@ -118,6 +118,8 @@ class RecitationControllerTest {
         val splitGates = mutableMapOf<Int, CompletableDeferred<Unit>>()
 
         fun emit(value: PlaybackState) {
+            // Playing again is the hold left, on both platforms: a seek back into the ended surah.
+            if (value.playing) holding = false
             _state.value = value
         }
 
@@ -175,6 +177,9 @@ class RecitationControllerTest {
         var pauses = 0
         override fun play() {
             plays++
+            // Android's Play in the hold plays the ended surah's last ayah again (Media3 seeks an
+            // ended player back first), and the hold is over: a pause after it is an ordinary one.
+            holding = false
             _state.value = _state.value.copy(playing = true, pausedAtEnd = false)
         }
 
@@ -1894,6 +1899,138 @@ class RecitationControllerTest {
             harness.player.playOut()
             advanceTimeBy(SURAH_BREATH_MS + 1)
             assertEquals(Triple("ar.alafasy", 2, 1), harness.player.loads.last())
+        }
+
+    /**
+     * The same move, paused since: the bar's Play and then its Pause, or the headphones pulled out
+     * in the middle of that last ayah. It is the reader's recitation now, paused where they left
+     * it: the next surah, landing, does not start over it (on the loudspeaker, after an unplug).
+     */
+    @Test
+    fun `a recitation played again and paused during an onward fetch stays paused when the next surah lands`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val harness = Harness()
+            harness.settings.stored.value = RecitationSettings(autoDownload = true, autoDownloadAsked = true)
+            harness.library.put("ar.alafasy", setOf(1))
+            val controller = controller(harness, backgroundScope)
+            controller.requestPlay(1, 7)
+            harness.player.playOut()
+            advanceTimeBy(SURAH_BREATH_MS + 1)
+            harness.player.play()
+            harness.player.pause()
+
+            harness.library.put("ar.alafasy", setOf(1, 2))
+
+            assertEquals(1, harness.player.loads.size)
+            assertFalse(harness.player.state.value.playing)
+            assertEquals(1, controller.state.value.bar?.surah)
+            assertEquals(0, harness.player.stops)
+            // Play again, and its end brings the next surah, on the phone by now.
+            harness.player.play()
+            harness.player.playOut()
+            advanceTimeBy(SURAH_BREATH_MS + 1)
+            assertEquals(Triple("ar.alafasy", 2, 1), harness.player.loads.last())
+            assertTrue(harness.player.state.value.playing)
+        }
+
+    /** Nor does the hold's lapse stop it, or the next surah landing after that start over it. */
+    @Test
+    fun `a recitation played again and paused during an onward fetch outlasts the hold's lapse`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val harness = Harness()
+            harness.settings.stored.value = RecitationSettings(autoDownload = true, autoDownloadAsked = true)
+            harness.library.put("ar.alafasy", setOf(1))
+            val controller = controller(harness, backgroundScope)
+            controller.requestPlay(1, 7)
+            harness.player.playOut()
+            advanceTimeBy(SURAH_BREATH_MS + 1)
+            harness.player.play()
+            harness.player.pause()
+
+            advanceTimeBy(ONWARD_HOLD_MS + 1)
+
+            assertEquals(0, harness.player.stops)
+            assertEquals(1, controller.state.value.bar?.surah)
+            harness.library.put("ar.alafasy", setOf(1, 2))
+            assertEquals(1, harness.player.loads.size)
+            assertFalse(harness.player.state.value.playing)
+        }
+
+    /** Nor does a refusal of the fetch, which still reaches the reader as it always has. */
+    @Test
+    fun `a recitation played again and paused during an onward fetch outlasts its refusal`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val harness = Harness()
+            harness.settings.stored.value = RecitationSettings(autoDownload = true, autoDownloadAsked = true)
+            harness.library.put("ar.alafasy", setOf(1))
+            val controller = controller(harness, backgroundScope)
+            controller.requestPlay(1, 7)
+            harness.player.playOut()
+            advanceTimeBy(SURAH_BREATH_MS + 1)
+            harness.player.play()
+            harness.player.pause()
+
+            harness.downloader.emit(
+                mapOf(DownloadKey("ar.alafasy", 2) to DownloadState.Failed(DownloadFailure.NO_NETWORK)),
+            )
+
+            assertEquals(0, harness.player.stops)
+            assertEquals(1, controller.state.value.bar?.surah)
+            assertEquals(SheetPhase.Failed(DownloadFailure.NO_NETWORK), controller.state.value.sheet?.phase)
+        }
+
+    /**
+     * Played again in the moment between its end and the fetch, while the setting was read: the
+     * same move, and the same pause after it, stay the reader's.
+     */
+    @Test
+    fun `a recitation played again before its onward fetch began stays paused when the next surah lands`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val harness = Harness()
+            harness.settings.stored.value = RecitationSettings(autoDownload = true, autoDownloadAsked = true)
+            harness.library.put("ar.alafasy", setOf(1))
+            val controller = controller(harness, backgroundScope)
+            controller.requestPlay(1, 7)
+            val read = CompletableDeferred<Unit>()
+            harness.settings.readGate = read
+            harness.player.playOut()
+            advanceTimeBy(SURAH_BREATH_MS + 1)
+            harness.player.play()
+            read.complete(Unit)
+            assertEquals(listOf(DownloadKey("ar.alafasy", 2) to false), harness.downloader.enqueued)
+            harness.player.pause()
+
+            harness.library.put("ar.alafasy", setOf(1, 2))
+
+            assertEquals(1, harness.player.loads.size)
+            assertFalse(harness.player.state.value.playing)
+            assertEquals(0, harness.player.stops)
+        }
+
+    /**
+     * Guard: a surah played again that the player itself has let go since — the iPhone keeps an
+     * ended surah only its own few seconds, and a Play there does not take it up again — leaves
+     * nothing to wait for, and the next surah plays when it lands, as it did when the ended surah
+     * went at once.
+     */
+    @Test
+    fun `an ended surah played again and then let go by the player leaves the next surah to play`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val harness = Harness()
+            harness.settings.stored.value = RecitationSettings(autoDownload = true, autoDownloadAsked = true)
+            harness.library.put("ar.alafasy", setOf(1))
+            val controller = controller(harness, backgroundScope)
+            controller.requestPlay(1, 7)
+            harness.player.playOut()
+            advanceTimeBy(SURAH_BREATH_MS + 1)
+            harness.player.emit(harness.player.state.value.copy(playing = true))
+            harness.player.emit(PlaybackState.EMPTY)
+
+            harness.library.put("ar.alafasy", setOf(1, 2))
+
+            assertEquals(Triple("ar.alafasy", 2, 1), harness.player.loads.last())
+            assertTrue(harness.player.state.value.playing)
+            assertEquals(2, controller.state.value.bar?.surah)
         }
 
     /** The headphones pulled out, a headset's pause, a call: as in the breath, nothing sounds. */

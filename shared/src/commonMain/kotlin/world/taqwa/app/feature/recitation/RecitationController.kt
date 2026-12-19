@@ -280,7 +280,25 @@ class RecitationController(
      * [ended], held for the onward [play] (WP38). [begun] is [loadsBegun] when the hold began, so a
      * load since is known to have taken its place; [lapse] is its ten minutes.
      */
-    private class OnwardHold(val ended: Int, val play: PendingPlay, val begun: Int, val lapse: Job)
+    private class OnwardHold(val ended: Int, val play: PendingPlay, val begun: Int, val lapse: Job) {
+        /**
+         * True once [ended] has played again during the hold: a seek back into it, or Play, which on
+         * Android plays its last ayah again. From then on it is the reader's recitation, as a move
+         * in the breath is, whatever they do with it after: the landing does not start the next
+         * surah over it, playing or paused since, nothing that ends the hold stops it, and its own
+         * end brings the next surah ([advance]). Its [lapse] goes with it: a surah being listened
+         * to, or paused by the reader, is not one left standing at its end.
+         */
+        var moved = false
+            private set
+
+        /** What the player says now, which may be [ended] playing again ([moved]). */
+        fun see(now: PlaybackState) {
+            if (moved || !now.playing || now.surah != ended) return
+            moved = true
+            lapse.cancel()
+        }
+    }
 
     /**
      * True while a preview is playing over a recitation this controller paused for it (spec
@@ -583,6 +601,10 @@ class RecitationController(
         // player is holding the ended surah for this answer and never has to lapse on its own.
         scope.launch {
             player.surahEnds.collect { ended -> advance(ended) }
+        }
+        // The surah held for an onward fetch, played again (WP38): see [OnwardHold.moved].
+        scope.launch {
+            player.state.collect { now -> onwardHold?.see(now) }
         }
         // A refusal the reader would otherwise never see (spec §15.3): auto-download asks
         // nothing, so when the fetch behind a pending play fails - no Wi-Fi, no network, no room
@@ -919,12 +941,16 @@ class RecitationController(
         // hold, told by identity: the reader's own ask for the same surah during the fetch (the
         // lock screen's Next, a tap on its first ayah) is equal to it, but is a play asked for, and
         // plays when it lands, whatever the ended surah is doing.
-        val onward = waiting === onwardHold?.play
-        // The surah held for this fetch (WP38) playing again — its lock screen's Play, the bar's
-        // previous ayah — wins over the move on, as a move in the breath does: it plays on, and its
-        // end brings this surah, on the phone by then. Paused on the way, it leaves this one
-        // paused, as the breath's own load does ([start]'s onward).
-        if (onward && player.state.value.playing) return
+        val hold = onwardHold?.takeIf { it.play === waiting }
+        // The surah held for this fetch (WP38), played again since — its lock screen's Play, the
+        // bar's previous ayah — wins over the move on, as a move in the breath does, for as long
+        // as it is there: playing, or paused by the reader since, it is theirs, and its end brings
+        // this surah, on the phone by then ([OnwardHold.moved]). Let go by the player since (the
+        // iPhone keeps an ended surah only its own few seconds), it leaves nothing to wait for. Paused
+        // on the way instead, at its end, it leaves this one paused, as the breath's own load does
+        // ([start]'s onward).
+        val now = player.state.value
+        if (hold != null && (now.playing || hold.moved && now.surah == hold.ended)) return
         // An adhkar page's passage (adhkar spec §3.5) is played as the page asked for it,
         // whatever else is loaded: it is never a switch.
         waiting.passage?.let { passage ->
@@ -938,7 +964,7 @@ class RecitationController(
         // play, which the reader asked for by name, goes ahead with nothing playing.
         val live = player.state.value.takeIf { it.surah == waiting.surah }
         if (waiting.follow && live == null) return
-        val took = start(waiting.surah, if (waiting.follow) live?.ayah ?: waiting.ayah else waiting.ayah, voice, onward)
+        val took = start(waiting.surah, if (waiting.follow) live?.ayah ?: waiting.ayah else waiting.ayah, voice, hold != null)
         if (took && waiting.follow && live != null && !live.playing) player.pause()
     }
 
@@ -1063,16 +1089,17 @@ class RecitationController(
             delay(ONWARD_HOLD_MS)
             settleHold(lapse = true)
         }
-        onwardHold = OnwardHold(ended, play, loadsBegun, lapse)
+        // Played again already, in the moment the setting was read: a move as much as one after.
+        onwardHold = OnwardHold(ended, play, loadsBegun, lapse).also { it.see(player.state.value) }
     }
 
     /**
      * Ends the onward hold once the wait it stands for is over (the next surah landed, another
      * play asked for, the wait cancelled or dropped), or, with [lapse], whatever the wait: the
      * fetch refused or cancelled, or Media3's ten minutes up. The ended surah then goes with a
-     * stop, as it went at once before the hold, unless a load has taken its place since or it is
-     * playing again (a move, which wins as it does in the breath). Only the hold lapses: a wait
-     * that goes on still plays its surah when it lands, as it did.
+     * stop, as it went at once before the hold, unless a load has taken its place since or it has
+     * played again (a move, which wins as it does in the breath: [OnwardHold.moved]). Only the
+     * hold lapses: a wait that goes on still plays its surah when it lands, as it did.
      */
     private fun settleHold(lapse: Boolean = false) {
         val hold = onwardHold ?: return
@@ -1081,6 +1108,7 @@ class RecitationController(
         if (!lapse && pending == hold.play) return
         onwardHold = null
         hold.lapse.cancel()
+        if (hold.moved) return
         val now = player.state.value
         if (loadsBegun == hold.begun && now.surah == hold.ended && !now.playing) player.stop()
     }
