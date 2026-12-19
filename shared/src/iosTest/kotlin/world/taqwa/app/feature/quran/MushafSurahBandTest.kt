@@ -31,7 +31,8 @@ import kotlin.test.assertTrue
  *
  * Page 1 of the fixtures opens with its band. Its widest line sets it at 28 sp on a 411 dp phone,
  * where the name's line is taller than 40 dp, and at 34 sp on a wide frame. The band draws whatever
- * name it is given: Al-Faatiha's, and Aal-Imraan's, whose madda alef the Mushaf face lacks.
+ * name it is given: Al-Faatiha's, and Aal-Imraan's, whose madda alef the Mushaf face lacks, so the
+ * band draws it as alef and maddah above (bandNameForFace) while its semantics keep quran.db's name.
  */
 @OptIn(ExperimentalTestApi::class)
 class MushafSurahBandTest {
@@ -97,11 +98,21 @@ class MushafSurahBandTest {
 
     @Test
     fun aNameWithALetterTheMushafFaceLacksIsDrawnWholeToo() = runComposeUiTest {
-        // The band is measured with a word of the Mushaf face; this name's first letter is drawn by
-        // the system's Arabic face or composed from the face's own alef and madda.
+        // The band is measured with a word of the Mushaf face; this name's first letter is drawn as the
+        // face's own alef and maddah above, and the node is still found by quran.db's name.
         setContent { Page(1000.dp, 700.dp, imraan) }
         val (layout, _) = nameLayout(imraan)
         assertFalse(layout.didOverflowHeight, layout.cut())
+    }
+
+    @Test
+    fun aBandDrawsTheMaddaAlefAsAlefAndMaddahButReadsTheStoredName() = runComposeUiTest {
+        setContent { Page(1000.dp, 700.dp, imraan) }
+        val (layout, _) = nameLayout(imraan)
+        // Drawn: no U+0622, which the face lacks.
+        assertEquals("\u0627\u0653\u0644\u0020\u0639\u0645\u0631\u0627\u0646", layout.layoutInput.text.text)
+        // Read: the stored name, found by it, and no node reads the drawn spelling.
+        assertEquals(0, onAllNodesWithText(layout.layoutInput.text.text, useUnmergedTree = true).fetchSemanticsNodes().size)
     }
 
     @Test

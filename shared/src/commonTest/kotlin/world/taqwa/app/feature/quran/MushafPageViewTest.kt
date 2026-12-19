@@ -106,6 +106,21 @@ class MushafPageViewTest {
     }
 
     @Test
+    fun aBandNameWritesTheMaddaAlefAsAlefAndMaddahAbove() {
+        // quran.db's name for surah 3 opens with U+0622, a letter the Mushaf face has no glyph for; its
+        // canonical decomposition is the alef and the maddah above that the face's own Quran text uses.
+        val stored = "\u0622\u0644 \u0639\u0645\u0631\u0627\u0646"
+        assertEquals("\u0627\u0653\u0644 \u0639\u0645\u0631\u0627\u0646", bandNameForFace(stored))
+    }
+
+    @Test
+    fun aBandNameWithoutAMaddaAlefIsDrawnAsStored() {
+        val faatiha = "\u0627\u0644\u0641\u0627\u062A\u062D\u0629"
+        assertEquals(faatiha, bandNameForFace(faatiha))
+        assertEquals("", bandNameForFace(""))
+    }
+
+    @Test
     fun `a frame is wide from where the base size stops following its width`() {
         // A Pixel 8 Pro held upright, and a 480 dp phone: 388 and 420 dp of frame.
         assertFalse(isWideFrame(388f))

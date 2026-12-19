@@ -108,6 +108,15 @@ internal fun surahBandPx(minimumPx: Float, nameLinePx: Float, hairlinePx: Float,
     if (wide) maxOf(minimumPx, ceil(nameLinePx + 2f * hairlinePx)) else minimumPx
 
 /**
+ * A surah name as the band draws it in the Mushaf's face. The face has no glyph for U+0622 (alef
+ * with madda above), so a name that opens with it, Aal-Imraan's, was drawn whole in the system's
+ * Arabic face. Its canonical decomposition, U+0627 then U+0653, is the same letter under Unicode
+ * normalisation and is how the face's own Quran text writes the madda; the face draws both. Only
+ * what is drawn changes: the band's semantics keep quran.db's string.
+ */
+internal fun bandNameForFace(name: String): String = name.replace("\u0622", "\u0627\u0653")
+
+/**
  * [fitToHeight] for a page whose surah bands grow with its size: [bandPx] is one band's height at a
  * size, and [gapsPx] the gaps pages 1 and 2 keep. The bands are counted at the size the page is set
  * at. Counted at the width's size they may leave room only for a smaller size, where they are
