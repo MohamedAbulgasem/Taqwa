@@ -141,7 +141,14 @@ fun QiblaScreen(state: QiblaUiState, onBack: () -> Unit, modifier: Modifier = Mo
                 // Nothing that points (H3-1): the place the app holds can be kilometres from the
                 // phone, and this close that turns the bearing anywhere.
                 QiblaUiState.NearKaaba -> null
-                is QiblaUiState.Searching -> DialLook(state.headingDegrees, state.bearingDegrees, aligned = false, dimmed = false)
+                // Before the compass has vouched for a reading (spec §4.3, 19 December 2026): the
+                // dial at full strength, but nothing that points, as the watches draw it before
+                // their first heading. Not dimmed: nothing is wrong yet, the compass is starting.
+                is QiblaUiState.Searching -> if (state.trusted) {
+                    DialLook(state.headingDegrees, state.bearingDegrees, aligned = false, dimmed = false)
+                } else {
+                    DialLook(0.0, state.bearingDegrees, aligned = false, dimmed = false, needle = false)
+                }
                 is QiblaUiState.Aligned -> DialLook(state.headingDegrees, state.bearingDegrees, aligned = true, dimmed = false)
                 // No needle, as in best effort: a heading the gate does not trust is no
                 // direction, and a dimmed needle still points somewhere — at the bearing as

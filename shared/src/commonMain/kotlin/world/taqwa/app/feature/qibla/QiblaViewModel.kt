@@ -25,12 +25,19 @@ sealed interface QiblaUiState {
      * A trusted heading away from the qibla. [guidance] is the turn a screen reader is told
      * (accessibility round 2, spec §2), null before the first reading and while there is no
      * direction to give.
+     *
+     * [trusted] false is the look before the compass has vouched for a reading since the screen
+     * came to the front (spec §4.3, 19 December 2026): no needle, nothing that turns with the
+     * bearing, no turn told, and [headingDegrees] 0.0 means nothing. The gate starts at Good, so
+     * without this a phone that opens Qibla still uncalibrated would point, tick and say "Facing
+     * qibla" on headings its own platform calls low.
      */
     data class Searching(
         val headingDegrees: Double,
         val bearingDegrees: Double,
         val distanceKm: Double,
         val guidance: Guidance? = null,
+        val trusted: Boolean = true,
     ) : QiblaUiState
     data class Aligned(val headingDegrees: Double, val bearingDegrees: Double, val distanceKm: Double) : QiblaUiState
 
@@ -85,16 +92,22 @@ class QiblaViewModel(
     /** Near the Kaaba nothing points (H3-1): the state never leaves [QiblaUiState.NearKaaba]. */
     private val nearKaaba = QiblaMath.isNearKaaba(location)
 
+    /** Every state before the compass vouches for a reading: searching, with nothing that points. */
+    private val untrusted = QiblaUiState.Searching(0.0, bearing, distance, trusted = false)
+
     private val _state = MutableStateFlow<QiblaUiState>(
         when {
             nearKaaba -> QiblaUiState.NearKaaba
-            compassSource.hasSensor() -> QiblaUiState.Searching(0.0, bearing, distance)
+            compassSource.hasSensor() -> untrusted
             else -> QiblaUiState.NoSensor(bearing, distance)
         },
     )
     val state: StateFlow<QiblaUiState> = _state.asStateFlow()
 
     private var wasAligned = false
+
+    /** Whether a reading not marked low has come since the last (re)entry. */
+    private var trusted = false
 
     init {
         if (compassSource.hasSensor()) compassSource.updateLocation(location)
@@ -112,6 +125,13 @@ class QiblaViewModel(
      * background the last heading is stale, and a device that was mid-calibration should be judged
      * on what it does now, not on what it was doing when the screen went away.
      *
+     * So is trust (spec §4.3, 19 December 2026): each (re)entry starts at the untrusted searching
+     * look, and stays there until a reading comes that the platform does not mark low. Until then
+     * nothing points, ticks, aligns or tells a turn, whatever the gate says, and that first good
+     * reading is taken as it is, the filter reset before it, so the needle does not sweep in from
+     * the untrusted headings. After it, the gate's own rules hold: one low sample does not take an
+     * aligned needle away.
+     *
      * A searching state carries the turn a screen reader is told (accessibility round 2, spec §2),
      * from :watchcore's [QiblaGuidanceTracker] on the readings' own monotonic clock, as both watches
      * have it (`WatchQibla`): it changes only past a step's margin and at most every 1.5 s, and every
@@ -126,8 +146,17 @@ class QiblaViewModel(
         gate.reset()
         guidance.reset()
         wasAligned = false
+        trusted = false
+        _state.value = untrusted
         compassSource.readings.collect { reading ->
             val accuracy = gate.update(reading.timestampMillis, reading.isLowAccuracy, reading.lowReason)
+            // The first reading the compass vouches for is taken as it is: a filter still holding
+            // the untrusted headings before it would sweep from them to it, across the qibla, and
+            // tick on the way.
+            if (!trusted && !reading.isLowAccuracy) {
+                trusted = true
+                filter.reset()
+            }
             // Smoothed regardless: a filter fed only the samples we trust would jump when the
             // gate reopens, having missed everything in between.
             val smoothed = filter.update(reading.trueHeadingDegrees)
@@ -144,19 +173,30 @@ class QiblaViewModel(
                     QiblaUiState.LowAccuracy(bearing, distance, accuracy.reason)
                 }
 
-                CompassAccuracyState.Good ->
+                CompassAccuracyState.Good -> when {
+                    // The gate starts at Good and calls a run of low readings low only after a
+                    // second of them, so until the compass vouches for one, Good is no direction.
+                    !trusted -> {
+                        wasAligned = false
+                        guidance.update(reading.timestampMillis, null)
+                        untrusted
+                    }
+
                     // In within 5°, out only beyond 7° (QiblaMath decides; this only remembers).
-                    if (QiblaMath.isAligned(smoothed, bearing, wasAligned)) {
+                    QiblaMath.isAligned(smoothed, bearing, wasAligned) -> {
                         // One tick on entry, never once per frame while already aligned.
                         if (!wasAligned) haptics.tick()
                         wasAligned = true
                         guidance.update(reading.timestampMillis, null)
                         QiblaUiState.Aligned(smoothed, bearing, distance)
-                    } else {
+                    }
+
+                    else -> {
                         wasAligned = false
                         val turn = guidance.update(reading.timestampMillis, QiblaMath.angleDelta(smoothed, bearing))
                         QiblaUiState.Searching(smoothed, bearing, distance, turn)
                     }
+                }
             }
         }
     }

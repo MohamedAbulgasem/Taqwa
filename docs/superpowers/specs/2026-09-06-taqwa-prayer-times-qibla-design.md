@@ -154,6 +154,8 @@ No state flips on a single sample: low is entered only after 1 000 ms of continu
 
 **Amended 24 October 2026:** aligned is entered within 5° and left only beyond 7° (`QiblaMath.isAligned(heading, bearing, wasAligned)`), for the rim and the tick alike, so a phone resting near the 5° edge neither flickers nor buzzes again and again.
 
+**Amended 19 December 2026:** nothing points until the compass vouches for a reading. Each time Qibla opens or comes back to the front, the dial is drawn at full strength with no needle, no Kaaba marker and no compass letters, and nothing ticks, says "Facing qibla" or tells a turn, until a reading comes that the platform does not mark low (`QiblaUiState.Searching.trusted`). The gate starts at Good and calls a run of low readings low only after a second of them, so a phone opened uncalibrated used to point, tick and align on headings its own platform called low. That first good reading is taken as it is, the heading filter starting again from it, so the needle does not sweep in from the untrusted headings across the qibla and tick on the way. After it the gate's rules hold as before: one low sample does not take an aligned needle away.
+
 ### 4.4 Settings
 
 Root, in three groups:

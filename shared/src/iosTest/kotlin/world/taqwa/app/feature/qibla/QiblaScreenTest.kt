@@ -5,8 +5,14 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.PixelMap
 import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.onNodeWithText
@@ -21,8 +27,10 @@ import world.taqwa.app.qibla.CompassLowReason
 import world.taqwa.app.resources.Res
 import world.taqwa.app.resources.qibla_bearing
 import world.taqwa.app.resources.qibla_distance
+import kotlin.math.roundToInt
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 /**
  * The Qibla screen in the states the compass cannot be trusted in. Words come from the resources,
@@ -72,5 +80,55 @@ class QiblaScreenTest {
             one.buffer.indices.count { one.buffer[it] != other.buffer[it] },
             "pixels that move with the bearing",
         )
+    }
+
+    /** The dial: the live node with no text of its own (the subtitle is the live node with text). */
+    private val dial = SemanticsMatcher("the dial") {
+        it.config.getOrNull(SemanticsProperties.LiveRegion) == LiveRegionMode.Polite &&
+            it.config.getOrNull(SemanticsProperties.Text) == null
+    }
+
+    private fun ComposeUiTest.dialPixels(): PixelMap = onNode(dial, useUnmergedTree = true).captureToImage().toPixelMap()
+
+    private fun differing(one: PixelMap, other: PixelMap) = one.buffer.indices.count { one.buffer[it] != other.buffer[it] }
+
+    /** How many colours are drawn in a small square where a dial facing north draws its N. */
+    private fun coloursWhereNorthIs(map: PixelMap): Int {
+        val radius = minOf(map.width, map.height) / 2f
+        val x = (map.width / 2f).roundToInt()
+        val y = (map.height / 2f - radius * LabelR).roundToInt()
+        val half = maxOf(2, (radius * 0.03f).roundToInt())
+        return (x - half..x + half).flatMap { i -> (y - half..y + half).map { j -> map[i, j] } }.toSet().size
+    }
+
+    /**
+     * Until the compass vouches for a reading, a searching dial draws nothing that points
+     * (qibla-phone-2): no needle and no Kaaba marker, which turn with the bearing, and no compass
+     * letters, which turn with the heading, as the Galaxy watch's dial draws before its first
+     * heading. Two bearings half a turn apart, and two headings, draw the same dial, as
+     * [theLowAccuracyScreenDrawsNothingThatTurnsWithTheBearing] checks for low accuracy, and where a
+     * dial facing north draws its N this one draws nothing. Trusted, the same two bearings move the
+     * needle, and the N is there, so neither check passes on a dial that draws nothing at all.
+     */
+    @Test
+    fun anUntrustedSearchingDrawsNothingThatTurnsWithTheBearing() = runComposeUiTest {
+        var state by mutableStateOf<QiblaUiState>(QiblaUiState.Searching(0.0, 30.0, 4_790.4, trusted = false))
+        setContent { Themed { QiblaScreen(state, onBack = {}) } }
+        val untrusted = dialPixels()
+        state = QiblaUiState.Searching(0.0, 210.0, 4_790.4, trusted = false)
+        waitForIdle()
+        assertEquals(0, differing(untrusted, dialPixels()), "untrusted: pixels that move with the bearing")
+        state = QiblaUiState.Searching(90.0, 30.0, 4_790.4, trusted = false)
+        waitForIdle()
+        assertEquals(0, differing(untrusted, dialPixels()), "untrusted: pixels that move with the heading")
+        assertEquals(1, coloursWhereNorthIs(untrusted), "untrusted: colours where a dial facing north draws N")
+
+        state = QiblaUiState.Searching(0.0, 30.0, 4_790.4)
+        waitForIdle()
+        val trusted = dialPixels()
+        state = QiblaUiState.Searching(0.0, 210.0, 4_790.4)
+        waitForIdle()
+        assertTrue(differing(trusted, dialPixels()) > 0, "trusted: no pixel moves with the bearing")
+        assertTrue(coloursWhereNorthIs(trusted) > 1, "trusted: nothing drawn where N is")
     }
 }
