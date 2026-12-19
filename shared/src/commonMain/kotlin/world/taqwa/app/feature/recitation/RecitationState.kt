@@ -142,6 +142,10 @@ sealed interface SheetPhase {
      *
      * A download queued while others are moving is not [queued]: it is waiting its turn, over a
      * connection that plainly works ([sheetPhaseOf]'s `othersMoving`).
+     *
+     * A download whose own bytes have stood still for [WAITING_MS], with nothing else moving, is
+     * [queued] too ([sheetPhaseOf]'s `stalled`, WP54): an iPhone task that loses its network does
+     * not fail, it waits, still Downloading at the bytes it had.
      */
     data class Downloading(val bytes: Long, val total: Long, val queued: Boolean = false) : SheetPhase
 
@@ -320,11 +324,12 @@ fun sheetPhaseOf(
     downloadOnMobileData: Boolean,
     total: Long,
     othersMoving: Boolean = false,
+    stalled: Boolean = false,
 ): SheetPhase = when (download) {
     null -> SheetPhase.Ready(needsWifiNote = !downloadOnMobileData)
     DownloadState.Queued -> SheetPhase.Downloading(0L, total, queued = !othersMoving)
     DownloadState.Verifying -> SheetPhase.Downloading(total, total)
-    is DownloadState.Downloading -> SheetPhase.Downloading(download.bytes, download.total)
+    is DownloadState.Downloading -> SheetPhase.Downloading(download.bytes, download.total, queued = stalled && !othersMoving)
     is DownloadState.Failed -> SheetPhase.Failed(download.reason)
 }
 

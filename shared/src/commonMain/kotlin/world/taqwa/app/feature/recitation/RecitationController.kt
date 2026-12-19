@@ -459,12 +459,13 @@ class RecitationController(
             val voice = catalogue.reciter ?: return@let null
             val total = voice.surah(surah)?.bytes ?: 0L
             val key = DownloadKey(voice.id, surah)
+            val own = playing.downloads[key]
             DownloadSheetState(
                 surah = surah,
                 reciter = voice,
                 bytes = total,
                 phase = sheetPhaseOf(
-                    playing.downloads[key],
+                    own,
                     surface.downloadOnMobileData,
                     total,
                     // Another surah moving, in any voice: there is a connection, and this one is
@@ -477,6 +478,10 @@ class RecitationController(
                             else -> false
                         }
                     },
+                    // The sheet's own download, its bytes still for WAITING_MS (WP54): an iPhone
+                    // task that has lost its network waits for one, as a queued surah does. By
+                    // value, as above, so bytes that move again end it at once.
+                    stalled = own is DownloadState.Downloading && playing.stalled[key] == own,
                 ),
                 playingMeanwhile = bar?.takeIf { it.surah == surah && it.reciter.id != voice.id }?.reciter,
                 autoDownloadDefault = if (surface.autoDownloadAsked) surface.autoDownload else true,

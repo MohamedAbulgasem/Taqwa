@@ -138,6 +138,23 @@ class RecitationStateTest {
         )
     }
 
+    /**
+     * The sheet's own download, its bytes still for WAITING_MS (WP54): an iPhone task that has
+     * lost its network is waiting for one, as a queued download is. Behind a moving download it
+     * is waiting its turn.
+     */
+    @Test
+    fun `a download whose own bytes stand still with nothing else moving is drawn as waiting`() {
+        assertEquals(
+            SheetPhase.Downloading(4L, 10L, queued = true),
+            sheetPhaseOf(DownloadState.Downloading(4L, 10L), downloadOnMobileData = false, total = 10L, othersMoving = false, stalled = true),
+        )
+        assertEquals(
+            SheetPhase.Downloading(4L, 10L, queued = false),
+            sheetPhaseOf(DownloadState.Downloading(4L, 10L), downloadOnMobileData = false, total = 10L, othersMoving = true, stalled = true),
+        )
+    }
+
     @Test
     fun `following leaves the page alone within four seconds of a touch`() {
         var now = 10_000L

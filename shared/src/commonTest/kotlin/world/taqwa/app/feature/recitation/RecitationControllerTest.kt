@@ -4494,6 +4494,58 @@ class RecitationControllerTest {
             }
         }
 
+    /**
+     * The sheet's own download, on an iPhone that has lost its network (WP54): the task waits,
+     * still Downloading at the bytes it had, and its own sheet went on promising "playback starts
+     * as soon as it lands" for the whole outage, under a bar standing still. Once its bytes have
+     * stood still for [WAITING_MS], with nothing else moving, it is waiting for a connection too,
+     * as a surah queued behind it is (R1-1); when they move again the promise is back at once.
+     */
+    @Test
+    fun `a surah whose own download stands still is said to wait for a connection`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val harness = Harness()
+            val controller = controller(harness, backgroundScope)
+            val key = DownloadKey("ar.alafasy", 2)
+            controller.requestPlay(2, 255)
+            controller.confirmDownload(allowMobileOnce = false)
+
+            harness.downloader.emit(mapOf(key to DownloadState.Downloading(1_000L, 58_538_153L)))
+            advanceTimeBy(WAITING_MS - 1)
+            assertEquals(SheetPhase.Downloading(1_000L, 58_538_153L, queued = false), controller.state.value.sheet?.phase)
+            advanceTimeBy(2)
+            assertEquals(SheetPhase.Downloading(1_000L, 58_538_153L, queued = true), controller.state.value.sheet?.phase)
+
+            // The connection back: the bytes move.
+            harness.downloader.emit(mapOf(key to DownloadState.Downloading(2_000L, 58_538_153L)))
+            assertEquals(SheetPhase.Downloading(2_000L, 58_538_153L, queued = false), controller.state.value.sheet?.phase)
+        }
+
+    /**
+     * Guard: the sheet's own download standing still while another surah moves is waiting its
+     * turn, over a connection that plainly works. iOS reports a surah with a part as Downloading
+     * from the moment its task is made, before the session has a slot to start it in.
+     */
+    @Test
+    fun `a surah whose own download stands still while another moves is not said to wait`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val harness = Harness()
+            val controller = controller(harness, backgroundScope)
+            val own = DownloadKey("ar.alafasy", 2) to DownloadState.Downloading(1_000L, 58_538_153L)
+            val other = DownloadKey("ar.alafasy", 1)
+            val inTurn = SheetPhase.Downloading(1_000L, 58_538_153L, queued = false)
+            controller.requestPlay(2, 255)
+            controller.confirmDownload(allowMobileOnce = false)
+
+            harness.downloader.emit(mapOf(own, other to DownloadState.Downloading(1L, 381_780L)))
+            for (bytes in 2L..5L) {
+                advanceTimeBy(WAITING_MS - 1)
+                assertEquals(inTurn, controller.state.value.sheet?.phase, "after ${bytes - 1} steps of the other surah")
+                harness.downloader.emit(mapOf(own, other to DownloadState.Downloading(bytes, 381_780L)))
+                assertEquals(inTurn, controller.state.value.sheet?.phase)
+            }
+        }
+
     // ── WP22: a surah that lands while a tap is being answered (R1-2) ──────────────────
 
     /**
