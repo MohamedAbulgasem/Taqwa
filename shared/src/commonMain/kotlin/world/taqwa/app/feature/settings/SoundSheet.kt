@@ -11,6 +11,7 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import org.jetbrains.compose.resources.stringResource
 import androidx.compose.runtime.LaunchedEffect
@@ -101,7 +102,15 @@ fun SoundSheet(
             delay(MUTED_POLL_MS)
         }
     }
-    val scroll = if (extra != null) Modifier.verticalScroll(rememberScrollState()) else Modifier
+    // Scrolls when it holds a second section, and at larger text: at twice the size on a 360 dp
+    // phone the Adhan and the footnote were below the edge with no way to reach them. No overscroll
+    // stretch, as on the Qibla screen; and nothing at all at the default size, where the sheet fits.
+    val largerText = LocalDensity.current.fontScale > 1f
+    val scroll = when {
+        extra != null -> Modifier.verticalScroll(rememberScrollState())
+        largerText -> Modifier.verticalScroll(rememberScrollState(), overscrollEffect = null)
+        else -> Modifier
+    }
     Column(scroll.padding(horizontal = 24.dp)) {
         Text(
             title ?: stringResource(Res.string.sound_sheet_title),
