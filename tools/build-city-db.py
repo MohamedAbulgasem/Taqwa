@@ -763,6 +763,8 @@ NAME_DROPS = {
         "1261531": "Nellimarla: the label reads Nellimaria",
         "1276416": "Betamcherla: the label reads Bethamcheria",
         "1272375": "Doraha: the label reads Daroha",
+        "294098": "Nazareth: the label reads Nazerath",
+        "3868626": "Valparaiso: the label reads Balparaiso",
     },
 }
 

@@ -196,7 +196,8 @@ class MalayLabels(unittest.TestCase):
 
     def test_the_names_that_review_1_found_wrong_are_dropped_and_not_in_the_file(self):
         # Each id's Wikidata label is another town's name, or a misspelling of the city's own name.
-        wrong = {"1269406", "1257093", "1854022", "3985604", "1271883", "2483968", "1261531", "1276416", "1272375"}
+        wrong = {"1269406", "1257093", "1854022", "3985604", "1271883", "2483968", "1261531", "1276416", "1272375",
+                 "294098", "3868626"}
         for i in wrong:
             self.assertIn(i, bcd.NAME_DROPS["ms"], i)
             self.assertNotIn(i, MalayFileAgreesWithTheSite.file_names(), i)
