@@ -13,7 +13,17 @@ actual fun rememberLocationPermissionRequester(
 ): () -> Unit {
     val scope = rememberCoroutineScope()
     val latest = rememberUpdatedState(onResult)
+    // One ask at a time: a second tap while the dialog shows asks nothing, so its answer moves the flow once.
+    val prompt = remember { OnePromptAtATime<LocationPermission>() }
     return remember(repository, scope) {
-        { scope.launch { latest.value(repository.requestPermission()) } }
+        {
+            prompt.ask {
+                scope.launch {
+                    val answer = repository.requestPermission()
+                    prompt.settle(answer)
+                    latest.value(answer)
+                }
+            }
+        }
     }
 }

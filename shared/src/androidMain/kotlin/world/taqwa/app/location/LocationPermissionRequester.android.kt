@@ -14,12 +14,17 @@ actual fun rememberLocationPermissionRequester(
 ): () -> Unit {
     // The launcher outlives individual recompositions, so the callback it captured must not.
     val latest = rememberUpdatedState(onResult)
+    // One prompt at a time: asked again while its prompt shows, Android answers at once with a refusal, which
+    // opened the city search behind the prompt, and the grant the person then gave never reached Taqwa.
+    val prompt = remember { OnePromptAtATime<LocationPermission>() }
     val launcher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission(),
     ) { granted ->
-        latest.value(if (granted) LocationPermission.GRANTED else LocationPermission.DENIED)
+        val answer = if (granted) LocationPermission.GRANTED else LocationPermission.DENIED
+        prompt.settle(answer)
+        latest.value(answer)
     }
     // Coarse is enough for prayer times: the calculation is insensitive to a few hundred metres,
     // and asking for fine accuracy invites a refusal we do not need.
-    return remember(launcher) { { launcher.launch(Manifest.permission.ACCESS_COARSE_LOCATION) } }
+    return remember(launcher) { { prompt.ask { launcher.launch(Manifest.permission.ACCESS_COARSE_LOCATION) } } }
 }

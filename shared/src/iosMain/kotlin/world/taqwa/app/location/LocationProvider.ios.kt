@@ -22,7 +22,12 @@ import platform.darwin.NSObject
 import kotlin.coroutines.resume
 
 @OptIn(ExperimentalForeignApi::class)
-private class IosLocationProvider : LocationProvider {
+internal class IosLocationProvider(
+    /** The app's grant, as iOS holds it. A parameter so the tests can play the person answering. */
+    private val authorizationStatus: () -> CLAuthorizationStatus = { CLLocationManager.authorizationStatus() },
+    /** Raises the system's dialog. A parameter so the tests can count the dialogs raised. */
+    private val askWhenInUse: (CLLocationManager) -> Unit = { it.requestWhenInUseAuthorization() },
+) : LocationProvider {
 
     private var managerOrNull: CLLocationManager? = null
 
@@ -42,8 +47,11 @@ private class IosLocationProvider : LocationProvider {
             }
         }
 
-    /** The requests in flight, if any. Only ever touched on the main thread. */
-    private var pendingPermission: CancellableContinuation<LocationPermission>? = null
+    /**
+     * The requests in flight, if any. Only ever touched on the main thread. An ask while the dialog shows joins it,
+     * and the answer reaches every caller once ([OnePromptAtATime]).
+     */
+    private val pendingPermission = OnePromptAtATime<LocationPermission>()
     private var pendingFix: CancellableContinuation<Pair<Double, Double>?>? = null
 
     /**
@@ -56,17 +64,15 @@ private class IosLocationProvider : LocationProvider {
      */
     private val delegate = object : NSObject(), CLLocationManagerDelegateProtocol {
         override fun locationManagerDidChangeAuthorization(manager: CLLocationManager) {
-            val continuation = pendingPermission ?: return
             // iOS calls this once when the manager is created, before the user has seen the
             // dialog, with the status still "not determined". Taking that as the answer sent
             // onboarding on to the next screen with no location while the dialog was still on
             // screen, and the Allow the user then tapped reached nobody: the Prayer screen opened
             // saying location was off, and only its own button, asked with the permission already
             // granted, got a fix. The answer is the first status that is *not* undetermined.
-            val status = map(CLLocationManager.authorizationStatus())
+            val status = map(authorizationStatus())
             if (status == LocationPermission.NOT_REQUESTED) return
-            pendingPermission = null
-            if (continuation.isActive) continuation.resume(status)
+            pendingPermission.settle(status)
         }
 
         override fun locationManager(manager: CLLocationManager, didUpdateLocations: List<*>) {
@@ -99,7 +105,7 @@ private class IosLocationProvider : LocationProvider {
         else -> LocationPermission.NOT_REQUESTED
     }
 
-    override suspend fun permission(): LocationPermission = map(CLLocationManager.authorizationStatus())
+    override suspend fun permission(): LocationPermission = map(authorizationStatus())
 
     override suspend fun requestPermission(): LocationPermission {
         // iOS only shows the dialog — and only re-fires the delegate callback — while the status
@@ -112,16 +118,15 @@ private class IosLocationProvider : LocationProvider {
         // arrives leaves onboarding's Continue button pending forever with no recourse
         // but killing the app. On expiry the status is simply re-read — still NOT_REQUESTED if
         // the user is genuinely still deciding, which leaves the button tappable again.
+        // An ask while the dialog shows, such as a second quick tap on onboarding's Continue, joins it instead of
+        // raising it again: the answer, or the first caller's minute, settles every caller once. Replacing the
+        // waiting caller left the first to answer a minute late and move the flow a second time (hunt-onboarding-1).
         return withTimeoutOrNull(PERMISSION_TIMEOUT_MILLIS) {
             withContext(Dispatchers.Main) {
                 val manager = manager()
-                suspendCancellableCoroutine { cont ->
-                    pendingPermission = cont
-                    cont.invokeOnCancellation { pendingPermission = null }
-                    manager.requestWhenInUseAuthorization()
-                }
+                pendingPermission.askAndWait { askWhenInUse(manager) }
             }
-        } ?: permission()
+        } ?: withContext(Dispatchers.Main) { permission().also(pendingPermission::settle) }
     }
 
     override suspend fun lastKnownCoordinates(): Pair<Double, Double>? {
