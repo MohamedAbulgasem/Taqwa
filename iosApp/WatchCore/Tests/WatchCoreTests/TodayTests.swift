@@ -422,4 +422,20 @@ final class TodayTests: XCTestCase {
         XCTAssertEqual(try ready(wordless, at145824).rows[3].stateWord, "Next prayer")
         XCTAssertEqual(Today.screen(wordless, newerVersionSeen: false, now: capeTown(21, 0, day: 30)), .spent("Open Taqwa on your phone"))
     }
+
+    /// The rows grow with the watch's text size, as Tasbeeh's lines do, up to 1.3 times (plan 3's
+    /// call 15), and at the watch's own default nothing changes. The size is read from a base of
+    /// `TasbeehType.scaleBase` points: a base of 1 lost every standard step to the pixel grid, so
+    /// the rows stayed the same while the other pages grew (the Series 12 reads 105 one step above
+    /// its default, the SE 3 105.5; the largest sizes read well above the cap).
+    func testTheRowsGrowWithTheTextSizeUpToTheCap() {
+        XCTAssertEqual(TodayType.rows, 1.3, "the Galaxy's cap")
+        for points in [84.5, 89, 94.5, 95, 100] {
+            XCTAssertEqual(TodayType.grow(points: points), 1, "at \(points) the drawing's size")
+        }
+        XCTAssertEqual(TodayType.grow(points: 105), 1.05, accuracy: 1e-9, "one step above the default")
+        XCTAssertEqual(TodayType.grow(points: 105.5), 1.055, accuracy: 1e-9)
+        XCTAssertEqual(TodayType.grow(points: 120.5), 1.205, accuracy: 1e-9)
+        XCTAssertEqual(TodayType.grow(points: 138), 1.3, "above the cap: the cap")
+    }
 }
