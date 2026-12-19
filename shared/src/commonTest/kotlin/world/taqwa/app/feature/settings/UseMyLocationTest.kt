@@ -145,4 +145,46 @@ class UseMyLocationTest {
             }
         }
     }
+
+    // ── Taqwa's page in the phone's settings (WP36) ──
+
+    @Test
+    fun aLapsedOrRefusedGrantUnderUseMyLocationOffersTheSettingsPage() {
+        // S6 and S10: the grant lapsed, or the refusal became permanent.
+        assertEquals(true, state(GPS, NOT_REQUESTED).appSettingsLink, "GPS NOT_REQUESTED")
+        assertEquals(true, state(GPS, DENIED).appSettingsLink, "GPS DENIED")
+    }
+
+    @Test
+    fun aRefusalUnderAChosenCityOffersTheSettingsPage() {
+        // S2, and the iPhone after any refusal.
+        assertEquals(true, state(MANUAL, DENIED).appSettingsLink, "MANUAL DENIED")
+    }
+
+    @Test
+    fun aRefusalWithLocationOffKeepsTheNoteAndOffersTheSettingsPage() {
+        for (source in LocationSource.entries) {
+            assertEquals(LocationNote.DENIED, locationOff(source, DENIED).note, "$source DENIED")
+            assertEquals(true, locationOff(source, DENIED).appSettingsLink, "$source DENIED")
+        }
+    }
+
+    @Test
+    fun noSettingsPageLinkWhereNothingIsRefused() {
+        val none = listOf(GPS to GRANTED, GPS to null, MANUAL to GRANTED, MANUAL to NOT_REQUESTED, MANUAL to null)
+        for ((source, permission) in none) {
+            assertEquals(false, state(source, permission).appSettingsLink, "$source $permission")
+        }
+    }
+
+    @Test
+    fun withLocationOffTheLocationPageLinkStaysAlone() {
+        for (permission in listOf(GRANTED, NOT_REQUESTED)) {
+            assertEquals(LocationNote.LOCATION_OFF, locationOff(GPS, permission).note, "GPS $permission")
+            assertEquals(false, locationOff(GPS, permission).appSettingsLink, "GPS $permission")
+        }
+        for (permission in listOf(GRANTED, NOT_REQUESTED, null)) {
+            assertEquals(false, locationOff(MANUAL, permission).appSettingsLink, "MANUAL $permission")
+        }
+    }
 }
