@@ -803,7 +803,7 @@ html[lang="ar"] .checks-table thead th, html[lang="ur"] .checks-table thead th, 
 .index-checks a { font-weight: 700; white-space: nowrap; }
 html[dir="rtl"] .index-checks a { direction: rtl; }
 
-/* Increase contrast (the phone's or the computer's setting): the three places --t3 colours small
+/* Increase contrast (the phone's or the computer's setting): three of the places --t3 colours small
    text, and the focus ring, reach WCAG's 4.5:1 and 3:1 on both grounds, light and dark. --t3
    itself stays (the city pages' crumbs, table heads and dots), and nothing changes at default.
    Before the print section, so paper's own tokens still win. */

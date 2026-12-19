@@ -156,15 +156,16 @@ def render_markdown(path: str) -> str:
         text = text[meta_match.end():]
     body = markdown.markdown(text, extensions=["smarty"])
     # Bare domains and addresses in the policy become links; the file stays plain text for GitHub.
-    # An address ends on a letter, digit, slash, hash or equals sign: the full stop, comma or
-    # question mark that ends the sentence stays outside the link.
+    # A GitHub address ends on a letter, digit, slash, hash, equals sign, hyphen or underscore, and
+    # a mail address on a letter, digit or underscore: the full stop, comma or question mark that
+    # ends the sentence stays outside the link.
     body = re.sub(
-        r"(?<![\w/@\"'])((?:github\.com|docs\.github\.com)/(?:[\w./#?=-]*[\w/#=-])?)",
+        r"(?<![\w/@\"'])((?:github\.com|docs\.github\.com)/(?:[\w./#?=-]*[\w/#=-]))",
         lambda m: f'<a href="https://{m.group(1)}">{m.group(1)}</a>',
         body,
     )
     body = re.sub(
-        r"(?<![\w/\"'])([\w.+-]+@[\w-]+\.(?:[\w.]*\w)?)",
+        r"(?<![\w/\"'])([\w.+-]+@[\w-]+\.[\w.]*\w)",
         lambda m: f'<a href="mailto:{m.group(1)}">{m.group(1)}</a>',
         body,
     )

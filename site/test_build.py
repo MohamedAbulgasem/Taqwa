@@ -33,6 +33,7 @@ class AutoLinks(unittest.TestCase):
                       'docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement</a>.', html)
 
     def test_a_comma_after_an_issues_address_stays_outside_the_link(self):
+        # Characterisation: green on f6492b97 too (the old pattern never took a comma).
         html = render("# T\n\nOpen github.com/MohamedAbulgasem/Taqwa/issues, or write.\n")
         self.assertIn('<a href="https://github.com/MohamedAbulgasem/Taqwa/issues">'
                       'github.com/MohamedAbulgasem/Taqwa/issues</a>, or write.', html)
@@ -45,6 +46,11 @@ class AutoLinks(unittest.TestCase):
     def test_an_address_with_a_path_dot_or_query_keeps_them(self):
         html = render("# T\n\nSee github.com/a/b.c/d?x=1#top.\n")
         self.assertIn('<a href="https://github.com/a/b.c/d?x=1#top">github.com/a/b.c/d?x=1#top</a>.', html)
+
+    def test_a_dotless_host_and_a_bare_domain_are_not_linked_with_their_full_stop(self):
+        html = render("# T\n\nWrite to name@host. Then see github.com/ for more.\n")
+        self.assertEqual([], build.punctuated_links(html))
+        self.assertNotIn("<a href=\"https://github.com/\"", html)
 
     def test_a_full_stop_after_a_mail_address_stays_outside_the_link(self):
         html = render("# T\n\nWrite to support@taqwa.world.\n")
@@ -69,7 +75,7 @@ class LinkCheck(unittest.TestCase):
         self.assertEqual([], build.punctuated_links(doc))
 
 
-def channel(value: str) -> int:
+def channel(value: str) -> tuple:
     value = value.lstrip("#")
     return int(value[0:2], 16), int(value[2:4], 16), int(value[4:6], 16)
 
@@ -127,13 +133,12 @@ class IncreaseContrast(unittest.TestCase):
         return palette[name]
 
     def test_the_faint_text_reaches_4_5_to_1_in_light_and_dark(self):
-        text = self.rule(".row span")
-        for selector in (".prose .meta", ".foot"):
-            self.assertIn(selector, self.more)
-        colour = re.search(r"color:\s*([^;]+)", text).group(1)
-        for palette in (self.light, self.dark):
-            for ground in ("bg", "surface"):
-                self.assertGreaterEqual(contrast(self.resolve(palette, colour), palette[ground]), 4.5, ground)
+        for selector in (".row span", ".prose .meta", ".foot"):
+            colour = re.search(r"(?<![\w-])color:\s*([^;]+)", self.rule(selector)).group(1)
+            for palette in (self.light, self.dark):
+                for ground in ("bg", "surface"):
+                    self.assertGreaterEqual(contrast(self.resolve(palette, colour), palette[ground]), 4.5,
+                                            f"{selector} on {ground}")
 
     def test_the_focus_ring_reaches_3_to_1_in_light_and_dark(self):
         ring = self.rule("a:focus-visible")
@@ -143,6 +148,8 @@ class IncreaseContrast(unittest.TestCase):
                 self.assertGreaterEqual(contrast(self.resolve(palette, colour), palette[ground]), 3.0, ground)
 
     def test_the_default_tokens_are_unchanged(self):
+        # Characterisation: green on f6492b97 too; it holds the default --t3 and ring, so the
+        # block cannot leak into the default look.
         self.assertEqual("#A5A498", self.light["t3"])
         self.assertEqual("#E3A21C", self.light["ring"])
         self.assertEqual("#5A625D", self.dark["t3"])
@@ -175,9 +182,12 @@ class PrintMargins(unittest.TestCase):
         self.assertIn("box-decoration-break: clone", rule)
 
     def test_the_city_rule_is_unchanged(self):
+        # Characterisation: green on f6492b97 too. It pins the timetable lane's rule; update it
+        # if that rule changes on purpose.
         self.assertIn("main.city { padding-bottom: 26mm; box-decoration-break: clone; }", self.supported)
 
     def test_no_page_margin_is_set_on_paper(self):
+        # Characterisation: green on f6492b97 too; the margins come from padding, not @page.
         self.assertIn("@page { margin: 0; }", self.css_print())
 
     def css_print(self) -> str:
