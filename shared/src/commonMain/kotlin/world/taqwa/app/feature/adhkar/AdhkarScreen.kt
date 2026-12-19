@@ -84,6 +84,7 @@ import world.taqwa.app.design.components.TaqwaTextLink
 import world.taqwa.app.design.components.drawChevron
 import world.taqwa.app.design.components.drawSpeaker
 import world.taqwa.app.design.contentWidth
+import world.taqwa.app.design.screenOnTouches
 import world.taqwa.app.feature.settings.BackChevron
 import world.taqwa.app.i18n.LocalPlatformFormat
 import world.taqwa.app.i18n.isRtlLocale
@@ -149,7 +150,8 @@ private const val DoneHaloAlpha = 0.18f
  * speaker into the equaliser. The speaker is drawn on a Quran page only — a page with a
  * [recited] passage — and never when [onPlay] is null; a du'a has no audio (spec §3.5).
  * [onOpenReading] is the "Aa" button. `KeepScreenOn` is the route's, not this screen's, so the
- * screen can be composed under a UI test.
+ * screen can be composed under a UI test; [onTouched] is every touch on the screen and every
+ * count, a screen reader's included, which the route's hold on the display counts from.
  *
  * Landscape is the same column, capped to the content width; the pager takes whatever height is
  * left, and a page scrolls.
@@ -164,6 +166,7 @@ fun AdhkarScreen(
     onPlay: (() -> Unit)?,
     playing: Boolean,
     onOpenReading: () -> Unit,
+    onTouched: () -> Unit = {},
 ) {
     val colors = LocalTaqwaColors.current
     val scope = rememberCoroutineScope()
@@ -181,6 +184,8 @@ fun AdhkarScreen(
     fun count() {
         // A completed page and the done page take the tap and do nothing; nor does the count.
         val counts = state.pages.getOrNull(state.currentPage)?.done == false
+        // A screen reader's double tap counts without a touch on the window.
+        onTouched()
         onTap()
         if (counts) {
             scope.launch {
@@ -191,7 +196,7 @@ fun AdhkarScreen(
         }
     }
 
-    Box(Modifier.fillMaxSize().background(colors.background)) {
+    Box(Modifier.fillMaxSize().background(colors.background).screenOnTouches(onTouched)) {
         Column(
             Modifier
                 .fillMaxSize()

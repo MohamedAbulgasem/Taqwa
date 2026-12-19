@@ -22,6 +22,7 @@ import org.jetbrains.compose.resources.stringResource
 import world.taqwa.app.adhkar.AdhkarCatalogue
 import world.taqwa.app.adhkar.AdhkarSet
 import world.taqwa.app.design.KeepScreenOn
+import world.taqwa.app.design.keepScreenOnUntilIdle
 import world.taqwa.app.di.AppContainer
 import world.taqwa.app.domain.GeoLocation
 import world.taqwa.app.domain.NotificationSettings
@@ -208,7 +209,7 @@ internal fun AdhkarRoute(container: AppContainer, navigator: Navigator, set: Adh
     // A set read with the phone in the hand is minutes without a touch on some pages; the display
     // staying on is what Tasbeeh does, and the compass while it calibrates. Here rather than in the
     // screen, so the screen composes under the iOS UI test, where this effect cannot run.
-    KeepScreenOn()
+    val awake = keepScreenOnUntilIdle()
 
     val format = LocalPlatformFormat.current
     val language = uiLanguage().code
@@ -303,6 +304,7 @@ internal fun AdhkarRoute(container: AppContainer, navigator: Navigator, set: Adh
         },
         playing = playing,
         onOpenReading = { readingOpen = true },
+        onTouched = awake::touched,
     )
     val current = reading
     if (readingOpen && current != null) {
