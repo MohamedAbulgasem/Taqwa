@@ -25,7 +25,6 @@ import world.taqwa.app.feature.recitation.WholeQuran
 import world.taqwa.app.recitation.Reciter
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertTrue
 
 /**
  * At larger text the one-line limits on a reciter's name and its caption, on the whole Quran's
@@ -71,7 +70,8 @@ class RecitationNamesLargeTextTest {
         didOverflowHeight || getLineEnd(lineCount - 1, visibleEnd = false) < layoutInput.text.length
 
     private fun storageRow(): @Composable () -> Unit = {
-        ReciterStorageRow(reciter, surahs = 12, bytes = 298_000_000L, onClick = {})
+        // In the card the screen draws it in: its gutters take 48 dp from the row's room.
+        SettingsCard { ReciterStorageRow(reciter, surahs = 12, bytes = 298_000_000L, onClick = {}) }
     }
 
     private fun running(): @Composable () -> Unit = { WholeQuranAction(WholeQuran.Running(12, 114), {}, {}) }
@@ -97,15 +97,17 @@ class RecitationNamesLargeTextTest {
 
     @Test
     fun nothingIsCutAtTwiceTheTextSizeOnA360DpPhone() = inLanguage("en") {
+        val cut = mutableListOf<String>()
         for ((scene, content, texts) in scenes) {
             runComposeUiTest {
                 show(2f, 360, content = content())
                 for (text in texts) {
                     val layout = layoutOf(text)
-                    assertTrue(!layout.isCut(), "$scene: \"$text\" is cut at ${layout.lineCount} lines: ${layout.layoutInput.text.text}")
+                    if (layout.isCut()) cut += "$scene / $text (${layout.lineCount} lines)"
                 }
             }
         }
+        assertEquals(emptyList(), cut)
     }
 
     @Test
