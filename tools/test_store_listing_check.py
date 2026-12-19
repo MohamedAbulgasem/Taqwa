@@ -433,6 +433,42 @@ class WearNotesOfARelease(Tree):
             self.assertIn("usage:", out)
 
 
+class Arguments(Tree):
+    """The listings named on the command line: a flag the check does not know and a language it has
+    no listing for are refused (exit 2), not reported "listing: clean" having read nothing."""
+
+    def run_main(self, *args):
+        out = io.StringIO()
+        with redirect_stdout(out), redirect_stderr(out):
+            code = slc.main(list(args), root=self.root)
+        return code, out.getvalue()
+
+    def test_help_and_an_unknown_flag_print_the_usage_and_exit_2(self):
+        for args in (["--help"], ["-h"], ["--bogus"]):
+            code, out = self.run_main(*args)
+            self.assertEqual(code, 2, f"{args}: {out}")
+            self.assertIn("usage:", out)
+            self.assertNotIn("listing: clean", out)
+
+    def test_a_language_with_no_listing_exits_2_naming_it(self):
+        for arg in ("fr", "en.md", "hi-IN", "FR"):
+            code, out = self.run_main(arg)
+            self.assertEqual(code, 2, f"{arg}: {out}")
+            self.assertIn(f"no listing for '{arg}'", out)
+            self.assertIn("en", out.split("the listings are")[-1])
+            self.assertNotIn("listing: clean", out)
+
+    def test_a_misspelt_language_among_good_ones_refuses_the_whole_call(self):
+        code, out = self.run_main("en", "fr")
+        self.assertEqual(code, 2, out)
+        self.assertNotIn("listing: clean", out)
+
+    def test_a_listed_language_is_still_checked(self):
+        code, out = self.run_main("en")
+        self.assertEqual(code, 0, out)
+        self.assertIn("listing: clean", out)
+
+
 class AppStoreWhatsNew(Tree):
     """main's separate App Store sets (<V>-<C>-appstore.txt, since 1.4.0 (40)): the App Store's
     localizations in `=== ... ===` blocks, not Play's tags, so they are held to the App Store's
