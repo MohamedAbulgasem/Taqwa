@@ -33,6 +33,8 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import org.jetbrains.compose.resources.stringResource
 import world.taqwa.app.design.LocalTaqwaColors
@@ -42,6 +44,7 @@ import world.taqwa.app.design.components.TaqwaCard
 import world.taqwa.app.domain.AdhanVoice
 import world.taqwa.app.i18n.LocalPlatformFormat
 import world.taqwa.app.i18n.adhanVoiceDisplayName
+import world.taqwa.app.i18n.isolated
 import world.taqwa.app.notifications.SoundAssets
 import world.taqwa.app.resources.Res
 import world.taqwa.app.resources.adhan_voice_azeez_detail
@@ -69,6 +72,13 @@ private fun caption(voice: AdhanVoice): String {
         AdhanVoice.CUSTOM -> ""
     }
 }
+
+/**
+ * The recording's file name for the custom row's caption. Under a right-to-left interface the name
+ * is isolated (FSI ... PDI): the name, extension and all, reads in its own order and stays whole at
+ * the line's start, and the length after it is not pulled into it. Under left to right it is the name itself.
+ */
+internal fun customVoiceName(name: String, rtl: Boolean): String = if (rtl) isolated(name) else name
 
 /**
  * One voice for all five prayers. The same row idiom as the sound sheet — and literally the same
@@ -135,7 +145,7 @@ fun AdhanVoiceSheet(
                         label = stringResource(Res.string.adhan_voice_custom),
                         caption = separated(stringResource(
                             Res.string.adhan_voice_custom_detail,
-                            chosen.name,
+                            customVoiceName(chosen.name, LocalLayoutDirection.current == LayoutDirection.Rtl),
                             format.localizedClipLength(chosen.durationMs.milliseconds),
                         )),
                         selected = current == AdhanVoice.CUSTOM,
