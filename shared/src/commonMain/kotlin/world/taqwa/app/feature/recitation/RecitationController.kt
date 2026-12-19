@@ -915,11 +915,15 @@ class RecitationController(
             sheetSurah.value = null
             sheetPassage = null
         }
+        // The move on from a surah that played out ([advance]) is the very play it made for the
+        // hold, told by identity: the reader's own ask for the same surah during the fetch (the
+        // lock screen's Next, a tap on its first ayah) is equal to it, but is a play asked for, and
+        // plays when it lands, whatever the ended surah is doing.
+        val onward = waiting === onwardHold?.play
         // The surah held for this fetch (WP38) playing again — its lock screen's Play, the bar's
-        // previous ayah — wins, as a move in the breath does: it plays on, and its end brings this
-        // surah, on the phone by then. Paused on the way, it leaves this one paused, as the
-        // breath's own load does ([start]'s onward).
-        val onward = waiting == onwardHold?.play
+        // previous ayah — wins over the move on, as a move in the breath does: it plays on, and its
+        // end brings this surah, on the phone by then. Paused on the way, it leaves this one
+        // paused, as the breath's own load does ([start]'s onward).
         if (onward && player.state.value.playing) return
         // An adhkar page's passage (adhkar spec §3.5) is played as the page asked for it,
         // whatever else is loaded: it is never a switch.
@@ -1072,6 +1076,8 @@ class RecitationController(
      */
     private fun settleHold(lapse: Boolean = false) {
         val hold = onwardHold ?: return
+        // Equal, not only the same: the reader's own ask for this very surah (the lock screen's
+        // Next) is the same wait, and the hold stands for it. [land] tells the two apart.
         if (!lapse && pending == hold.play) return
         onwardHold = null
         hold.lapse.cancel()

@@ -1941,6 +1941,55 @@ class RecitationControllerTest {
             assertEquals(0, harness.player.stops)
         }
 
+    /**
+     * That Next is the reader's own ask, not the move on nobody asked for: after a pause on the way
+     * (the headphones pulled out at the end), the surah it asked for plays when it lands.
+     */
+    @Test
+    fun `the next surah asked for after a pause during its onward fetch plays when it lands`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val harness = Harness()
+            harness.settings.stored.value = RecitationSettings(autoDownload = true, autoDownloadAsked = true)
+            harness.library.put("ar.alafasy", setOf(1))
+            val controller = controller(harness, backgroundScope)
+            controller.requestPlay(1, 1)
+            harness.player.playOut()
+            advanceTimeBy(SURAH_BREATH_MS + 1)
+            harness.player.pause()
+
+            harness.player.press(SurahSkip.NEXT)
+            assertEquals(0, harness.player.stops)
+            harness.library.put("ar.alafasy", setOf(1, 2))
+
+            assertEquals(Triple("ar.alafasy", 2, 1), harness.player.loads.last())
+            assertTrue(harness.player.state.value.playing)
+            assertEquals(2, controller.state.value.bar?.surah)
+            assertEquals(0, harness.player.stops)
+        }
+
+    /** The same Next while the ended surah plays again: the reader asked, and it does not wait for that end. */
+    @Test
+    fun `the next surah asked for while the ended surah plays again plays when it lands`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val harness = Harness()
+            harness.settings.stored.value = RecitationSettings(autoDownload = true, autoDownloadAsked = true)
+            harness.library.put("ar.alafasy", setOf(1))
+            val controller = controller(harness, backgroundScope)
+            controller.requestPlay(1, 7)
+            harness.player.playOut()
+            advanceTimeBy(SURAH_BREATH_MS + 1)
+            // The lock screen's Play: the last ayah again. Then its Next.
+            harness.player.emit(harness.player.state.value.copy(playing = true))
+
+            harness.player.press(SurahSkip.NEXT)
+            harness.library.put("ar.alafasy", setOf(1, 2))
+
+            assertEquals(2, harness.player.loads.size)
+            assertEquals(Triple("ar.alafasy", 2, 1), harness.player.loads.last())
+            assertTrue(harness.player.state.value.playing)
+            assertEquals(0, harness.player.stops)
+        }
+
     @Test
     fun `another surah asked for during an onward fetch lets the ended surah go`() =
         runTest(UnconfinedTestDispatcher()) {
