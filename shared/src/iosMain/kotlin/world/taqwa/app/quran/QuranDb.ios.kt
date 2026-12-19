@@ -27,19 +27,14 @@ import world.taqwa.app.resources.Res
 @OptIn(ExperimentalForeignApi::class)
 actual fun createQuranDriver(): SqlDriver {
     val directoryPath = quranDatabaseDirectory()
-    val filePath = "$directoryPath/${QuranDb.FILE}"
-    if (!NSFileManager.defaultManager.fileExistsAtPath(filePath) || userVersion(filePath) != QuranDb.VERSION) {
-        val bytes = runBlocking { Res.readBytes(QuranDb.RESOURCE) }
-        // A stale -wal/-shm/-journal beside the old file would otherwise be replayed against the
-        // freshly installed one on next open, applying leftover journalled changes from a
-        // database that no longer exists.
-        listOf("-wal", "-shm", "-journal").forEach { suffix -> remove("$filePath$suffix") }
-        writeAtomically(bytes, filePath)
-    }
+    val version = prepareQuranFile(directoryPath) { runBlocking { Res.readBytes(QuranDb.RESOURCE) } }
     return NativeSqliteDriver(
         DatabaseConfiguration(
             name = QuranDb.FILE,
-            version = QuranDb.VERSION,
+            // The file's own version: the bundled one's, or an older one's standing in for it
+            // after a failed copy. Opened at the bundled version, the older file would be stamped
+            // with it, and the copy would never be tried again.
+            version = version,
             // The bundled file already has the schema; the framework must never create or
             // migrate it itself.
             create = { },
@@ -47,6 +42,32 @@ actual fun createQuranDriver(): SqlDriver {
             extendedConfig = DatabaseConfiguration.Extended(basePath = directoryPath),
         ),
     )
+}
+
+/**
+ * Makes sure [directoryPath] holds a quran.db to open, and returns the `user_version` to open it
+ * at. The bundled file, read from [bytes] only when needed, is put in place when the one there is
+ * missing or of another version. When that fails (a phone too full for the copy after an update),
+ * an older file stands in at its own version ([quranFileToOpen]) and the next launch tries the
+ * copy again; with no file fit to stand in, the copy's failure is thrown, as before.
+ */
+@OptIn(ExperimentalForeignApi::class)
+internal fun prepareQuranFile(directoryPath: String, bytes: () -> ByteArray): Int {
+    val filePath = "$directoryPath/${QuranDb.FILE}"
+    val existing = userVersion(filePath)
+    if (existing == QuranDb.VERSION) return existing
+    val failure = try {
+        val data = bytes()
+        // A stale -wal/-shm/-journal beside the old file would otherwise be replayed against the
+        // freshly installed one on next open, applying leftover journalled changes from a
+        // database that no longer exists.
+        listOf("-wal", "-shm", "-journal").forEach { suffix -> remove("$filePath$suffix") }
+        writeAtomically(data, filePath)
+        null
+    } catch (e: Exception) {
+        e
+    }
+    return quranFileToOpen(existing, QuranDb.VERSION, copied = failure == null) ?: throw failure!!
 }
 
 @OptIn(ExperimentalForeignApi::class)
