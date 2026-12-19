@@ -370,6 +370,8 @@ fun ReaderScreen(
                             transliteration = ready.transliteration?.get(ayah.number),
                             translation = ready.translation[ayah.number],
                             translationLanguage = ready.translationLanguage,
+                            translationKind = ready.translationKind,
+                            translationAyah = firstAyahSharing(ready.translation, ayah.number),
                             sizeSp = ready.settings.arabicSizeSp,
                             selected = selectedAyah == ayah.number,
                             playing = playingAyah == ayah.number,

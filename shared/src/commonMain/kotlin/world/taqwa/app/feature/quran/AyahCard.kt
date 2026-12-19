@@ -57,6 +57,7 @@ import world.taqwa.app.design.quran
 import world.taqwa.app.i18n.LocalPlatformFormat
 import world.taqwa.app.quran.QuranText
 import world.taqwa.app.quran.RTL_TRANSLATION_LANGUAGES
+import world.taqwa.app.quran.TextKind
 import world.taqwa.app.resources.Res
 import world.taqwa.app.resources.quran_a11y_read_aloud
 import world.taqwa.app.resources.quran_a11y_selected
@@ -123,6 +124,13 @@ fun AyahCard(
     transliteration: String?,
     translation: String?,
     translationLanguage: String,
+    /** What [translation] is: a translation or the tafsir. The Quran words it may carry, which the
+     * card never speaks, depend on it ([spokenAyah]). A translation unless the caller says so. */
+    translationKind: TextKind = TextKind.TRANSLATION,
+    /** The ayah [translation] belongs to, which with [surah] says which Quran words in it the card
+     * never speaks: the first of a run of ayahs that share one text ([firstAyahSharing]), as
+     * Diyanet and Muyassar give them. This ayah unless the caller says so. */
+    translationAyah: Int = ayahNumber,
     sizeSp: Int,
     selected: Boolean,
     /** True for the ayah being recited (spec 3a §5.3). Kept apart from [selected] on purpose:
@@ -164,7 +172,9 @@ fun AyahCard(
     // draws are cleared one by one below, not the card as a whole, so the selected card's row
     // keeps its buttons as nodes of their own: Voice Access and Voice Control users see the row and
     // say "tap Copy", and neither service offers custom actions by name.
-    val spoken = remember(ayahLabel, translation, translationLanguage) { spokenAyah(ayahLabel, translation, translationLanguage) }
+    val spoken = remember(ayahLabel, translation, translationLanguage, translationKind, surah, translationAyah) {
+        spokenAyah(ayahLabel, translation, translationLanguage, translationKind, surah, translationAyah)
+    }
     // Selection is spoken as a state in the card's own words, not through the semantic `selected`:
     // on Android that key makes every unselected card say "Not selected" and each card a checkable
     // toggle, and any state of the card's own takes the place of Android's "Selected". With both,

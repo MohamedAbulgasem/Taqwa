@@ -54,6 +54,21 @@ object SpeechText {
     }
 
     /**
+     * One ayah's text as a screen reader may read it with the ayah's card: what the card shows,
+     * without the Quran's own words, by [speakable]'s two rules (a tafsir's quotations of the
+     * ayah, a translation's opening letters). Unlike [speakable], the rest stays exactly as the
+     * card shows it: no clip, no Bengali repair, no brackets dropped, and a tafsir row is tidied
+     * only when a quotation was taken out of it. A transliteration is the Quran itself, so none of
+     * it is left. Empty when nothing is left. [surah]:[ayah] is the place the text belongs to: for
+     * a text given to a run of ayahs, the run's first, as in [prepare].
+     */
+    fun withoutQuranText(kind: TextKind, language: String, surah: Int, ayah: Int, text: String): String = when (kind) {
+        TextKind.TRANSLATION -> dropOpeningLetters(language, surah, ayah, text)
+        TextKind.TAFSIR -> dropQuotations(surah, ayah, text).let { if (it == text) text else tidy(it) }
+        TextKind.TRANSLITERATION -> ""
+    }
+
+    /**
      * How long [text] takes to read at a phone's default rate, for the surah's clock (read-aloud
      * spec §5.2). An estimate: the player scales the real reading into this slot.
      */
