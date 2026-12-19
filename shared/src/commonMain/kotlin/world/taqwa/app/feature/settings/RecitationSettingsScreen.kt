@@ -31,6 +31,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import org.jetbrains.compose.resources.stringResource
 import world.taqwa.app.design.LocalTaqwaColors
+import world.taqwa.app.design.maxLinesAtDefaultSize
 import world.taqwa.app.design.MixedScriptText
 import world.taqwa.app.design.TaqwaText
 import world.taqwa.app.design.components.CardDivider
@@ -191,7 +192,7 @@ fun RecitationSettingsScreen(
 
 /** One reciter with something on the phone: monogram, name, "12 surahs · 298 MB", chevron. */
 @Composable
-private fun ReciterStorageRow(reciter: Reciter, surahs: Int, bytes: Long, onClick: () -> Unit) {
+internal fun ReciterStorageRow(reciter: Reciter, surahs: Int, bytes: Long, onClick: () -> Unit) {
     val colors = LocalTaqwaColors.current
     val format = LocalPlatformFormat.current
     val forward = LocalLayoutDirection.current == LayoutDirection.Ltr
@@ -212,8 +213,10 @@ private fun ReciterStorageRow(reciter: Reciter, surahs: Int, bytes: Long, onClic
         // that auditions a voice would make it read as a second place to choose one.
         ReciterMonogram(reciter, 32.dp)
         Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
-            Text(reciterName(reciter), style = TaqwaText.rowLabel, color = colors.textPrimary, maxLines = 1)
-            Text(caption, style = TaqwaText.caption, color = colors.textSecondary, maxLines = 1)
+            // One line each at the default size; at larger text the name and its caption wrap whole
+            // rather than being cut mid-word with no ellipsis.
+            Text(reciterName(reciter), style = TaqwaText.rowLabel, color = colors.textPrimary, maxLines = maxLinesAtDefaultSize(1))
+            Text(caption, style = TaqwaText.caption, color = colors.textSecondary, maxLines = maxLinesAtDefaultSize(1))
         }
         Canvas(Modifier.size(14.dp)) { drawChevron(colors.textTertiary, pointsForward = forward) }
     }
@@ -228,7 +231,7 @@ private fun ReciterStorageRow(reciter: Reciter, surahs: Int, bytes: Long, onClic
  * not out-shout the reciter row above it.
  */
 @Composable
-private fun WholeQuranAction(whole: WholeQuran, onDownload: () -> Unit, onCancel: () -> Unit) {
+internal fun WholeQuranAction(whole: WholeQuran, onDownload: () -> Unit, onCancel: () -> Unit) {
     val colors = LocalTaqwaColors.current
     val format = LocalPlatformFormat.current
     SettingsCard {
@@ -248,7 +251,7 @@ private fun WholeQuranAction(whole: WholeQuran, onDownload: () -> Unit, onCancel
                         )),
                         style = TaqwaText.rowLabel,
                         color = colors.textPrimary,
-                        maxLines = 1,
+                        maxLines = maxLinesAtDefaultSize(1),
                     )
                     Spacer(Modifier.height(10.dp))
                     BatchProgressLine(whole.fraction)
@@ -312,6 +315,6 @@ private fun QuietRow(text: String, tint: Color, onClick: () -> Unit) {
             .padding(horizontal = 16.dp, vertical = 14.dp),
         contentAlignment = Alignment.CenterStart,
     ) {
-        Text(text, style = TaqwaText.rowLabel.copy(fontWeight = FontWeight.SemiBold), color = tint, maxLines = 2)
+        Text(text, style = TaqwaText.rowLabel.copy(fontWeight = FontWeight.SemiBold), color = tint, maxLines = maxLinesAtDefaultSize(2))
     }
 }
