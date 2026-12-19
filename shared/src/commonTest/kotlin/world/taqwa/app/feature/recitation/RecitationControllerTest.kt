@@ -104,6 +104,19 @@ class RecitationControllerTest {
             _surahEnds.tryEmit(surah)
         }
 
+        private val _sessionEnds = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+        override val sessionEnds: Flow<Unit> = _sessionEnds
+
+        /**
+         * Android letting the session go on its own, as it does after a swipe out of Recents with
+         * nothing playing (WP60): the player says so, then empties.
+         */
+        fun endSession() {
+            _sessionEnds.tryEmit(Unit)
+            holding = false
+            _state.value = PlaybackState.EMPTY
+        }
+
         /**
          * True from a play-out until a load puts the next surah in, a play or a stop: the platforms
          * hold the ended surah until then, through the load that answers it (spec §16.1).
@@ -2081,6 +2094,105 @@ class RecitationControllerTest {
             assertEquals(2, bar.surah)
             assertFalse(bar.playing)
             assertEquals(0, harness.player.stops)
+        }
+
+    /**
+     * Taqwa swiped out of Recents while the ended surah is held for the onward fetch (WP60): nothing
+     * is playing, so Android lets the session go. The reader is done, as a swipe in the breath
+     * already says, and the next surah plays nothing when it lands. Its download is left to finish.
+     */
+    @Test
+    fun `an ended surah whose session Android ends during an onward fetch leaves the next surah unplayed`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val harness = Harness()
+            harness.settings.stored.value = RecitationSettings(autoDownload = true, autoDownloadAsked = true)
+            harness.library.put("ar.alafasy", setOf(1))
+            val controller = controller(harness, backgroundScope)
+            controller.requestPlay(1, 7)
+            harness.player.playOut()
+            advanceTimeBy(SURAH_BREATH_MS + 1)
+            assertEquals(1, harness.player.keeps)
+
+            harness.player.endSession()
+            harness.library.put("ar.alafasy", setOf(1, 2))
+            advanceTimeBy(ONWARD_HOLD_MS + 1)
+
+            assertEquals(1, harness.player.loads.size)
+            assertEquals(1, harness.player.plays)
+            assertFalse(harness.player.state.value.playing)
+            assertNull(controller.state.value.bar)
+            // Nothing to stop, and the download is not cancelled: the surah stays on the phone.
+            assertEquals(0, harness.player.stops)
+            assertTrue(harness.downloader.cancelled.isEmpty())
+        }
+
+    /** The same swipe after a pause in the hold (the headphones pulled out at the end): the pause is not lost. */
+    @Test
+    fun `a paused ended surah whose session Android ends during an onward fetch stays unplayed`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val harness = Harness()
+            harness.settings.stored.value = RecitationSettings(autoDownload = true, autoDownloadAsked = true)
+            harness.library.put("ar.alafasy", setOf(1))
+            val controller = controller(harness, backgroundScope)
+            controller.requestPlay(1, 7)
+            harness.player.playOut()
+            advanceTimeBy(SURAH_BREATH_MS + 1)
+            harness.player.pause()
+            assertTrue(harness.player.state.value.pausedAtEnd)
+
+            harness.player.endSession()
+            harness.library.put("ar.alafasy", setOf(1, 2))
+            advanceTimeBy(ONWARD_HOLD_MS + 1)
+
+            assertEquals(1, harness.player.loads.size)
+            assertEquals(1, harness.player.plays)
+            assertFalse(harness.player.state.value.playing)
+            assertNull(controller.state.value.bar)
+        }
+
+    /** Guard: a session that ends with no onward fetch waiting changes nothing the controller does. */
+    @Test
+    fun `a session that ends with no onward fetch waiting changes nothing`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val harness = Harness()
+            harness.settings.stored.value = RecitationSettings(autoDownload = true, autoDownloadAsked = true)
+            harness.library.put("ar.alafasy", setOf(1, 2))
+            val controller = controller(harness, backgroundScope)
+            controller.requestPlay(1, 7)
+            assertTrue(harness.player.state.value.playing)
+
+            harness.player.endSession()
+            advanceTimeBy(ONWARD_HOLD_MS + 1)
+
+            assertEquals(1, harness.player.loads.size)
+            assertEquals(1, harness.player.plays)
+            assertEquals(0, harness.player.stops)
+            assertTrue(harness.downloader.enqueued.isEmpty())
+            assertNull(controller.state.value.bar)
+        }
+
+    /**
+     * Guard: only the onward wait ends with the session. A surah the reader asked for on its sheet
+     * keeps the sheet's promise and plays when it lands, as before WP60 (an open question for
+     * Mohamed in WP60's report).
+     */
+    @Test
+    fun `a session that ends while the reader's own download waits still plays it when it lands`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val harness = Harness()
+            harness.library.put("ar.alafasy", setOf(1))
+            val controller = controller(harness, backgroundScope)
+            controller.requestPlay(1, 7)
+            controller.requestPlay(2, 1)
+            controller.confirmDownload(allowMobileOnce = false)
+            harness.player.pause()
+
+            harness.player.endSession()
+            harness.library.put("ar.alafasy", setOf(1, 2))
+
+            assertEquals(Triple("ar.alafasy", 2, 1), harness.player.loads.last())
+            assertTrue(harness.player.state.value.playing)
+            assertEquals(2, controller.state.value.bar?.surah)
         }
 
     /** The lock screen's next asks for the very surah the fetch is bringing: the same wait. */

@@ -3,6 +3,7 @@ package world.taqwa.app.feature.recitation
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import world.taqwa.app.audio.ClipPlayer
@@ -43,6 +44,13 @@ interface PlayerPort {
 
     /** A surah that has played out, held by the player for the decision (spec §16.1). */
     val surahEnds: Flow<Int>
+
+    /**
+     * The player's session ended by the system on its own (WP60). See [RecitationPlayer.sessionEnds].
+     * Never by default, so a player whose session ends only by the app's own stop (a test's, say)
+     * need not say so.
+     */
+    val sessionEnds: Flow<Unit> get() = emptyFlow()
 
     /** [ayahs] limits the queue to an adhkar page's passage (adhkar spec §3.5); null is the whole surah. */
     suspend fun load(
@@ -164,6 +172,7 @@ fun RecitationPlayer.asPort(): PlayerPort = object : PlayerPort {
     override val state: StateFlow<PlaybackState> get() = this@asPort.state
     override val skips: Flow<SurahSkip> get() = this@asPort.skips
     override val surahEnds: Flow<Int> get() = this@asPort.surahEnds
+    override val sessionEnds: Flow<Unit> get() = this@asPort.sessionEnds
     override suspend fun load(
         reciter: Reciter,
         surah: Int,

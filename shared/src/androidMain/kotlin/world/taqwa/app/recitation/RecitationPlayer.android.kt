@@ -19,6 +19,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -59,6 +60,10 @@ actual class RecitationPlayer actual constructor(
     /** The surah read itself out (spec §16.1); the controller answers with `load` or `stop`. */
     private val _surahEnds = MutableSharedFlow<Int>(extraBufferCapacity = 4)
     actual val surahEnds: SharedFlow<Int> = _surahEnds.asSharedFlow()
+
+    /** The service released its session by itself (WP60): [connectionListener]'s onDisconnected. */
+    private val _sessionEnds = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+    actual val sessionEnds: Flow<Unit> = _sessionEnds.asSharedFlow()
 
     /** The hold's own deadline: [stop], when the controller has answered with neither. */
     private var holdJob: Job? = null
@@ -137,6 +142,9 @@ actual class RecitationPlayer actual constructor(
             reciterId = null
             speech = null
             releaseController()
+            // Said before the bar empties, so the controller knows the session went by itself: a
+            // next surah being fetched onward then has no reader left waiting for it (WP60).
+            _sessionEnds.tryEmit(Unit)
             _state.value = PlaybackState.EMPTY
         }
 

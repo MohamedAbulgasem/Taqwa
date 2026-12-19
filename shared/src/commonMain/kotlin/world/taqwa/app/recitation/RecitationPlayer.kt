@@ -1,5 +1,6 @@
 package world.taqwa.app.recitation
 
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 
@@ -106,6 +107,14 @@ expect class RecitationPlayer(library: RecitationLibrary) {
      * one of its own.
      */
     val surahEnds: SharedFlow<Int>
+
+    /**
+     * The system ended the player's session on its own, as Android does after a swipe out of
+     * Recents with nothing playing (WP60): the player has nothing left, and says so before its
+     * [state] empties. Never for the app's own [stop] or [release], and never on the iPhone, whose
+     * player loses no session by itself: its hold's lapse is a [stop].
+     */
+    val sessionEnds: Flow<Unit>
 
     /**
      * Builds the queue for [surah] from the reciter's downloaded `.taqa` — one item per ayah,
