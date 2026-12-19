@@ -5,6 +5,7 @@ import androidx.sqlite.db.SupportSQLiteOpenHelper
 import app.cash.sqldelight.db.SqlDriver
 import app.cash.sqldelight.driver.android.AndroidSqliteDriver
 import java.io.File
+import java.io.IOException
 import java.io.RandomAccessFile
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
@@ -16,17 +17,7 @@ import world.taqwa.app.settings.appContext
 actual fun createQuranDriver(): SqlDriver {
     val file = appContext.getDatabasePath(QuranDb.FILE)
     if (!file.exists() || userVersion(file) != QuranDb.VERSION) {
-        file.parentFile?.mkdirs()
-        val bytes = runBlocking { Res.readBytes(QuranDb.RESOURCE) }
-        val temp = File(file.parentFile, "${QuranDb.FILE}.tmp")
-        temp.writeBytes(bytes)
-        // A stale -wal/-shm/-journal beside the old file would otherwise be replayed against the
-        // freshly installed one on next open, applying leftover journalled changes from a
-        // database that no longer exists.
-        listOf("-wal", "-shm", "-journal").forEach { suffix -> File(file.parentFile, "${QuranDb.FILE}$suffix").delete() }
-        // File.renameTo is atomic when the source and destination are on the same filesystem,
-        // which they are here (both under the app's private databases directory).
-        check(temp.renameTo(file)) { "Failed to install $file from $temp" }
+        installQuranFile(file.parentFile!!, runBlocking { Res.readBytes(QuranDb.RESOURCE) })
     }
     return AndroidSqliteDriver(
         schema = QuranDatabase.Schema,
@@ -42,6 +33,32 @@ actual fun createQuranDriver(): SqlDriver {
             override fun onDowngrade(db: SupportSQLiteDatabase, oldVersion: Int, newVersion: Int) = Unit
         },
     )
+}
+
+/**
+ * Puts [bytes] in [dir] as [QuranDb.FILE]: written to a temp file beside it, then renamed over
+ * the old one. When the write or the rename fails (a full phone stops the write part way, with up
+ * to the whole 29 MB in the temp file), the temp file is deleted, so the failure holds no room and
+ * the old file stays as it was, and the failure is rethrown naming what could not be installed.
+ * [write] is the step a full phone fails; the tests pass one that stops part way.
+ */
+internal fun installQuranFile(dir: File, bytes: ByteArray, write: (File, ByteArray) -> Unit = { target, data -> target.writeBytes(data) }) {
+    dir.mkdirs()
+    val file = File(dir, QuranDb.FILE)
+    val temp = File(dir, "${QuranDb.FILE}.tmp")
+    try {
+        write(temp, bytes)
+        // A stale -wal/-shm/-journal beside the old file would otherwise be replayed against the
+        // freshly installed one on next open, applying leftover journalled changes from a
+        // database that no longer exists.
+        listOf("-wal", "-shm", "-journal").forEach { suffix -> File(dir, "${QuranDb.FILE}$suffix").delete() }
+        // File.renameTo is atomic when the source and destination are on the same filesystem,
+        // which they are here (both under the app's private databases directory).
+        if (!temp.renameTo(file)) throw IOException("${temp.name} could not be renamed to ${file.name}")
+    } catch (e: Exception) {
+        temp.delete()
+        throw IOException("Could not install ${QuranDb.FILE} (${bytes.size} bytes) in $dir: ${e.message}", e)
+    }
 }
 
 /**
