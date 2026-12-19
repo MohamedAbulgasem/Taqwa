@@ -197,6 +197,19 @@ class SearchHighlightTest {
     }
 
 
+    // Hamidullah's 2:185 writes Ramad\u00E2n; a French reader types ramadan, or priere for pri\u00E8re, and the
+    // lit span covers the written word exactly, accent included.
+    @Test
+    fun aFrenchQueryTypedWithoutAccentsLightsTheAccentedWordWhole() {
+        val hamidullah = "(Ces jours sont) le mois de Ramad\u00E2n au cours duquel le Coran a \u00E9t\u00E9 descendu"
+        assertEquals(listOf("Ramad\u00E2n"), highlighted(hamidullah, "ramadan", "fr"))
+        assertEquals(listOf("Ramad\u00E2n"), highlighted(hamidullah, "RAMADAN", "fr"))
+        assertEquals(listOf("\u00E9t\u00E9"), highlighted(hamidullah, "ete", "fr"))
+        assertEquals(listOf("mois de Ramad\u00E2n"), highlighted(hamidullah, "mois de ramadan", "fr"))
+        assertEquals(listOf("Ramad\u00E2n"), highlighted(hamidullah, "ramad\u00E2n", "fr"))
+    }
+
+
     // ur.junagarhi's 1:3 ends with its words for "merciful", their lam alef one presentation form
     // (U+FEFB): the phrase typed on an Urdu keyboard lights them whole, that last character too.
     @Test
@@ -206,12 +219,32 @@ class SearchHighlightTest {
     }
 
 
+    // ur.junagarhi's 17:13: the record of deeds, its izafat a high hamza (U+0674) after the heh goal.
+    // The phrase typed with the hamza heh (U+06C2) lights it whole, the high hamza included.
+    @Test
+    fun anUrduPhraseTypedWithAHamzaHehLightsTheWrittenIzafatWhole() {
+        val ayah = "\u0627\u0633 \u06A9\u0627 \u0646\u0627\u0645\u06C1\u0674 \u0627\u0639\u0645\u0627\u0644 \u0646\u06A9\u0627\u0644\u06CC\u06BA \u06AF\u06D2"
+        val written = "\u0646\u0627\u0645\u06C1\u0674 \u0627\u0639\u0645\u0627\u0644"
+        assertEquals(listOf(written), highlighted(ayah, "\u0646\u0627\u0645\u06C2 \u0627\u0639\u0645\u0627\u0644", "ur"))
+        assertEquals(listOf(written), highlighted(ayah, "\u0646\u0627\u0645\u06C1 \u0627\u0639\u0645\u0627\u0644", "ur"))
+    }
+
+
     // hi.farooq's 56:22 writes its word for "wide-eyed" with the candrabindu: the word for eye typed
     // with the anusvara lights its written spelling.
     @Test
     fun aHindiWordTypedWithAnAnusvaraLightsItsCandrabinduSpelling() {
         val ayah = "\u0914\u0930 \u092C\u0921\u093C\u0940 \u0906\u0901\u0916\u094B\u0902\u0935\u093E\u0932\u0940 \u0939\u0942\u0930\u0947\u0902,"
         assertEquals(listOf("\u0906\u0901\u0916"), highlighted(ayah, "\u0906\u0902\u0916", "hi"))
+    }
+
+
+    // An Indonesian reader's ramadan lights Kemenag's Ramadhan in 2:185.
+    @Test
+    fun anIndonesianReadersRamadanLightsKemenagsRamadhan() {
+        val kemenag = "(Beberapa hari yang ditentukan itu ialah) bulan Ramadhan, bulan yang di dalamnya diturunkan (permulaan) Al Quran"
+        assertEquals(listOf("Ramadhan"), highlighted(kemenag, "ramadan", "id"))
+        assertEquals(listOf("bulan Ramadhan"), highlighted(kemenag, "bulan ramadan", "id"))
     }
 
 

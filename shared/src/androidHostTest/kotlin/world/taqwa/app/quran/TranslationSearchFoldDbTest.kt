@@ -150,7 +150,7 @@ class TranslationSearchFoldDbTest {
 
     @Test
     fun everyAyahAnUrduSearchFindsHasTheWordsItMatchedLit() = runTest {
-        for (query in listOf(UR_ROZA_TYPED, UR_SAJDA_TYPED, UR_ILAHI_TYPED, UR_ZAKAT_TYPED, UR_FORGIVING_TYPED)) {
+        for (query in listOf(UR_ROZA_TYPED, UR_SAJDA_TYPED, UR_ILAHI_TYPED, UR_ZAKAT_TYPED, UR_FORGIVING_TYPED, UR_RECORD_HAMZA_HEH, UR_RECORD_BARE, UR_LIFE_MARK)) {
             assertEveryHitIsLit("ur.junagarhi", query)
         }
     }
@@ -158,6 +158,24 @@ class TranslationSearchFoldDbTest {
     @Test
     fun anUrduWordTypedAsTheFoldReadsItIsLitWholeInEveryAyah() = runTest {
         assertEveryChangedWordIsLitWhole("ur.junagarhi", atLeast = 3_000)
+    }
+
+    // The record of deeds, typed with the hamza heh (U+06C2), with the heh goal and the hamza mark
+    // (U+0654) or without its izafat, finds what the stored spelling (the high hamza U+0674) finds,
+    // 17:13 among them; before the fold it found none of them.
+    @Test
+    fun anUrduPhraseWithAnIzafatFindsWhatItsStoredSpellingFindsHoweverItIsTyped() = runTest {
+        val stored = found("ur.junagarhi", UR_RECORD_STORED)
+        assertTrue((17 to 13) in stored, stored.toString())
+        for (typed in listOf(UR_RECORD_HAMZA_HEH, UR_RECORD_MARK, UR_RECORD_BARE)) assertEquals(stored, found("ur.junagarhi", typed), typed)
+    }
+
+    // The life of this world: 28:61 writes the high hamza after its yeh, and was missed by the typed phrase.
+    @Test
+    fun anUrduPhraseWithAYehIzafatFindsTheAyahsThatWriteItsHighHamza() = runTest {
+        val stored = found("ur.junagarhi", UR_LIFE_STORED)
+        assertTrue((28 to 61) in stored, stored.toString())
+        for (typed in listOf(UR_LIFE_MARK, UR_LIFE_BARE)) assertEquals(stored, found("ur.junagarhi", typed), typed)
     }
 
     // Saheeh writes Qur'an in 121 ayahs, and a reader types quran, or a phone's curly apostrophe:
@@ -185,6 +203,29 @@ class TranslationSearchFoldDbTest {
         val written = found("fr.hamidullah", "qu'il")
         assertTrue(written.isNotEmpty())
         assertEquals(written, found("fr.hamidullah", "qu\u2019il"))
+    }
+
+    // Hamidullah writes Ramad\u00E2n in 2:185, and a French reader types ramadan: it finds the ayah, the
+    // typed accent finds it too, and the word is lit whole.
+    @Test
+    fun aFrenchReadersRamadanFindsTheAyahOfTheMonthOfFasting() = runTest {
+        val hits = found("fr.hamidullah", "ramadan")
+        assertTrue((2 to 185) in hits, hits.toString())
+        assertEquals(hits, found("fr.hamidullah", "ramad\u00E2n"))
+        assertEveryHitIsLit("fr.hamidullah", "ramadan")
+    }
+
+    // priere finds every ayah whose text writes pri\u00E8re (and any that writes it without the accent).
+    @Test
+    fun aFrenchWordTypedWithoutItsAccentsFindsTheAyahsThatWriteThem() = runTest {
+        val written = (1..114).flatMap { surah ->
+            repo.translationTexts("fr.hamidullah", surah).filter { (_, text) -> "pri\u00E8re" in text.lowercase() }.map { surah to it.key }
+        }
+        assertTrue(written.isNotEmpty())
+        val hits = found("fr.hamidullah", "priere")
+        assertTrue(hits.containsAll(written), "missing ${written - hits.toSet()}")
+        assertEquals(hits, found("fr.hamidullah", "pri\u00E8re"))
+        assertEveryHitIsLit("fr.hamidullah", "priere")
     }
 
     @Test
@@ -224,6 +265,16 @@ class TranslationSearchFoldDbTest {
         for (query in listOf(HI_EYE_TYPED, HI_HERE_TYPED, HI_MOTHER_TYPED)) assertEveryHitIsLit("hi.farooq", query)
     }
 
+    // Kemenag writes Ramadhan in 2:185, and an Indonesian reader types ramadan: it finds what the
+    // written spelling finds, the word lit.
+    @Test
+    fun anIndonesianReadersRamadanFindsTheAyahOfTheMonthOfFasting() = runTest {
+        val written = found("id.indonesian", "ramadhan")
+        assertTrue((2 to 185) in written, written.toString())
+        assertEquals(written, found("id.indonesian", "ramadan"))
+        assertEveryHitIsLit("id.indonesian", "ramadan")
+    }
+
     // Saheeh spells the month of fasting Ramadhan, in 2:185 alone, and an English reader types
     // ramadan: it finds what the written spelling finds, the word lit.
     @Test
@@ -235,6 +286,13 @@ class TranslationSearchFoldDbTest {
     }
 
     private companion object {
+        const val UR_RECORD_STORED = "\u0646\u0627\u0645\u06C1\u0674 \u0627\u0639\u0645\u0627\u0644"
+        const val UR_RECORD_HAMZA_HEH = "\u0646\u0627\u0645\u06C2 \u0627\u0639\u0645\u0627\u0644"
+        const val UR_RECORD_MARK = "\u0646\u0627\u0645\u06C1\u0654 \u0627\u0639\u0645\u0627\u0644"
+        const val UR_RECORD_BARE = "\u0646\u0627\u0645\u06C1 \u0627\u0639\u0645\u0627\u0644"
+        const val UR_LIFE_STORED = "\u0632\u0646\u062F\u06AF\u0627\u0646\u06CC\u0674 \u062F\u0646\u06CC\u0627"
+        const val UR_LIFE_MARK = "\u0632\u0646\u062F\u06AF\u0627\u0646\u06CC\u0654 \u062F\u0646\u06CC\u0627"
+        const val UR_LIFE_BARE = "\u0632\u0646\u062F\u06AF\u0627\u0646\u06CC \u062F\u0646\u06CC\u0627"
         const val HI_EYE_TYPED = "\u0906\u0902\u0916"
         const val HI_HERE_TYPED = "\u092F\u0939\u093E\u0902"
         const val HI_MOTHER_TYPED = "\u092E\u093E\u0902"

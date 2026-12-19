@@ -31,10 +31,16 @@ import world.taqwa.app.i18n.lowercaseIn
  *   Arabic heh ه (never a word's start, where it could stand for the do-chashmi heh), the round
  *   taa ۃ where it writes the taa marbuta ة, and the Urdu yeh and keheh where an Arabic
  *   keyboard gives ي, ى and ك. Those are read as the Urdu letters, a heh goal with a hamza ۂ
- *   as a plain one, and the harakat and the superscript alef (1,925 of them) are dropped, as in
+ *   as a plain one, the high hamza of an izafat dropped (Junagarhi writes it 34 times, after the heh
+ *   goal or the yeh, where a keyboard types the hamza heh, the hamza mark or nothing: نامۂ اعمال
+ *   finds 17:13), and the harakat and the superscript alef (1,925 of them) are dropped, as in
  *   Persian: روزہ (the fast) finds 2:185, and موسی finds موسیٰ. 1,707 rows also write Arabic
  *   presentation forms, which no keyboard types (the lam alef ﻻ 1,628 times): each is read as its
  *   letters, so بخشنے والا (forgiving) finds 2:182. The ornate parentheses ﴾ ﴿ stay.
+ * - French: `fr.hamidullah` writes an accent on 18,872 of its 163,528 words (Ramadân in 2:185,
+ *   prière, être), and a reader on a phone often types none. Each accented letter, in either case,
+ *   is read as its base letter (à â ä é è ê ë î ï ô ö ù û ü ÿ ç), so ramadan finds 2:185. The ligatures œ and
+ *   æ stay.
  * - Every language: the [APOSTROPHES] are dropped before the language's own rules, so quran finds
  *   Saheeh's Qur'an (121 ayahs, none before), allahın Diyanet's Allah'ın (693), and a phone's
  *   curly qu’il Hamidullah's straight qu'il.
@@ -84,6 +90,7 @@ internal object TranslationSearchFold {
         '\u064A' to "\u06CC", // the Arabic yeh
         '\u0649' to "\u06CC", // the alef maksura
         '\u0643' to "\u06A9", // the Arabic kaf, read as the keheh
+        '\u0674' to "", // the high hamza of an izafat (ہٴ, یٴ), dropped
         // The Arabic presentation forms the translation writes and no keyboard types, read as their
         // letters: the lam alef as its two.
         '\uFEFB' to "\u0644\u0627", // lam alef
@@ -97,6 +104,23 @@ internal object TranslationSearchFold {
         '\uFEA6' to "\u062E", // khah, its final form
         '\uFECE' to "\u063A", // ghain, its final form
     )
+
+    // Each accented letter the French translation writes, both cases, and the base letter a reader
+    // often types in its place. One character to one, so a match's offsets stay exact.
+    private val FRENCH_LETTERS = buildMap {
+        for ((accented, base) in listOf(
+            "\u00E0\u00E2\u00E4" to 'a', "\u00E9\u00E8\u00EA\u00EB" to 'e', "\u00EE\u00EF" to 'i',
+            "\u00F4\u00F6" to 'o', "\u00F9\u00FB\u00FC" to 'u', "\u00FF" to 'y', "\u00E7" to 'c',
+        )) {
+            for (c in accented) put(c, base.toString())
+        }
+        for ((accented, base) in listOf(
+            "\u00C0\u00C2\u00C4" to 'A', "\u00C9\u00C8\u00CA\u00CB" to 'E', "\u00CE\u00CF" to 'I',
+            "\u00D4\u00D6" to 'O', "\u00D9\u00DB\u00DC" to 'U', "\u0178" to 'Y', "\u00C7" to 'C',
+        )) {
+            for (c in accented) put(c, base.toString())
+        }
+    }
 
     /**
      * The apostrophes every language's search drops, before its own rules: the straight one and
@@ -125,6 +149,7 @@ internal object TranslationSearchFold {
             .replace('\u064A', '\u06CC').replace('\u0649', '\u06CC').replace('\u0643', '\u06A9').replace("\u200C", "")
         "bn" -> text.spelled(BENGALI_PAIRS)
         "ur" -> QuranText.HARAKAT.replace(text, "").spelled(URDU_LETTERS)
+        "fr" -> text.spelled(FRENCH_LETTERS)
         else -> text
     }
 
@@ -148,11 +173,16 @@ internal object TranslationSearchFold {
 
     /**
      * Another spelling of a word, by language, that the search looks for beside the one typed:
-     * Saheeh spells the month of fasting Ramadhan (2:185), where an English reader types ramadan.
+     * Saheeh and Kemenag spell the month of fasting Ramadhan (2:185),
+     * where an English or Indonesian reader types ramadan.
      * Each pair is in search form, the typed spelling first. Neither spelling holds the other, so
      * their matches never share a letter.
      */
-    private val ALIASES = mapOf("en" to listOf("ramadan" to "ramadhan"))
+    private val ALIASES = mapOf(
+        "en" to listOf("ramadan" to "ramadhan"),
+        // Malay writes Ramadan and Turkish Ramazan, as typed: no alias.
+        "id" to listOf("ramadan" to "ramadhan"),
+    )
 
     /**
      * What the search looks for when [query] is typed into the translation whose language code is
