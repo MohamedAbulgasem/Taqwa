@@ -16,23 +16,43 @@ import world.taqwa.app.settings.appContext
 
 actual fun createQuranDriver(): SqlDriver {
     val file = appContext.getDatabasePath(QuranDb.FILE)
-    if (!file.exists() || userVersion(file) != QuranDb.VERSION) {
-        installQuranFile(file.parentFile!!, runBlocking { Res.readBytes(QuranDb.RESOURCE) })
-    }
+    val version = prepareQuranFile(file.parentFile!!, bytes = { runBlocking { Res.readBytes(QuranDb.RESOURCE) } })
     return AndroidSqliteDriver(
         schema = QuranDatabase.Schema,
         context = appContext,
         name = QuranDb.FILE,
-        // Opened at the bundled file's own user_version, not SQLDelight's schema version (which
+        // Opened at the file's own user_version, not SQLDelight's schema version (which
         // stays 1: the schema never changes, only the text inside it): the framework compares the
         // two and, with the file ahead, would call onDowngrade and throw. The bundled file already
-        // has the schema, so create, upgrade and downgrade are all deliberately nothing.
-        callback = object : SupportSQLiteOpenHelper.Callback(QuranDb.VERSION) {
+        // has the schema, so create, upgrade and downgrade are all deliberately nothing. The file
+        // is the bundled one, or an older one standing in for it after a failed copy: opened at
+        // the bundled version, the framework would stamp the older file with it, and the copy
+        // would never be tried again.
+        callback = object : SupportSQLiteOpenHelper.Callback(version) {
             override fun onCreate(db: SupportSQLiteDatabase) = Unit
             override fun onUpgrade(db: SupportSQLiteDatabase, oldVersion: Int, newVersion: Int) = Unit
             override fun onDowngrade(db: SupportSQLiteDatabase, oldVersion: Int, newVersion: Int) = Unit
         },
     )
+}
+
+/**
+ * Makes sure [dir] holds a quran.db to open, and returns the `user_version` to open it at. The
+ * bundled file, read from [bytes] only when needed, is put in place when the one there is missing
+ * or of another version. When that fails (a phone too full for the copy after an update), an
+ * older file stands in at its own version ([quranFileToOpen]) and the next launch tries the copy
+ * again; with no file fit to stand in, the copy's failure is thrown, as before.
+ */
+internal fun prepareQuranFile(dir: File, bytes: () -> ByteArray, install: (ByteArray) -> Unit = { installQuranFile(dir, it) }): Int {
+    val existing = userVersion(File(dir, QuranDb.FILE))
+    if (existing == QuranDb.VERSION) return existing
+    val failure = try {
+        install(bytes())
+        null
+    } catch (e: Exception) {
+        e
+    }
+    return quranFileToOpen(existing, QuranDb.VERSION, copied = failure == null) ?: throw failure!!
 }
 
 /**
