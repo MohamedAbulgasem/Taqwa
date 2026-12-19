@@ -149,10 +149,12 @@ enum QiblaScreen {
         return model
     }
 
-    /// The step to draw for a sample that gives no direction (`HeadingReading.hasDirection`): a
-    /// dial the gate still trusts in its first second would point by the 0 the iPhone's rule writes
-    /// for Core Location's sentinel, so such a sample is drawn as the searching dial with no
-    /// heading, and never buzzes. Every other step is drawn as the dial answered it.
+    /// The step to draw for a sample that gives no direction (`HeadingReading.hasDirection`): among
+    /// trusted headings the gate still calls a low run Good for its first second, and the dial would
+    /// point by the 0 the iPhone's rule writes for Core Location's sentinel, so such a sample is
+    /// drawn as the searching dial with no heading, and never buzzes. Before the first trusted
+    /// heading the dial points at nothing already (`WatchQibla.trusted`). Every other step is drawn
+    /// as the dial answered it.
     static func drawn(_ step: DialStep, hasDirection: Bool) -> DialStep {
         guard !hasDirection else { return step }
         switch step.state {

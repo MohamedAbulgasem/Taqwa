@@ -147,8 +147,8 @@ final class QiblaScreenTests: XCTestCase {
     }
 
     func testASampleWithNoDirectionIsDrawnAsNoHeading() {
-        // A reading the gate still trusts in its first second, from Core Location's sentinel: drawn
-        // as the searching dial with no heading, and never buzzed, whatever the dial made of it.
+        // Core Location's sentinel among trusted headings, in the second the gate still calls Good:
+        // drawn as the searching dial with no heading, and never buzzed, whatever the dial made of it.
         for state in [DialState.aligned(heading: 23), searching(0, .RIGHT)] {
             let drawn = QiblaScreen.drawn(DialStep(state: state, buzz: true), hasDirection: false)
             XCTAssertFalse(drawn.buzz)

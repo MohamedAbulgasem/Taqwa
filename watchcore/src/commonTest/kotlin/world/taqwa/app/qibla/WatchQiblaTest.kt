@@ -38,6 +38,14 @@ class WatchQiblaTest {
         return assertIs<DialState.Searching>(state).guidance
     }
 
+    /** The dial before the watch vouches for a reading: searching with no heading and no turn, and no buzz. */
+    private fun assertUntrusted(step: DialStep, what: String) {
+        val searching = assertIs<DialState.Searching>(step.state, what)
+        assertTrue(searching.heading.isNaN(), "$what: a heading, ${searching.heading}")
+        assertNull(searching.guidance, "$what: a turn")
+        assertFalse(step.buzz, "$what: a buzz")
+    }
+
     @Test
     fun aGoodHeadingWithinFiveDegreesIsAlignedAndBuzzesOnce() {
         val dial = WatchQibla(bearing)
@@ -172,8 +180,9 @@ class WatchQiblaTest {
     @Test
     fun twentySecondsLowIsBestEffortAndStaysUntilGood() {
         val dial = WatchQibla(bearing)
-        // Low samples pointing north, far from the bearing: the gate's first second, before it
-        // judges them, shows them searching, never aligned.
+        // Low samples pointing north, far from the bearing: in the gate's first second, before it
+        // judges them, no reading the watch vouches for has come, so the dial searches with no
+        // heading, never aligned.
         val low = dial.during(20_050) { low(CompassLowReason.CALIBRATION) }
         assertEquals(DialState.Low(CompassLowReason.CALIBRATION), low[low.size - 2].state)
         assertEquals(DialState.BestEffort(CompassLowReason.CALIBRATION), low.last().state)
@@ -206,7 +215,8 @@ class WatchQiblaTest {
         dial.reset()
         assertEquals(DialStep(DialState.Aligned(23.0), buzz = true), dial.onReading(good(23.0)))
 
-        // A low NaN in the gate's first second, which it still trusts.
+        // A low NaN in the gate's first second: the watch has vouched for no reading yet, so the
+        // dial searches with no heading, as it would for a trusted NaN.
         val first = WatchQibla(bearing).onReading(lowAt(Double.NaN, CompassLowReason.CALIBRATION))
         val searching = assertIs<DialState.Searching>(first.state)
         assertTrue(searching.heading.isNaN())
@@ -236,6 +246,52 @@ class WatchQiblaTest {
         assertIs<DialState.Low>(wasLow.during(1_050) { low(CompassLowReason.CALIBRATION) }.last().state)
         wasLow.reset()
         assertEquals(DialStep(DialState.Aligned(23.0), buzz = true), wasLow.onReading(good(23.0)))
+    }
+
+    // --- The first second (watch-qibla-first-second, the phone's qibla-phone-2). The gate starts at
+    // Good on every entry and calls a run of low readings low only after a second of them, so until
+    // the watch vouches for one reading nothing may point, buzz, light "Facing qibla" or tell a turn.
+
+    @Test
+    fun lowReadingsAtTheBearingBeforeAGoodOneNeverBuzzOrAlign() {
+        // A compass the watch marks low from the first reading, held facing the qibla: a second of
+        // it, then the gate's Low. The page draws what it drew on entry, with no needle.
+        val dial = WatchQibla(bearing)
+        val steps = dial.during(1_050) { lowAt(23.0, CompassLowReason.CALIBRATION) }
+        steps.dropLast(1).forEachIndexed { i, step -> assertUntrusted(step, "step $i at ${i * STEP_MS} ms") }
+        assertEquals(DialStep(DialState.Low(CompassLowReason.CALIBRATION), buzz = false), steps.last())
+        // Back on the page with a compass the watch vouches for, facing the qibla: one buzz.
+        dial.reset()
+        assertEquals(DialStep(DialState.Aligned(23.0), buzz = true), dial.onReading(good(23.0)))
+    }
+
+    @Test
+    fun theFirstTrustedHeadingIsTakenAsItIs() {
+        // Hunt 5's case on the watch (candidates-7.md): low readings at 300° for 600 ms, then good
+        // ones at 60°. A filter still holding the 300° sweeps up through the bearing to 60°, and the
+        // dial lights and buzzes at 900 ms on the way. The first heading the watch vouches for is
+        // taken as it is, so the needle starts at 60° and nothing crosses the qibla.
+        val dial = WatchQibla(bearing)
+        val steps = dial.during(600) { lowAt(300.0, CompassLowReason.CALIBRATION) } + dial.during(1_050) { good(60.0) }
+        val facing = steps.indices.filter { steps[it].buzz || steps[it].state is DialState.Aligned }
+            .map { it * STEP_MS }
+        assertEquals(emptyList<Long>(), facing, "facing the qibla on the way, at these ms")
+        assertEquals(
+            DialStep(DialState.Searching(60.0, Guidance(LEFT, 30)), buzz = false),
+            steps[(600 / STEP_MS).toInt()],
+            "the first good reading",
+        )
+    }
+
+    @Test
+    fun aResetStartsUntrustedAgain() {
+        // Trusted once, then a spell away: back on the page the gate is Good again, so nothing points
+        // until the watch vouches for a reading again, not even a low one at the bearing.
+        val dial = WatchQibla(bearing)
+        assertEquals(DialStep(DialState.Aligned(23.0), buzz = true), dial.onReading(good(23.0)))
+        dial.reset()
+        dial.during(950) { lowAt(23.0, CompassLowReason.CALIBRATION) }
+            .forEachIndexed { i, step -> assertUntrusted(step, "low step $i after the reset") }
     }
 
     private companion object {
