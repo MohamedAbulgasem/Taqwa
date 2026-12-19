@@ -241,6 +241,15 @@ class RecitationControllerTest {
             enqueued += key to false
         }
 
+        /** What [fits] answers (WP54), and every surah it was asked about, in order. */
+        var fitsNow = false
+        val askedToFit = mutableListOf<DownloadKey>()
+
+        override suspend fun fits(key: DownloadKey): Boolean {
+            askedToFit += key
+            return fitsNow
+        }
+
         val batches = mutableListOf<Pair<String, Boolean>>()
         val batchesCancelled = mutableListOf<String>()
 
@@ -1197,6 +1206,104 @@ class RecitationControllerTest {
             assertEquals(husary to false, harness.downloader.enqueued.last())
             harness.downloader.emit(mapOf(husary to noRoom(2)))
             assertEquals(SheetPhase.Failed(DownloadFailure.NOT_ENOUGH_SPACE), controller.state.value.sheet?.phase)
+        }
+
+    /**
+     * A refusal for room answered a request made while the phone was full, and stays on record
+     * after room has been freed: on Android in WorkManager's finished work, through a restart
+     * (numbered from its work id, so negative here). The surah's sheet opened on "There is not
+     * enough room on this phone." with only its Retry (WP54, surah-sheet-stale-room-refusal). Now
+     * the sheet asks the downloader whether the surah would fit, and opens on its Download button
+     * when it would. Asking is all it does: nothing is fetched until the reader taps.
+     */
+    @Test
+    fun `a sheet opened over a room refusal that now fits opens on its Download button`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val harness = Harness()
+            val key = DownloadKey("ar.alafasy", 112)
+            harness.downloader.emit(mapOf(key to noRoom(-42)))
+            harness.downloader.fitsNow = true
+            val controller = controller(harness, backgroundScope)
+
+            controller.requestPlay(112, 1)
+
+            assertEquals(SheetPhase.Ready(needsWifiNote = true), controller.state.value.sheet?.phase)
+            assertTrue(harness.downloader.enqueued.isEmpty())
+            assertEquals(listOf(key), harness.downloader.askedToFit)
+        }
+
+    /** Guard: while room is still short, the sheet keeps the room sentence and its Retry. */
+    @Test
+    fun `a sheet opened over a room refusal that still does not fit keeps its sentence`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val harness = Harness()
+            harness.downloader.emit(mapOf(DownloadKey("ar.alafasy", 112) to noRoom(-42)))
+            val controller = controller(harness, backgroundScope)
+
+            controller.requestPlay(112, 1)
+
+            assertEquals(SheetPhase.Failed(DownloadFailure.NOT_ENOUGH_SPACE), controller.state.value.sheet?.phase)
+            assertTrue(harness.downloader.enqueued.isEmpty())
+        }
+
+    /** Guard: a refusal for anything but room keeps its own sentence, and room is not asked about. */
+    @Test
+    fun `a sheet opened over a refusal for another reason asks nothing about room`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val harness = Harness()
+            harness.downloader.emit(mapOf(DownloadKey("ar.alafasy", 112) to DownloadState.Failed(DownloadFailure.SERVER, -42)))
+            harness.downloader.fitsNow = true
+            val controller = controller(harness, backgroundScope)
+
+            controller.requestPlay(112, 1)
+
+            assertEquals(SheetPhase.Failed(DownloadFailure.SERVER), controller.state.value.sheet?.phase)
+            assertTrue(harness.downloader.askedToFit.isEmpty())
+        }
+
+    /** Guard: the Download button drawn over the old refusal asks for the surah once, and it plays when it lands. */
+    @Test
+    fun `the Download button over a room refusal that now fits fetches the surah and plays it`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val harness = Harness()
+            val key = DownloadKey("ar.alafasy", 112)
+            harness.downloader.emit(mapOf(key to noRoom(-42)))
+            harness.downloader.fitsNow = true
+            val controller = controller(harness, backgroundScope)
+            controller.requestPlay(112, 3)
+
+            controller.confirmDownload(allowMobileOnce = false)
+            harness.downloader.emit(mapOf(key to DownloadState.Queued))
+            assertEquals(SheetPhase.Downloading(0L, 112_778L, queued = true), controller.state.value.sheet?.phase)
+            harness.library.put("ar.alafasy", setOf(112))
+
+            assertEquals(listOf(key to false), harness.downloader.enqueued)
+            assertEquals(listOf(Triple("ar.alafasy", 112, 3)), harness.player.loads)
+            assertNull(controller.state.value.sheet)
+        }
+
+    /**
+     * Guard: the Download button is for the refusal it was found over. A new refusal for room,
+     * answering the reader's tap, is asked about in turn, and with room short again the sentence
+     * is back.
+     */
+    @Test
+    fun `a new room refusal after the Download button shows the room sentence again`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val harness = Harness()
+            val key = DownloadKey("ar.alafasy", 112)
+            harness.downloader.emit(mapOf(key to noRoom(-42)))
+            harness.downloader.fitsNow = true
+            val controller = controller(harness, backgroundScope)
+            controller.requestPlay(112, 1)
+            assertEquals(SheetPhase.Ready(needsWifiNote = true), controller.state.value.sheet?.phase)
+
+            harness.downloader.fitsNow = false
+            controller.confirmDownload(allowMobileOnce = false)
+            harness.downloader.emit(mapOf(key to noRoom(-43)))
+
+            assertEquals(SheetPhase.Failed(DownloadFailure.NOT_ENOUGH_SPACE), controller.state.value.sheet?.phase)
+            assertEquals(listOf(key, key), harness.downloader.askedToFit)
         }
 
     @Test
@@ -4490,6 +4597,58 @@ class RecitationControllerTest {
                 advanceTimeBy(WAITING_MS - 1)
                 assertEquals(inTurn, controller.state.value.sheet?.phase, "after ${bytes - 1} slow steps")
                 harness.downloader.emit(mapOf(waiting, slow to DownloadState.Downloading(bytes, 381_780L)))
+                assertEquals(inTurn, controller.state.value.sheet?.phase)
+            }
+        }
+
+    /**
+     * The sheet's own download, on an iPhone that has lost its network (WP54): the task waits,
+     * still Downloading at the bytes it had, and its own sheet went on promising "playback starts
+     * as soon as it lands" for the whole outage, under a bar standing still. Once its bytes have
+     * stood still for [WAITING_MS], with nothing else moving, it is waiting for a connection too,
+     * as a surah queued behind it is (R1-1); when they move again the promise is back at once.
+     */
+    @Test
+    fun `a surah whose own download stands still is said to wait for a connection`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val harness = Harness()
+            val controller = controller(harness, backgroundScope)
+            val key = DownloadKey("ar.alafasy", 2)
+            controller.requestPlay(2, 255)
+            controller.confirmDownload(allowMobileOnce = false)
+
+            harness.downloader.emit(mapOf(key to DownloadState.Downloading(1_000L, 58_538_153L)))
+            advanceTimeBy(WAITING_MS - 1)
+            assertEquals(SheetPhase.Downloading(1_000L, 58_538_153L, queued = false), controller.state.value.sheet?.phase)
+            advanceTimeBy(2)
+            assertEquals(SheetPhase.Downloading(1_000L, 58_538_153L, queued = true), controller.state.value.sheet?.phase)
+
+            // The connection back: the bytes move.
+            harness.downloader.emit(mapOf(key to DownloadState.Downloading(2_000L, 58_538_153L)))
+            assertEquals(SheetPhase.Downloading(2_000L, 58_538_153L, queued = false), controller.state.value.sheet?.phase)
+        }
+
+    /**
+     * Guard: the sheet's own download standing still while another surah moves is waiting its
+     * turn, over a connection that plainly works. iOS reports a surah with a part as Downloading
+     * from the moment its task is made, before the session has a slot to start it in.
+     */
+    @Test
+    fun `a surah whose own download stands still while another moves is not said to wait`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val harness = Harness()
+            val controller = controller(harness, backgroundScope)
+            val own = DownloadKey("ar.alafasy", 2) to DownloadState.Downloading(1_000L, 58_538_153L)
+            val other = DownloadKey("ar.alafasy", 1)
+            val inTurn = SheetPhase.Downloading(1_000L, 58_538_153L, queued = false)
+            controller.requestPlay(2, 255)
+            controller.confirmDownload(allowMobileOnce = false)
+
+            harness.downloader.emit(mapOf(own, other to DownloadState.Downloading(1L, 381_780L)))
+            for (bytes in 2L..5L) {
+                advanceTimeBy(WAITING_MS - 1)
+                assertEquals(inTurn, controller.state.value.sheet?.phase, "after ${bytes - 1} steps of the other surah")
+                harness.downloader.emit(mapOf(own, other to DownloadState.Downloading(bytes, 381_780L)))
                 assertEquals(inTurn, controller.state.value.sheet?.phase)
             }
         }

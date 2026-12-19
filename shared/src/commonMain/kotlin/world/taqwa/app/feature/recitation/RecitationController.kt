@@ -10,6 +10,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
@@ -26,6 +27,7 @@ import world.taqwa.app.quran.QuranSource
 import world.taqwa.app.quran.ReadingSettings
 import world.taqwa.app.quran.TextKind
 import world.taqwa.app.quran.TranslationInfo
+import world.taqwa.app.recitation.DownloadFailure
 import world.taqwa.app.recitation.DownloadKey
 import world.taqwa.app.recitation.DownloadState
 import world.taqwa.app.recitation.NowPlayingText
@@ -243,6 +245,16 @@ class RecitationController(
     private val stallClocks = mutableMapOf<DownloadKey, Pair<DownloadState.Downloading, Job>>()
 
     /**
+     * A refusal for room that would fit now, with the surah it is for (WP54). The refusal answered
+     * a request made while the phone was full, and stays on record after room has been freed: on
+     * Android in WorkManager's finished work, through a restart. Its sheet opened on the room
+     * sentence and a Retry; now it opens on the Download button, as for a surah never asked for.
+     * [assemble] reads it only while the surah still stands at that refusal, so a new state, a
+     * new refusal among them, ends it at once. Kept by [checkRoom].
+     */
+    private val roomFound = MutableStateFlow<Pair<DownloadKey, DownloadState.Failed>?>(null)
+
+    /**
      * The bar's progress line, held across emissions. Exactly one collector writes it — the
      * `state` pipeline below — which is what makes a `var` in a class honest here rather than a
      * race waiting to happen.
@@ -397,8 +409,8 @@ class RecitationController(
         combine(manifest, reciter, downloaded, allDownloaded) { catalogue, current, owned, byReciter ->
             Catalogue(catalogue, current, owned, byReciter)
         },
-        combine(player.state, downloader.states, loading, stalled) { playback, downloads, busy, still ->
-            Playing(playback, downloads, busy, still)
+        combine(player.state, downloader.states, loading, stalled, roomFound) { playback, downloads, busy, still, room ->
+            Playing(playback, downloads, busy, still, room)
         },
         combine(
             sheetSurah,
@@ -440,6 +452,7 @@ class RecitationController(
         val downloads: Map<DownloadKey, DownloadState>,
         val loading: Boolean,
         val stalled: Map<DownloadKey, DownloadState.Downloading>,
+        val roomFound: Pair<DownloadKey, DownloadState.Failed>?,
     )
 
     private class Surface(
@@ -459,12 +472,15 @@ class RecitationController(
             val voice = catalogue.reciter ?: return@let null
             val total = voice.surah(surah)?.bytes ?: 0L
             val key = DownloadKey(voice.id, surah)
+            // A refusal for room that would fit now has asked for nothing the reader can still
+            // wait on: the sheet opens on its Download button (WP54).
+            val own = playing.downloads[key]?.takeUnless { playing.roomFound == (key to it) }
             DownloadSheetState(
                 surah = surah,
                 reciter = voice,
                 bytes = total,
                 phase = sheetPhaseOf(
-                    playing.downloads[key],
+                    own,
                     surface.downloadOnMobileData,
                     total,
                     // Another surah moving, in any voice: there is a connection, and this one is
@@ -477,6 +493,10 @@ class RecitationController(
                             else -> false
                         }
                     },
+                    // The sheet's own download, its bytes still for WAITING_MS (WP54): an iPhone
+                    // task that has lost its network waits for one, as a queued surah does. By
+                    // value, as above, so bytes that move again end it at once.
+                    stalled = own is DownloadState.Downloading && playing.stalled[key] == own,
                 ),
                 playingMeanwhile = bar?.takeIf { it.surah == surah && it.reciter.id != voice.id }?.reciter,
                 autoDownloadDefault = if (surface.autoDownloadAsked) surface.autoDownload else true,
@@ -654,6 +674,14 @@ class RecitationController(
         }
         // A download whose bytes stand still for WAITING_MS is no longer moving (R1-1).
         scope.launch { downloader.states.collect { watchStalls(it) } }
+        // A refusal for room is asked about again whenever a sheet opens over it (WP54): the open
+        // sheet's surah in its voice, with the surah's state. A change while the question is out
+        // asks it again.
+        scope.launch {
+            combine(sheetSurah, reciter, downloader.states) { surah, voice, states ->
+                if (surah == null || voice == null) null else DownloadKey(voice.id, surah).let { it to states[it] }
+            }.distinctUntilChanged().collectLatest { checkRoom(it) }
+        }
         scope.launch { translationInfos.value = runCatching { quran.translations() }.getOrDefault(emptyList()) }
         // Read-aloud changes while a surah is loaded (read-aloud spec §2): the switch, the
         // translation, or its voice arriving — rebuild around the ayah being heard.
@@ -923,6 +951,25 @@ class RecitationController(
                 stalled.update { it + (key to state) }
             }
         }
+    }
+
+    /**
+     * Keeps [roomFound] (WP54). [opened] is the open sheet's surah in its voice, with the surah's
+     * state, or null with no sheet open. A refusal for room under the sheet is asked about
+     * ([DownloaderPort.fits]): one that would fit now is recorded, and one that would not is left
+     * to its sentence. Asking fetches nothing. A downloader that cannot answer is a no.
+     */
+    private suspend fun checkRoom(opened: Pair<DownloadKey, DownloadState?>?) {
+        val (key, own) = opened ?: return
+        if (own !is DownloadState.Failed || own.reason != DownloadFailure.NOT_ENOUGH_SPACE) return
+        val fits = try {
+            downloader.fits(key)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (e: Exception) {
+            false
+        }
+        roomFound.value = if (fits) key to own else null
     }
 
     /**

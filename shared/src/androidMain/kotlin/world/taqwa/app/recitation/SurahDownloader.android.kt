@@ -25,6 +25,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import world.taqwa.app.i18n.UiLanguage
 import world.taqwa.app.i18n.createPlatformFormat
 import world.taqwa.app.quran.QuranSource
@@ -163,6 +164,23 @@ actual class SurahDownloader actual constructor(
      */
     actual suspend fun retry(key: DownloadKey) {
         runCatching { submit(key.reciterId, listOf(key.surah), false, ExistingWorkPolicy.REPLACE) }
+    }
+
+    /**
+     * The worker's own room rule, with nothing reserved: each worker asks at its own transfer.
+     * The loop is used for that rule alone, so its byte source is never opened. WorkManager keeps
+     * a refusal for room in its finished work through a restart, long after room has been freed.
+     */
+    actual suspend fun fits(key: DownloadKey): Boolean = try {
+        withContext(Dispatchers.IO) {
+            val asset = manifests.current().reciter(key.reciterId)?.surah(key.surah) ?: return@withContext false
+            DownloadLoop(library, ByteSource { _, _ -> ByteResponse.Failure(DownloadFailure.SERVER) }, conditions)
+                .hasRoom(key, asset)
+        }
+    } catch (cancelled: CancellationException) {
+        throw cancelled
+    } catch (e: Exception) {
+        false
     }
 
     private suspend fun submit(

@@ -213,6 +213,26 @@ class DownloadLoop(
     }
 
     /**
+     * Whether [key]'s surah would pass [precheck]'s room half now (WP54): asked when a sheet opens
+     * over a refusal for room, which stays on record after room has been freed. The rule
+     * [precheck] applies, with a whole part of the surah counted as room, because a download drops
+     * it before its own check ([dropStalePart]), as [reasonForFailedWrite] counts it. Asks no
+     * network and deletes nothing. Free space that cannot be read is no room: the refusal stands.
+     *
+     * @param reservedBytes as for [precheck]: iOS passes what the other downloads still have to write.
+     */
+    internal suspend fun hasRoom(key: DownloadKey, asset: SurahAsset, reservedBytes: Long = 0L): Boolean {
+        val free = try {
+            conditions.freeBytes()
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (e: Exception) {
+            return false
+        }
+        return !isShortOfRoom(free, asset.bytes - staleBytes(key, asset.bytes), reservedBytes)
+    }
+
+    /**
      * The rule iOS's start() applies to each surah of a request, in order: a surah already on its
      * way ([isOnItsWay] in [states]: queued, downloading or being verified) is left to the task
      * carrying it, as Android's unique work with `KEEP` leaves it, because asking again would start

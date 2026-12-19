@@ -54,6 +54,14 @@ expect class SurahDownloader(
 
     /** The download sheet's Retry: forgets the failure and starts the surah again. */
     suspend fun retry(key: DownloadKey)
+
+    /**
+     * Whether [key]'s surah would fit on the phone now, by the rule the download's own check
+     * applies (`DownloadLoop.hasRoom`): asked when its sheet opens over a refusal for room, which
+     * stays on record after room has been freed (WP54). Asks no network and changes nothing;
+     * anything it cannot read is no.
+     */
+    suspend fun fits(key: DownloadKey): Boolean
 }
 
 /** The downloader the app runs on, built the way the rest of the graph is. */

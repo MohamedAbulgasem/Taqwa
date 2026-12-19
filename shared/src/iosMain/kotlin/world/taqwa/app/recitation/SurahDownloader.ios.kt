@@ -17,6 +17,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.coroutines.cancellation.CancellationException
 import okio.FileSystem
@@ -383,6 +384,25 @@ actual class SurahDownloader actual constructor(
     actual suspend fun retry(key: DownloadKey) {
         cancel(key)
         runCatching { start(listOf(key.surah), key.reciterId, false) }
+    }
+
+    /**
+     * [start]'s room rule for one surah: against what every other accepted download still has to
+     * write, as [DownloadLoop.admit] counts it, with a whole part counted as room because [start]
+     * drops it first. Changes nothing, so it needs no turn under [starting]. A refusal for room
+     * lives in [reported] for the life of the process; free space comes back without the app.
+     */
+    actual suspend fun fits(key: DownloadKey): Boolean = try {
+        withContext(Dispatchers.Default) {
+            val manifest = manifests.current()
+            val asset = manifest.reciter(key.reciterId)?.surah(key.surah) ?: return@withContext false
+            val reserved = stillToLand(reported.value - key) { other -> manifest.reciter(other.reciterId)?.surah(other.surah)?.bytes }
+            loop.hasRoom(key, asset, reserved)
+        }
+    } catch (cancelled: CancellationException) {
+        throw cancelled
+    } catch (e: Exception) {
+        false
     }
 
     /**
