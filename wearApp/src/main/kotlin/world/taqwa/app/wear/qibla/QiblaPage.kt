@@ -68,7 +68,8 @@ import world.taqwa.app.wear.app.atUnits
  * over the feed's bearing, reset on each start, and a [Tilt.Level]; the watch buzzes once on each
  * entry into alignment. Otherwise nothing is registered. With no compass the dial is
  * [DialState.NoSensor] and no sensor is ever registered. Before the first reading the dial shows no
- * needle, as a heading that is not a number does (Ruling 58 item 1).
+ * needle, as a heading that is not a number does (Ruling 58 item 1). While active with a compass
+ * that is low or given up on, it holds the display awake, as the phone does ([keepsScreenOn]).
  *
  * For a screen reader: the page's title is its pane title; while it searches, the dial says the
  * turn, as a polite live region; the caption is a polite live region too, so "Facing qibla", a bad
@@ -119,6 +120,10 @@ internal fun QiblaPage(feed: WatchFeed, active: Boolean) {
         }
     }
 
+    // Awake only while active with a compass being calibrated or given up on ([keepsScreenOn],
+    // H1-2), so best effort, 20 s in, is seen with no touch. One call site, so going from Low to
+    // best effort keeps the one hold rather than letting it go and taking it again.
+    if (keepsScreenOn(state, active)) KeepScreenOn()
     QiblaFace(qiblaScreen(state, tilted, feed), title = feed.words().qibla)
 }
 
