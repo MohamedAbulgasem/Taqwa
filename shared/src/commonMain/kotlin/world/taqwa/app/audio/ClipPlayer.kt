@@ -23,7 +23,8 @@ expect class ClipPlayer() {
      * A clip that cannot be played at all (a file that will not write, bytes that will not
      * decode, nothing to play) ends at once: [onEnd] is called, possibly before this returns,
      * because a caller that marked itself as playing and waits for the end would otherwise wait
-     * for ever, in silence.
+     * for ever, in silence. On Android a clip the phone cuts short (another app's sound, the
+     * headphones unplugged, the audio focus refused) ends the same way, through [onEnd].
      */
     fun play(bytes: ByteArray, onEnd: () -> Unit = {})
 
