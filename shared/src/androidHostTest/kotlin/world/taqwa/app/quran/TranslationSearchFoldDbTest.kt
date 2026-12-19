@@ -205,6 +205,29 @@ class TranslationSearchFoldDbTest {
         assertEquals(written, found("fr.hamidullah", "qu\u2019il"))
     }
 
+    // Hamidullah writes Ramad\u00E2n in 2:185, and a French reader types ramadan: it finds the ayah, the
+    // typed accent finds it too, and the word is lit whole.
+    @Test
+    fun aFrenchReadersRamadanFindsTheAyahOfTheMonthOfFasting() = runTest {
+        val hits = found("fr.hamidullah", "ramadan")
+        assertTrue((2 to 185) in hits, hits.toString())
+        assertEquals(hits, found("fr.hamidullah", "ramad\u00E2n"))
+        assertEveryHitIsLit("fr.hamidullah", "ramadan")
+    }
+
+    // priere finds every ayah whose text writes pri\u00E8re (and any that writes it without the accent).
+    @Test
+    fun aFrenchWordTypedWithoutItsAccentsFindsTheAyahsThatWriteThem() = runTest {
+        val written = (1..114).flatMap { surah ->
+            repo.translationTexts("fr.hamidullah", surah).filter { (_, text) -> "pri\u00E8re" in text.lowercase() }.map { surah to it.key }
+        }
+        assertTrue(written.isNotEmpty())
+        val hits = found("fr.hamidullah", "priere")
+        assertTrue(hits.containsAll(written), "missing ${written - hits.toSet()}")
+        assertEquals(hits, found("fr.hamidullah", "pri\u00E8re"))
+        assertEveryHitIsLit("fr.hamidullah", "priere")
+    }
+
     @Test
     fun everyAyahASearchWithoutItsApostropheFindsHasTheWordsItMatchedLit() = runTest {
         assertEveryHitIsLit("en.sahih", "quran")

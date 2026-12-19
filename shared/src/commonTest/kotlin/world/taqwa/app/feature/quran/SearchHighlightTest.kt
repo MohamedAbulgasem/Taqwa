@@ -197,6 +197,19 @@ class SearchHighlightTest {
     }
 
 
+    // Hamidullah's 2:185 writes Ramad\u00E2n; a French reader types ramadan, or priere for pri\u00E8re, and the
+    // lit span covers the written word exactly, accent included.
+    @Test
+    fun aFrenchQueryTypedWithoutAccentsLightsTheAccentedWordWhole() {
+        val hamidullah = "(Ces jours sont) le mois de Ramad\u00E2n au cours duquel le Coran a \u00E9t\u00E9 descendu"
+        assertEquals(listOf("Ramad\u00E2n"), highlighted(hamidullah, "ramadan", "fr"))
+        assertEquals(listOf("Ramad\u00E2n"), highlighted(hamidullah, "RAMADAN", "fr"))
+        assertEquals(listOf("\u00E9t\u00E9"), highlighted(hamidullah, "ete", "fr"))
+        assertEquals(listOf("mois de Ramad\u00E2n"), highlighted(hamidullah, "mois de ramadan", "fr"))
+        assertEquals(listOf("Ramad\u00E2n"), highlighted(hamidullah, "ramad\u00E2n", "fr"))
+    }
+
+
     // ur.junagarhi's 1:3 ends with its words for "merciful", their lam alef one presentation form
     // (U+FEFB): the phrase typed on an Urdu keyboard lights them whole, that last character too.
     @Test
