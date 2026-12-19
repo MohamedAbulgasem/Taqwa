@@ -1,17 +1,21 @@
 package world.taqwa.app.recitation
 
+import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.content.pm.ServiceInfo
 import android.os.Handler
 import android.os.Looper
 import android.os.Bundle
+import androidx.core.app.NotificationCompat
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.common.util.Util
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.drm.DrmSessionManagerProvider
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
@@ -196,6 +200,70 @@ class RecitationService : MediaSessionService() {
             launch,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
+    }
+
+    /**
+     * A media button while the player has nothing to play: Android's promise is kept, and the
+     * service goes, quietly, without handing the press to Media3 ([quietStopFor]).
+     *
+     * Below Android 12 a headset's or a car's Play reaches this service even after Android has
+     * ended Taqwa. With no media-button receiver in the manifest, Media3 gives the session a
+     * `PendingIntent.getForegroundService` to this service as its receiver, and Android keeps the
+     * last session's: the press starts the service in the foreground, and reaches the empty player
+     * [onCreate] built. Media3's own `onStartCommand` posts the press to the session and returns.
+     * A play on an empty player asks `Callback.onPlaybackResumption`, which this service leaves
+     * unanswered (resuming the last surah is not built), so nothing plays, no notification goes
+     * up, and nothing calls `startForeground`. Seconds later Android ends Taqwa with
+     * "Context.startForegroundService() did not then call Service.startForeground()": a crash,
+     * from a button in the car, hours after Taqwa was last used. The paused notification Media3
+     * leaves up after its ten minutes outlives the process as well, and its Play is the same
+     * start.
+     *
+     * Stopping alone does not keep the promise: Android ends an app whose service stops before
+     * `startForeground` the same way. So this does what Media3's own private shutdown does: into
+     * the foreground under a notification nobody sees, straight out of it, and gone. The
+     * notification is on Media3's channel, the one the first play made (made again under Media3's
+     * own name for it, should it be missing), with the media notification's id, so a paused
+     * notification the ended process left behind goes with it. Android 12 and later defer showing
+     * it; below that it is gone in the same breath. Android 12 and later may refuse the foreground
+     * to a start from the background it never promised it to: then there is no promise to keep,
+     * and the stop goes on.
+     *
+     * `onStartCommand` is `@CallSuper` for the lifecycle's start and for Media3's handling of the
+     * press. A service that is stopping, with a press there is nothing to apply to, needs neither,
+     * so only this branch leaves it out.
+     */
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        if (!quietStopFor(intent?.action, session?.player?.mediaItemCount ?: 0)) {
+            return super.onStartCommand(intent, flags, startId)
+        }
+        val channel = DefaultMediaNotificationProvider.DEFAULT_CHANNEL_ID
+        Util.ensureNotificationChannel(
+            getSystemService(NotificationManager::class.java),
+            channel,
+            getString(DefaultMediaNotificationProvider.DEFAULT_CHANNEL_NAME_RESOURCE_ID),
+        )
+        val unseen = NotificationCompat.Builder(this, channel)
+            .setSmallIcon(notificationSmallIconResId)
+            .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_DEFERRED)
+            .setVisibility(NotificationCompat.VISIBILITY_SECRET)
+            .setOnlyAlertOnce(true)
+            .build()
+        try {
+            Util.setForegroundServiceNotification(
+                this,
+                MEDIA_NOTIFICATION_ID,
+                unseen,
+                ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK,
+                "mediaPlayback",
+            )
+            Util.stopForeground(this, /* removeNotification = */ true)
+        } catch (_: IllegalStateException) {
+            // Refused the foreground (Android 12+): nothing was promised, and nothing is up.
+        }
+        releaseSession()
+        stopSelf()
+        return START_NOT_STICKY
     }
 
     /**
@@ -482,6 +550,15 @@ class RecitationService : MediaSessionService() {
         internal const val MEDIA_NOTIFICATION_ID = 770_100
     }
 }
+
+/**
+ * Whether [RecitationService] answers a start by stopping, quietly, instead of handing it to
+ * Media3: a media button while its player has nothing to play. With a surah loaded the press is
+ * Media3's to apply (the notification's own Play and Pause come this way too), and every other
+ * start is Media3's as well.
+ */
+internal fun quietStopFor(action: String?, itemCount: Int): Boolean =
+    action == Intent.ACTION_MEDIA_BUTTON && itemCount == 0
 
 /** What a controller connecting to [RecitationService] is given; see [controllerAccess]. */
 internal enum class ControllerAccess(
