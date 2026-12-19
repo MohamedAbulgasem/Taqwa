@@ -359,6 +359,20 @@ actual class RecitationPlayer actual constructor(
 
     actual fun play() {
         val built = queue ?: return
+        // A Play in the end hold (WP60): the surah is over, and what plays next is the controller's
+        // answer, the breath or the next surah's landing. Playing the ended item again sounded
+        // nothing, showed Pause over the silence and read as the reader's move, so the next surah
+        // never came. So it takes back a pause made in the hold, as the end of an interruption
+        // does, and starts nothing; the bar and the lock screen stay on Play. It still stops a
+        // clip, as every Play does (WP39). A move (an ayah tap, Previous, a seek) goes through
+        // [go] and plays the ended surah again.
+        if (ended) {
+            pausedAtEnd = false
+            pausedByInterruption = false
+            IosAudioSession.recitationSounds()
+            publish()
+            return
+        }
         wantsPlay = true
         pausedByInterruption = false
         pausedAtEnd = false

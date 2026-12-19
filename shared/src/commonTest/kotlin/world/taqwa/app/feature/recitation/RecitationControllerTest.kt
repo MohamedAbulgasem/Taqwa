@@ -93,6 +93,12 @@ class RecitationControllerTest {
         /** A lock screen, headset or car pressing previous or next. */
         fun press(skip: SurahSkip) { _skips.tryEmit(skip) }
 
+        /**
+         * The iPhone's Play in the hold (WP60): it takes back a pause made there and sounds nothing,
+         * so the hold stands for the controller's breath or landing. Off, it is Android's (see [play]).
+         */
+        var playInHoldSoundsNothing = false
+
         private val _surahEnds = MutableSharedFlow<Int>(extraBufferCapacity = 4)
         override val surahEnds: Flow<Int> = _surahEnds
 
@@ -190,6 +196,10 @@ class RecitationControllerTest {
         var pauses = 0
         override fun play() {
             plays++
+            if (playInHoldSoundsNothing && holding) {
+                _state.value = _state.value.copy(pausedAtEnd = false)
+                return
+            }
             // Android's Play in the hold plays the ended surah's last ayah again (Media3 seeks an
             // ended player back first), and the hold is over: a pause after it is an ordinary one.
             holding = false
@@ -2214,6 +2224,56 @@ class RecitationControllerTest {
             harness.library.put("ar.alafasy", setOf(1, 2))
             assertEquals(Triple("ar.alafasy", 2, 1), harness.player.loads.last())
             assertEquals(0, harness.player.stops)
+        }
+
+    /**
+     * The iPhone's Play in the onward hold (WP60): it takes back the pause and sounds nothing, so the
+     * hold is not taken for a move and the next surah plays when it lands. The iPhone player has no
+     * seam of its own, so this pins what its fix relies on.
+     */
+    @Test
+    fun `a play in the onward hold that sounds nothing lets the next surah play when it lands`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val harness = Harness()
+            harness.settings.stored.value = RecitationSettings(autoDownload = true, autoDownloadAsked = true)
+            harness.library.put("ar.alafasy", setOf(1))
+            harness.player.playInHoldSoundsNothing = true
+            val controller = controller(harness, backgroundScope)
+            controller.requestPlay(1, 7)
+            harness.player.playOut()
+            advanceTimeBy(SURAH_BREATH_MS + 1)
+            assertEquals(1, harness.player.keeps)
+            harness.player.pause()
+            assertTrue(harness.player.state.value.pausedAtEnd)
+
+            harness.player.play()
+            assertFalse(harness.player.state.value.pausedAtEnd)
+            assertFalse(harness.player.state.value.playing)
+            harness.library.put("ar.alafasy", setOf(1, 2))
+
+            assertEquals(Triple("ar.alafasy", 2, 1), harness.player.loads.last())
+            assertTrue(harness.player.state.value.playing)
+            assertEquals(2, controller.state.value.bar?.surah)
+        }
+
+    /** The same Play in the breath (WP38's card ios-play-in-end-hold): the next surah starts after it. */
+    @Test
+    fun `a play in the breath that sounds nothing lets the next surah start after it`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val harness = Harness()
+            harness.library.put("ar.alafasy", setOf(1, 2))
+            harness.player.playInHoldSoundsNothing = true
+            val controller = controller(harness, backgroundScope)
+            controller.requestPlay(1, 7)
+            harness.player.playOut()
+
+            harness.player.play()
+            assertFalse(harness.player.state.value.playing)
+            advanceTimeBy(SURAH_BREATH_MS + 1)
+
+            assertEquals(Triple("ar.alafasy", 2, 1), harness.player.loads.last())
+            assertTrue(harness.player.state.value.playing)
+            assertEquals(2, controller.state.value.bar?.surah)
         }
 
     /**
