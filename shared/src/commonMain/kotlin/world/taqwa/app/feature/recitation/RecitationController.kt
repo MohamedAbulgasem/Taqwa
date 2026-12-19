@@ -967,6 +967,11 @@ class RecitationController(
                 player.stop()
                 return@launch
             }
+            // The setting is read before the library is asked (R1-2's shape, WP35): a next surah
+            // that lands while it is read goes on after the breath, as it would have a moment
+            // earlier, rather than being fetched again and left waiting on a library that has
+            // already said so.
+            val fetch = next !in downloaded.value && settings.settings.first().autoDownload
             if (next in downloaded.value) {
                 pending = null
                 delay(SURAH_BREATH_MS)
@@ -990,7 +995,7 @@ class RecitationController(
                 }
                 return@launch
             }
-            if (settings.settings.first().autoDownload) {
+            if (fetch) {
                 pending = PendingPlay(voice.id, next, 1)
                 askedAgain(DownloadKey(voice.id, next))
                 downloader.enqueue(DownloadKey(voice.id, next), allowMobileOnce = false)

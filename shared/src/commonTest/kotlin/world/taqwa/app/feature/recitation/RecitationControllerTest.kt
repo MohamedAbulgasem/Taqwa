@@ -4122,4 +4122,62 @@ class RecitationControllerTest {
             assertEquals(listOf(Triple("ar.husary", 2, 255)), harness.player.loads.filter { it.first == "ar.husary" })
             assertNull(controller.state.value.sheet)
         }
+
+    // ── WP35: the next surah landing while the setting is read (WP22's F1) ─────────────
+
+    /**
+     * Without asking, the next surah landing in the instant the one before it plays out (R1-2's
+     * shape, in the move on): it was not on the phone when the surah ended, and it landed while
+     * the setting was being read. It plays on after the breath, as it would have a moment earlier:
+     * it is not fetched again, and no promise is left behind to start it when some other surah
+     * lands later.
+     */
+    @Test
+    fun `a next surah that lands while the setting is read plays on and is not fetched again`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val harness = Harness()
+            harness.settings.stored.value = RecitationSettings(autoDownload = true, autoDownloadAsked = true)
+            harness.library.put("ar.alafasy", setOf(1))
+            val controller = controller(harness, backgroundScope)
+            controller.requestPlay(1, 1)
+            harness.downloader.emit(mapOf(DownloadKey("ar.alafasy", 2) to DownloadState.Verifying))
+            val reading = CompletableDeferred<Unit>()
+            harness.settings.readGate = reading
+
+            harness.player.playOut()
+            harness.library.put("ar.alafasy", setOf(1, 2))
+            harness.downloader.emit(emptyMap())
+            reading.complete(Unit)
+            advanceTimeBy(SURAH_BREATH_MS + 1)
+
+            assertEquals(listOf(Triple("ar.alafasy", 1, 1), Triple("ar.alafasy", 2, 1)), harness.player.loads)
+            assertTrue(harness.downloader.enqueued.isEmpty())
+            assertEquals(0, harness.player.stops)
+            harness.library.put("ar.alafasy", setOf(1, 2, 112))
+            assertEquals(2, harness.player.loads.size)
+        }
+
+    /**
+     * The same instant with downloads on request: the next surah is on the phone by the time the
+     * move on is decided, so it plays on, as a tap on Next would play it, rather than the
+     * recitation ending.
+     */
+    @Test
+    fun `with downloads on request a next surah that lands while the setting is read still plays on`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val harness = Harness()
+            harness.library.put("ar.alafasy", setOf(1))
+            val controller = controller(harness, backgroundScope)
+            controller.requestPlay(1, 1)
+            val reading = CompletableDeferred<Unit>()
+            harness.settings.readGate = reading
+
+            harness.player.playOut()
+            harness.library.put("ar.alafasy", setOf(1, 2))
+            reading.complete(Unit)
+            advanceTimeBy(SURAH_BREATH_MS + 1)
+
+            assertEquals(listOf(Triple("ar.alafasy", 1, 1), Triple("ar.alafasy", 2, 1)), harness.player.loads)
+            assertEquals(0, harness.player.stops)
+        }
 }
