@@ -229,6 +229,12 @@ class RecitationService : MediaSessionService() {
      * to a start from the background it never promised it to: then there is no promise to keep,
      * and the stop goes on.
      *
+     * The stop is for this start alone (`stopSelf(startId)`). A key's press and its release are
+     * two starts, and each makes the promise again: one that reached Android after this one's
+     * `startForeground` would be stopped under a promise still standing, and Android ends Taqwa
+     * for that the same way. So the service stays for it, and it comes here in turn, keeps its
+     * own promise and goes.
+     *
      * `onStartCommand` is `@CallSuper` for the lifecycle's start and for Media3's handling of the
      * press. A service that is stopping, with a press there is nothing to apply to, needs neither,
      * so only this branch leaves it out.
@@ -262,7 +268,7 @@ class RecitationService : MediaSessionService() {
             // Refused the foreground (Android 12+): nothing was promised, and nothing is up.
         }
         releaseSession()
-        stopSelf()
+        stopSelf(startId)
         return START_NOT_STICKY
     }
 
