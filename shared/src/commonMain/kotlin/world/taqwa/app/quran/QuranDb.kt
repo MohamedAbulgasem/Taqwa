@@ -10,11 +10,13 @@ object QuranDb {
 
     /**
      * The oldest quran.db that may stand in for the bundled one when copying it fails, on a phone
-     * too full for the copy after an update ([quranFileToOpen]). 5 is the first version sure to
-     * carry the notice table, which came with a02ec39f at 4 without a bump, and the schema has not
-     * changed since: a schema change must raise this in the same commit.
+     * too full for the copy after an update ([quranFileToOpen]). 6 is the first version that
+     * stores Tanzil's own marks: the silent letter's sign is U+06DF, which the drawing code turns
+     * into the ring, where version 5 stored U+0652 and would draw every silent letter as sounded.
+     * The notice table came at 4 (a02ec39f) and the schema has not changed since 5. A change in
+     * the schema or in how marks are stored must raise this in the same commit.
      */
-    const val OLDEST_STAND_IN = 5
+    const val OLDEST_STAND_IN = 6
 }
 
 /**
