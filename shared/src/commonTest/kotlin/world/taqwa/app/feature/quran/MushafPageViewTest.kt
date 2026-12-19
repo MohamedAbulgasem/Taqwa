@@ -85,6 +85,83 @@ class MushafPageViewTest {
         assertEquals(asSet, fitToHeight(20f, 15, 0f, 1000f, pxPerSp = 0f))
     }
 
+    // --- surah bands (hunt-reader-display-2) ---
+
+    @Test
+    fun `a band on a phone page stays 40 dp whatever its name needs`() {
+        assertEquals(100f, surahBandPx(minimumPx = 100f, nameLinePx = 150f, hairlinePx = 2.5f, wide = false))
+    }
+
+    @Test
+    fun `a band on a wide frame holds its name whole between its hairlines`() {
+        // 130 px of the name's line and two 2.5 px hairlines.
+        assertEquals(135f, surahBandPx(minimumPx = 100f, nameLinePx = 130f, hairlinePx = 2.5f, wide = true))
+        // In whole pixels, so it is drawn as tall as it is counted.
+        assertEquals(136f, surahBandPx(minimumPx = 100f, nameLinePx = 130.4f, hairlinePx = 2.5f, wide = true))
+    }
+
+    @Test
+    fun `a band on a wide frame keeps its 40 dp while the name fits in it`() {
+        assertEquals(100f, surahBandPx(minimumPx = 100f, nameLinePx = 90f, hairlinePx = 2.5f, wide = true))
+    }
+
+    @Test
+    fun `a frame is wide from where the base size stops following its width`() {
+        // A Pixel 8 Pro held upright, and a 480 dp phone: 388 and 420 dp of frame.
+        assertFalse(isWideFrame(388f))
+        assertFalse(isWideFrame(420f))
+        // Past 421 dp the base size is at its largest; a tablet's 600 dp column leaves 572 dp.
+        assertTrue(isWideFrame(422f))
+        assertTrue(isWideFrame(572f))
+    }
+
+    @Test
+    fun `bands of one height are fitted exactly as fitToHeight fits them`() {
+        for (available in 300..2000 step 17) {
+            for (size in listOf(14f, 20f, 28.5f, 34f)) {
+                for (bands in 0..2) {
+                    val expected = fitToHeight(size, 13, 100f * bands + 30f, available.toFloat(), pxPerSp = 2.5f)
+                    assertEquals(expected, fitToHeightWithBands(size, 13, bands, 30f, { 100f }, available.toFloat(), pxPerSp = 2.5f))
+                }
+            }
+        }
+    }
+
+    @Test
+    fun `bands that grow with the size are counted at the size the page is set at`() {
+        // A band 4 px per sp of the page tall: counted at the width's 34 sp, two of them leave too
+        // little room, and the page is set smaller.
+        val band = { sizeSp: Float -> 4f * sizeSp + 5f }
+        val fitted = fitToHeightWithBands(34f, 13, 2, 0f, band, 1500f, pxPerSp = 2.5f)
+        assertFalse(fitted.scrolls)
+        assertTrue(fitted.sizeSp < 34f, "size ${fitted.sizeSp}")
+        // Fitted again with its bands counted at the size it is set at, it comes out the same.
+        assertEquals(fitted, fitToHeight(fitted.sizeSp, 13, 2 * band(fitted.sizeSp), 1500f, pxPerSp = 2.5f))
+        // And its rows and bands fit the frame.
+        assertTrue(13 * fitted.lineMultiple * fitted.sizeSp * 2.5f + 2 * band(fitted.sizeSp) <= 1500f)
+    }
+
+    @Test
+    fun `growing bands let the page be set as large as they fit beside it`() {
+        // Counted at the width's 34 sp the two bands leave room for 23 sp; counted at each size
+        // below it they are smaller, and the page fits at 24.5 sp.
+        val band = { sizeSp: Float -> 4f * sizeSp + 5f }
+        val fitted = fitToHeightWithBands(34f, 13, 2, 0f, band, 1500f, pxPerSp = 2.5f)
+        assertEquals(24.5f, fitted.sizeSp)
+        // Half a step larger, with its bands counted at that size, the page would not fit.
+        val larger = fitted.sizeSp + 0.5f
+        assertTrue(fitToHeight(larger, 13, 2 * band(larger), 1500f, pxPerSp = 2.5f).sizeSp < larger)
+    }
+
+    @Test
+    fun `a page whose growing bands leave no readable size scrolls at the size the width gave`() {
+        val band = { sizeSp: Float -> 4f * sizeSp + 5f }
+        assertEquals(
+            VerticalFit(34f, PREFERRED_LINE_MULTIPLE, scrolls = true),
+            fitToHeightWithBands(34f, 13, 2, 0f, band, 300f, pxPerSp = 2.5f),
+        )
+    }
+
     // --- fittedSize ---
 
     @Test

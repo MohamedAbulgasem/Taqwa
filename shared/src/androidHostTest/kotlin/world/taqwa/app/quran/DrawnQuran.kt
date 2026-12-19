@@ -33,6 +33,9 @@ internal object DrawnQuran {
 
     val pages: List<MushafPage> by lazy { runBlocking { (1..604).map { repo.page(it) } } }
 
+    /** The 114 surahs in order, each with the name its band draws. */
+    val surahs: List<Surah> by lazy { runBlocking { repo.surahs() } }
+
     /** One Mushaf word as the page draws it. */
     data class DrawnWord(val page: Int, val line: Int, val word: LineWord, val drawn: String)
 

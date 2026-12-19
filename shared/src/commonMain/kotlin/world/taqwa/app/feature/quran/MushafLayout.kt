@@ -5,6 +5,7 @@ import world.taqwa.app.quran.LineWord
 import world.taqwa.app.quran.MushafLine
 import world.taqwa.app.quran.MushafPage
 import world.taqwa.app.widget.QuranPlace
+import kotlin.math.ceil
 import kotlin.math.floor
 
 /**
@@ -94,6 +95,46 @@ internal fun fitToHeight(
     // The half-step down leaves a little room over; the lines take it back rather than the
     // page ending short of its frame.
     return VerticalFit(smaller, multipleThatFills(smaller).coerceAtMost(PREFERRED_LINE_MULTIPLE), scrolls = false)
+}
+
+/**
+ * A surah band's height in pixels (spec §2.4). On a phone's page it is [minimumPx], the 40 dp the
+ * band has always had, which holds every surah's name at every size a phone sets its page at
+ * (MushafFitDbTest). On a [wide] frame the page is set larger than any phone sets it, and the band
+ * also holds the name's whole line, [nameLinePx], between its two hairlines, [hairlinePx] each,
+ * when that is taller: in whole pixels, so the band is drawn exactly as tall as the page counts it.
+ */
+internal fun surahBandPx(minimumPx: Float, nameLinePx: Float, hairlinePx: Float, wide: Boolean): Float =
+    if (wide) maxOf(minimumPx, ceil(nameLinePx + 2f * hairlinePx)) else minimumPx
+
+/**
+ * [fitToHeight] for a page whose surah bands grow with its size: [bandPx] is one band's height at a
+ * size, and [gapsPx] the gaps pages 1 and 2 keep. The bands are counted at the size the page is set
+ * at. Counted at the width's size they may leave room only for a smaller size, where they are
+ * smaller themselves; so from there the page is tried half a step larger at a time, its bands
+ * counted at each size, and set at the largest size at which its rows and bands fit. Bands no taller
+ * at the smaller size, as on every phone's page, leave the page exactly as [fitToHeight] sets it.
+ */
+internal fun fitToHeightWithBands(
+    sizeSp: Float,
+    textRows: Int,
+    bands: Int,
+    gapsPx: Float,
+    bandPx: (Float) -> Float,
+    availablePx: Float,
+    pxPerSp: Float,
+): VerticalFit {
+    if (bands == 0) return fitToHeight(sizeSp, textRows, gapsPx, availablePx, pxPerSp)
+    fun fitAt(size: Float) = fitToHeight(size, textRows, bandPx(size) * bands + gapsPx, availablePx, pxPerSp)
+    val atWidth = fitAt(sizeSp)
+    if (atWidth.scrolls || atWidth.sizeSp == sizeSp || bandPx(atWidth.sizeSp) == bandPx(sizeSp)) return atWidth
+    var fit = fitAt(atWidth.sizeSp)
+    while (fit.sizeSp + SIZE_STEP_SP < sizeSp) {
+        val larger = fitAt(fit.sizeSp + SIZE_STEP_SP)
+        if (larger.scrolls || larger.sizeSp < fit.sizeSp + SIZE_STEP_SP) break
+        fit = larger
+    }
+    return fit
 }
 
 /**

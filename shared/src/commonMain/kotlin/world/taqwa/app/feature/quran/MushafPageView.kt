@@ -108,8 +108,31 @@ private const val REFERENCE_BASE_SP = 28f
 private const val MIN_BASE_SP = 20f
 private const val MAX_BASE_SP = 34f
 
-/** A surah band's height: the one row of a page that does not follow the font size. */
+/** A surah band's height on a phone's page: the one row of that page that does not follow the font
+ * size. On a wide frame the band also holds its name's whole line ([surahBandPx]). */
 private val SurahBandHeight = 40.dp
+
+/** The band's hairline, drawn inside its height above and below the name. */
+private val SurahBandHairline = 1.dp
+
+/** A surah's name on its band, as a share of the page's size. */
+private const val SURAH_NAME_SCALE = 0.85f
+
+/** One word in the Mushaf face, the word for "surah", measured for the height of the line a surah's
+ * name takes. Every letter of every name is in that face but one, Aal-Imraan's madda alef; where the
+ * phone draws that name in its own Arabic face instead, the line is no taller (MushafFitDbTest,
+ * MushafSurahBandTest). */
+private const val FACE_LINE_SAMPLE = "\u0633\u0648\u0631\u0629"
+
+/**
+ * Whether a frame [frameWidthDp] wide sets its page larger than a phone held upright does: wide
+ * enough that the base size (spec §5.1) has reached [MAX_BASE_SP] and no longer follows the width,
+ * past 421 dp. A phone held upright at its usual display size stays below it (a 480 dp screen leaves
+ * a 420 dp frame); a phone held sideways and a tablet, whose 600 dp column leaves a 572 dp frame,
+ * reach it.
+ */
+internal fun isWideFrame(frameWidthDp: Float): Boolean =
+    REFERENCE_BASE_SP * (frameWidthDp / REFERENCE_FRAME_WIDTH_DP) >= MAX_BASE_SP
 
 /** The gap pages 1 and 2 keep between their few lines, where every other page spreads evenly. */
 private val OpeningPageGap = 6.dp
@@ -258,7 +281,7 @@ fun MushafPageView(
                         ) {
                             page.lines.forEachIndexed { index, line ->
                                 when (line.type) {
-                                    LineType.SURAH -> line.surah?.let(surahOf)?.let { SurahBand(it, layout.sizeSp, family) }
+                                    LineType.SURAH -> line.surah?.let(surahOf)?.let { SurahBand(it, layout.sizeSp, family, layout.bandHeight) }
                                     // face: Hafs, the Quran's own (spec rule 3), in every interface.
                                     LineType.BASMALA -> BasicText(
                                         HafsSpelling.forDrawing(basmala, following[index], QuranPlace(1, 1)),
@@ -347,6 +370,8 @@ internal class PageLayout(
     /** The frame is too short for a readable page at any setting, so the rows scroll. */
     val scrolls: Boolean,
     val lines: Map<Int, PlacedLine>,
+    /** Each surah band's height, as the page counted it ([surahBandPx]). */
+    val bandHeight: Dp,
 )
 
 /**
@@ -384,14 +409,21 @@ private fun layoutPage(
         measure(AnnotatedString(line.text.orEmpty()), base).size.width.toFloat()
     } ?: 0f
     val byWidth = fittedSize(base, widestAtBase, frameWidthPx)
+    // A surah band at a size: 40 dp on a phone's page; on a wide frame, as tall as its name's line
+    // too, so the height fit counts the band SurahBand draws, at the size the page is set at.
+    val wide = isWideFrame(frameWidthPx / density.density)
+    fun bandPx(sizeSp: Float): Float = with(density) {
+        val nameLinePx = if (wide) measure(AnnotatedString(FACE_LINE_SAMPLE), sizeSp * SURAH_NAME_SCALE).size.height.toFloat() else 0f
+        surahBandPx(SurahBandHeight.toPx(), nameLinePx, SurahBandHairline.toPx(), wide)
+    }
+    val bands = page.lines.count { it.type == LineType.SURAH }
     val fit = if (availableHeightPx == null) {
         VerticalFit(byWidth, PREFERRED_LINE_MULTIPLE, scrolls = false)
     } else {
-        val bands = page.lines.count { it.type == LineType.SURAH }
         val fontRows = page.lines.size - bands
         val gaps = if (page.number <= 2) (page.lines.size - 1).coerceAtLeast(0) else 0
-        val fixedPx = with(density) { SurahBandHeight.toPx() * bands + OpeningPageGap.toPx() * gaps }
-        fitToHeight(byWidth, fontRows, fixedPx, availableHeightPx, pxPerSp = density.density * density.fontScale)
+        val gapsPx = with(density) { OpeningPageGap.toPx() * gaps }
+        fitToHeightWithBands(byWidth, fontRows, bands, gapsPx, ::bandPx, availableHeightPx, pxPerSp = density.density * density.fontScale)
     }
     val size = fit.sizeSp
 
@@ -405,7 +437,8 @@ private fun layoutPage(
         val naturalGap = ((whole - widths.sum()) / gaps).coerceAtLeast(0f)
         index to PlacedLine(words, placeWords(widths, frameWidthPx, naturalGap, isJustified(page, line)))
     }
-    return PageLayout(size, fit.lineMultiple, fit.scrolls, lines)
+    val bandHeight = if (wide && bands > 0) with(density) { bandPx(size).toDp() } else SurahBandHeight
+    return PageLayout(size, fit.lineMultiple, fit.scrolls, lines, bandHeight)
 }
 
 /** The word's text with its trailing ayah digits, if any, in the accent colour: the Hafs font
@@ -629,10 +662,11 @@ private fun PageCaptionSurahName(surah: Surah) {
 /**
  * A surah's opening band (spec §2.4): the name in the Mushaf font, framed, with the ayah count and
  * the revelation place on its sides — the printed page's own header ornament, drawn in hairlines
- * rather than as a picture.
+ * rather than as a picture. [height] is the one the page counted for it ([PageLayout.bandHeight]):
+ * 40 dp on a phone's page, and on a wide frame tall enough for the name's whole line.
  */
 @Composable
-internal fun SurahBand(surah: Surah, sizeSp: Float, family: FontFamily) {
+internal fun SurahBand(surah: Surah, sizeSp: Float, family: FontFamily, height: Dp = SurahBandHeight) {
     val colors = LocalTaqwaColors.current
     // "7 ayahs" for a screen reader, in the interface's digits: the band prints the bare numeral.
     val ayahCount = pluralStringResource(
@@ -643,8 +677,8 @@ internal fun SurahBand(surah: Surah, sizeSp: Float, family: FontFamily) {
     Row(
         Modifier
             .fillMaxWidth()
-            .height(SurahBandHeight)
-            .border(1.dp, colors.hairline, RoundedCornerShape(12.dp))
+            .height(height)
+            .border(SurahBandHairline, colors.hairline, RoundedCornerShape(12.dp))
             .padding(horizontal = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween,
@@ -666,7 +700,7 @@ internal fun SurahBand(surah: Surah, sizeSp: Float, family: FontFamily) {
             surah.nameArabic,
             style = TextStyle(
                 fontFamily = family,
-                fontSize = (sizeSp * 0.85f).sp,
+                fontSize = (sizeSp * SURAH_NAME_SCALE).sp,
                 color = colors.textPrimary,
                 textAlign = TextAlign.Center,
                 textDirection = TextDirection.Rtl,
