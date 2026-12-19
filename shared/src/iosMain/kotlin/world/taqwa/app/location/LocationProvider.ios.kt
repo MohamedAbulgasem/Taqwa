@@ -2,9 +2,9 @@ package world.taqwa.app.location
 
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.useContents
-import kotlinx.coroutines.CancellableContinuation
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import platform.CoreLocation.CLAuthorizationStatus
@@ -19,7 +19,9 @@ import platform.CoreLocation.kCLAuthorizationStatusRestricted
 import platform.Foundation.NSError
 import platform.Foundation.timeIntervalSinceNow
 import platform.darwin.NSObject
-import kotlin.coroutines.resume
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.TimeMark
+import kotlin.time.TimeSource
 
 @OptIn(ExperimentalForeignApi::class)
 internal class IosLocationProvider(
@@ -27,6 +29,12 @@ internal class IosLocationProvider(
     private val authorizationStatus: () -> CLAuthorizationStatus = { CLLocationManager.authorizationStatus() },
     /** Raises the system's dialog. A parameter so the tests can count the dialogs raised. */
     private val askWhenInUse: (CLLocationManager) -> Unit = { it.requestWhenInUseAuthorization() },
+    /** Asks iOS for one fix, which the delegate is given. A parameter so the tests can count the fixes asked for. */
+    private val requestLocation: (CLLocationManager) -> Unit = { it.requestLocation() },
+    /** The last fix iOS holds for the app, with its time. A parameter so the tests can serve an old one. */
+    private val cachedLocation: (CLLocationManager) -> CLLocation? = { it.location },
+    /** How long ago a fix was asked for ([requestFix]). A parameter so the tests can run on virtual time. */
+    private val clock: TimeSource = TimeSource.Monotonic,
 ) : LocationProvider {
 
     private var managerOrNull: CLLocationManager? = null
@@ -52,7 +60,12 @@ internal class IosLocationProvider(
      * and the answer reaches every caller once ([OnePromptAtATime]).
      */
     private val pendingPermission = OnePromptAtATime<LocationPermission>()
-    private var pendingFix: CancellableContinuation<Pair<Double, Double>?>? = null
+
+    /**
+     * The fix asked of iOS and not answered yet, which every ask while it is coming shares ([requestFix]). Only ever
+     * touched on the main thread, where the delegate answers it.
+     */
+    private var pendingFix: FixAsk? = null
 
     /**
      * `CLLocationManager.delegate` is a **weak** reference in Objective-C. A delegate created as
@@ -90,10 +103,11 @@ internal class IosLocationProvider(
         }
     }
 
+    /** iOS answered the fix asked for: every caller still waiting gets [value], and the next ask asks again. */
     private fun resumeFix(value: Pair<Double, Double>?) {
-        val continuation = pendingFix ?: return
+        val asked = pendingFix ?: return
         pendingFix = null
-        if (continuation.isActive) continuation.resume(value)
+        asked.answer.complete(value)
     }
 
     private fun map(status: CLAuthorizationStatus): LocationPermission = when (status) {
@@ -153,7 +167,7 @@ internal class IosLocationProvider(
     override suspend fun currentFix(): LocationFix? {
         if (permission() != LocationPermission.GRANTED) return null
         val manager = manager()
-        val cached = manager.location?.let { location ->
+        val cached = cachedLocation(manager)?.let { location ->
             var lat = 0.0
             var lon = 0.0
             location.coordinate.useContents { lat = latitude; lon = longitude }
@@ -166,16 +180,38 @@ internal class IosLocationProvider(
         return foregroundFix(cached) { requestFix(manager) }
     }
 
+    /**
+     * A new fix, or null when none came within this caller's [FIX_TIMEOUT_MILLIS].
+     *
+     * Every caller that asks while a fix is coming shares it (hunt-concurrency-1). Each ask used to take the one slot
+     * for itself: after a journey, a second tap on Use my location took the fix, and the first tap waited out its 15 s
+     * and stored the old cache as GPS over the new place; and the first tap's limit emptied the slot the second held,
+     * so a fix that came after it reached nobody. Now each caller waits for the shared fix within its own limit, so a
+     * limit or a cancellation ends only that caller's wait.
+     */
     private suspend fun requestFix(manager: CLLocationManager): Pair<Double, Double>? =
         withTimeoutOrNull(FIX_TIMEOUT_MILLIS) {
-            withContext(Dispatchers.Main) {
-                suspendCancellableCoroutine { cont ->
-                    pendingFix = cont
-                    cont.invokeOnCancellation { pendingFix = null }
-                    manager.requestLocation()
-                }
-            }
+            withContext(Dispatchers.Main) { askForFix(manager).await() }
         }
+
+    /**
+     * The fix already asked for, while it was asked for under [FIX_TIMEOUT_MILLIS] ago; otherwise iOS is asked now.
+     * A fix asked for longer ago has gone unanswered past its first caller's limit, but a caller that joined it later
+     * may still be waiting within its own: so iOS is asked again under the same answer, which that caller still gets.
+     */
+    private fun askForFix(manager: CLLocationManager): Deferred<Pair<Double, Double>?> {
+        val asked = pendingFix
+        if (asked != null && asked.askedAt.elapsedNow() < FIX_TIMEOUT_MILLIS.milliseconds) return asked.answer
+        val now = clock.markNow()
+        val ask = asked?.also { it.askedAt = now } ?: FixAsk(now).also { pendingFix = it }
+        requestLocation(manager)
+        return ask.answer
+    }
+
+    /** A fix asked of iOS: the [answer] its callers wait for, and when it was last asked for. */
+    private class FixAsk(var askedAt: TimeMark) {
+        val answer = CompletableDeferred<Pair<Double, Double>?>()
+    }
 
     private companion object {
         const val FIX_TIMEOUT_MILLIS = 15_000L
