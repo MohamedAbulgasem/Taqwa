@@ -27,10 +27,12 @@ import java.io.File
  *
  * A clip holds the audio focus (`AUDIOFOCUS_GAIN_TRANSIENT`, speech) while it plays, so music in
  * another app gives way to it, and lets go of it when the clip ends or is stopped. It also gives
- * way itself: another app's sound taking the focus, or the headphones coming out
- * (`ACTION_AUDIO_BECOMING_NOISY`), stops it, and so does the focus being refused at the start (a
- * call is on). Each of those is reported through `onEnd`, as a clip that cannot play is, so no
- * caller waits for a silent clip.
+ * way itself: another app's sound taking the focus (or the recitation's own player taking it),
+ * or the headphones coming out (`ACTION_AUDIO_BECOMING_NOISY`), stops it, and so does the focus
+ * being refused at the start (a call is on). Each of those is reported through `onInterrupted`,
+ * never `onEnd`, so the recitation the clip paused is not given back into the room (WP39). The
+ * two-argument `play` reports them through `onEnd`, as a clip that cannot play is, so no caller
+ * of it waits for a silent clip.
  */
 actual class ClipPlayer actual constructor() {
 
@@ -44,7 +46,9 @@ actual class ClipPlayer actual constructor() {
         appContext.getSystemService(Context.AUDIO_SERVICE) as? AudioManager
     }
 
-    actual fun play(bytes: ByteArray, onEnd: () -> Unit) {
+    actual fun play(bytes: ByteArray, onEnd: () -> Unit) = play(bytes, onEnd, onEnd)
+
+    actual fun play(bytes: ByteArray, onInterrupted: () -> Unit, onEnd: () -> Unit) {
         stop()
         val path = runCatching {
             file.writeBytes(bytes)
@@ -67,7 +71,7 @@ actual class ClipPlayer actual constructor() {
         val interrupt = {
             if (player === started) {
                 stop()
-                onEnd()
+                onInterrupted()
             }
         }
         try {
@@ -92,9 +96,9 @@ actual class ClipPlayer actual constructor() {
         // The focus is asked for once the clip is known to play, so a clip that cannot be prepared
         // never makes another app pause and resume for nothing.
         if (!takeFocus(attributes) { change -> if (clipStopsOnFocusChange(change)) interrupt() }) {
-            // Refused: a call, say. Nothing sounds, and the clip ends at once.
+            // Refused: a call, say. Nothing sounds, and nothing paused for it is given back.
             runCatching { started.release() }
-            onEnd()
+            onInterrupted()
             return
         }
         player = started

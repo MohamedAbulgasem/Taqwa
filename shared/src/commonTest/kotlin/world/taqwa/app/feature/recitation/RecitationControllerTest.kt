@@ -350,18 +350,33 @@ class RecitationControllerTest {
          * honours a stop; [deliver] does not, to put exactly that end in front of the controller.
          */
         val ends = mutableListOf<() -> Unit>()
+
+        /** The interruption callback of each clip played, beside its end in [ends]. */
+        private val interrupts = mutableListOf<() -> Unit>()
         private var live: Int? = null
 
         /** A clip that cannot be played: the platform players call the end before `play` returns. */
         var endsAtOnce = false
-        override fun play(bytes: ByteArray, onEnd: () -> Unit) {
+
+        /**
+         * The phone refusing the clip the audio at the start, as Android refuses the focus during a
+         * call: nothing sounds, and the player says so through the interruption before `play`
+         * returns.
+         */
+        var refuses = false
+
+        /** The old form, as the platform players keep it: whatever cuts the clip short ends it. */
+        override fun play(bytes: ByteArray, onEnd: () -> Unit) = play(bytes, onEnd, onEnd)
+
+        override fun play(bytes: ByteArray, onInterrupted: () -> Unit, onEnd: () -> Unit) {
             played++
             heard += bytes
             ends += onEnd
-            if (endsAtOnce) {
-                onEnd()
-            } else {
-                live = ends.lastIndex
+            interrupts += onInterrupted
+            when {
+                endsAtOnce -> onEnd()
+                refuses -> onInterrupted()
+                else -> live = ends.lastIndex
             }
         }
         override fun stop() {
@@ -374,6 +389,17 @@ class RecitationControllerTest {
             val index = live ?: return
             live = null
             ends[index]()
+        }
+
+        /**
+         * The phone taking the audio from the clip: another app's sound, the headphones pulled out,
+         * a call, or the recitation itself starting to sound. The platform stops it and says so,
+         * which is not an end.
+         */
+        fun interrupt() {
+            val index = live ?: return
+            live = null
+            interrupts[index]()
         }
 
         /** The end of the [index]th clip played, whether or not it was stopped or replaced since. */
@@ -3455,6 +3481,120 @@ class RecitationControllerTest {
             assertEquals(playsBefore, harness.player.plays)
             assertFalse(harness.player.state.value.playing)
             assertEquals(37, harness.player.state.value.surah)
+        }
+
+    // ── WP39: a clip the phone cuts short gives nothing back (WP24's controller half) ──────
+
+    @Test
+    fun `an adhkar clip cut short by the phone leaves the recitation paused`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val harness = Harness()
+            harness.library.put("ar.alafasy", setOf(36))
+            harness.bundleKursi()
+            val controller = controller(harness, backgroundScope)
+            controller.requestPlay(36, 1)
+            controller.playKursi()
+            assertTrue(controller.adhkarPlaying.value)
+
+            harness.clips.interrupt()
+
+            assertFalse(controller.adhkarPlaying.value)
+            assertEquals(1, harness.player.pauses)
+            assertEquals(1, harness.player.plays)
+            assertFalse(harness.player.state.value.playing)
+            // The end of that clip, arriving late, gives nothing back either.
+            harness.clips.deliver(0)
+            assertEquals(1, harness.player.plays)
+        }
+
+    @Test
+    fun `an adhkar clip cut short is not given back by the page turning afterwards`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val harness = Harness()
+            harness.library.put("ar.alafasy", setOf(36))
+            harness.bundleKursi()
+            val controller = controller(harness, backgroundScope)
+            controller.requestPlay(36, 1)
+            controller.playKursi()
+            harness.clips.interrupt()
+
+            controller.stopAdhkar()
+
+            assertEquals(1, harness.player.plays)
+            assertFalse(harness.player.state.value.playing)
+        }
+
+    @Test
+    fun `a clip refused the focus leaves the recitation paused`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val harness = Harness()
+            harness.library.put("ar.alafasy", setOf(36))
+            harness.bundleKursi()
+            harness.clips.refuses = true
+            val controller = controller(harness, backgroundScope)
+            controller.requestPlay(36, 1)
+
+            controller.playKursi()
+
+            assertEquals(1, harness.clips.played)
+            assertFalse(controller.adhkarPlaying.value)
+            assertEquals(1, harness.player.pauses)
+            assertEquals(1, harness.player.plays)
+            assertFalse(harness.player.state.value.playing)
+        }
+
+    @Test
+    fun `a preview cut short by the phone leaves the recitation paused and clears the row`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val harness = Harness()
+            harness.library.put("ar.alafasy", setOf(112))
+            val controller = controller(harness, backgroundScope)
+            controller.requestPlay(112, 1)
+            controller.previewReciter("ar.alafasy")
+            assertEquals("ar.alafasy", controller.state.value.previewing)
+
+            harness.clips.interrupt()
+
+            assertNull(controller.state.value.previewing)
+            assertEquals(1, harness.player.pauses)
+            assertEquals(1, harness.player.plays)
+            assertFalse(harness.player.state.value.playing)
+        }
+
+    @Test
+    fun `a preview cut short does not let its timeout resume the recitation`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val harness = Harness()
+            harness.library.put("ar.alafasy", setOf(112))
+            val controller = controller(harness, backgroundScope)
+            controller.requestPlay(112, 1)
+            controller.previewReciter("ar.alafasy")
+            harness.clips.interrupt()
+
+            testScheduler.advanceTimeBy(60_000)
+            testScheduler.runCurrent()
+
+            assertEquals(1, harness.player.plays)
+        }
+
+    @Test
+    fun `a preview refused the focus leaves the recitation paused`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val harness = Harness()
+            harness.library.put("ar.alafasy", setOf(112))
+            harness.clips.refuses = true
+            val controller = controller(harness, backgroundScope)
+            controller.requestPlay(112, 1)
+
+            controller.previewReciter("ar.alafasy")
+            testScheduler.advanceTimeBy(60_000)
+            testScheduler.runCurrent()
+
+            assertEquals(1, harness.clips.played)
+            assertNull(controller.state.value.previewing)
+            assertEquals(1, harness.player.pauses)
+            assertEquals(1, harness.player.plays)
+            assertFalse(harness.player.state.value.playing)
         }
 
     // ── The speaker tapped while its passage loads ─────────────────────────────────────
