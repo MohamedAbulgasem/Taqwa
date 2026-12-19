@@ -173,11 +173,16 @@ internal object TranslationSearchFold {
 
     /**
      * Another spelling of a word, by language, that the search looks for beside the one typed:
-     * Saheeh spells the month of fasting Ramadhan (2:185), where an English reader types ramadan.
+     * Saheeh and Kemenag spell the month of fasting Ramadhan (2:185),
+     * where an English or Indonesian reader types ramadan.
      * Each pair is in search form, the typed spelling first. Neither spelling holds the other, so
      * their matches never share a letter.
      */
-    private val ALIASES = mapOf("en" to listOf("ramadan" to "ramadhan"))
+    private val ALIASES = mapOf(
+        "en" to listOf("ramadan" to "ramadhan"),
+        // Malay writes Ramadan and Turkish Ramazan, as typed: no alias.
+        "id" to listOf("ramadan" to "ramadhan"),
+    )
 
     /**
      * What the search looks for when [query] is typed into the translation whose language code is

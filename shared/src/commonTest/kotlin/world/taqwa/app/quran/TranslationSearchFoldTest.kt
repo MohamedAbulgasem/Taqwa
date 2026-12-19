@@ -208,4 +208,15 @@ class TranslationSearchFoldTest {
         assertEquals(listOf("ramadan"), TranslationSearchFold.needles("ms", "ramadan"))
         assertEquals(emptyList(), TranslationSearchFold.needles("en", "  "))
     }
+
+    // Kemenag writes Ramadhan in 2:185 and an Indonesian reader types ramadan: the search looks for
+    // both, in Indonesian too. Malay writes Ramadan itself and Turkish Ramazan: neither gets the alias.
+    @Test
+    fun anIndonesianReadersRamadanIsLookedForAsKemenagSpellsItToo() {
+        assertEquals(listOf("ramadan", "ramadhan"), TranslationSearchFold.needles("id", "Ramadan"))
+        assertEquals(listOf("bulan ramadan", "bulan ramadhan"), TranslationSearchFold.needles("id", " bulan ramadan "))
+        assertEquals(listOf("ramadhan"), TranslationSearchFold.needles("id", "ramadhan"))
+        assertEquals(listOf("ramadan"), TranslationSearchFold.needles("ms", "ramadan"))
+        assertEquals(listOf("ramazan"), TranslationSearchFold.needles("tr", "ramazan"))
+    }
 }

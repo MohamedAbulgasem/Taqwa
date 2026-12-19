@@ -265,6 +265,16 @@ class TranslationSearchFoldDbTest {
         for (query in listOf(HI_EYE_TYPED, HI_HERE_TYPED, HI_MOTHER_TYPED)) assertEveryHitIsLit("hi.farooq", query)
     }
 
+    // Kemenag writes Ramadhan in 2:185, and an Indonesian reader types ramadan: it finds what the
+    // written spelling finds, the word lit.
+    @Test
+    fun anIndonesianReadersRamadanFindsTheAyahOfTheMonthOfFasting() = runTest {
+        val written = found("id.indonesian", "ramadhan")
+        assertTrue((2 to 185) in written, written.toString())
+        assertEquals(written, found("id.indonesian", "ramadan"))
+        assertEveryHitIsLit("id.indonesian", "ramadan")
+    }
+
     // Saheeh spells the month of fasting Ramadhan, in 2:185 alone, and an English reader types
     // ramadan: it finds what the written spelling finds, the word lit.
     @Test

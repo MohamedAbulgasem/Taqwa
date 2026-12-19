@@ -239,6 +239,15 @@ class SearchHighlightTest {
     }
 
 
+    // An Indonesian reader's ramadan lights Kemenag's Ramadhan in 2:185.
+    @Test
+    fun anIndonesianReadersRamadanLightsKemenagsRamadhan() {
+        val kemenag = "(Beberapa hari yang ditentukan itu ialah) bulan Ramadhan, bulan yang di dalamnya diturunkan (permulaan) Al Quran"
+        assertEquals(listOf("Ramadhan"), highlighted(kemenag, "ramadan", "id"))
+        assertEquals(listOf("bulan Ramadhan"), highlighted(kemenag, "bulan ramadan", "id"))
+    }
+
+
     // An English reader's ramadan lights Saheeh's Ramadhan in 2:185, and the phrase around it too.
     @Test
     fun anEnglishReadersRamadanLightsSaheehsRamadhan() {
