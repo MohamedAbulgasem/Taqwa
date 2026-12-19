@@ -8,11 +8,22 @@ import platform.AVFAudio.AVAudioPlayer
 import platform.AVFAudio.AVAudioPlayerDelegateProtocol
 import platform.AVFAudio.AVAudioSession
 import platform.AVFAudio.AVAudioSessionCategoryPlayback
+import platform.AVFAudio.AVAudioSessionInterruptionNotification
+import platform.AVFAudio.AVAudioSessionInterruptionTypeBegan
+import platform.AVFAudio.AVAudioSessionInterruptionTypeKey
+import platform.AVFAudio.AVAudioSessionRouteChangeNotification
+import platform.AVFAudio.AVAudioSessionRouteChangeReasonKey
+import platform.AVFAudio.AVAudioSessionRouteChangeReasonOldDeviceUnavailable
 import platform.AVFAudio.AVAudioSessionSetActiveOptionNotifyOthersOnDeactivation
 import platform.AVFAudio.setActive
 import platform.Foundation.NSData
+import platform.Foundation.NSNotification
+import platform.Foundation.NSNotificationCenter
+import platform.Foundation.NSNumber
+import platform.Foundation.NSOperationQueue
 import platform.Foundation.create
 import platform.darwin.NSObject
+import platform.darwin.NSObjectProtocol
 
 /**
  * `AVAudioPlayer` straight from the bytes — no temp file, since the initialiser takes `NSData`.
@@ -26,24 +37,33 @@ import platform.darwin.NSObject
  *
  * A clip that cannot be played — empty, not audio, or refused by the session — ends at once:
  * `onEnd` is called, so a caller waiting for the end is not left waiting in silence.
+ *
+ * While a clip plays, the phone taking the sound from it stops it (WP39): an interruption beginning
+ * (a call, Siri, an alarm) or the headphones coming out. `AVAudioPlayer`, unlike recitation's
+ * `AVPlayer`, does not pause itself for either, so a clip went on through the loudspeaker after an
+ * unplug. Each of those is reported through `onInterrupted`, never `onEnd`, so the recitation the
+ * clip paused is not given back; the two-argument `play` reports them through `onEnd`.
  */
 @OptIn(ExperimentalForeignApi::class, BetaInteropApi::class)
-actual class ClipPlayer actual constructor() {
+actual class ClipPlayer internal constructor(
+    /**
+     * The sound for a clip's bytes, or null when they are not audio: `AVAudioPlayer` in the app,
+     * and a stand-in in the tests, because the simulator's test process cannot sound anything
+     * (`AVAudioPlayer.play()` answers false there, measured for WP39).
+     */
+    private val load: (NSData) -> ClipSound?,
+) {
 
-    private var player: AVAudioPlayer? = null
+    actual constructor() : this(::audioPlayerSound)
 
-    /** `AVAudioPlayer.delegate` is weak, like every Cocoa delegate: held here or the end of the
-     * clip is never heard of. */
-    private var delegate: NSObject? = null
+    private var sound: ClipSound? = null
+
+    /** The observers of the clip now playing, gone with it: see [watch]. */
+    private val watchers = mutableListOf<NSObjectProtocol>()
 
     actual fun play(bytes: ByteArray, onEnd: () -> Unit) = play(bytes, onEnd, onEnd)
 
-    /** Nothing here watches for the phone cutting a clip short: [onInterrupted] is never called. */
-    actual fun play(
-        bytes: ByteArray,
-        @Suppress("UNUSED_PARAMETER") onInterrupted: () -> Unit,
-        onEnd: () -> Unit,
-    ) {
+    actual fun play(bytes: ByteArray, onInterrupted: () -> Unit, onEnd: () -> Unit) {
         if (bytes.isEmpty()) {
             // Nothing to play is an end like any other to whoever is waiting for one.
             stop()
@@ -51,57 +71,86 @@ actual class ClipPlayer actual constructor() {
             return
         }
         // Not `stop()`: that hands the session back, and the next three lines claim it again.
-        player?.stop()
-        player = null
-        delegate = null
+        unwatch()
+        sound?.stop()
+        sound = null
         val data = bytes.usePinned { pinned ->
             NSData.create(bytes = pinned.addressOf(0), length = bytes.size.toULong())
         }
         val session = AVAudioSession.sharedInstance()
         session.setCategory(AVAudioSessionCategoryPlayback, null)
         session.setActive(true, null)
-        // The initialiser answers nil for bytes that are not audio, and Kotlin/Native turns that
-        // nil into a NullPointerException (measured on the simulator, `ClipPlayerTest`): it is the
-        // end of a clip that never began.
-        val started = try {
-            AVAudioPlayer(data = data, error = null)
-        } catch (_: NullPointerException) {
-            null
-        }
+        val started = load(data)
         if (started == null) {
             releaseSession()
             onEnd()
             return
         }
-        val ended = object : NSObject(), AVAudioPlayerDelegateProtocol {
-            override fun audioPlayerDidFinishPlaying(player: AVAudioPlayer, successfully: Boolean) {
-                // Only the clip still in the player: a stopped one has already been let go of.
-                if (this@ClipPlayer.player !== player) return
-                this@ClipPlayer.player = null
-                delegate = null
-                // Before `onEnd`, which may start the next clip and claim the session again.
-                releaseSession()
-                onEnd()
-            }
-        }
-        delegate = ended
-        started.setDelegate(ended)
-        player = started
-        started.prepareToPlay()
-        if (!started.play()) {
-            // The session refused it (an interruption, say): no delegate call is coming.
-            player = null
-            delegate = null
+        sound = started
+        val sounding = started.start {
+            // Only the clip still in the player: a stopped one has already been let go of.
+            if (sound !== started) return@start
+            unwatch()
+            sound = null
+            // Before `onEnd`, which may start the next clip and claim the session again.
             releaseSession()
             onEnd()
         }
+        if (!sounding) {
+            // The session refused it (an interruption, say): no end is coming.
+            sound = null
+            releaseSession()
+            onEnd()
+            return
+        }
+        watch(started, onInterrupted)
     }
 
     actual fun stop() {
-        player?.stop()
-        player = null
-        delegate = null
+        unwatch()
+        sound?.stop()
+        sound = null
         releaseSession()
+    }
+
+    /**
+     * While [started] plays, an interruption beginning or the old route going away (headphones
+     * pulled out, the reason recitation pauses for too) stops it and calls [onInterrupted]. The
+     * notifications come on the main queue, where the clip is played and stopped.
+     */
+    private fun watch(started: ClipSound, onInterrupted: () -> Unit) {
+        val cut = {
+            // Only the clip still playing: one stopped or played out has been let go of.
+            if (sound === started) {
+                stop()
+                onInterrupted()
+            }
+        }
+        val centre = NSNotificationCenter.defaultCenter
+        watchers += centre.addObserverForName(
+            name = AVAudioSessionInterruptionNotification,
+            `object` = null,
+            queue = NSOperationQueue.mainQueue,
+        ) { notification: NSNotification? ->
+            val type = (notification?.userInfo?.get(AVAudioSessionInterruptionTypeKey) as? NSNumber)
+                ?.unsignedLongValue
+            if (type == AVAudioSessionInterruptionTypeBegan) cut()
+        }
+        watchers += centre.addObserverForName(
+            name = AVAudioSessionRouteChangeNotification,
+            `object` = null,
+            queue = NSOperationQueue.mainQueue,
+        ) { notification: NSNotification? ->
+            val reason = (notification?.userInfo?.get(AVAudioSessionRouteChangeReasonKey) as? NSNumber)
+                ?.unsignedLongValue
+            if (reason == AVAudioSessionRouteChangeReasonOldDeviceUnavailable) cut()
+        }
+    }
+
+    private fun unwatch() {
+        val centre = NSNotificationCenter.defaultCenter
+        watchers.forEach { centre.removeObserver(it) }
+        watchers.clear()
     }
 
     /**
@@ -115,5 +164,62 @@ actual class ClipPlayer actual constructor() {
             withOptions = AVAudioSessionSetActiveOptionNotifyOthersOnDeactivation,
             error = null,
         )
+    }
+}
+
+/** What [ClipPlayer] asks of the sound under a clip. */
+internal interface ClipSound {
+
+    /**
+     * Starts the sound; false when it cannot start. [onFinish] is called once, on the main
+     * thread, if it plays to its end, and never after [stop].
+     */
+    fun start(onFinish: () -> Unit): Boolean
+
+    fun stop()
+}
+
+/**
+ * The initialiser answers nil for bytes that are not audio, and Kotlin/Native turns that nil into
+ * a NullPointerException (measured on the simulator, `ClipPlayerTest`): it is the end of a clip
+ * that never began.
+ */
+@OptIn(ExperimentalForeignApi::class)
+private fun audioPlayerSound(data: NSData): ClipSound? {
+    val player = try {
+        AVAudioPlayer(data = data, error = null)
+    } catch (_: NullPointerException) {
+        null
+    } ?: return null
+    return AudioPlayerSound(player)
+}
+
+@OptIn(ExperimentalForeignApi::class)
+private class AudioPlayerSound(private val player: AVAudioPlayer) : ClipSound {
+
+    /** `AVAudioPlayer.delegate` is weak, like every Cocoa delegate: held here or the end of the
+     * clip is never heard of. */
+    private var delegate: NSObject? = null
+
+    override fun start(onFinish: () -> Unit): Boolean {
+        val ended = object : NSObject(), AVAudioPlayerDelegateProtocol {
+            override fun audioPlayerDidFinishPlaying(player: AVAudioPlayer, successfully: Boolean) {
+                // Not after a stop, which has let go of this delegate.
+                if (this@AudioPlayerSound.delegate !== this) return
+                this@AudioPlayerSound.delegate = null
+                onFinish()
+            }
+        }
+        delegate = ended
+        player.setDelegate(ended)
+        player.prepareToPlay()
+        if (player.play()) return true
+        delegate = null
+        return false
+    }
+
+    override fun stop() {
+        player.stop()
+        delegate = null
     }
 }
