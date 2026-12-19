@@ -61,7 +61,10 @@ class WatchDialParityTest {
 
     private fun QiblaUiState.shown(): Shown = when (this) {
         is QiblaUiState.NoSensor -> Shown("NoSensor")
-        is QiblaUiState.Searching -> Shown("Searching", heading = headingDegrees, turn = guidance)
+        // Before the compass vouches for a reading the phone points at nothing, and its heading
+        // means nothing: the watch draws that as searching at NaN.
+        is QiblaUiState.Searching ->
+            Shown("Searching", heading = if (trusted) headingDegrees else Double.NaN, turn = guidance)
         is QiblaUiState.Aligned -> Shown("Aligned", heading = headingDegrees)
         is QiblaUiState.LowAccuracy -> Shown("Low", reason = reason)
         is QiblaUiState.BestEffort -> Shown("BestEffort", reason = reason)
@@ -155,5 +158,34 @@ class WatchDialParityTest {
         assertEquals("Aligned", shown[19].kind)
         assertEquals(Shown("Searching", heading = Double.NaN), shown.last())
         assertEquals(1, buzzes)
+    }
+
+    @Test
+    fun aSecondOfLowReadingsAtTheBearingPointsNeitherUntilBothAreLow() = runTest {
+        // A compass marked low from the first reading, held facing the qibla. The gate starts at
+        // Good and calls the run low only a second in, so until then neither side points, ticks or
+        // buzzes, and then both ask for calibration.
+        val readings = List(21) { i ->
+            CompassReading(bearing, i * 50L, isLowAccuracy = true, lowReason = CompassLowReason.CALIBRATION)
+        }
+        val (shown, buzzes) = replay(readings)
+        shown.dropLast(1).forEach { assertEquals(Shown("Searching", heading = Double.NaN), it) }
+        assertEquals(Shown("Low", reason = CompassLowReason.CALIBRATION), shown.last())
+        assertEquals(0, buzzes)
+    }
+
+    @Test
+    fun bothTakeTheFirstTrustedHeadingAsItIs() = runTest {
+        // Hunt 5's case (candidates-7.md, note 1) on Cape Town's bearing: low readings at 300° for
+        // 600 ms, then good ones at 60°. Both start again from the first heading the compass vouches
+        // for, so neither sweeps through the qibla on the way to 60°, and neither ticks or buzzes.
+        val readings = List(12) { i ->
+            CompassReading(300.0, i * 50L, isLowAccuracy = true, lowReason = CompassLowReason.CALIBRATION)
+        } + List(21) { i -> CompassReading(60.0, 600L + i * 50L, isLowAccuracy = false) }
+        val (shown, buzzes) = replay(readings)
+        shown.take(12).forEach { assertEquals(Shown("Searching", heading = Double.NaN), it) }
+        assertEquals(60.0, shown[12].heading, "the first good reading")
+        assertTrue(shown.none { it.kind == "Aligned" }, "facing the qibla on the way")
+        assertEquals(0, buzzes)
     }
 }
