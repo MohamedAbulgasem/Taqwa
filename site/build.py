@@ -62,7 +62,7 @@ OUT = os.path.join(ROOT, "_site")
 ORIGIN = "https://taqwa.world"
 
 SKIP = {"build.py", "timetables.py", "test_timetables.py", "stores.py", "cities.tsv", "stores.json", "campaigns.py",
-        "campaigns.json", "test_campaigns.py", "test_csp.py", "templates", "pages", "README.md", "__pycache__"}
+        "campaigns.json", "test_campaigns.py", "test_csp.py", "test_build.py", "templates", "pages", "README.md", "__pycache__"}
 
 # The order the picker lists them in: English first, then the app's own order (UiLanguage.kt).
 LANGUAGE_ORDER = ["en", "ar", "fr", "tr", "id", "ur", "bn", "fa", "ms", "hi"]
@@ -156,13 +156,16 @@ def render_markdown(path: str) -> str:
         text = text[meta_match.end():]
     body = markdown.markdown(text, extensions=["smarty"])
     # Bare domains and addresses in the policy become links; the file stays plain text for GitHub.
+    # A GitHub address ends on a letter, digit, slash, hash, equals sign, hyphen or underscore, and
+    # a mail address on a letter, digit or underscore: the full stop, comma or question mark that
+    # ends the sentence stays outside the link.
     body = re.sub(
-        r"(?<![\w/@\"'])((?:github\.com|docs\.github\.com)/[\w./#?=-]+)",
+        r"(?<![\w/@\"'])((?:github\.com|docs\.github\.com)/(?:[\w./#?=-]*[\w/#=-]))",
         lambda m: f'<a href="https://{m.group(1)}">{m.group(1)}</a>',
         body,
     )
     body = re.sub(
-        r"(?<![\w/\"'])([\w.+-]+@[\w-]+\.[\w.]+)",
+        r"(?<![\w/\"'])([\w.+-]+@[\w-]+\.[\w.]*\w)",
         lambda m: f'<a href="mailto:{m.group(1)}">{m.group(1)}</a>',
         body,
     )
@@ -170,6 +173,12 @@ def render_markdown(path: str) -> str:
     if meta:
         page += f'<p class="meta">{html.escape(meta)}</p>\n'
     return f'<main class="wrap prose">\n{page}{body}\n</main>\n'
+
+
+def punctuated_links(doc: str) -> list:
+    """The external addresses in a page that end in a full stop, comma, semicolon or colon: the
+    mark that closed a sentence was taken into the link, and it opens another address."""
+    return [ref for ref in re.findall(r'href="((?:https?://|mailto:)[^"]*)"', doc) if ref[-1] in ".,;:"]
 
 
 EMAIL_LINK = re.compile(r'<a href="mailto:[^"]*"[^>]*>[^<]*</a>')
@@ -642,7 +651,8 @@ def check_site(data: timetables.Timetables) -> int:
     badge in its own words (check_store_badges), and a language row that does not name every
     language in its own name, with its short name beside it where it has one (check_language_rows);
     and a page whose Content-Security-Policy is missing, doubled, loosened for scripts or not covering
-    its inline script, or that holds an event handler, style element or javascript: address (check_csp)."""
+    its inline script, or that holds an event handler, style element or javascript: address (check_csp),
+    and an external address that ends in a full stop, comma, semicolon or colon (punctuated_links)."""
     problems = 0
 
     def problem(message: str) -> None:
@@ -702,6 +712,8 @@ def check_site(data: timetables.Timetables) -> int:
                         f"it while the App Store is {'live' if STORES['app_store'] else 'not live'}")
             for address in unshielded_emails(doc):
                 problem(f"unshielded email: {rel_path} -> {address}")
+            for address in punctuated_links(doc):
+                problem(f"link ends in punctuation: {rel_path} -> {address}")
             for message in check_csp(doc):
                 problem(f"{message} ({rel_path})")
             for ref in third_party_loads(doc):
