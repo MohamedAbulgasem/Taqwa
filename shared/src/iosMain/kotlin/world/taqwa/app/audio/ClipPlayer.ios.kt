@@ -41,8 +41,10 @@ import platform.darwin.NSObjectProtocol
  * While a clip plays, the phone taking the sound from it stops it (WP39): an interruption beginning
  * (a call, Siri, an alarm) or the headphones coming out. `AVAudioPlayer`, unlike recitation's
  * `AVPlayer`, does not pause itself for either, so a clip went on through the loudspeaker after an
- * unplug. Each of those is reported through `onInterrupted`, never `onEnd`, so the recitation the
- * clip paused is not given back; the two-argument `play` reports them through `onEnd`.
+ * unplug. The recitation starting to sound stops it too ([IosAudioSession.recitationSounds]), so
+ * two voices never play at once. Each of those is reported through `onInterrupted`, never `onEnd`,
+ * so the recitation the clip paused is not given back; the two-argument `play` reports them
+ * through `onEnd`.
  */
 @OptIn(ExperimentalForeignApi::class, BetaInteropApi::class)
 actual class ClipPlayer internal constructor(
@@ -60,6 +62,9 @@ actual class ClipPlayer internal constructor(
 
     /** The observers of the clip now playing, gone with it: see [watch]. */
     private val watchers = mutableListOf<NSObjectProtocol>()
+
+    /** How the clip now playing is cut short, also in [IosAudioSession.clipPlaying]'s slot. */
+    private var cutShort: (() -> Unit)? = null
 
     actual fun play(bytes: ByteArray, onEnd: () -> Unit) = play(bytes, onEnd, onEnd)
 
@@ -114,9 +119,10 @@ actual class ClipPlayer internal constructor(
     }
 
     /**
-     * While [started] plays, an interruption beginning or the old route going away (headphones
-     * pulled out, the reason recitation pauses for too) stops it and calls [onInterrupted]. The
-     * notifications come on the main queue, where the clip is played and stopped.
+     * While [started] plays, an interruption beginning, the old route going away (headphones
+     * pulled out, the reason recitation pauses for too) or the recitation starting to sound stops
+     * it and calls [onInterrupted]. The notifications come on the main queue, where the clip is
+     * played and stopped.
      */
     private fun watch(started: ClipSound, onInterrupted: () -> Unit) {
         val cut = {
@@ -126,6 +132,8 @@ actual class ClipPlayer internal constructor(
                 onInterrupted()
             }
         }
+        cutShort = cut
+        IosAudioSession.clipPlaying = cut
         val centre = NSNotificationCenter.defaultCenter
         watchers += centre.addObserverForName(
             name = AVAudioSessionInterruptionNotification,
@@ -151,6 +159,9 @@ actual class ClipPlayer internal constructor(
         val centre = NSNotificationCenter.defaultCenter
         watchers.forEach { centre.removeObserver(it) }
         watchers.clear()
+        // Only its own: the slot may hold a clip that another player has started since.
+        if (IosAudioSession.clipPlaying === cutShort) IosAudioSession.clipPlaying = null
+        cutShort = null
     }
 
     /**

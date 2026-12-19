@@ -132,6 +132,41 @@ class ClipPlayerTest {
         player.stop()
     }
 
+    // ── WP39: the recitation starting to sound stops a clip ─────────────────────────────────
+    //
+    // A Play from the lock screen or an AirPod goes straight to the recitation's player, past the
+    // controller that paused the surah for the clip, so the two would sound at once. The player
+    // calls IosAudioSession.recitationSounds() as it starts to sound.
+
+    @Test
+    fun `the recitation starting to sound stops a clip and reports it cut short`() {
+        val sound = SoundingClip()
+        var interrupted = 0
+        var ended = 0
+        ClipPlayer(load = { sound }).play(CLIP, onInterrupted = { interrupted++ }, onEnd = { ended++ })
+
+        IosAudioSession.recitationSounds()
+
+        assertEquals(1, interrupted)
+        assertEquals(0, ended)
+        assertEquals(1, sound.stops)
+    }
+
+    @Test
+    fun `the recitation sounding after a clip has played out stops nothing`() {
+        val sound = SoundingClip()
+        var interrupted = 0
+        var ended = 0
+        ClipPlayer(load = { sound }).play(CLIP, onInterrupted = { interrupted++ }, onEnd = { ended++ })
+        sound.playOut()
+
+        IosAudioSession.recitationSounds()
+
+        assertEquals(0, interrupted)
+        assertEquals(1, ended)
+        assertEquals(0, sound.stops)
+    }
+
     /** A clip that sounds until it is stopped or [playOut] plays it to its end. */
     private class SoundingClip : ClipSound {
         var stops = 0

@@ -3597,6 +3597,26 @@ class RecitationControllerTest {
             assertFalse(harness.player.state.value.playing)
         }
 
+    @Test
+    fun `a preview the recitation itself interrupts does not play it a second time`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val harness = Harness()
+            harness.library.put("ar.alafasy", setOf(112))
+            val controller = controller(harness, backgroundScope)
+            controller.requestPlay(112, 1)
+            controller.previewReciter("ar.alafasy")
+
+            // The lock screen's Play, or an AirPod squeezed: on the iPhone it goes straight to the
+            // player, which stops the clip as it starts to sound, and the clip reports itself cut
+            // short. The surah is already playing again; the preview's end must not play it twice.
+            harness.player.play()
+            harness.clips.interrupt()
+
+            assertNull(controller.state.value.previewing)
+            assertEquals(2, harness.player.plays)
+            assertTrue(harness.player.state.value.playing)
+        }
+
     // ── The speaker tapped while its passage loads ─────────────────────────────────────
 
     @Test

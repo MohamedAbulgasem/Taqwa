@@ -355,6 +355,9 @@ actual class RecitationPlayer actual constructor(
         pausedByInterruption = false
         pausedAtEnd = false
         activateSession()
+        // A Play from the lock screen or an AirPod comes straight here, past the controller that
+        // paused the surah for a clip: the clip stops rather than sound with it (WP39).
+        IosAudioSession.recitationSounds()
         when {
             // A gap is playing silence: there is no item to start, the wait simply resumes — from
             // where the pause froze it, so the surah's clock does not rewind by the part already
@@ -509,6 +512,8 @@ actual class RecitationPlayer actual constructor(
             wantsPlay = true
             pausedAtEnd = false
         }
+        // The next surah from the lock screen, say: a clip still playing stops (WP39).
+        if (wantsPlay) IosAudioSession.recitationSounds()
         gapJob?.cancel()
         gapJob = null
         stopSpeaking()
