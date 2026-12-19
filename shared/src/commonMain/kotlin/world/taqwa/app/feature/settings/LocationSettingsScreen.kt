@@ -25,6 +25,7 @@ import world.taqwa.app.location.LocationRepository
 import world.taqwa.app.location.locationServicesOn
 import world.taqwa.app.location.openLocationServicesSettings
 import world.taqwa.app.location.rememberLocationPermissionRequester
+import world.taqwa.app.notifications.openAppSettings
 import world.taqwa.app.resources.Res
 import world.taqwa.app.resources.location_choose_city_instead
 import world.taqwa.app.resources.location_city
@@ -61,6 +62,7 @@ fun LocationSettingsScreen(
     onLocationPermission: (LocationPermission) -> Unit,
     onChooseCity: () -> Unit,
     onBack: () -> Unit,
+    onOpenAppSettings: () -> Unit = ::openAppSettings,
 ) {
     // Read on every return to the screen, not only when the place changes (H6-2): a grant lapses while Taqwa is
     // away and comes back from the system's settings, and the switch and the note follow it. Null until the first
@@ -148,6 +150,14 @@ fun LocationSettingsScreen(
                 )
             }
             LocationNote.NONE -> Unit
+        }
+        if (useMyLocation.appSettingsLink) {
+            Spacer(Modifier.height(4.dp))
+            // The Prayer screen's link and destination: to the settings, never to the prompt (5.1.1(iv)).
+            TaqwaTextLink(
+                stringResource(if (isIosPlatform) Res.string.prayer_location_settings_ios else Res.string.prayer_location_settings),
+                onOpenAppSettings,
+            )
         }
     }
 }

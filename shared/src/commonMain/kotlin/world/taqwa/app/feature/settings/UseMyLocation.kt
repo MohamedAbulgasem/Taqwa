@@ -19,7 +19,7 @@ internal enum class UseMyLocationTap {
 internal enum class LocationNote {
     NONE,
 
-    /** location_denied_note, or location_denied_note_ios on the iPhone. */
+    /** location_denied_note, or location_denied_note_ios on the iPhone, with a link to Taqwa's page in the phone's settings under it ([UseMyLocation.appSettingsLink]). */
     DENIED,
 
     /** prayer_location_settings ("Turn on location in Settings"), a link to the phone's Location page. */
@@ -39,7 +39,16 @@ internal enum class LocationNote {
  * where it is. The note says what the tap does: the link while the tap opens the Location page, the denied note once
  * it asks for the permission. A refusal keeps the denied note.
  */
-internal data class UseMyLocation(val on: Boolean, val tap: UseMyLocationTap, val note: LocationNote)
+internal data class UseMyLocation(val on: Boolean, val tap: UseMyLocationTap, val note: LocationNote) {
+    /**
+     * Under the denied note, a link to Taqwa's own page in the phone's settings (WP36). It goes where the denied note
+     * is. On Android, after a permanent refusal (the system answers the switch's tap without a dialog), that page is
+     * the only way back; on the iPhone, which never shows its prompt twice, it is the only way back after any refusal.
+     * The link opens the phone's settings, never the system prompt (App Review 5.1.1(iv)). Not part of equality: it
+     * follows [note].
+     */
+    val appSettingsLink: Boolean get() = note == LocationNote.DENIED
+}
 
 /**
  * [source] is the stored choice; [permission] the screen's last read, null until one has answered. Before then the
