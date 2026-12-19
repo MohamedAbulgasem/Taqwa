@@ -61,4 +61,15 @@ class LocalDigitsTest {
         assertEquals("120", foldDigits("1" + "٢" + "0", 4))
         assertEquals("120", foldDigits("1" + "২" + "०", 4))
     }
+
+    @Test
+    fun aDigitThePlatformWritesInMoreThanOneCharacterStaysAscii() {
+        val wide = object : PlatformFormat {
+            override fun languageTag() = "x"
+            override fun localizedDigits(number: Int) = if (number == 5) "5\u200F" else number.toString()
+            override fun clockTime(hour: Int, minute: Int) = "$hour:$minute"
+        }
+        assertEquals("514", localDigitsShown("514", wide))
+        assertEquals("5:14", BoardTimeTransformation(wide).filter(AnnotatedString("514")).text.text)
+    }
 }

@@ -23,9 +23,12 @@ internal fun foldDigits(typed: String, max: Int): String = buildString {
     }
 }
 
-/** [raw]'s ASCII digits drawn in [format]'s own digits, one character for one. */
+/**
+ * [raw]'s ASCII digits drawn in [format]'s own digits, one character for one. A digit the platform
+ * writes in more than one character stays ASCII, so the offsets of the field never move.
+ */
 internal fun localDigitsShown(raw: String, format: PlatformFormat): String = buildString {
-    for (c in raw) append(if (c in '0'..'9') format.localizedDigits(c - '0') else c.toString())
+    for (c in raw) append(if (c in '0'..'9') format.localizedDigits(c - '0').singleOrNull() ?: c else c)
 }
 
 /** A field that keeps ASCII digits and draws the interface's own. Offsets map to themselves. */

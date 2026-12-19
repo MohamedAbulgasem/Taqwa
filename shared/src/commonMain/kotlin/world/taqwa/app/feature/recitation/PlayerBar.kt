@@ -111,7 +111,6 @@ import world.taqwa.app.resources.recitation_arriving_next
 import world.taqwa.app.resources.recitation_arriving_voice
 import world.taqwa.app.resources.recitation_bar_tafsir
 import world.taqwa.app.resources.recitation_bar_translation
-import world.taqwa.app.resources.recitation_percent
 import world.taqwa.app.resources.recitation_back_to_ayah
 import world.taqwa.app.resources.recitation_play
 

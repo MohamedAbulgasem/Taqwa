@@ -256,10 +256,9 @@ class IosPlatformFormatTest {
     }
 
     // Direction marks (LRM, RLM, ALM) come and go with the platform's data; digits, sign and order
-    // are what the rule is about. A narrow no-break space reads as the plain one.
+    // are what the rule is about. Spaces are kept as the platform writes them.
     private fun plain(text: String) = text
         .filterNot { it == '\u200E' || it == '\u200F' || it == '\u061C' }
-        .replace('\u202F', ' ').replace('\u00A0', ' ')
 
     @Test
     fun aPercentIsWrittenTheWayTheLanguageWritesIt() {
@@ -268,7 +267,9 @@ class IosPlatformFormatTest {
         val arabicPercent = "\u066A"
         assertEquals("45%", plain(format("en_US", "en-US", ClockFormat.TWENTY_FOUR_HOUR).percent(45)))
         assertEquals("%45", plain(format("tr_TR", "tr-TR", ClockFormat.TWENTY_FOUR_HOUR).percent(45)))
-        assertEquals("45 %", plain(format("fr_FR", "fr-FR", ClockFormat.TWENTY_FOUR_HOUR).percent(45)))
+        // French keeps the number and its sign together: a no-break space, narrow or not.
+        val french = plain(format("fr_FR", "fr-FR", ClockFormat.TWENTY_FOUR_HOUR).percent(45))
+        assertTrue(french == "45\u202F%" || french == "45\u00A0%", french)
         assertEquals(arabicIndic + arabicPercent, plain(format("ar_EG", "ar-EG", ClockFormat.TWENTY_FOUR_HOUR).percent(45)))
         assertEquals(persian + arabicPercent, plain(format("fa_IR", "fa-IR", ClockFormat.TWENTY_FOUR_HOUR).percent(45)))
     }
