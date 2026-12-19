@@ -47,6 +47,7 @@ class TranslationSearchFoldTest {
             "en" to "In the name of Allah",
             "bn" to "\u0995\u09B0\u09BE \u09B9\u09DF\u09C7\u099B\u09C7 \u0995\u09C7\u09BE\u09B0\u0986\u09A8 \u0995\u09CB\u09B0\u0986\u09A8 \u09B9\u09AF\u09BC \u09A6\u09C3\u09DD \u09AA\u09CC\u099B\u09C7",
             "ur" to "\u0632\u06CC\u0627\u062F\u0647 \u0633\u0648\u0631\u06C2 \u0632\u06A9\u0648\u0670\u0629 \u06CC\u062D\u064A\u0670 \u0645\u0648\u0633\u0649 \u0643\u062A\u0627\u0628 \u0631\u062D\u0645\u0670\u0646",
+            "ur" to "\u0646\u0627\u0645\u06C1\u0674 \u0627\u0639\u0645\u0627\u0644 \u0632\u0646\u062F\u06AF\u0627\u0646\u06CC\u0674 \u062F\u0646\u06CC\u0627",
             "tr" to "Hayat\u0131n ilki de sonu da Allah'\u0131nd\u0131r. Qur\u2019an \u02BFAli",
             "ur" to "\u0628\u062E\u0634\u0646\u06D2 \u0648\u0627\uFEFB \uFEC7\uFEC6\uFE9B\uFE9A\uFB57\uFB8A\uFE82\uFEA6\uFECE \uFD3E\uFD3F",
             "hi" to "\u0914\u0930 \u092C\u0921\u093C\u0940 \u0906\u0901\u0916\u094B\u0902\u0935\u093E\u0932\u0940 \u0939\u0942\u0930\u0947\u0902, \u0915\u093C\u0941\u0930\u0906\u0928 \u0958",
@@ -98,6 +99,24 @@ class TranslationSearchFoldTest {
             "\u0631\u062D\u0645\u0646" to "\u0631\u062D\u0645\u0670\u0646",
         ).forEach { (typed, written) ->
             assertEquals(TranslationSearchFold.fold("ur", written), TranslationSearchFold.fold("ur", typed), typed)
+        }
+    }
+
+    // ur.junagarhi writes an izafat's hamza as the high hamza U+0674 after the heh goal or the yeh (34
+    // times); a keyboard types the heh goal with a hamza U+06C2, or the heh goal and the hamza mark
+    // U+0654, or leaves the izafat out. The record of deeds and the life of this world, each four or
+    // three ways, fold alike.
+    @Test
+    fun anUrduIzafatFoldsAlikeWithTheHighHamzaTheHamzaHehOrNone() {
+        val record = "\u0646\u0627\u0645\u06C1"
+        val stored = TranslationSearchFold.fold("ur", record + "\u0674")
+        for (typed in listOf("\u0646\u0627\u0645\u06C2", record + "\u0654", record)) {
+            assertEquals(stored, TranslationSearchFold.fold("ur", typed), typed)
+        }
+        val life = "\u0632\u0646\u062F\u06AF\u0627\u0646\u06CC"
+        val storedLife = TranslationSearchFold.fold("ur", life + "\u0674")
+        for (typed in listOf(life + "\u0654", life)) {
+            assertEquals(storedLife, TranslationSearchFold.fold("ur", typed), typed)
         }
     }
 

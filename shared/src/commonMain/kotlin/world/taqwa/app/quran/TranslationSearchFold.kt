@@ -31,7 +31,9 @@ import world.taqwa.app.i18n.lowercaseIn
  *   Arabic heh ه (never a word's start, where it could stand for the do-chashmi heh), the round
  *   taa ۃ where it writes the taa marbuta ة, and the Urdu yeh and keheh where an Arabic
  *   keyboard gives ي, ى and ك. Those are read as the Urdu letters, a heh goal with a hamza ۂ
- *   as a plain one, and the harakat and the superscript alef (1,925 of them) are dropped, as in
+ *   as a plain one, the high hamza of an izafat dropped (Junagarhi writes it 34 times, after the heh
+ *   goal or the yeh, where a keyboard types the hamza heh, the hamza mark or nothing: نامۂ اعمال
+ *   finds 17:13), and the harakat and the superscript alef (1,925 of them) are dropped, as in
  *   Persian: روزہ (the fast) finds 2:185, and موسی finds موسیٰ. 1,707 rows also write Arabic
  *   presentation forms, which no keyboard types (the lam alef ﻻ 1,628 times): each is read as its
  *   letters, so بخشنے والا (forgiving) finds 2:182. The ornate parentheses ﴾ ﴿ stay.
@@ -84,6 +86,7 @@ internal object TranslationSearchFold {
         '\u064A' to "\u06CC", // the Arabic yeh
         '\u0649' to "\u06CC", // the alef maksura
         '\u0643' to "\u06A9", // the Arabic kaf, read as the keheh
+        '\u0674' to "", // the high hamza of an izafat (ہٴ, یٴ), dropped
         // The Arabic presentation forms the translation writes and no keyboard types, read as their
         // letters: the lam alef as its two.
         '\uFEFB' to "\u0644\u0627", // lam alef

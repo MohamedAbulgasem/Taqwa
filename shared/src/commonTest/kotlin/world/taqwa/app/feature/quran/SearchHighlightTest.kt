@@ -206,6 +206,17 @@ class SearchHighlightTest {
     }
 
 
+    // ur.junagarhi's 17:13: the record of deeds, its izafat a high hamza (U+0674) after the heh goal.
+    // The phrase typed with the hamza heh (U+06C2) lights it whole, the high hamza included.
+    @Test
+    fun anUrduPhraseTypedWithAHamzaHehLightsTheWrittenIzafatWhole() {
+        val ayah = "\u0627\u0633 \u06A9\u0627 \u0646\u0627\u0645\u06C1\u0674 \u0627\u0639\u0645\u0627\u0644 \u0646\u06A9\u0627\u0644\u06CC\u06BA \u06AF\u06D2"
+        val written = "\u0646\u0627\u0645\u06C1\u0674 \u0627\u0639\u0645\u0627\u0644"
+        assertEquals(listOf(written), highlighted(ayah, "\u0646\u0627\u0645\u06C2 \u0627\u0639\u0645\u0627\u0644", "ur"))
+        assertEquals(listOf(written), highlighted(ayah, "\u0646\u0627\u0645\u06C1 \u0627\u0639\u0645\u0627\u0644", "ur"))
+    }
+
+
     // hi.farooq's 56:22 writes its word for "wide-eyed" with the candrabindu: the word for eye typed
     // with the anusvara lights its written spelling.
     @Test
