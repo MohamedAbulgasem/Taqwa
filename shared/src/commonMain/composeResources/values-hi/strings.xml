@@ -680,6 +680,7 @@
     <string name="qibla_near_kaaba">आप काबा के पास हैं: सीधे उसकी ओर मुँह करें। इतने पास कंपास दिशा ठीक से नहीं दिखा पाता।</string>
     <string name="qibla_distance">मक्का · %1$s किमी दूर</string>
     <string name="qibla_bearing">%1$s°</string>
+    <string name="qibla_compass_bearing">कंपास पर: %1$s°</string>
     <!-- The compass letters: उत्तर, पूर्व, दक्षिण, पश्चिम, shortened as Hindi compasses print them. -->
     <string name="qibla_cardinal_north">उ</string>
     <string name="qibla_cardinal_east">पू</string>

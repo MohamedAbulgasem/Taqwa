@@ -631,6 +631,7 @@
     <string name="qibla_near_kaaba">Vous êtes près de la Kaaba : tournez-vous directement vers elle. La boussole ne peut pas l’indiquer avec précision d’aussi près.</string>
     <string name="qibla_distance">La Mecque · à %1$s km</string>
     <string name="qibla_bearing">%1$s°</string>
+    <string name="qibla_compass_bearing">Sur une boussole : %1$s°</string>
     <string name="qibla_cardinal_north">N</string>
     <string name="qibla_cardinal_east">E</string>
     <string name="qibla_cardinal_south">S</string>

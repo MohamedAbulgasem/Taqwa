@@ -154,6 +154,8 @@ No state flips on a single sample: low is entered only after 1 000 ms of continu
 
 **Amended 24 October 2026:** aligned is entered within 5° and left only beyond 7° (`QiblaMath.isAligned(heading, bearing, wasAligned)`), for the rim and the tick alike, so a phone resting near the 5° edge neither flickers nor buzzes again and again.
 
+**Amended 19 December 2026:** nothing points until the compass vouches for a reading. Each time Qibla opens or comes back to the front, the dial is drawn at full strength with no needle, no Kaaba marker and no compass letters, and nothing ticks, says "Facing qibla" or tells a turn, until a reading comes that the platform does not mark low (`QiblaUiState.Searching.trusted`). The gate starts at Good and calls a run of low readings low only after a second of them, so a phone opened uncalibrated used to point, tick and align on headings its own platform called low. That first good reading is taken as it is, the heading filter starting again from it, so the needle does not sweep in from the untrusted headings across the qibla and tick on the way. After it the gate's rules hold as before: one low sample does not take an aligned needle away.
+
 ### 4.4 Settings
 
 Root, in three groups:
@@ -303,9 +305,11 @@ Great-circle bearing to the Kaaba (21.4225° N, 39.8262° E), computed by adhan2
 - **Android:** `TYPE_ROTATION_VECTOR`, with magnetic declination corrected via `GeomagneticField`. Fall back to accelerometer + magnetometer if unavailable.
 - **iOS:** `CLHeading.trueHeading`, which handles declination and provides the system calibration prompt.
 
-**Both must resolve to true north.** Using magnetic north is the classic qibla bug and is wrong by up to 15° in some regions.
+**Both must resolve to true north.** Using magnetic north is the classic qibla bug and is wrong by up to 28° in some regions (Durban's declination is −27.8° in 2026, Cape Town's −26.8°).
 
 The needle is low-pass filtered to prevent jitter. The low-accuracy state engages when Android reports `SENSOR_STATUS_ACCURACY_LOW` or `UNRELIABLE`, or when iOS reports `headingAccuracy` above 20° or negative. Below that bar the app shows the calibration state rather than pointing confidently at the wrong thing. Devices with no magnetometer show the numeric bearing and instruct the user to use a physical compass.
+
+**Amended 19 December 2026:** that bearing is from true north, and a physical compass reads from magnetic north, so the screens that send the reader to one, no sensor and best effort, show under the bearing the figure such a compass reads: the bearing less the declination the World Magnetic Model gives at the place for the day ("On a compass: 50°" in Cape Town, where the qibla is at 23°). It is drawn whole, as the bearing is, in the same digits. Where the model's horizontal field is under 2,000 nT, the zone its makers call a blackout because a compass is unreliable there, the line is left out.
 
 **Amended 10 September 2026.** A per-sample fact is not a state. Accuracy is read from `event.accuracy` on *every* Android sample of the sensor driving the emit (`onAccuracyChanged` remains a secondary input writing the same last-known value); iOS additionally treats `trueHeading < 0` as low. Those facts feed one pure, common state machine, `CompassAccuracyGate`:
 

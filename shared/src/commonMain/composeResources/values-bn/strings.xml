@@ -612,6 +612,7 @@
     <string name="qibla_near_kaaba">আপনি কাবার কাছে আছেন: সরাসরি কাবার দিকে মুখ করুন। এত কাছে কম্পাস সঠিকভাবে দিক দেখাতে পারে না।</string>
     <string name="qibla_distance">মক্কা · %1$s কিমি দূরে</string>
     <string name="qibla_bearing">%1$s°</string>
+    <string name="qibla_compass_bearing">কম্পাসে: %1$s°</string>
     <string name="qibla_cardinal_north">উ</string>
     <string name="qibla_cardinal_east">পূ</string>
     <string name="qibla_cardinal_south">দ</string>

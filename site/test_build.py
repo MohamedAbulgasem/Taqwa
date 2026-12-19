@@ -1,8 +1,9 @@
 """Tests of the policy pages' auto-links (a full stop that ends a sentence is not part of the
 address), of the check that fails an address ending in punctuation, of the stylesheet's Increase
-contrast block and of the print rules that give the text pages their margins. Standard library
-only (build.py itself imports markdown, which the Pages workflow installs); the workflow can run
-it before the build, and so can anyone:
+contrast block, of the print rules that give the text pages their margins, and of the support
+page's compass answer, which names the Qibla screen's compass line in the app's own words.
+Standard library only (build.py itself imports markdown, which the Pages workflow installs); the
+workflow can run it before the build, and so can anyone:
 
     python3 site/test_build.py
 """
@@ -193,6 +194,35 @@ class PrintMargins(unittest.TestCase):
     def css_print(self) -> str:
         with open(CSS, encoding="utf-8") as f:
             return block(f.read(), "@media print")
+
+
+class CompassAnswer(unittest.TestCase):
+    """The support page's compass answer sends a reader with a separate compass to the Qibla screen's
+    compass line, naming it in each language's own words, read from the app's strings."""
+
+    def test_the_line_is_read_without_its_figure(self):
+        self.assertEqual("On a compass", build.compass_line("en"))
+        self.assertEqual("Sur une boussole", build.compass_line("fr"))
+
+    def test_every_language_names_the_compass_line(self):
+        self.assertEqual([], build.check_compass_answer())
+
+    def test_a_longer_word_that_begins_with_the_line_does_not_name_it(self):
+        # Bengali's answer before the line (141a208b) says «অন্য যেকোনো কম্পাসের সঙ্গে», "with any other
+        # compass": «কম্পাসের» ("of a compass") begins with the line's «কম্পাসে» ("on a compass").
+        before = '<h2 id="compass">…</h2>\n  <p>দেখানো দিক ও দূরত্ব তবুও সঠিক, এবং অন্য যেকোনো কম্পাসের সঙ্গে ব্যবহার করা যায়।</p>\n'
+        self.assertEqual(["bn/support.html: the compass answer does not name the Qibla screen's compass line, 'কম্পাসে'"],
+                         build.compass_answer_problems("bn", before))
+        after = '<h2 id="compass">…</h2>\n  <p>দিকের নিচে দেখানো সংখ্যাটি, “কম্পাসে”, কাজে লাগান।</p>\n'
+        self.assertEqual([], build.compass_answer_problems("bn", after))
+
+    def test_a_mark_after_the_line_carries_the_word_on(self):
+        # Hindi «कोई भी कंपास पर्याप्त है», "any compass will do": «पर्याप्त» ("enough") begins with the line's
+        # «पर» ("on"), carried on by a virama. A virama is a mark, not a letter, so Python's \w, and a
+        # word boundary made of it, would take this for the line.
+        page = '<h2 id="compass">…</h2>\n  <p>फिर भी दिखाई गई दिशा और दूरी बिलकुल सही हैं, और कोई भी कंपास पर्याप्त है।</p>\n'
+        self.assertEqual(["hi/support.html: the compass answer does not name the Qibla screen's compass line, 'कंपास पर'"],
+                         build.compass_answer_problems("hi", page))
 
 
 if __name__ == "__main__":

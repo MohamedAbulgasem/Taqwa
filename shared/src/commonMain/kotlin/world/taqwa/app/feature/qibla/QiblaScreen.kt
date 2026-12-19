@@ -58,6 +58,7 @@ import world.taqwa.app.resources.qibla_best_effort_calibration
 import world.taqwa.app.resources.qibla_best_effort_interference
 import world.taqwa.app.resources.qibla_best_effort_title
 import world.taqwa.app.resources.qibla_calibration_help
+import world.taqwa.app.resources.qibla_compass_bearing
 import world.taqwa.app.resources.qibla_distance
 import world.taqwa.app.resources.qibla_facing_qibla
 import world.taqwa.app.resources.qibla_hold_flat
@@ -141,7 +142,14 @@ fun QiblaScreen(state: QiblaUiState, onBack: () -> Unit, modifier: Modifier = Mo
                 // Nothing that points (H3-1): the place the app holds can be kilometres from the
                 // phone, and this close that turns the bearing anywhere.
                 QiblaUiState.NearKaaba -> null
-                is QiblaUiState.Searching -> DialLook(state.headingDegrees, state.bearingDegrees, aligned = false, dimmed = false)
+                // Before the compass has vouched for a reading (spec §4.3, 19 December 2026): the
+                // dial at full strength, but nothing that points, as the watches draw it before
+                // their first heading. Not dimmed: nothing is wrong yet, the compass is starting.
+                is QiblaUiState.Searching -> if (state.trusted) {
+                    DialLook(state.headingDegrees, state.bearingDegrees, aligned = false, dimmed = false)
+                } else {
+                    DialLook(0.0, state.bearingDegrees, aligned = false, dimmed = false, needle = false)
+                }
                 is QiblaUiState.Aligned -> DialLook(state.headingDegrees, state.bearingDegrees, aligned = true, dimmed = false)
                 // No needle, as in best effort: a heading the gate does not trust is no
                 // direction, and a dimmed needle still points somewhere — at the bearing as
@@ -165,7 +173,7 @@ fun QiblaScreen(state: QiblaUiState, onBack: () -> Unit, modifier: Modifier = Mo
                         )
                         // "The bearing below": both numbers are computed from the location and need
                         // no sensor (spec §10, §12), so a phone without one still gets them.
-                        Readout(state.bearingDegrees, state.distanceKm)
+                        Readout(state.bearingDegrees, state.distanceKm, state.compassBearingDegrees)
                     }
 
                     is QiblaUiState.Searching -> Readout(state.bearingDegrees, state.distanceKm)
@@ -200,7 +208,7 @@ fun QiblaScreen(state: QiblaUiState, onBack: () -> Unit, modifier: Modifier = Mo
                     // here as in any other state, so they are shown — under a caveat that does not go
                     // away, saying which of the two problems this device has.
                     is QiblaUiState.BestEffort -> {
-                        Readout(state.bearingDegrees, state.distanceKm)
+                        Readout(state.bearingDegrees, state.distanceKm, state.compassBearingDegrees)
                         Spacer(Modifier.height(15.dp))
                         Help(
                             stringResource(
@@ -374,9 +382,13 @@ private fun Subtitle(text: String, color: Color, weight: FontWeight? = null) {
     )
 }
 
-/** The bearing is the one number worth reading across the room; the distance is context. */
+/**
+ * The bearing is the one number worth reading across the room; the distance is context. Where the
+ * screen sends the reader to a separate compass, [compassDegrees] is what that compass reads, on a
+ * line under the bearing (spec §10): drawn whole, as the bearing is, in the same digits.
+ */
 @Composable
-private fun Readout(bearingDegrees: Double, distanceKm: Double) {
+private fun Readout(bearingDegrees: Double, distanceKm: Double, compassDegrees: Double? = null) {
     val colors = LocalTaqwaColors.current
     val format = LocalPlatformFormat.current
     Spacer(Modifier.height(24.dp))
@@ -387,7 +399,19 @@ private fun Readout(bearingDegrees: Double, distanceKm: Double) {
         style = TaqwaText.countdown,
         color = colors.accent,
     )
-    Spacer(Modifier.height(4.dp))
+    if (compassDegrees != null) {
+        // Straight under the bearing it qualifies, the bearing's own descent its margin, and the
+        // distance straight under it: two captions as one pair. With the 4 dp of both spacers the
+        // readout grew by 23 dp, and on a 360 × 568 phone French best effort's dial fell to 195 dp,
+        // under the 200 it keeps (QiblaSmallPhoneTest); this way it grows by 15.
+        Text(
+            stringResource(Res.string.qibla_compass_bearing, format.localizedDigits(compassDegrees.toInt())),
+            style = TaqwaText.caption,
+            color = colors.textSecondary,
+        )
+    } else {
+        Spacer(Modifier.height(4.dp))
+    }
     Text(
         separated(stringResource(Res.string.qibla_distance, localizedGroupedKm(distanceKm, format))),
         style = TaqwaText.caption,

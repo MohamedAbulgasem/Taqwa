@@ -609,6 +609,7 @@
     <string name="qibla_near_kaaba">آپ خانۂ کعبہ کے قریب ہیں: براہِ راست اس کی طرف رخ کریں۔ اتنے قریب سے قطب نما درست رخ نہیں بتا سکتا۔</string>
     <string name="qibla_distance">مکہ مکرمہ · %1$s کلومیٹر دور</string>
     <string name="qibla_bearing">%1$s°</string>
+    <string name="qibla_compass_bearing">قطب نما پر: %1$s°</string>
     <string name="qibla_cardinal_north">ش</string>
     <string name="qibla_cardinal_east">مش</string>
     <string name="qibla_cardinal_south">ج</string>

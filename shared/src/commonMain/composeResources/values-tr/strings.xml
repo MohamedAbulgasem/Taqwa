@@ -631,6 +631,7 @@
     <string name="qibla_near_kaaba">Kâbe’ye yakınsınız: doğrudan ona yönelin. Pusula bu kadar yakında yönü doğru gösteremez.</string>
     <string name="qibla_distance">Mekke · %1$s km uzakta</string>
     <string name="qibla_bearing">%1$s°</string>
+    <string name="qibla_compass_bearing">Pusulada: %1$s°</string>
     <string name="qibla_cardinal_north">K</string>
     <string name="qibla_cardinal_east">D</string>
     <string name="qibla_cardinal_south">G</string>

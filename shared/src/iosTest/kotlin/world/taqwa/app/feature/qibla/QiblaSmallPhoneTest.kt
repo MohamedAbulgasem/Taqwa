@@ -94,8 +94,10 @@ class QiblaSmallPhoneTest {
     private val searching = QiblaUiState.Searching(88.0, 118.0, km, Guidance(Turn.RIGHT, 30))
     private val lowCalibration = QiblaUiState.LowAccuracy(118.0, km, CompassLowReason.CALIBRATION)
     private val lowInterference = QiblaUiState.LowAccuracy(118.0, km, CompassLowReason.INTERFERENCE)
-    private val bestCalibration = QiblaUiState.BestEffort(118.0, km, CompassLowReason.CALIBRATION)
-    private val bestInterference = QiblaUiState.BestEffort(118.0, km, CompassLowReason.INTERFERENCE)
+    // With the line a separate compass reads under the bearing (spec §10), as best effort has it
+    // wherever the model gives a compass a north to read: one line more above the help.
+    private val bestCalibration = QiblaUiState.BestEffort(118.0, km, CompassLowReason.CALIBRATION, compassBearingDegrees = 116.8)
+    private val bestInterference = QiblaUiState.BestEffort(118.0, km, CompassLowReason.INTERFERENCE, compassBearingDegrees = 116.8)
 
     /** The help under the dial in a state that has one. */
     private fun helpOf(state: QiblaUiState): StringResource = when (state) {
@@ -160,7 +162,9 @@ class QiblaSmallPhoneTest {
      * Where everything fits today nothing moves: on a 412 × 915 phone in every state that draws the
      * dial, and on the 360 × 568 phone while the compass searches (its readout is short enough).
      * Pinned to numbers read on the code before the change, in this class's red run (WP28's
-     * evidence, red-3-ios-screen.log).
+     * evidence, red-3-ios-screen.log). Best effort's four were read again with the compass line
+     * under its bearing (spec §10; WP46's evidence, red-2c-ios-pins-pair.log): its readout is 15 dp
+     * taller and the column centred, so the dial rises 7 or 8 dp and the help falls by the rest.
      */
     @Test
     fun whereItFitsTodayNothingMoves() {
@@ -168,13 +172,13 @@ class QiblaSmallPhoneTest {
             Pin("en", 412f, 915f, searching, 302f, 312f, 638f, 698f),
             Pin("en", 412f, 915f, lowCalibration, 284f, 312f, 668f, 738f),
             Pin("en", 412f, 915f, lowInterference, 314f, 312f, 638f, 708f),
-            Pin("en", 412f, 915f, bestCalibration, 259f, 312f, 693f, 763f),
-            Pin("en", 412f, 915f, bestInterference, 247f, 312f, 681f, 776f),
+            Pin("en", 412f, 915f, bestCalibration, 252f, 312f, 701f, 771f),
+            Pin("en", 412f, 915f, bestInterference, 239f, 312f, 688f, 783f),
             Pin("fr", 412f, 915f, searching, 302f, 312f, 638f, 698f),
             Pin("fr", 412f, 915f, lowCalibration, 272f, 312f, 656f, 751f),
             Pin("fr", 412f, 915f, lowInterference, 302f, 312f, 626f, 721f),
-            Pin("fr", 412f, 915f, bestCalibration, 247f, 312f, 681f, 776f),
-            Pin("fr", 412f, 915f, bestInterference, 247f, 312f, 681f, 776f),
+            Pin("fr", 412f, 915f, bestCalibration, 239f, 312f, 688f, 783f),
+            Pin("fr", 412f, 915f, bestInterference, 239f, 312f, 688f, 783f),
             Pin("en", 360f, 568f, searching, 128f, 312f, 464f, 524f),
             Pin("fr", 360f, 568f, searching, 128f, 312f, 464f, 524f),
         )
