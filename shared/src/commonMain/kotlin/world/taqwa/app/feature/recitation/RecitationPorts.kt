@@ -65,8 +65,11 @@ interface PlayerPort {
     fun next()
     fun previous()
 
-    /** The ended surah ([surahEnds]) held until a [load] or a [stop]. See [RecitationPlayer.keepHolding]. */
-    fun keepHolding()
+    /**
+     * The ended surah ([surahEnds]) held until a [load] or a [stop]. See [RecitationPlayer.keepHolding].
+     * Nothing by default, so a player that keeps no hold of its own (a test's, say) need not say so.
+     */
+    fun keepHolding() {}
     fun stop()
 }
 
