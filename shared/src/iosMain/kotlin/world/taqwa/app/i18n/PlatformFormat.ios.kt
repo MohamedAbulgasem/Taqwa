@@ -12,6 +12,7 @@ import platform.Foundation.NSLocaleLanguageCode
 import platform.Foundation.NSNumber
 import platform.Foundation.NSNumberFormatter
 import platform.Foundation.NSNumberFormatterDecimalStyle
+import platform.Foundation.NSNumberFormatterPercentStyle
 import platform.Foundation.currentLocale
 import platform.Foundation.localizedStringForLanguageCode
 import platform.Foundation.preferredLanguages
@@ -31,6 +32,13 @@ internal class IosPlatformFormat(
         setLocale(currentLocale)
         setNumberStyle(NSNumberFormatterDecimalStyle)
         setUsesGroupingSeparator(false)
+    }
+
+    private val percentFormatter = NSNumberFormatter().apply {
+        setLocale(currentLocale)
+        setNumberStyle(NSNumberFormatterPercentStyle)
+        setUsesGroupingSeparator(false)
+        setMaximumFractionDigits(0u)
     }
 
     private val twoDigitFormatter = NSNumberFormatter().apply {
@@ -95,6 +103,9 @@ internal class IosPlatformFormat(
 
     override fun localizedDigits(number: Int): String =
         plainFormatter.stringFromNumber(NSNumber(int = number)) ?: number.toString()
+
+    override fun percent(number: Int): String =
+        percentFormatter.stringFromNumber(NSNumber(double = number / 100.0)) ?: "${localizedDigits(number)}%"
 
     // NSLocale returns the name exactly as that locale writes it — lower case in French ("anglais"),
     // for one — rather than titlecasing it for a list row the way Android's own lookup has to. A

@@ -293,7 +293,7 @@
     <string name="sound_adhan">أذان</string>
     <string name="sound_silent_detail">إشعار فقط بلا صوت</string>
     <string name="sound_notification_detail">نغمة تنبيه واضحة، %1$s ثوانٍ</string>
-    <string name="sound_takbir_detail">الله أكبر، الله أكبر، نحو %1$s ثانية</string>
+    <string name="sound_takbir_detail">الله أكبر، الله أكبر، نحو %1$s ث</string>
     <string name="sound_adhan_detail">الأذان، أول %1$s ثانية</string>
     <string name="sound_sheet_footnote">يُشغِّل إشعار الصلاة أول %1$s ثانية من الصوت. ويمكن تشغيل الأذان كاملًا داخل التطبيق.</string>
     <string name="sound_adhan_detail_full">الأذان كاملًا</string>
@@ -413,7 +413,7 @@
     <string name="prayer_times_show_sunrise">إظهار الشروق</string>
     <string name="adjustments_none">بدون</string>
     <string name="adjustments_one">صلاة واحدة</string>
-    <string name="adjustments_many">%1$s صلوات</string>
+    <string name="adjustments_many">%1$s من الصلوات</string>
 
     <string name="method_muslim_world_league">رابطة العالم الإسلامي</string>
     <string name="method_isna">الجمعية الإسلامية لأمريكا الشمالية</string>
@@ -666,7 +666,7 @@
     <string name="quran_tab_surah">السور</string>
     <string name="quran_tab_juz">الأجزاء</string>
     <string name="quran_surah_subtitle">%1$s · %2$s آية · %3$s</string>
-    <string name="quran_surah_subtitle_arabic_ui">%1$s آية · %2$s</string>
+    <string name="quran_surah_subtitle_arabic_ui">آياتها %1$s · %2$s</string>
     <string name="quran_makki">مكية</string>
     <string name="quran_madani">مدنية</string>
     <string name="quran_juz_n">الجزء %1$s</string>
@@ -801,7 +801,7 @@
     <string name="recitation_read_aloud_get_voice">تنزيل الصوت</string>
     <string name="recitation_settings_downloads">التنزيلات · %1$s</string>
     <string name="recitation_settings_surahs_one">%1$s سورة · %2$s</string>
-    <string name="recitation_settings_surahs">%1$s سورة · %2$s</string>
+    <string name="recitation_settings_surahs">السور: %1$s · %2$s</string>
     <string name="recitation_settings_whole_quran">تنزيل المصحف كاملًا · %1$s</string>
     <string name="recitation_settings_batch">جارٍ التنزيل · %1$s من %2$s</string>
     <string name="recitation_settings_credit">التلاوات مرخّصة من القرّاء للتوزيع المجاني غير التجاري عبر الشبكة الإسلامية. الإسناد الكامل في «الإسناد والتراخيص».</string>

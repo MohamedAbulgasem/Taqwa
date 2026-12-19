@@ -26,6 +26,10 @@ internal class AndroidPlatformFormat(
     // createPlatformFormat() for each ask (feedFor, plan 2 Task 4) and calls it, clockFigures
     // included, only on the one worker that serves that ask.
     private val plainFormat = NumberFormat.getIntegerInstance(locale).apply { isGroupingUsed = false }
+    private val percentFormat = NumberFormat.getPercentInstance(locale).apply {
+        isGroupingUsed = false
+        maximumFractionDigits = 0
+    }
     private val twoDigitFormat = NumberFormat.getIntegerInstance(locale).apply {
         minimumIntegerDigits = 2
         isGroupingUsed = false
@@ -58,6 +62,8 @@ internal class AndroidPlatformFormat(
     override fun longDate(date: LocalDate): String = longDateFormatter.format(date.toJavaLocalDate())
 
     override fun localizedDigits(number: Int): String = plainFormat.format(number)
+
+    override fun percent(number: Int): String = percentFormat.format(number / 100.0)
 
     override fun clockTime(hour: Int, minute: Int): String {
         if (clockFormat == ClockFormat.TWENTY_FOUR_HOUR) {

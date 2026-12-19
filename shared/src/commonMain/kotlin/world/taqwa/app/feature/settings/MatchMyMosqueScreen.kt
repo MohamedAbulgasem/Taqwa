@@ -17,6 +17,7 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusDirection
@@ -43,6 +44,9 @@ import world.taqwa.app.domain.Prayer
 import world.taqwa.app.feature.common.authorityShortName
 import world.taqwa.app.feature.prayer.formatClock
 import world.taqwa.app.i18n.LocalPlatformFormat
+import world.taqwa.app.i18n.PlatformFormat
+import world.taqwa.app.i18n.foldDigits
+import world.taqwa.app.i18n.localDigitsShown
 import world.taqwa.app.i18n.isolatedClock
 import world.taqwa.app.i18n.lineSeparator
 import world.taqwa.app.resources.Res
@@ -303,6 +307,7 @@ private fun BoardTimeField(
     onIme: () -> Unit,
 ) {
     val colors = LocalTaqwaColors.current
+    val format = LocalPlatformFormat.current
     Row(
         Modifier.fillMaxWidth().defaultMinSize(minHeight = 56.dp).padding(horizontal = 16.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -319,7 +324,7 @@ private fun BoardTimeField(
             textStyle = TaqwaText.rowTime.copy(color = colors.textPrimary, textAlign = TextAlign.Center),
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = imeAction),
             keyboardActions = KeyboardActions(onNext = { onIme() }, onDone = { onIme() }),
-            visualTransformation = BoardTimeTransformation,
+            visualTransformation = remember(format) { BoardTimeTransformation(format) },
             cursorBrush = SolidColor(colors.accent),
             modifier = Modifier
                 .width(96.dp)
@@ -330,25 +335,17 @@ private fun BoardTimeField(
 }
 
 /** What a board field keeps of what is typed: up to four digits, whatever the keyboard's script. */
-internal fun boardDigits(typed: String): String = buildString {
-    for (c in typed) {
-        val digit = when (c) {
-            in '0'..'9' -> c
-            in '٠'..'٩' -> '0' + (c - '٠')
-            in '۰'..'۹' -> '0' + (c - '۰')
-            in '০'..'৯' -> '0' + (c - '০')
-            in '०'..'९' -> '0' + (c - '०')
-            else -> null
-        }
-        if (digit != null && length < 4) append(digit)
-    }
-}
+internal fun boardDigits(typed: String): String = foldDigits(typed, 4)
 
-/** "514" shown as "5:14", "2027" as "20:27": the colon before the last two digits. */
-private object BoardTimeTransformation : VisualTransformation {
+/**
+ * "514" shown as "5:14", "2027" as "20:27": the colon before the last two digits, the digits in
+ * the interface's own form ("٥:١٤" under ar-EG). The field keeps ASCII; only the drawing changes,
+ * one character for one, so the offsets map as before.
+ */
+internal class BoardTimeTransformation(private val format: PlatformFormat) : VisualTransformation {
     override fun filter(text: AnnotatedString): TransformedText {
-        val raw = text.text
-        if (raw.length < 3) return TransformedText(text, OffsetMapping.Identity)
+        val raw = localDigitsShown(text.text, format)
+        if (raw.length < 3) return TransformedText(AnnotatedString(raw), OffsetMapping.Identity)
         val split = raw.length - 2
         val shown = raw.substring(0, split) + ":" + raw.substring(split)
         return TransformedText(
