@@ -2374,6 +2374,51 @@ class RecitationControllerTest {
         }
 
     @Test
+    fun `a surah stopped while it is still loading is stopped again once it lands`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val harness = Harness()
+            harness.library.put("ar.alafasy", setOf(1, 2))
+            val controller = controller(harness, backgroundScope)
+            controller.requestPlay(1, 1)
+            val split = CompletableDeferred<Unit>()
+            harness.player.splitGates[2] = split
+            controller.requestPlay(2, 1)
+
+            // The bar's × while Al-Baqarah is still being split (iPhone) or the service bound
+            // (Android): the stop finds Al-Fatihah, and Al-Baqarah lands after it.
+            controller.dismissBar()
+            split.complete(Unit)
+
+            assertFalse(harness.player.state.value.playing)
+            assertNull(harness.player.state.value.surah)
+            assertNull(controller.state.value.bar)
+            assertEquals(1, harness.player.plays)
+            assertEquals(2, harness.player.stops)
+        }
+
+    @Test
+    fun `a surah stopped while its read-aloud is still being prepared is never loaded`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val harness = Harness()
+            harness.library.put("ar.alafasy", setOf(1, 2))
+            val controller = controller(harness, backgroundScope)
+            controller.requestPlay(1, 1)
+            val reading = CompletableDeferred<Unit>()
+            harness.settings.readGate = reading
+            controller.requestPlay(2, 1)
+
+            // The × while the settings are still being read, before the load has begun.
+            controller.dismissBar()
+            reading.complete(Unit)
+
+            assertEquals(listOf(Triple("ar.alafasy", 1, 1)), harness.player.loads)
+            assertFalse(harness.player.state.value.playing)
+            assertNull(controller.state.value.bar)
+            assertEquals(1, harness.player.plays)
+            assertEquals(1, harness.player.stops)
+        }
+
+    @Test
     fun `an adhkar passage not on the phone is offered and the confirm plays only the passage`() =
         runTest(UnconfinedTestDispatcher()) {
             val harness = Harness()

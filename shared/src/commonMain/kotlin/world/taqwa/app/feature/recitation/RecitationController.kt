@@ -166,9 +166,10 @@ class RecitationController(
     private var adhkarStops = 0
 
     /**
-     * How many times [stop] has been asked for. A passage's load reads it on both sides: a stop
-     * that overtook the load — the page turned, the screen left, before the service had even
-     * bound — arrived when there was nothing to stop, and is made again once there is.
+     * How many times [stop] has been asked for. A load reads it on both sides, a surah's ([start])
+     * and a passage's ([startPassage]): a stop that overtook the load — the bar closed, the page
+     * turned, the screen left, before the service had even bound — arrived when there was nothing
+     * to stop, and is made again once there is.
      */
     private var stopCount = 0
 
@@ -1443,9 +1444,19 @@ class RecitationController(
      * [onward] is the move on from a surah that played out ([advance]), the one load nobody asked
      * for: when the reader paused on its way ([PlaybackState.pausedAtEnd]), the surah is left
      * loaded and paused, and Play starts it. Every other caller is a play asked for, and plays.
+     *
+     * A close while the surah is on its way is final, and false: nothing asked for is playing.
+     * The way is long enough to close the bar on: the settings and the translation are read
+     * first, then the iPhone splits the container (a second or more for Al-Baqarah) and Android
+     * binds the service. No stop cancels it, because a play runs on its own coroutine, so the
+     * stop finds nothing of this surah to stop, or only the surah before it. Left alone, the
+     * surah would land after the close and play with the bar gone. [stopCount] is read on both
+     * sides, as [startPassage] reads it: a close before the load means no load, and a close
+     * during it stops the surah again the moment it lands.
      */
     private suspend fun start(surah: Int, ayah: Int, voice: Reciter? = null, onward: Boolean = false): Boolean {
         val playWith = voice ?: reciter.value ?: return false
+        val stopsBefore = stopCount
         // A whole surah, whatever was loaded before: its end goes on to the next one again.
         val passageBefore = adhkarSurah.value
         adhkarSurah.value = null
@@ -1454,8 +1465,15 @@ class RecitationController(
         var took = false
         try {
             val speech = spokenFor(surah)
+            // Closed before the load began: it does not begin.
+            if (stopCount != stopsBefore) return false
             loadsBegun++
             player.load(playWith, surah, ayah, nowPlaying(playWith, surah), speech)
+            if (stopCount != stopsBefore) {
+                // Closed while it loaded: that stop came before the surah did.
+                player.stop()
+                return false
+            }
             // The player says what it loaded. A play after a load that did not take would resume
             // whatever it left standing — another surah, another voice, one that has ended — and
             // the speech bookkeeping would name a surah that is not there.
