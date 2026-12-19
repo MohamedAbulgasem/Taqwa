@@ -111,4 +111,36 @@ class QuranFileStandInTest {
             "quran.db's schema changed: raise QuranDb.OLDEST_STAND_IN to the version that brings the change, then update this listing",
         )
     }
+
+    // A file stands in only if it stores the marks as the bundled one does: since version 6 the
+    // silent letter's sign is Tanzil's own U+06DF, which the drawing code (HafsSpelling) turns
+    // into the ring. A version 5 file stored U+0652 there and would draw every silent letter as
+    // sounded. A change in how marks are stored must raise QuranDb.OLDEST_STAND_IN in the same
+    // commit, as a schema change must.
+    @Test fun theBundledFileStoresTheSilentLetterSignAsTanzilDoes() {
+        val (signs, ayahs, sukuns, firstBaqarah) = JdbcSqliteDriver("jdbc:sqlite:" + QuranRepositoryDbTest.dbFile().absolutePath).use { driver ->
+            fun count(sql: String) = driver.executeQuery(null, sql, { c ->
+                c.next()
+                QueryResult.Value(c.getLong(0)!!)
+            }, 0).value
+            val sign = "\u06DF"
+            val sukun = "\u0652"
+            fun occurrences(mark: String) = count("SELECT SUM((LENGTH(text_uthmani) - LENGTH(REPLACE(text_uthmani, '$mark', ''))) / LENGTH('$mark')) FROM ayah")
+            val hasSign = driver.executeQuery(null, "SELECT text_uthmani LIKE '%$sign%' FROM ayah WHERE surah = 2 AND number = 5", { c ->
+                c.next()
+                QueryResult.Value(c.getLong(0)!!)
+            }, 0).value
+            listOf(
+                occurrences(sign),
+                count("SELECT COUNT(*) FROM ayah WHERE text_uthmani LIKE '%$sign%'"),
+                occurrences(sukun),
+                hasSign,
+            )
+        }
+        assertEquals(
+            listOf(3988L, 2240L, 37148L, 1L),
+            listOf(signs, ayahs, sukuns, firstBaqarah),
+            "quran.db stores its marks another way: raise QuranDb.OLDEST_STAND_IN to the version that brings the change, then update these counts",
+        )
+    }
 }
