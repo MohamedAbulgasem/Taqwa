@@ -166,9 +166,10 @@ class RecitationController(
     private var adhkarStops = 0
 
     /**
-     * How many times [stop] has been asked for. A passage's load reads it on both sides: a stop
-     * that overtook the load — the page turned, the screen left, before the service had even
-     * bound — arrived when there was nothing to stop, and is made again once there is.
+     * How many times [stop] has been asked for. A load reads it on both sides, a surah's ([start])
+     * and a passage's ([startPassage]): a stop that overtook the load — the bar closed, the page
+     * turned, the screen left, before the service had even bound — arrived when there was nothing
+     * to stop, and is made again once there is.
      */
     private var stopCount = 0
 
@@ -184,6 +185,15 @@ class RecitationController(
      * is cancelled: a load begun since is the reader's, and must not be stopped under it.
      */
     private var loadsBegun = 0
+
+    /**
+     * The surah that played out, held while the next one is fetched onward ([holdThroughFetch],
+     * WP38). On Android a held surah keeps its service and notification in the foreground, and the
+     * next surah, when it lands, loads into them. Let go at once, as it used to be, the next one
+     * started outside the foreground, which Android 12 and later refuse: it played with no
+     * notification, no lock screen and no headset controls.
+     */
+    private var onwardHold: OnwardHold? = null
 
     /** Whether the UI is Arabic, for the lock screen's two lines. Set by the composition. */
     private var arabicUi = false
@@ -265,6 +275,30 @@ class RecitationController(
 
     /** Which ayahs of the surah an adhkar page plays, and what its lock screen says. */
     private data class AdhkarPassage(val ayahs: List<Int>, val text: NowPlayingText)
+
+    /**
+     * [ended], held for the onward [play] (WP38). [begun] is [loadsBegun] when the hold began, so a
+     * load since is known to have taken its place; [lapse] is its ten minutes.
+     */
+    private class OnwardHold(val ended: Int, val play: PendingPlay, val begun: Int, val lapse: Job) {
+        /**
+         * True once [ended] has played again during the hold: a seek back into it, or Play, which on
+         * Android plays its last ayah again. From then on it is the reader's recitation, as a move
+         * in the breath is, whatever they do with it after: the landing does not start the next
+         * surah over it, playing or paused since, nothing that ends the hold stops it, and its own
+         * end brings the next surah ([advance]). Its [lapse] goes with it: a surah being listened
+         * to, or paused by the reader, is not one left standing at its end.
+         */
+        var moved = false
+            private set
+
+        /** What the player says now, which may be [ended] playing again ([moved]). */
+        fun see(now: PlaybackState) {
+            if (moved || !now.playing || now.surah != ended) return
+            moved = true
+            lapse.cancel()
+        }
+    }
 
     /**
      * True while a preview is playing over a recitation this controller paused for it (spec
@@ -568,6 +602,10 @@ class RecitationController(
         scope.launch {
             player.surahEnds.collect { ended -> advance(ended) }
         }
+        // The surah held for an onward fetch, played again (WP38): see [OnwardHold.moved].
+        scope.launch {
+            player.state.collect { now -> onwardHold?.see(now) }
+        }
         // A refusal the reader would otherwise never see (spec §15.3): auto-download asks
         // nothing, so when the fetch behind a pending play fails - no Wi-Fi, no network, no room
         // - the sheet opens on the failure face, once, with the sentence and its Retry.
@@ -594,6 +632,8 @@ class RecitationController(
                 // Refused since it was asked for, whatever sheet is up: closing that sheet ends
                 // the wait ([dismissSheet]).
                 refusedSinceAsked = true
+                // A surah held for this fetch goes with the refusal (WP38).
+                if (waiting == onwardHold?.play) settleHold(lapse = true)
                 if (sheetSurah.value == null) {
                     sheetAyah = waiting.ayah
                     sheetPassage = waiting.passage
@@ -607,6 +647,9 @@ class RecitationController(
                 if (waiting.reciterId != reciter.value?.id) return@collect
                 if (waiting.surah !in owned) return@collect
                 land(waiting)
+                // The route an onward fetch lands by: the surah held for it has given way to the
+                // next one, or goes now if that loaded nothing (WP38).
+                settleHold()
             }
         }
         // A download whose bytes stand still for WAITING_MS is no longer moving (R1-1).
@@ -755,6 +798,9 @@ class RecitationController(
             if (surah in downloaded.value) {
                 pending = null
                 if (passage != null) startPassage(surah, passage) else start(surah, ayah)
+                // Another play, which has taken the place of a surah held for an onward fetch
+                // (WP38), or lets it go now if it loaded nothing. The same below.
+                settleHold()
                 return@launch
             }
             // The first run (adhkar spec §3.5): not on the phone yet, but the build carries it.
@@ -768,12 +814,16 @@ class RecitationController(
             if (surah in downloaded.value) {
                 pending = null
                 if (passage != null) startPassage(surah, passage) else start(surah, ayah)
+                settleHold()
                 return@launch
             }
             if (voice != null && withoutAsking) {
                 pending = PendingPlay(voice.id, surah, ayah)
                 askedAgain(DownloadKey(voice.id, surah))
                 downloader.enqueue(DownloadKey(voice.id, surah), allowMobileOnce = false)
+                // The onward fetch's own surah asked for again (the lock screen's next) is the
+                // same wait, and the hold stands; any other is another play.
+                settleHold()
                 return@launch
             }
             sheetAyah = ayah
@@ -785,6 +835,7 @@ class RecitationController(
             if (pending?.follow != true) pending = null
             voice?.let { armIfArriving(it.id, surah) }
             sheetSurah.value = surah
+            settleHold()
         }
     }
 
@@ -886,6 +937,20 @@ class RecitationController(
             sheetSurah.value = null
             sheetPassage = null
         }
+        // The move on from a surah that played out ([advance]) is the very play it made for the
+        // hold, told by identity: the reader's own ask for the same surah during the fetch (the
+        // lock screen's Next, a tap on its first ayah) is equal to it, but is a play asked for, and
+        // plays when it lands, whatever the ended surah is doing.
+        val hold = onwardHold?.takeIf { it.play === waiting }
+        // The surah held for this fetch (WP38), played again since — its lock screen's Play, the
+        // bar's previous ayah — wins over the move on, as a move in the breath does, for as long
+        // as it is there: playing, or paused by the reader since, it is theirs, and its end brings
+        // this surah, on the phone by then ([OnwardHold.moved]). Let go by the player since (the
+        // iPhone keeps an ended surah only its own few seconds), it leaves nothing to wait for. Paused
+        // on the way instead, at its end, it leaves this one paused, as the breath's own load does
+        // ([start]'s onward).
+        val now = player.state.value
+        if (hold != null && (now.playing || hold.moved && now.surah == hold.ended)) return
         // An adhkar page's passage (adhkar spec §3.5) is played as the page asked for it,
         // whatever else is loaded: it is never a switch.
         waiting.passage?.let { passage ->
@@ -899,7 +964,7 @@ class RecitationController(
         // play, which the reader asked for by name, goes ahead with nothing playing.
         val live = player.state.value.takeIf { it.surah == waiting.surah }
         if (waiting.follow && live == null) return
-        val took = start(waiting.surah, if (waiting.follow) live?.ayah ?: waiting.ayah else waiting.ayah, voice)
+        val took = start(waiting.surah, if (waiting.follow) live?.ayah ?: waiting.ayah else waiting.ayah, voice, hold != null)
         if (took && waiting.follow && live != null && !live.playing) player.pause()
     }
 
@@ -948,8 +1013,12 @@ class RecitationController(
      * An adhkar page's passage (adhkar spec §3.5) never goes on: it was the whole of what was
      * asked for, and its end stops the player. An end reported for some other surah while a
      * passage is loaded is one the passage has already replaced, and is answered with nothing.
+     *
+     * A next surah fetched onward is waited for with the ended surah held ([holdThroughFetch]).
      */
     private fun advance(ended: Int) {
+        // A surah that has ended again is the player's to hold afresh: an earlier hold is over.
+        dropHold()
         val passage = adhkarSurah.value
         if (passage != null) {
             if (passage == ended) {
@@ -996,12 +1065,58 @@ class RecitationController(
                 return@launch
             }
             if (fetch) {
-                pending = PendingPlay(voice.id, next, 1)
+                val onward = PendingPlay(voice.id, next, 1)
+                pending = onward
+                // Held before the ask, so a refusal it meets, however soon, finds the hold to end.
+                holdThroughFetch(ended, onward)
                 askedAgain(DownloadKey(voice.id, next))
                 downloader.enqueue(DownloadKey(voice.id, next), allowMobileOnce = false)
+                return@launch
             }
             player.stop()
         }
+    }
+
+    /**
+     * Keeps [ended] held while the next surah is fetched for [play] (WP38), rather than letting it
+     * go at once: on Android its service and notification stay in the foreground, and the next
+     * surah, when it lands, starts inside them. The hold ends with its wait ([settleHold]), or
+     * lapses: a refused or cancelled fetch, and [ONWARD_HOLD_MS], Media3's ten minutes.
+     */
+    private fun holdThroughFetch(ended: Int, play: PendingPlay) {
+        player.keepHolding()
+        val lapse = scope.launch {
+            delay(ONWARD_HOLD_MS)
+            settleHold(lapse = true)
+        }
+        // Played again already, in the moment the setting was read: a move as much as one after.
+        onwardHold = OnwardHold(ended, play, loadsBegun, lapse).also { it.see(player.state.value) }
+    }
+
+    /**
+     * Ends the onward hold once the wait it stands for is over (the next surah landed, another
+     * play asked for, the wait cancelled or dropped), or, with [lapse], whatever the wait: the
+     * fetch refused or cancelled, or Media3's ten minutes up. The ended surah then goes with a
+     * stop, as it went at once before the hold, unless a load has taken its place since or it has
+     * played again (a move, which wins as it does in the breath: [OnwardHold.moved]). Only the
+     * hold lapses: a wait that goes on still plays its surah when it lands, as it did.
+     */
+    private fun settleHold(lapse: Boolean = false) {
+        val hold = onwardHold ?: return
+        // Equal, not only the same: the reader's own ask for this very surah (the lock screen's
+        // Next) is the same wait, and the hold stands for it. [land] tells the two apart.
+        if (!lapse && pending == hold.play) return
+        onwardHold = null
+        hold.lapse.cancel()
+        if (hold.moved) return
+        val now = player.state.value
+        if (loadsBegun == hold.begun && now.surah == hold.ended && !now.playing) player.stop()
+    }
+
+    /** The onward hold forgotten, with nothing stopped: a close has stopped it, or a new end holds. */
+    private fun dropHold() {
+        onwardHold?.lapse?.cancel()
+        onwardHold = null
     }
 
     /**
@@ -1037,6 +1152,7 @@ class RecitationController(
         val voice = reciter.value ?: return
         pending = null
         downloader.cancel(DownloadKey(voice.id, surah))
+        settleHold()
     }
 
     fun retryDownload() {
@@ -1101,6 +1217,8 @@ class RecitationController(
         val voice = reciter.value ?: return
         batching.value = batching.value - voice.id
         downloader.cancelReciter(voice.id)
+        // That cancels every fetch of the voice, an onward one with them (WP38).
+        if (onwardHold?.play?.reciterId == voice.id) settleHold(lapse = true)
     }
 
     // ── Settings › Recitation (spec §5.6) ───────────────────────────────────────────────
@@ -1234,6 +1352,7 @@ class RecitationController(
         adhkarSurah.value = null
         stopCount++
         player.stop()
+        dropHold()
     }
 
     /** The bar's "×" and its downward swipe. Dismissing the bar is stopping — there is no
@@ -1264,6 +1383,9 @@ class RecitationController(
             // scope, and a switch to some other voice landing inside that suspension must not
             // still be armed. A switch to *this* voice is the one thing a re-pick must keep.
             if (pending?.reciterId != id) pending = null
+            // A surah held for the old voice's onward fetch goes with its wait (WP38): the pick
+            // then finds nothing loaded, as it did when that surah went at once.
+            settleHold()
             settings.setReciter(id)
             val voice = manifest.value?.reciter(id) ?: return@launch
             val playback = player.state.value
@@ -1443,9 +1565,19 @@ class RecitationController(
      * [onward] is the move on from a surah that played out ([advance]), the one load nobody asked
      * for: when the reader paused on its way ([PlaybackState.pausedAtEnd]), the surah is left
      * loaded and paused, and Play starts it. Every other caller is a play asked for, and plays.
+     *
+     * A close while the surah is on its way is final, and false: nothing asked for is playing.
+     * The way is long enough to close the bar on: the settings and the translation are read
+     * first, then the iPhone splits the container (a second or more for Al-Baqarah) and Android
+     * binds the service. No stop cancels it, because a play runs on its own coroutine, so the
+     * stop finds nothing of this surah to stop, or only the surah before it. Left alone, the
+     * surah would land after the close and play with the bar gone. [stopCount] is read on both
+     * sides, as [startPassage] reads it: a close before the load means no load, and a close
+     * during it stops the surah again the moment it lands.
      */
     private suspend fun start(surah: Int, ayah: Int, voice: Reciter? = null, onward: Boolean = false): Boolean {
         val playWith = voice ?: reciter.value ?: return false
+        val stopsBefore = stopCount
         // A whole surah, whatever was loaded before: its end goes on to the next one again.
         val passageBefore = adhkarSurah.value
         adhkarSurah.value = null
@@ -1454,8 +1586,15 @@ class RecitationController(
         var took = false
         try {
             val speech = spokenFor(surah)
+            // Closed before the load began: it does not begin.
+            if (stopCount != stopsBefore) return false
             loadsBegun++
             player.load(playWith, surah, ayah, nowPlaying(playWith, surah), speech)
+            if (stopCount != stopsBefore) {
+                // Closed while it loaded: that stop came before the surah did.
+                player.stop()
+                return false
+            }
             // The player says what it loaded. A play after a load that did not take would resume
             // whatever it left standing — another surah, another voice, one that has ended — and
             // the speech bookkeeping would name a surah that is not there.
@@ -1709,3 +1848,10 @@ private const val VOICE_QUERY_TIMEOUT_MS = 6_000L
 
 /** The pause between a surah's last ayah and the first of the next (spec §16.1): a breath. */
 internal const val SURAH_BREATH_MS = 1_000L
+
+/**
+ * The longest an ended surah is held for the next one's onward fetch (WP38): Media3's ten minutes
+ * (`MediaSessionService.DEFAULT_FOREGROUND_SERVICE_TIMEOUT_MS`), past which Android takes the
+ * service out of the foreground anyway, and the hold would keep nothing.
+ */
+internal const val ONWARD_HOLD_MS = 600_000L

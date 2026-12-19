@@ -368,6 +368,21 @@ actual class RecitationPlayer actual constructor(
         return if (onSurahClock(bound, clock)) (position - clock.startOf(at)).coerceAtLeast(0L) else position
     }
 
+    /**
+     * The ended surah stands until the controller's [load] or [stop] (WP38): the next surah is
+     * being fetched, and the service and its notification stay in the foreground meanwhile —
+     * Media3 keeps a service whose player has ended there for ten minutes — so the next surah,
+     * when it lands, starts inside them. Let go, the session would be released and the service
+     * stopped, and the load that answers would have to bring a new one into the foreground from
+     * the background, which Android 12 and later refuse: the surah would play with no
+     * notification, no lock screen and no headset controls.
+     */
+    actual fun keepHolding() {
+        if (!ending) return
+        holdJob?.cancel()
+        holdJob = null
+    }
+
     actual fun stop() {
         ticker?.cancel()
         ticker = null
@@ -506,7 +521,8 @@ actual class RecitationPlayer actual constructor(
      * a [stop]. Should neither arrive within [SURAH_END_HOLD_MS] the hold lapses into [stop] on
      * its own: a surah that simply ended once left a `NO_CLEAR` notification and a foreground
      * service standing indefinitely for a player with nothing to play, and that must not come
-     * back by way of a controller that never answered.
+     * back by way of a controller that never answered. The controller calls this lapse off only
+     * while the next surah is fetched ([keepHolding]), and lapses the hold itself.
      *
      * The lapse is posted rather than run here. This is reached from a `Player.Listener`
      * callback, and stopping the controller and dropping it from inside one is exactly the
@@ -542,11 +558,16 @@ actual class RecitationPlayer actual constructor(
             surahDurationMs = clock?.totalMs ?: _state.value.surahDurationMs,
             pausedAtEnd = pausedAtEnd,
         )
-        _surahEnds.tryEmit(built.surah)
+        // The lapse is set before the end is reported, because the controller may answer inside
+        // the report itself (its collector runs on the main thread at once): a [load], a [stop], or
+        // [keepHolding] while the next surah is fetched, which is only kept if there is a lapse
+        // here for it to call off. Set after, it would have found none, and the surah held for the
+        // fetch would have stopped five seconds later all the same.
         holdJob = scope.launch(Dispatchers.Main) {
             delay(SURAH_END_HOLD_MS)
             if (ending) stop()
         }
+        _surahEnds.tryEmit(built.surah)
     }
 
     /**

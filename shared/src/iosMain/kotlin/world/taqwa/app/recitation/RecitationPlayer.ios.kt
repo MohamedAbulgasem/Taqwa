@@ -443,6 +443,15 @@ actual class RecitationPlayer actual constructor(
         go(built.previous(at, if (!built.isAyah(at)) 0L else ayahPositionMs))
     }
 
+    /**
+     * Nothing: the iPhone's hold keeps its own lapse. It rests on a background task, which iOS
+     * ends within about half a minute, so it could not stand through a download, and held on, the
+     * audio session would only keep another app's sound from coming back. The hold is kept on
+     * Android for its foreground service (WP38); whether an iPhone needs an answer of its own for
+     * a next surah fetched while it is locked is not settled here.
+     */
+    actual fun keepHolding() = Unit
+
     actual fun stop() {
         leaveHold()
         pausedAtEnd = false
