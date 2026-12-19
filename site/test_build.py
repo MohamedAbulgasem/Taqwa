@@ -1,8 +1,9 @@
 """Tests of the policy pages' auto-links (a full stop that ends a sentence is not part of the
 address), of the check that fails an address ending in punctuation, of the stylesheet's Increase
-contrast block and of the print rules that give the text pages their margins. Standard library
-only (build.py itself imports markdown, which the Pages workflow installs); the workflow can run
-it before the build, and so can anyone:
+contrast block, of the print rules that give the text pages their margins, and of the support
+page's compass answer, which names the Qibla screen's compass line in the app's own words.
+Standard library only (build.py itself imports markdown, which the Pages workflow installs); the
+workflow can run it before the build, and so can anyone:
 
     python3 site/test_build.py
 """
@@ -193,6 +194,18 @@ class PrintMargins(unittest.TestCase):
     def css_print(self) -> str:
         with open(CSS, encoding="utf-8") as f:
             return block(f.read(), "@media print")
+
+
+class CompassAnswer(unittest.TestCase):
+    """The support page's compass answer sends a reader with a separate compass to the Qibla screen's
+    compass line, naming it in each language's own words, read from the app's strings."""
+
+    def test_the_line_is_read_without_its_figure(self):
+        self.assertEqual("On a compass", build.compass_line("en"))
+        self.assertEqual("Sur une boussole", build.compass_line("fr"))
+
+    def test_every_language_names_the_compass_line(self):
+        self.assertEqual([], build.check_compass_answer())
 
 
 if __name__ == "__main__":

@@ -645,7 +645,8 @@ def check_site(data: timetables.Timetables) -> int:
     return, a timetable page that is not whole (see timetables.check_page), a download link
     under /get/ that is missing, indexable or tagged for another channel (check_get_pages), and a
     page or the stylesheet loading anything from another host or a font that is not there; then the
-    watch card, section and answer in every language, a Malay page naming the Quran's
+    watch card, section and answer in every language, a compass answer that does not name the Qibla
+    screen's compass line in the app's words (check_compass_answer), a Malay page naming the Quran's
     transliteration (check_malay_words), a language of the app without the home and privacy
     pages its About links open (check_app_languages), a language whose pages lack Google Play's
     badge in its own words (check_store_badges), and a language row that does not name every
@@ -782,6 +783,8 @@ def check_site(data: timetables.Timetables) -> int:
     for message in check_get_pages():
         problem(message)
     for message in check_watch_answer():
+        problem(message)
+    for message in check_compass_answer():
         problem(message)
     for message in check_smart_stack():
         problem(message)
@@ -1145,6 +1148,46 @@ def check_watch_answer() -> list:
         if name and name != "Taqwa" and "Taqwa" in re.sub(r"<[^>]*>", " ", answer):
             problems.append(f"{lang}/support.html: the watch answer writes Taqwa in Latin letters, where the face "
                             f"picker on a watch in this language shows '{name}' (watch_face_name)")
+    return problems
+
+
+def compass_line(lang: str) -> str:
+    """The words of the Qibla screen's compass line in lang, as the app's own strings have them,
+    without the figure: "On a compass" for "On a compass: %1$s°". Empty if the app has no such line."""
+    folder = "values" if lang == "en" else "values-" + lang
+    path = os.path.join(ROOT, "shared", "src", "commonMain", "composeResources", folder, "strings.xml")
+    if not os.path.exists(path):
+        return ""
+    with open(path, encoding="utf-8") as f:
+        found = re.search(r'<string name="qibla_compass_bearing">(.*?)</string>', f.read())
+    if not found:
+        return ""
+    return found.group(1).replace("%1$s°", "").replace("%1$s", "").strip().rstrip(":").strip()
+
+
+def check_compass_answer() -> list:
+    """Each language's support answer #compass names the Qibla screen's compass line in the app's
+    own words for it: where the phone has no compass, or gave up on its own, the bearing shown is
+    from true north, and a separate, magnetic compass should be set by that line instead. A missing
+    support page is check_watch_answer's to report."""
+    problems = []
+    for lang in LANGUAGE_ORDER:
+        path = os.path.join(SITE, "pages", lang, "support.html")
+        if not os.path.exists(path):
+            continue
+        with open(path, encoding="utf-8") as f:
+            page = f.read()
+        start = page.find('<h2 id="compass">')
+        if start < 0:
+            problems.append(f"{lang}/support.html: no compass answer (h2 id=compass)")
+            continue
+        end = page.find("<h2", start + 1)
+        answer = re.sub(r"<[^>]*>", " ", page[start:end if end > 0 else len(page)])
+        line = compass_line(lang)
+        if not line:
+            problems.append(f"{lang}: the app's strings have no qibla_compass_bearing for the compass answer to name")
+        elif line not in answer:
+            problems.append(f"{lang}/support.html: the compass answer does not name the Qibla screen's compass line, '{line}'")
     return problems
 
 
