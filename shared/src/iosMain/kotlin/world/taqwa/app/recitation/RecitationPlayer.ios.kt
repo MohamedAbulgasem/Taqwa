@@ -9,12 +9,14 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -121,6 +123,12 @@ actual class RecitationPlayer actual constructor(
     /** The surah read itself out (spec §16.1); the controller answers with `load` or `stop`. */
     private val _surahEnds = MutableSharedFlow<Int>(extraBufferCapacity = 4)
     actual val surahEnds: SharedFlow<Int> = _surahEnds.asSharedFlow()
+
+    /**
+     * Never (WP60): this player loses no session by itself. Its hold's lapse is a [stop], and a next
+     * surah that lands after it must still play.
+     */
+    actual val sessionEnds: Flow<Unit> = emptyFlow()
 
     /**
      * True from the last ayah's end until a `load` takes the session on or the hold lapses. A load
@@ -351,6 +359,20 @@ actual class RecitationPlayer actual constructor(
 
     actual fun play() {
         val built = queue ?: return
+        // A Play in the end hold (WP60): the surah is over, and what plays next is the controller's
+        // answer, the breath or the next surah's landing. Playing the ended item again sounded
+        // nothing, showed Pause over the silence and read as the reader's move, so the next surah
+        // never came. So it takes back a pause made in the hold, as the end of an interruption
+        // does, and starts nothing; the bar and the lock screen stay on Play. It still stops a
+        // clip, as every Play does (WP39). A move (an ayah tap, Previous, a seek) goes through
+        // [go] and plays the ended surah again.
+        if (ended) {
+            pausedAtEnd = false
+            pausedByInterruption = false
+            IosAudioSession.recitationSounds()
+            publish()
+            return
+        }
         wantsPlay = true
         pausedByInterruption = false
         pausedAtEnd = false

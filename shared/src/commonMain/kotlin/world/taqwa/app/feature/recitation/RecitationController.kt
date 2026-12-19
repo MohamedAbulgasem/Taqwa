@@ -626,6 +626,10 @@ class RecitationController(
         scope.launch {
             player.state.collect { now -> onwardHold?.see(now) }
         }
+        // The held surah's session let go by the system: Taqwa swiped out of Recents (WP60).
+        scope.launch {
+            player.sessionEnds.collect { endOnwardWait() }
+        }
         // A refusal the reader would otherwise never see (spec §15.3): auto-download asks
         // nothing, so when the fetch behind a pending play fails - no Wi-Fi, no network, no room
         // - the sheet opens on the failure face, once, with the sentence and its Retry.
@@ -1164,6 +1168,20 @@ class RecitationController(
     private fun dropHold() {
         onwardHold?.lapse?.cancel()
         onwardHold = null
+    }
+
+    /**
+     * The system has let go of the session the onward hold stood in (WP60): on Android, Taqwa swiped
+     * out of Recents with nothing playing. The reader is done, as a swipe in the breath already says,
+     * so the wait ends as a close ends it, and the next surah plays nothing when it lands, paused in
+     * the hold or not. Nothing is stopped, because the session has gone, and the download goes on,
+     * so the surah is on the phone for later. Only the onward wait ends, with the lock screen's Next
+     * for the same surah, which is that wait ([settleHold]): any other ask has ended the hold already.
+     */
+    private fun endOnwardWait() {
+        val hold = onwardHold ?: return
+        if (pending == hold.play) pending = null
+        dropHold()
     }
 
     /**
