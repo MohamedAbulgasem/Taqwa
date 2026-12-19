@@ -558,11 +558,16 @@ actual class RecitationPlayer actual constructor(
             surahDurationMs = clock?.totalMs ?: _state.value.surahDurationMs,
             pausedAtEnd = pausedAtEnd,
         )
-        _surahEnds.tryEmit(built.surah)
+        // The lapse is set before the end is reported, because the controller may answer inside
+        // the report itself (its collector runs on the main thread at once): a [load], a [stop], or
+        // [keepHolding] while the next surah is fetched, which is only kept if there is a lapse
+        // here for it to call off. Set after, it would have found none, and the surah held for the
+        // fetch would have stopped five seconds later all the same.
         holdJob = scope.launch(Dispatchers.Main) {
             delay(SURAH_END_HOLD_MS)
             if (ending) stop()
         }
+        _surahEnds.tryEmit(built.surah)
     }
 
     /**
