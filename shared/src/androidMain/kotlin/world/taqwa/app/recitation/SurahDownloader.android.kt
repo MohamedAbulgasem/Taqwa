@@ -5,7 +5,9 @@ import androidx.work.BackoffPolicy
 import androidx.work.Constraints
 import androidx.work.ExistingWorkPolicy
 import androidx.work.OneTimeWorkRequestBuilder
+import androidx.work.Operation
 import androidx.work.WorkManager
+import androidx.work.await
 import androidx.work.workDataOf
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
@@ -21,12 +23,15 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import world.taqwa.app.i18n.UiLanguage
 import world.taqwa.app.i18n.createPlatformFormat
 import world.taqwa.app.quran.QuranSource
 import world.taqwa.app.settings.SettingsRepository
 import world.taqwa.app.settings.appContext
 import java.util.concurrent.TimeUnit
+import kotlin.coroutines.cancellation.CancellationException
 
 /**
  * WorkManager (spec 3a §7). One unique work per surah, so a second tap on Download is a no-op
@@ -79,6 +84,17 @@ actual class SurahDownloader actual constructor(
      * until the same surah is asked for again on a network that allows it.
      */
     private val refusals = MutableStateFlow<Map<DownloadKey, DownloadState>>(emptyMap())
+
+    /**
+     * One change to the works at a time, each held until WorkManager has written it ([written]): a
+     * tap's [submit], and a turn of the mobile data switch ([followSwitch]), which reads the works
+     * back. An enqueue or a cancel is written after the call has returned, so a switch turned
+     * straight back, or turned just after a tap, could read the works before the other change had
+     * landed, and the works landing after it would keep the rule the switch had just left. The
+     * emulator wrote a whole Quran before a second turn 0.15 s later read it; a slower phone need
+     * not be as quick. The iPhone's downloader holds one lock over its taps and its switch too.
+     */
+    private val changing = Mutex()
 
     /**
      * Work first, refusals over the top: a refusal is always the freshest thing known about a key,
@@ -154,9 +170,9 @@ actual class SurahDownloader actual constructor(
         surahs: List<Int>,
         allowMobileOnce: Boolean,
         policy: ExistingWorkPolicy,
-    ) {
+    ) = changing.withLock {
         val manifest = manifests.current()
-        val reciter = manifest.reciter(reciterId) ?: return
+        val reciter = manifest.reciter(reciterId) ?: return@withLock
         val allowMetered = allowMobileOnce || settings.recitationSettings.first().downloadOnMobileData
         val keys = surahs.map { DownloadKey(reciterId, it) }
         // Refuse before enqueueing rather than inside the worker. The network constraint below is
@@ -169,9 +185,9 @@ actual class SurahDownloader actual constructor(
         conditions.refusal(allowMetered)?.let { reason ->
             // Numbered afresh, so a surah refused again the same way is a change the controller sees.
             refusals.value = refusals.value + keys.associateWith { freshFailure(reason) }
-            return
+            return@withLock
         }
-        enqueueWorks(manifest, reciter, surahs, allowMetered, policy)
+        written(enqueueWorks(manifest, reciter, surahs, allowMetered, policy))
     }
 
     /**
@@ -190,8 +206,9 @@ actual class SurahDownloader actual constructor(
      *   nothing, so its REPLACE would never run, and the old work would go on.
      *
      * A download allowed "this once" is a work like the rest here, and follows the switch too.
+     * Under [changing], so the next turn reads the works as this one left them.
      */
-    private suspend fun followSwitch(allowed: Boolean) {
+    private suspend fun followSwitch(allowed: Boolean) = changing.withLock {
         val network = conditions.network()
         val stopped = mutableListOf<RecitationWork.Snapshot>()
         val moved = mutableListOf<Pair<RecitationWork.Snapshot, Boolean>>()
@@ -206,26 +223,45 @@ actual class SurahDownloader actual constructor(
                 is SwitchOutcome.Requeued -> moved += work to outcome.allowsMobile
             }
         }
+        val operations = mutableListOf<Operation>()
         if (stopped.isNotEmpty()) {
             refusals.update { refused ->
                 refused + stopped.associate { it.key to freshFailure(DownloadFailure.NEEDS_WIFI) }
             }
-            stopped.forEach { work -> work.id?.let(workManager::cancelWorkById) }
+            stopped.forEach { work -> work.id?.let { operations += workManager.cancelWorkById(it) } }
         }
-        if (moved.isEmpty()) return
-        val manifest = manifests.current()
-        moved.sortedWith(compareBy({ (work, _) -> work.total <= 0L }, { (work, _) -> work.key.surah }))
-            .groupBy({ (work, allowsMobile) -> work.key.reciterId to allowsMobile }, { (work, _) -> work.key.surah })
-            .forEach { (rule, surahs) ->
-                val reciter = manifest.reciter(rule.first) ?: return@forEach
-                enqueueWorks(manifest, reciter, surahs, rule.second, ExistingWorkPolicy.REPLACE)
+        if (moved.isNotEmpty()) {
+            val manifest = manifests.current()
+            moved.sortedWith(compareBy({ (work, _) -> work.total <= 0L }, { (work, _) -> work.key.surah }))
+                .groupBy({ (work, allowsMobile) -> work.key.reciterId to allowsMobile }, { (work, _) -> work.key.surah })
+                .forEach { (rule, surahs) ->
+                    val reciter = manifest.reciter(rule.first) ?: return@forEach
+                    operations += enqueueWorks(manifest, reciter, surahs, rule.second, ExistingWorkPolicy.REPLACE)
+                }
+        }
+        written(operations)
+    }
+
+    /**
+     * Returns once WorkManager has written each of [operations] ([changing]). One that failed
+     * changed nothing, and there is nobody here to tell.
+     */
+    private suspend fun written(operations: List<Operation>) {
+        for (operation in operations) {
+            try {
+                operation.await()
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (e: Exception) {
             }
+        }
     }
 
     /**
      * One work per surah of [surahs], under [allowMetered]'s network rule and [policy]: [submit]'s,
      * once the network has allowed it, and [followSwitch]'s, which asks nothing. Any refusal on
-     * record for these surahs goes, since each is on its way again.
+     * record for these surahs goes, since each is on its way again. Returns WorkManager's
+     * operations, which are written after this returns.
      */
     private suspend fun enqueueWorks(
         manifest: RecitationManifest,
@@ -233,7 +269,7 @@ actual class SurahDownloader actual constructor(
         surahs: List<Int>,
         allowMetered: Boolean,
         policy: ExistingWorkPolicy,
-    ) {
+    ): List<Operation> {
         val reciterId = reciter.id
         forget(surahs.map { DownloadKey(reciterId, it) })
         val wording = wording()
@@ -246,6 +282,7 @@ actual class SurahDownloader actual constructor(
             // come back. The refusal in [submit] is the same rule asked once, at the moment of the tap.
             .setRequiredNetworkType(RecitationWork.networkTypeOf(allowMetered))
             .build()
+        val operations = mutableListOf<Operation>()
         for (surah in surahs) {
             val asset = reciter.surah(surah) ?: continue
             val key = DownloadKey(reciterId, surah)
@@ -271,8 +308,9 @@ actual class SurahDownloader actual constructor(
                     )
                 )
                 .build()
-            workManager.enqueueUniqueWork(RecitationWork.uniqueName(key), policy, request)
+            operations += workManager.enqueueUniqueWork(RecitationWork.uniqueName(key), policy, request)
         }
+        return operations
     }
 
     /**
