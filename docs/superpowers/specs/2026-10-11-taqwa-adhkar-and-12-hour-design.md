@@ -154,7 +154,8 @@ Pushed on the Prayer tab like Tasbeeh: full screen, `BackChevron`, no tab bar, n
 screen keeps the Tasbeeh rules: the Arabic is identical under every interface language;
 transliteration and translation appear under a Latin interface, Bengali and Urdu add their
 translation, the Arabic interface shows the Arabic with its page label and reference alone.
-`KeepScreenOn` while open, as Tasbeeh and the compass do.
+`KeepScreenOn` while open, as Tasbeeh and the compass do, until 30 minutes pass without a touch or
+a count, as Tasbeeh (`keepScreenOnUntilIdle`, the reader's rule of recitation spec §20.1).
 
 ### 3.1 Structure, top to bottom (portrait)
 
