@@ -476,6 +476,17 @@ def main(argv, root=ROOT):
                   file=sys.stderr)
             return 2
         return check_wear_notes(argv[1], int(argv[2]), root)
+    if any(arg.startswith("-") for arg in argv):
+        print("usage: tools/store-listing-check.py [<language> ...]   (all listings and the notes, or only these listings)\n"
+              "       tools/store-listing-check.py --wear-notes <version name, 1.7.1> <the phone's code, 47>\n"
+              "       tools/store-listing-check.py --play-tags <a Play notes file name, 1.9.0-100048-wear.txt>",
+              file=sys.stderr)
+        return 2
+    listed = sorted(os.path.basename(p)[:-3] for p in glob.glob(os.path.join(root, "docs/store/listing/*.md")))
+    for arg in argv:
+        if arg not in listed:
+            print(f"no listing for '{arg}': the listings are {' '.join(listed)}", file=sys.stderr)
+            return 2
     only = set(argv)
     total = 0
     for path in sorted(glob.glob(os.path.join(root, "docs/store/listing/*.md"))):
