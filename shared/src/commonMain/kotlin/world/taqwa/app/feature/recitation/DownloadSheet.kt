@@ -239,13 +239,20 @@ private fun Ready(
             modifier = Modifier.fillMaxWidth().padding(top = 14.dp),
         )
     }
-    // The quieter second button (spec §5.4): the same voice, all 114. Only ever the Offer face —
-    // a batch already running has this surah in it, so the sheet is showing its progress bar
-    // instead, and a reciter whose Quran is complete has nothing to offer.
-    val offer = wholeQuran as? WholeQuran.Offer ?: return
+    // The quieter second button (spec §5.4): the same voice, all 114. The Offer face, and the same
+    // offer after a whole Quran was refused (WP54): once there is room again, a refused surah's
+    // sheet opens here, and the offer is how the reader asks for the rest again, priced as
+    // Settings prices it under its sentence. A batch already running has this surah in it, so the
+    // sheet is showing its progress bar instead, and a reciter whose Quran is complete has nothing
+    // to offer.
+    val bytes = when (wholeQuran) {
+        is WholeQuran.Offer -> wholeQuran.bytes
+        is WholeQuran.Failed -> wholeQuran.bytes
+        is WholeQuran.Running, null -> return
+    }
     Spacer(Modifier.height(if (phase.needsWifiNote) 4.dp else 10.dp))
     QuietAction(
-        separated(stringResource(Res.string.recitation_settings_whole_quran, dataSize(offer.bytes))),
+        separated(stringResource(Res.string.recitation_settings_whole_quran, dataSize(bytes))),
         onClick = { onWholeQuran(false) },
     )
 }
