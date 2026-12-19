@@ -268,4 +268,40 @@ class ReturnsToFrontTest {
         assertEquals(emptyList(), after.jumps)
         assertEquals(1, after.reschedules)
     }
+
+    // ── stopOnLeavingFront: the sound preview ───────────────────────────────────────────
+
+    @Test
+    fun aPreviewIsStoppedOnceEachTimeTheAppLeavesTheFront() {
+        var stops = 0
+        runApp(watch = { stopOnLeavingFront { stops++ } }) { app ->
+            goTo(app, Lifecycle.State.RESUMED)
+            assertEquals(0, stops, "stopped while the app was in front")
+            goTo(app, Lifecycle.State.CREATED)
+            assertEquals(1, stops)
+            goTo(app, Lifecycle.State.RESUMED)
+            assertEquals(1, stops, "stopped on the way back")
+            goTo(app, Lifecycle.State.CREATED)
+            assertEquals(2, stops)
+        }
+    }
+
+    @Test
+    fun controlCenterDoesNotStopAPreview() {
+        var stops = 0
+        runApp(watch = { stopOnLeavingFront { stops++ } }) { app ->
+            goTo(app, Lifecycle.State.RESUMED)
+            repeat(3) { controlCenter(app) }
+            assertEquals(0, stops)
+        }
+    }
+
+    @Test
+    fun nothingIsStoppedWhenWatchingBeginsInTheBackground() {
+        var stops = 0
+        runApp(watch = { stopOnLeavingFront { stops++ } }) { app ->
+            goTo(app, Lifecycle.State.CREATED)
+            assertEquals(0, stops, "stopped with nothing in front to leave")
+        }
+    }
 }

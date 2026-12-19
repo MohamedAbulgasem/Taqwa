@@ -159,6 +159,11 @@ internal fun NotificationSettingsRoute(
     container: AppContainer,
     soundPreviewPlayer: SoundPreviewPlayer,
 ) {
+    // Home and the lock leave the sheets composed, so the full adhan would play on out of sight.
+    val lifecycleOwner = LocalLifecycleOwner.current
+    LaunchedEffect(lifecycleOwner) {
+        lifecycleOwner.lifecycle.stopOnLeavingFront { soundPreviewPlayer.stop() }
+    }
     val notificationSettings by notificationSettingsState
     val exactAlarmsAllowed by exactAlarmsAllowedState
     val notificationsGranted by notificationsGrantedState
