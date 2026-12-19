@@ -83,10 +83,12 @@ class AyahCardSpeechDbTest {
     private fun repeating(cards: Map<Pair<Int, Int>, Int>): List<String> =
         cards.filter { (card, opening) -> card.second != opening }.keys.map { (surah, ayah) -> "$surah:$ayah" }
 
-    /** A quotation of the ayah, by read-aloud's measure: braces or ornate brackets, or parentheses
-     * around Arabic with at least one vowel mark for every two letters. */
+    /** A quotation of the Quran, by read-aloud's measure: braces or ornate brackets, parentheses
+     * around Arabic with at least one vowel mark for every two letters, or a parenthesis or double-quoted
+     * segment straight after «قوله تعالى:», «قال تعالى:» or «كقوله:». */
     private fun quotesTheQuran(text: String): Boolean {
         if (text.any { it == '{' || it == '}' || it.code == 0xFD3E || it.code == 0xFD3F }) return true
+        if (Regex("(?:قوله تعالى|قال تعالى|كقوله)\\s*:\\s*(?:\\(|\")").containsMatchIn(text)) return true
         return Regex("\\(([^()]*)\\)").findAll(text).any { match ->
             val inside = match.groupValues[1]
             val letters = inside.count { it.code in 0x0621..0x064A }
@@ -108,7 +110,7 @@ class AyahCardSpeechDbTest {
         }
         assertEquals(emptyList(), stillQuoting, "${stillQuoting.size} tafsir cards still quote the Quran")
         // The rows this test is about are still in the database.
-        assertEquals(11, quoting.size, "$quoting")
+        assertEquals(13, quoting.size, "$quoting")
     }
 
     @Test

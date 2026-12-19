@@ -54,6 +54,22 @@ class SpeechTextDbTest {
     }
 
     @Test
+    fun muyassarDropsWhatItIntroducesAsAllahsWords() = runTest {
+        val all = prepared("ar.muyassar", "ar", TextKind.TAFSIR)
+        assertTrue("يتربصن" !in all.getValue(2).getValue(240), all.getValue(2).getValue(240))
+        assertTrue("رميم" !in all.getValue(16).getValue(4), all.getValue(16).getValue(4))
+        // The guards keep their words.
+        listOf(
+            Triple(4, 171, "كن"), Triple(55, 33, "لكم ذلك وأنتم لا تملكون"), Triple(3, 12, "بَدْر"), Triple(3, 13, "بَدْر"),
+            Triple(3, 121, "أُحُد"), Triple(8, 30, "مكَّة"), Triple(51, 28, "سَارَةَ"),
+        ).forEach { (surah, ayah, word) ->
+            // A text given to a run of ayahs is read once, under the run's last.
+            val spoken = all.getValue(surah).entries.first { it.key >= ayah }.value
+            assertTrue(word in spoken, "$surah:$ayah lost $word")
+        }
+    }
+
+    @Test
     fun muyassarDropsEveryOpeningLetterQuotation() = runTest {
         val all = prepared("ar.muyassar", "ar", TextKind.TAFSIR)
         listOf(10, 11, 12, 13, 14, 15, 19, 20, 26, 27, 28, 29, 30, 31, 32, 36, 38, 40, 41, 42, 43, 44, 45, 46, 50, 68)
