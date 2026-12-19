@@ -61,7 +61,7 @@ class DayDialSource : SuspendingTimelineComplicationDataSourceService() {
 
     override fun getPreviewData(type: ComplicationType): ComplicationData? =
         if (type == ComplicationType.RANGED_VALUE) {
-            geometry(PREVIEW_DIAL, PREVIEW_SETTINGS, getString(R.string.preview_day_times))
+            geometry(PREVIEW_DIAL, previewSettings(resources.configuration.locales[0].language), getString(R.string.preview_day_times))
         } else {
             null
         }
@@ -88,8 +88,16 @@ class DayDialSource : SuspendingTimelineComplicationDataSourceService() {
     private companion object {
         /** The mockups' Sunday at 14:58 in Cape Town, in minutes from its Dhuhr (12:33). */
         val PREVIEW_DIAL = DialFields(midnight = -753, fajr = -480, sunrise = -392, asr = 217, maghrib = 391, isha = 471)
-
-        /** The mockups' phone: English, 24 hours, Western digits. */
-        val PREVIEW_SETTINGS = FaceSettings(title = "L2LAM", text = "0123456789PM")
     }
 }
+
+/**
+ * The face's settings in the face picker and the face editor, on a watch in [language] (a `Locale`'s
+ * language code): the mockups' phone's clock, 24 hours with Western digits, as every preview string
+ * writes the time, read the way the preview's words are written ([previewRightToLeft]). The face
+ * takes its lines' direction from the title's first letter, so on an Arabic, Urdu or Persian watch
+ * the preview draws the face's right-to-left forms, as the live face does there: the Moon's weekday
+ * at its size, where the left-to-right forms measured it at Latin widths and drew it at about half.
+ */
+internal fun previewSettings(language: String): FaceSettings =
+    FaceSettings(title = (if (previewRightToLeft(language)) "R" else "L") + "2LAM", text = "0123456789PM")
