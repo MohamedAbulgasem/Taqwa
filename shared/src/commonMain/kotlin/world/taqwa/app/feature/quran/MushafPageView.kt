@@ -44,6 +44,7 @@ import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.semantics.text
 import androidx.compose.ui.semantics.traversalIndex
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
@@ -696,8 +697,11 @@ internal fun SurahBand(surah: Surah, sizeSp: Float, family: FontFamily, height: 
             modifier = Modifier.weight(1f).clearAndSetSemantics { contentDescription = ayahCount },
         )
         // face: Hafs, through `family`: the surah's Arabic name is the Quran's (spec rule 3).
+        // The drawn text is the name as the face has glyphs for it (bandNameForFace: Aal-Imraan's madda
+        // alef as alef and maddah above); the semantics keep quran.db's string, as read before.
         BasicText(
-            surah.nameArabic,
+            bandNameForFace(surah.nameArabic),
+            modifier = Modifier.semantics { text = AnnotatedString(surah.nameArabic) },
             style = TextStyle(
                 fontFamily = family,
                 fontSize = (sizeSp * SURAH_NAME_SCALE).sp,

@@ -225,7 +225,7 @@ class MushafFitDbTest {
             // Every band, at the size its page is set at.
             for (line in page.lines) {
                 val surah = line.surah?.takeIf { line.type == LineType.SURAH } ?: continue
-                val name = DrawnQuran.surahs[surah - 1].nameArabic
+                val name = bandNameForFace(DrawnQuran.surahs[surah - 1].nameArabic)
                 out.bands++
                 out.bandHeightsDp += bandPx(size).roundToInt() / shape.density
                 bandCut(name, size * NAME_SCALE * shape.density, bandPx(size), shape.density)?.let { out.bandsCut += "p${page.number} $name: $it" }
@@ -321,12 +321,14 @@ class MushafFitDbTest {
     }
 
     @Test fun eachSurahBandHoldsItsNameOnEveryShape() {
-        // layoutPage measures one word of the Hafs face for the line every name takes. Every letter of
-        // every name is in that face but one: Aal-Imraan's madda alef, which the phone draws from its
-        // own Arabic face or composes from the face's alef and madda (MushafSurahBandTest on iOS).
-        val lacking = DrawnQuran.surahs.associate { surah -> surah.number to surah.nameArabic.filterNot { font.canDisplay(it) } }
+        // layoutPage measures one word of the Hafs face for the line every name takes, so the band
+        // must draw every letter of every name in that face. quran.db's Aal-Imraan opens with U+0622,
+        // which the face lacks; the band draws it as alef and maddah above (bandNameForFace), both of
+        // which the face has. A surah whose drawn name still has a letter the face lacks would fall
+        // back to the system face as a whole.
+        val lacking = DrawnQuran.surahs.associate { surah -> surah.number to bandNameForFace(surah.nameArabic).filterNot { font.canDisplay(it) } }
             .filterValues { it.isNotEmpty() }
-        assertEquals(mapOf(3 to "\u0622"), lacking, "letters of the surahs' names the Hafs face has no glyph for")
+        assertEquals(emptyMap(), lacking, "letters of the surahs' drawn band names the Hafs face has no glyph for: the whole name would be drawn in the system face")
         val outcomes = shapes.associateWith { measure(it, rasterise = false) }
         val report = outcomes.entries.joinToString("\n") { (shape, o) ->
             "${shape.name}: ${o.bands} bands, ${o.bandHeightsDp.min()}..${o.bandHeightsDp.max()} dp, ${o.bandsCut.size} cut: ${o.bandsCut}"
