@@ -88,7 +88,8 @@ object SpeechText {
 
     private fun dropQuotations(surah: Int, ayah: Int, text: String): String {
         val opening = OPENING_LETTERS[surah]?.takeIf { ayah <= 2 }
-        var s = QUOTED_VERSES.replace(text, " ")
+        var s = INTRODUCED_QUOTE.replace(text) { match -> match.groupValues[1] + " " }
+        s = QUOTED_VERSES.replace(s, " ")
         s = PARENTHESES.replace(s) { match ->
             val inside = match.groupValues[1]
             if (isVoweled(inside) || (opening != null && isOpening(inside, opening))) " " else match.value
@@ -257,6 +258,8 @@ object SpeechText {
     )
 
     private val QUOTED_VERSES = Regex("\\{[^{}]*\\}|\\uFD3F[^\\uFD3E]*\\uFD3E")
+    /** An opener that brings in another ayah's words («بقوله تعالى:», «كقوله:», «قال تعالى:»), then those words in parentheses or double quotes. */
+    private val INTRODUCED_QUOTE = Regex("((?:قوله تعالى|قال تعالى|كقوله)\\s*:)\\s*(?:\\([^()]*\\)|\"[^\"]*\")")
     private val PARENTHESES = Regex("\\(([^()]*)\\)")
     private val LEADING_LETTERS = Regex("^\\s*([\\u0621-\\u064A\\s*]{1,12}?)\\s*:")
     private val MANGLED_REFERENCE = Regex("[^\\s\\u0980-\\u09FF]?#?(\\d{3,4});")

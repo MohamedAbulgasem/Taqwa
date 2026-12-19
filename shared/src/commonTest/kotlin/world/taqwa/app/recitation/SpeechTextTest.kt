@@ -52,6 +52,43 @@ class SpeechTextTest {
     }
 
     @Test
+    fun `what the tafsir introduces as Allah's words is dropped after each opener`() {
+        val quoted = listOf("(والذين يتوفون منكم)", "\"مَن يُحْيِ الْعِظَامَ\"")
+        listOf("منسوخة بقوله تعالى:", "كما في قوله تعالى:", "كقوله:", "قال تعالى:").forEach { opener ->
+            quoted.forEach { quote ->
+                val spoken = tafsir(2, 240, "وهذه الآية $opener $quote، فتاب الله عليه.")
+                assertTrue(opener in spoken, "$opener lost: $spoken")
+                assertTrue("يتوفون" !in spoken && "يُحْيِ" !in spoken, "$opener $quote still read: $spoken")
+                assertTrue(spoken.endsWith("فتاب الله عليه."), "words lost after $opener: $spoken")
+            }
+        }
+    }
+
+    @Test
+    fun `an explanation after a braced quotation is not swallowed by the opener`() {
+        assertEquals(
+            "وهي قوله تعالى: (وهي توبة آدم) فتاب الله عليه.",
+            tafsir(2, 37, "وهي قوله تعالى: {رَبَّنَا ظَلَمْنَا أَنْفُسَنَا} (وهي توبة آدم) فتاب الله عليه."),
+        )
+    }
+
+    @Test
+    fun `a bare qawlu before one quoted word stays`() {
+        assertEquals("وهي قوله: \"كن\"، فكان", tafsir(4, 171, "وهي قوله: \"كن\"، فكان"))
+    }
+
+    @Test
+    fun `taala before a parenthesis with no colon stays`() {
+        assertEquals("فتعالى (وأنَّى لكم ذلك) أمر", tafsir(55, 33, "فتعالى (وأنَّى لكم ذلك) أمر"))
+        assertTrue("(وأنى لكم ذلك)" in tafsir(55, 33, "قال تعالى (وأنى لكم ذلك) أمر"))
+    }
+
+    @Test
+    fun `a single quoted name after no opener stays`() {
+        assertEquals("غزوة \"بَدْر\" كانت", tafsir(3, 12, "غزوة \"بَدْر\" كانت"))
+    }
+
+    @Test
     fun `an explanation in parentheses is read`() {
         assertEquals("(وهم المسلمون) والذين هادوا", tafsir(5, 69, "(وهم المسلمون) والذين هادوا"))
     }

@@ -46,10 +46,13 @@ A pure function over the text the reader shows (`SpeechText.prepare`), unit-test
 - Whitespace is collapsed, leading punctuation dropped, and the result trimmed. An empty result means that ayah has no translation to read.
 
 ### 3.2 Tafsir al-Muyassar: the quotations are dropped
-Measured over all 6,236 rows. Muyassar marks its Quran quotations in exactly three ways, and each is removed together with its marks:
+Measured over all 6,236 rows. Muyassar marks its Quran quotations in four ways, and each is removed together with its marks:
 1. **Braces** `{…}`: verses quoted from elsewhere, each carrying its reference, e.g. 2:37's `{رَبَّنَا ظَلَمْنَا أَنْفُسَنَا … (7:23)}`. There are 9, in 2:37, 9:113–114, 33:37, 37:143–144 and 43:57.
 2. **Fully voweled parentheses.** A parenthesis whose Arabic letters carry vowel marks at a ratio of at least 0.5 quotes the ayah itself. Six match: 1:1 (الرَّحْمَنِ)(الرَّحِيمِ), 1:2 (الحَمْدُ للهِ رَبِّ العَالَمِينَ), 1:3 twice, and 2:275.
 3. **The disjoined letters** at a surah's opening, unvoweled: (الم) (الر) (المر) (كهيعص) (طه) (طسم) (طس) (يس) (ص) (حم) (حم * عسق) (ق) (ن). They are recognised as a parenthesis whose letters all belong to the disjoined-letter alphabet (ا ل م ر ك ه ي ع ص ط س ح ق ن), found in the first two ayahs of one of the 29 surahs that open with them. 29:1 opens `الم:` without parentheses; the same letters followed by a colon at the very start count too.
+4. **Another ayah's words, brought in by an opener.** A parenthesis or a double-quoted segment straight after «قوله تعالى:», «بقوله تعالى:», «كقوله:» or «قال تعالى:» quotes another ayah (2:240 quotes 2:234, 16:4 quotes 36:78), whether or not it is voweled. The colon is required, and the opener stays, as before braces. A bare «قوله:» (4:171's «قوله: "كن"»), «تعالى» before a parenthesis with no colon (55:33-34) and a single quoted name («"بَدْر"») are not quotations and are read. Over all 6,236 rows this changes 2:240 and 16:4 and nothing else.
+
+Muyassar's formulas stay spoken for now, as the sayings they are: 13:14, 14:24, 43:28, 92:5-11, 27:30-31, 10:10, 4:46 and 95:1-6. This is a default taken on 19 Dec 2026 while Mohamed was away, and he may still ask for them to be dropped.
 
 Every other parenthesis is explanation and is read. There are about 190: (وهم المسلمون), (آية الكرسي), (آمين), and so on. The lightly voweled single name in 1:1 "(اللهِ) علم على الرب" stays, because it is the subject of the sentence that follows. After a drop, doubled punctuation and spaces are tidied.
 
