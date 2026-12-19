@@ -1,5 +1,6 @@
 package world.taqwa.app.city
 
+import world.taqwa.app.quran.TranslationSearchFold
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -116,7 +117,8 @@ class CityTextTest {
         // non-empty and simply matches no city — it must not fold to "" and be read as blank.
         assertEquals("...", CityText.fold("..."))
         assertTrue(CityText.fold("...").isNotEmpty())
-        assertEquals("st. johns", CityText.fold("St. John's"))
+        // A full stop after a letter reads as a space (spec §4, amendment 4): "st johns" below.
+        assertEquals("st johns", CityText.fold("St. John's"))
     }
 
     // Amended 10 September 2026 (spec §4). The bundle spells the apostrophe four different ways
@@ -212,5 +214,75 @@ class CityTextTest {
         for (language in listOf("", "en", "ar", "fr", "tr", "id", "ur", "bn", "ms")) {
             for (name in names) assertEquals(CityText.fold(name), CityText.fold(name, language), "$language $name")
         }
+    }
+
+    // WP31 (city search punctuation), a delimited block.
+
+    @Test
+    fun theBacktickAndTheOtherModifierApostrophesAreDroppedLikeTheOtherApostrophes() {
+        // Two bundled names carry a backtick: Al-`Ula and Giv`at H̱ananya. Nobody types it.
+        assertEquals("al ula", CityText.fold("Al-\u0060Ula"))
+        assertEquals("givat hananya", CityText.fold("Giv\u0060at H\u0331ananya"))
+        for (mark in listOf('\u0060', '\u00B4', '\u02BE', '\u02BF')) {
+            assertEquals("alula", CityText.fold("Al${mark}Ula"), "U+${mark.code.toString(16)}")
+        }
+    }
+
+    @Test
+    fun everyApostropheTheTranslationSearchDropsIsDroppedHereToo() {
+        for (mark in TranslationSearchFold.APOSTROPHES) {
+            assertEquals("alula", CityText.fold("Al${mark}Ula"), "U+${mark.code.toString(16)}")
+            for (language in listOf("", "en", "ar", "ur", "bn", "fa", "hi")) {
+                assertEquals("alula", CityText.fold("Al${mark}Ula", language), "$language U+${mark.code.toString(16)}")
+            }
+        }
+    }
+
+    @Test
+    fun aBacktickQueryAndAPlainNameFoldAlikeUnderPersianAndHindi() {
+        // The name is folded without a language when the list is parsed, the query with one.
+        for (language in listOf("fa", "hi")) {
+            assertEquals(CityText.fold("Al-\u0060Ula"), CityText.fold("Al-\u0060Ula", language), language)
+            assertEquals(CityText.fold("Al-\u0060Ula"), CityText.fold("al ula", language), language)
+        }
+    }
+
+    @Test
+    fun aFullStopAfterALetterOrDigitReadsAsASpace() {
+        assertEquals(CityText.fold("St Louis"), CityText.fold("St. Louis"))
+        assertEquals("st louis", CityText.fold("St. Louis"))
+        assertEquals("st james", CityText.fold("St.James"))
+        assertEquals("sault ste marie", CityText.fold("Sault Ste. Marie"))
+        assertEquals("jose c paz", CityText.fold("Jos\u00E9 C. Paz"))
+        assertEquals("route 66 city", CityText.fold("Route 66. City"))
+    }
+
+    @Test
+    fun aFullStopAfterAMarkedLetterOrAVowelSignReadsAsASpaceToo() {
+        // A Devanagari vowel sign is a mark, not a letter, and ends many Hindi abbreviations.
+        assertEquals("\u0938\u0947 \u092C\u0940", CityText.fold("\u0938\u0947.\u092C\u0940"))
+        assertEquals("zurich a", CityText.fold("Z\u00FCrich. A"))
+    }
+
+    @Test
+    fun aFullStopWithNoLetterBeforeItSurvives() {
+        assertEquals("...", CityText.fold("..."))
+        assertEquals(".5", CityText.fold(".5"))
+        assertEquals("st", CityText.fold("St."))
+    }
+
+    @Test
+    fun bracketsAndSlashesReadAsSpaces() {
+        assertEquals("frankfurt oder", CityText.fold("Frankfurt (Oder)"))
+        assertEquals(CityText.fold("Frankfurt (Oder)"), CityText.fold("frankfurt oder"))
+        assertEquals("biel bienne", CityText.fold("Biel/Bienne"))
+        assertEquals("gasteiz vitoria", CityText.fold("Gasteiz / Vitoria"))
+        assertEquals("halle saale", CityText.fold("Halle (Saale)"))
+    }
+
+    @Test
+    fun aQueryOfNothingButBracketsAndSlashesFoldsToNothing() {
+        assertEquals("", CityText.fold("()/"))
+        assertEquals("", CityText.fold(" ( ) "))
     }
 }

@@ -198,6 +198,71 @@ class CitySearchBundleTest {
         else -> NO_MATCH
     }
 
+    // WP31 (city search punctuation), a delimited block.
+
+    @Test
+    fun alUlaIsFoundTypedWithOrWithoutItsBacktickInEnglishAndUrdu() = runTest {
+        for (languageTag in listOf("en", "ur-PK", "fa-IR", "hi-IN")) {
+            for (query in listOf("al ula", "alula", "Al-\u0060Ula", "al\u0060ula", "al\u00B4ula", "al\u02BFula")) {
+                assertTrue(AL_ULA in ids(languageTag, query), "$languageTag $query")
+            }
+        }
+    }
+
+    @Test
+    fun givatHananyaIsFoundTypedWithOrWithoutItsBacktick() = runTest {
+        for (query in listOf("givat hananya", "Giv\u0060at Hananya")) {
+            assertTrue(GIVAT_HANANYA in ids("en", query), query)
+        }
+    }
+
+    @Test
+    fun noFoldedEnglishNameKeepsABacktick() {
+        val offenders = File(files(), "cities.csv").readLines().drop(1).filter { it.isNotBlank() }
+            .map { it.split(",")[1] }.filter { '\u0060' in CityText.fold(it) }
+        assertTrue(offenders.isEmpty(), "$offenders")
+    }
+
+    @Test
+    fun stLouisIsFoundWithOrWithoutItsFullStop() = runTest {
+        for ((query, id) in listOf(
+            "st louis" to ST_LOUIS, "St. Louis" to ST_LOUIS, "st.louis" to ST_LOUIS,
+            "sault ste marie" to SAULT_STE_MARIE, "sault ste. marie" to SAULT_STE_MARIE,
+            "jose c paz" to JOSE_C_PAZ, "Jos\u00E9 C. Paz" to JOSE_C_PAZ,
+        )) {
+            assertTrue(id in ids("en", query), query)
+        }
+    }
+
+    @Test
+    fun noFoldedEnglishNameKeepsAFullStopAfterALetterOrADigit() {
+        val offenders = File(files(), "cities.csv").readLines().drop(1).filter { it.isNotBlank() }
+            .map { it.split(",")[1] }.filter { name ->
+                val folded = CityText.fold(name)
+                folded.indices.any { it > 0 && folded[it] == '.' && folded[it - 1].isLetterOrDigit() }
+            }
+        assertTrue(offenders.isEmpty(), "$offenders")
+    }
+
+    @Test
+    fun bracketedAndSlashedNamesAreFoundByEachOfTheirParts() = runTest {
+        for ((query, id) in listOf(
+            "frankfurt oder" to FRANKFURT_ODER, "frankfurt (oder)" to FRANKFURT_ODER, "oder" to FRANKFURT_ODER,
+            "halle saale" to HALLE_SAALE,
+            "bienne" to BIEL_BIENNE, "biel bienne" to BIEL_BIENNE, "biel/bienne" to BIEL_BIENNE,
+            "vitoria" to GASTEIZ,
+        )) {
+            assertTrue(id in ids("en", query), query)
+        }
+    }
+
+    @Test
+    fun noFoldedEnglishNameKeepsABracketOrASlash() {
+        val offenders = File(files(), "cities.csv").readLines().drop(1).filter { it.isNotBlank() }
+            .map { it.split(",")[1] }.filter { name -> CityText.fold(name).any { it == '(' || it == ')' || it == '/' } }
+        assertTrue(offenders.isEmpty(), "$offenders")
+    }
+
     private companion object {
         const val NO_MATCH = 4
 
@@ -210,6 +275,15 @@ class CitySearchBundleTest {
         const val CAPE_TOWN = 3369157
         const val SANJO = 1852984
         const val TOWNSVILLE = 2146142
+        const val ST_LOUIS = 4407066
+        const val SAULT_STE_MARIE = 6141439
+        const val JOSE_C_PAZ = 12076997
+        const val FRANKFURT_ODER = 2925535
+        const val HALLE_SAALE = 2911522
+        const val BIEL_BIENNE = 2661513
+        const val GASTEIZ = 3104499
+        const val AL_ULA = 108841
+        const val GIVAT_HANANYA = 281187
         const val CAIRO = 360630
         const val SHIRAZ = 115019
         const val KABUL = 1138958

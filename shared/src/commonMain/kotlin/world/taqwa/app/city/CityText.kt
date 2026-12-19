@@ -33,7 +33,7 @@ object CityText {
      * dot), drops the combining marks that lowercasing leaves behind, maps the marked Latin
      * letters, the Arabic letter variants (Persian's and Urdu's yeh and keheh among them) and
      * Bengali's and Devanagari's nukta letters to their bare forms, drops apostrophes, turns
-     * hyphens into spaces and collapses whitespace.
+     * hyphens, brackets, slashes and the full stop after a letter into spaces and collapses whitespace.
      */
     fun fold(s: String): String {
         val out = StringBuilder(s.length)
@@ -55,7 +55,10 @@ object CityText {
             // characters. Dropped rather than spaced, so "xian" finds «Xi’an».
             if (APOSTROPHES.indexOf(raw) >= 0) continue
             // A hyphen is a word break to a searcher: "saint denis" has to find Saint-Denis.
-            val ch = if (raw == '-' || raw == '\u2013') ' ' else raw
+            // So are brackets and a slash: "frankfurt oder" finds Frankfurt (Oder), "bienne" Biel/Bienne.
+            // So is a full stop after a letter, a digit or a mark: "st louis" has to find St. Louis, and "st.james" is
+            // two words. A full stop with nothing of the kind before it (a query of dots) still survives.
+            val ch = if (raw == '-' || raw == '\u2013' || raw == '(' || raw == ')' || raw == '/' || (raw == '.' && out.isNotEmpty() && out.last().endsAWord())) ' ' else raw
             if (ch.isWhitespace()) {
                 if (out.isNotEmpty()) pendingSpace = true
                 continue
@@ -104,6 +107,12 @@ object CityText {
             }
         }
         return out.toString()
+    }
+
+    /** True for a letter, a digit or a combining mark: what a full stop reads as a word's end after. */
+    private fun Char.endsAWord(): Boolean = isLetterOrDigit() || when (category) {
+        CharCategory.NON_SPACING_MARK, CharCategory.COMBINING_SPACING_MARK -> true
+        else -> false
     }
 
     /**
@@ -175,6 +184,10 @@ object CityText {
      */
     private const val DEVANAGARI_NUKTA_BARE = "\u0915\u0916\u0917\u091C\u0921\u0922\u092B\u092F"
 
-    /** ASCII, right single quote, left single quote, ʻokina, modifier apostrophe. */
-    private const val APOSTROPHES = "'\u2019\u2018\u02BB\u02BC"
+    /**
+     * ASCII, right single quote, left single quote, ʻokina, modifier apostrophe, then the four the Quran translation
+     * search drops as well ([TranslationSearchFold.APOSTROPHES]): the modifier letters right and left half ring, the
+     * backtick (Al-`Ula, Giv`at H̱ananya) and the acute accent. Kept as a literal here, which a test holds to that set.
+     */
+    private const val APOSTROPHES = "'\u2019\u2018\u02BB\u02BC\u02BE\u02BF\u0060\u00B4"
 }
