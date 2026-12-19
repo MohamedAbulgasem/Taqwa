@@ -722,7 +722,8 @@ NAME_DROPS = {
     # Malay: the label is not the city's name, or the website's own checked name (site/cities.tsv, 4 December 2026)
     # is the English one and the file must not say otherwise. Each was judged on 18 December 2026 from the item's
     # English label, the label and the city's English name, and the accepted names were read beside their English
-    # ones; the rest of the file wants a native read before release. A former name (Bangalore, Gulbarga, Port
+    # ones; the rest of the file wants a native read before release. Review 1 (19 December 2026) added the labels
+    # that are another bundled town's name or a misspelling. A former name (Bangalore, Gulbarga, Port
     # Elizabeth) is kept: Malay uses it as an exonym, and one rule is easier to hold than a list of which. A label a
     # unit or place word already rejects needs no drop here.
     "ms": {
@@ -753,6 +754,9 @@ NAME_DROPS = {
         "1184845": "Ahmadpur East: the label puts Timur first; Malay puts a direction after the name",
         "1715348": "Davao: the label is Dabau, a spelling too far from the name; fa and hi drop it too",
         "1275582": "Etawa: the label is Bina Etawa, its twin town",
+        "1269406": "Jalgaon Jamod: the label is Jalgaon, another bundled city's name, 101 km away",
+        "1257093": "Sawar: the label is Sarwar, a bundled town 55 km away; the item is Sarwar's",
+        "1854022": "Ono: the label is Onojo, the name of Onojo, a bundled city in Fukuoka",
     },
 }
 

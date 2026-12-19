@@ -5,7 +5,9 @@ builds names points it at a scratch snapshot. Standard library only; scripts/tes
 
     python3 tools/test_build_city_db.py
 """
+import csv
 import importlib.util
+import math
 import os
 import sys
 import tempfile
@@ -192,6 +194,13 @@ class MalayLabels(unittest.TestCase):
             self.assertIn(i, bcd.NAME_DROPS["ms"], i)
             self.assertNotIn(i, MalayFileAgreesWithTheSite.file_names(), i)
 
+    def test_the_names_that_review_1_found_wrong_are_dropped_and_not_in_the_file(self):
+        # Each id's Wikidata label is another town's name or a misspelling of its own.
+        wrong = {"1269406", "1257093", "1854022"}
+        for i in wrong:
+            self.assertIn(i, bcd.NAME_DROPS["ms"], i)
+            self.assertNotIn(i, MalayFileAgreesWithTheSite.file_names(), i)
+
     def test_every_hand_drop_of_ms_does_something(self):
         # A drop is for a label the rules would take; a label the unit or place-word rules already reject needs none.
         names = MalayFileAgreesWithTheSite.file_names()
@@ -272,6 +281,50 @@ class MalayFileAgreesWithTheSite(unittest.TestCase):
                 if site is not None and cells[1] in file and file[cells[1]] != site:
                     disagree.append((cells[1], site, file[cells[1]]))
         self.assertEqual(disagree, [])
+
+    def test_no_malay_name_is_another_towns_english_name(self):
+        # Two rows that read alike beside each other cannot be told apart in the search. A name that is another bundled
+        # city's English name, in the same region and country and more than 15 km away, is that city's name.
+        # (Closer ones are a GeoNames duplicate or the municipality around the town.)
+        cities = {r[0]: r for r in csv.reader(open(os.path.join(self.FILES, "cities.csv"), encoding="utf-8"))
+                  if r[0] != "id"}
+        by_key = {}
+        for r in cities.values():
+            by_key.setdefault((bcd.latin_key(r[1]), r[2], r[3]), []).append(r)
+        p = math.pi / 180
+        clashes = []
+        for gid, ms in self.file_names().items():
+            mine = cities[gid]
+            for other in by_key.get((bcd.latin_key(ms), mine[2], mine[3]), []):
+                if other[0] == gid:
+                    continue
+                a, b, c, d = float(mine[5]), float(mine[6]), float(other[5]), float(other[6])
+                h = math.sin((c - a) * p / 2) ** 2 + math.cos(a * p) * math.cos(c * p) * math.sin((d - b) * p / 2) ** 2
+                if 12742 * math.asin(min(1.0, math.sqrt(h))) > 15:
+                    clashes.append((gid, ms, other[0]))
+        self.assertEqual(clashes, [])
+
+    def test_no_malay_name_is_another_items_label(self):
+        # A name that Wikidata also gives, in Malay, to an item that is not the city's own is the label of that other
+        # place, unless that item's English label is the name itself or one of the city's own items' English labels.
+        snapshot = bcd.read_wikidata_snapshot(bcd.WIKIDATA_SNAPSHOT)
+        by_label = {}
+        for items in snapshot.values():
+            for item in items:
+                if item["ms"]:
+                    by_label.setdefault(bcd.latin_key(item["ms"]), []).append(item)
+        stolen = []
+        for gid, ms in self.file_names().items():
+            key = bcd.latin_key(ms)
+            own = {i["qid"] for i in snapshot.get(gid, [])}
+            own_en = {bcd.latin_key(i["en"]) for i in snapshot.get(gid, [])}
+            for item in by_label.get(key, []):
+                if item["qid"] in own:
+                    continue
+                if bcd.latin_key(item["en"]) == key or bcd.latin_key(item["en"]) in own_en:
+                    continue
+                stolen.append((gid, ms, item["qid"], item["en"]))
+        self.assertEqual(stolen, [])
 
     def test_the_file_is_not_a_failed_fetch(self):
         ids = {r[0] for r in self.rows(os.path.join(self.FILES, "cities.csv"))}
