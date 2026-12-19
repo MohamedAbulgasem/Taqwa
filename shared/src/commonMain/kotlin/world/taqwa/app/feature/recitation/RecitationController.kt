@@ -193,15 +193,22 @@ class RecitationController(
     private var nextAyahLabel = ""
 
     /**
-     * The refusal already put in front of the reader for each download (spec §15.3): with
-     * auto-download on there is no sheet to show a refusal on, so the sheet opens itself the
-     * first time a fetch the reader is waiting on fails — once per failure, not on every emission.
-     * Kept by value, because each failure the downloader reports is numbered afresh
-     * (DownloadState.Failed.attempt): a new request refused the same way is a new failure. A
-     * refusal still on record when the surah is asked for again is entered here too ([askedAgain]):
-     * it answered the earlier ask, not the new one.
+     * The failures already accounted for, per download (spec §15.3): with auto-download on
+     * there is no sheet to show a refusal on, so the sheet opens itself the first time a fetch the
+     * reader is waiting on fails — once per failure, not on every emission. Kept by value, because
+     * each failure the downloader reports is numbered afresh (DownloadState.Failed.attempt): a new
+     * request refused the same way is a new failure. A refusal still on record when the surah is
+     * asked for again is entered here too ([askedAgain]): it answered the earlier ask, not the new
+     * one. So is every numbered failure of a download nobody is waiting on, as it is first seen: a
+     * batch's, or one met before a refusal covered it.
+     *
+     * Every failure of the download, not only the last one, because one failure can hide another
+     * (WP35): Android lays a refusal at the tap over the failed work an earlier attempt left on
+     * record, and a surah asked for again has its refusal dropped before the new work shows, which
+     * uncovers the older failure for a moment. Held for as long as the download stays failed,
+     * through the cover and back; dropped once it is anything else.
      */
-    private val surfacedFailures = mutableMapOf<DownloadKey, DownloadState.Failed>()
+    private val surfacedFailures = mutableMapOf<DownloadKey, MutableSet<DownloadState.Failed>>()
 
     /**
      * The reciters a whole-Quran batch has been seen moving for since it was last asked for, by
@@ -567,6 +574,15 @@ class RecitationController(
         scope.launch {
             downloader.states.collect { states ->
                 surfacedFailures.keys.retainAll { states[it] is DownloadState.Failed }
+                // A numbered failure nobody is waiting on goes on record as it is first seen
+                // (WP35), so a refusal laid over it cannot pass it off as news when the next ask
+                // uncovers it.
+                val awaited = pending?.let { DownloadKey(it.reciterId, it.surah) }
+                states.forEach { (other, state) ->
+                    if (other != awaited && state is DownloadState.Failed && state.attempt != 0L) {
+                        surfacedFailures.getOrPut(other) { mutableSetOf() } += state
+                    }
+                }
                 val waiting = pending ?: return@collect
                 val key = DownloadKey(waiting.reciterId, waiting.surah)
                 // On its way again, whoever asked: the refusal is behind it, and its sheet shows
@@ -574,8 +590,7 @@ class RecitationController(
                 val now = states[key]
                 if (now != null && now !is DownloadState.Failed) refusedSinceAsked = false
                 val failed = now as? DownloadState.Failed ?: return@collect
-                if (surfacedFailures[key] == failed) return@collect
-                surfacedFailures[key] = failed
+                if (!surfacedFailures.getOrPut(key) { mutableSetOf() }.add(failed)) return@collect
                 // Refused since it was asked for, whatever sheet is up: closing that sheet ends
                 // the wait ([dismissSheet]).
                 refusedSinceAsked = true
@@ -828,11 +843,15 @@ class RecitationController(
      * its work id; the guard stays for one that might. Called at every ask that can follow a
      * refusal: "without asking", the next surah, a confirm, a Retry, the whole Quran from the
      * sheet, and a voice picked again.
+     *
+     * Added to what is on record, never in its place (WP35): a refusal seen here may be covering
+     * an older failure, which Android's downloader uncovers before it answers this ask, and that
+     * one answered an earlier ask too.
      */
     private fun askedAgain(key: DownloadKey) {
         (downloader.states.value[key] as? DownloadState.Failed)
             ?.takeIf { it.attempt != 0L }
-            ?.let { surfacedFailures[key] = it }
+            ?.let { surfacedFailures.getOrPut(key) { mutableSetOf() } += it }
         if (pending?.let { DownloadKey(it.reciterId, it.surah) } == key) refusedSinceAsked = false
     }
 

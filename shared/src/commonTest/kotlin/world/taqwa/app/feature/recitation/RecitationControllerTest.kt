@@ -3657,6 +3657,93 @@ class RecitationControllerTest {
             assertEquals(listOf(Triple("ar.alafasy", 112, 1)), harness.player.loads)
         }
 
+    // ── WP35: a failure a refusal had hidden ────────────────────────────────────────────
+
+    /**
+     * Android lays a refusal at the tap over the failed work an earlier attempt left on record
+     * (WP35), and a surah asked for again drops the refusal before its new work shows: the old
+     * failure is uncovered for a moment. It answered an earlier ask, so it opens no sheet, and
+     * the surah plays when it lands.
+     */
+    @Test
+    fun `an old failure a dropped refusal uncovers opens no sheet`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val harness = Harness()
+            harness.settings.stored.value = RecitationSettings(autoDownload = true, autoDownloadAsked = true)
+            val controller = controller(harness, backgroundScope)
+            val key = DownloadKey("ar.alafasy", 112)
+            harness.downloader.emit(mapOf(key to noRoom(-7)))
+            controller.requestPlay(112, 1)
+            harness.downloader.emit(mapOf(key to DownloadState.Failed(DownloadFailure.NEEDS_WIFI, 3)))
+            assertEquals(SheetPhase.Failed(DownloadFailure.NEEDS_WIFI), controller.state.value.sheet?.phase)
+            controller.dismissSheet()
+
+            controller.requestPlay(112, 1)
+            harness.downloader.emit(mapOf(key to noRoom(-7)))
+            assertNull(controller.state.value.sheet)
+
+            harness.downloader.emit(mapOf(key to DownloadState.Queued))
+            assertNull(controller.state.value.sheet)
+            harness.library.put("ar.alafasy", setOf(112))
+            assertEquals(listOf(Triple("ar.alafasy", 112, 1)), harness.player.loads)
+        }
+
+    /**
+     * The same uncovering (WP35), the old failure and the refusal over it both met with nothing
+     * waiting: a whole Quran that ran out of room, then asked for again from Settings in flight
+     * mode. The first ask for the surah comes after both, and the old failure showing again as
+     * that ask drops the refusal opens no sheet.
+     */
+    @Test
+    fun `a failure seen before any ask and then hidden by a refusal opens no sheet when it shows again`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val harness = Harness()
+            harness.settings.stored.value = RecitationSettings(autoDownload = true, autoDownloadAsked = true)
+            val controller = controller(harness, backgroundScope)
+            val key = DownloadKey("ar.alafasy", 112)
+            harness.downloader.emit(mapOf(key to noRoom(-7)))
+            harness.downloader.emit(mapOf(key to DownloadState.Failed(DownloadFailure.NEEDS_WIFI, 3)))
+
+            controller.requestPlay(112, 1)
+            harness.downloader.emit(mapOf(key to noRoom(-7)))
+            assertNull(controller.state.value.sheet)
+
+            harness.downloader.emit(mapOf(key to DownloadState.Queued))
+            assertNull(controller.state.value.sheet)
+            harness.library.put("ar.alafasy", setOf(112))
+            assertEquals(listOf(Triple("ar.alafasy", 112, 1)), harness.player.loads)
+        }
+
+    /**
+     * Guard (WP35): the old failure passed over, the new attempt failing the same way is news and
+     * opens the sheet on it, whether or not its Queued was seen on the way.
+     */
+    @Test
+    fun `a new attempt that fails after the re-ask still opens the sheet`() =
+        runTest(UnconfinedTestDispatcher()) {
+            for (queuedSeen in listOf(true, false)) {
+                val harness = Harness()
+                harness.settings.stored.value = RecitationSettings(autoDownload = true, autoDownloadAsked = true)
+                val controller = controller(harness, backgroundScope)
+                val key = DownloadKey("ar.alafasy", 112)
+                harness.downloader.emit(mapOf(key to noRoom(-7)))
+                controller.requestPlay(112, 1)
+                harness.downloader.emit(mapOf(key to DownloadState.Failed(DownloadFailure.NEEDS_WIFI, 3)))
+                controller.dismissSheet()
+                controller.requestPlay(112, 1)
+                harness.downloader.emit(mapOf(key to noRoom(-7)))
+
+                if (queuedSeen) harness.downloader.emit(mapOf(key to DownloadState.Queued))
+                harness.downloader.emit(mapOf(key to noRoom(-9)))
+
+                assertEquals(
+                    SheetPhase.Failed(DownloadFailure.NOT_ENOUGH_SPACE),
+                    controller.state.value.sheet?.phase,
+                    "Queued seen: $queuedSeen",
+                )
+            }
+        }
+
     // ── WP1b: the sheet's surah first (Q5) ──────────────────────────────────────────────
 
     /**
