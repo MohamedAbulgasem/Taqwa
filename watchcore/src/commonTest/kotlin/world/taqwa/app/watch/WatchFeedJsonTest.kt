@@ -14,11 +14,13 @@ class WatchFeedJsonTest {
         val withoutPhrases = english.copy(tasbeeh = emptyList())
         val worded = english.copy(ui = english.ui.copy(screens = WatchScreenWords.ENGLISH))
         val noSunrise = english.copy(ui = english.ui.copy(showSunrise = false))
+        val withIqama = Fixtures.withIqama(english)
 
         mapOf(
             "English" to english,
             "English with its words" to worded,
             "English without Sunrise" to noSunrise,
+            "English with its iqamas" to withIqama,
             "Arabic" to arabic,
             "No phrases" to withoutPhrases,
         ).forEach { (which, feed) ->
@@ -337,6 +339,59 @@ class WatchFeedJsonTest {
         )
         val worded = WatchFeedJson.encode(none.copy(ui = none.ui.copy(countdown = compact)))
         assertEquals(json, worded.replace(",\"compactHoursMinutes\":\"in %1\$sh %2\$sm\",\"compactHours\":\"in %1\$sh\",\"compactMinutes\":\"in %1\$sm\"", ""))
+    }
+
+    @Test
+    fun theIqamasAreReadByTheirNamesAndAFeedWithoutThemHasNone() {
+        // The iqama countdown (22 December 2026): a day's iqamas under days[].iqama and the words to
+        // count to them in under ui.iqama, as its design names the keys, written out by hand. The
+        // format's version does not move.
+        val before = assertNotNull(WatchFeedJson.decode(fridayDocument()))
+        assertNull(before.days.single().iqama)
+        assertNull(before.ui.iqama)
+        assertEquals(1, WatchFeedJson.VERSION)
+
+        val day = ", \"iqama\": {\"fajr\": 1792723380, \"dhuhr\": null, \"asr\": 1792765200, \"maghrib\": 1792775580, \"isha\": 1792780680}"
+        val read = assertNotNull(WatchFeedJson.decode(fridayDocument(clockTime = day, newUi = IQAMA_WORDS_DOCUMENT)))
+        assertEquals(
+            WatchIqama(fajr = 1792723380, dhuhr = null, asr = 1792765200, maghrib = 1792775580, isha = 1792780680),
+            read.days.single().iqama,
+        )
+        assertEquals(Fixtures.ENGLISH_IQAMA, read.ui.iqama)
+        assertEquals(listOf(1792723380L, null, 1792765200L, 1792775580L, 1792780680L), WatchPrayer.entries.map { read.days.single().iqama?.of(it) })
+        assertEquals(
+            listOf("Fajr iqama", "Dhuhr iqama", "Asr iqama", "Maghrib iqama", "Isha iqama"),
+            WatchPrayer.entries.map { read.ui.iqama?.of(it) },
+        )
+        // The rest is Friday's feed as it was.
+        assertEquals(englishFriday, read.copy(days = listOf(read.days.single().copy(iqama = null)), ui = read.ui.copy(iqama = null)))
+        // A later phone's key in either is ignored, as everywhere.
+        val later = fridayDocument(clockTime = day, newUi = IQAMA_WORDS_DOCUMENT).replace("\"iqama\": {", "\"iqama\": {\"future\": [1], ")
+        assertEquals(read, WatchFeedJson.decode(later))
+
+        // None may be written as null, and one prayer's may be left out.
+        assertEquals(before, WatchFeedJson.decode(fridayDocument(clockTime = ", \"iqama\": null", newUi = ", \"iqama\": null")))
+        val asrLeftOut = assertNotNull(WatchFeedJson.decode(fridayDocument(clockTime = day.replace("\"asr\": 1792765200, ", ""))))
+        assertEquals(read.days.single().iqama?.copy(asr = null), asrLeftOut.days.single().iqama)
+        // An instant that is no whole number, or a word missing, is no feed.
+        assertNull(WatchFeedJson.decode(fridayDocument(clockTime = day.replace("1792765200", "\"16:20\""))))
+        assertNull(WatchFeedJson.decode(fridayDocument(newUi = IQAMA_WORDS_DOCUMENT.replace("\"label\": \"Iqama\", ", ""))))
+    }
+
+    @Test
+    fun noIqamasAreNotWritten() {
+        // A phone with the reminder off sends the bytes it always sent: neither key is there at all.
+        val none = WatchFeedJson.encode(english)
+        assertTrue("iqama" !in none, none)
+        // And with it on they come last in the day and the ui, a prayer with none as null.
+        val some = WatchFeedJson.encode(Fixtures.withIqama(english))
+        assertTrue(
+            "\"clockTime\":null,\"iqama\":{\"fajr\":1792723380,\"dhuhr\":null,\"asr\":1792765200,\"maghrib\":1792775580,\"isha\":1792780680}}]" in some,
+            some,
+        )
+        assertTrue("\"showSunrise\":true,\"iqama\":{\"label\":\"Iqama\"," in some, some)
+        // Taken out, what is left is that same text: the keys move nothing else.
+        assertEquals(none, some.replace(Regex(",\"iqama\":\\{[^}]*\\}"), ""))
     }
 
     @Test
@@ -659,6 +714,14 @@ class WatchFeedJsonTest {
                 },
                 "ringDigitZero": "0",
                 "latinScript": false"""
+
+        /** The iqama's words by hand, after the ui's spoken words: every key both watches read. */
+        val IQAMA_WORDS_DOCUMENT = """,
+                "iqama": {
+                  "label": "Iqama", "fajr": "Fajr iqama", "dhuhr": "Dhuhr iqama", "asr": "Asr iqama",
+                  "maghrib": "Maghrib iqama", "isha": "Isha iqama", "minutes": "%1${'$'}s min",
+                  "spokenIn": "%1${'$'}s in %2${'$'}s", "spokenSoon": "%1${'$'}s in under a minute"
+                }"""
 
         /** The ui's spoken words as [fridayDocument] writes them by hand, after `nextIn`. */
         val SPOKEN_DOCUMENT = """,

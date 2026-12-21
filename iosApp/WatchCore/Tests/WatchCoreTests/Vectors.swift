@@ -95,6 +95,8 @@ struct RulesVectors: Decodable {
     let feeds: [String: WatchFeed]
     let cases: [RuleCase]
     let countdowns: [CountdownCase]
+    let iqamas: [IqamaCase]
+    let iqamaCounts: [IqamaCountCase]
     let refreshes: [RefreshCase]
 }
 
@@ -121,6 +123,30 @@ struct CountdownCase: Decodable {
     let feed: String
     let secondsLeft: Int64
     let countdown: String
+}
+
+/// `WatchRules.iqama` at an instant, with the window's two forms in words: all nil where there is no
+/// window. `left` is Kotlin's `Float` widened to a `Double`, so the port's is held exactly.
+struct IqamaCase: Decodable {
+    let name: String
+    let feed: String
+    let now: Int64
+    let prayer: String?
+    let from: Int64?
+    let at: Int64?
+    let secondsLeft: Int64?
+    let left: Double?
+    let minutes: String?
+    let spoken: String?
+}
+
+/// `WatchRules.iqamaMinutes` and `spokenIqama` on their own.
+struct IqamaCountCase: Decodable {
+    let feed: String
+    let prayer: String
+    let secondsLeft: Int64
+    let minutes: String
+    let spoken: String?
 }
 
 struct RefreshCase: Decodable {
@@ -246,6 +272,12 @@ struct Expect: Decodable {
     let hasSpoken: Bool
     let phrases: Int
     let city: String
+    /// Day 0's five iqamas by the prayer's name, nil for one with none; nil where the day has none at
+    /// all. Read as a dictionary, never through `WatchIqama`, so that a key it read into another
+    /// prayer's shows.
+    let day0Iqama: [String: Int64?]?
+    /// The iqama's nine words by their keys, nil where the feed has none.
+    let iqamaWords: [String: String]?
 }
 
 struct SpokenCase: Decodable {

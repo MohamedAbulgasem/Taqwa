@@ -126,6 +126,47 @@ class VectorsTest {
             val earlier = Fixtures.shifted(feed.days[1], -2 * 86_400L).copy(midnight = feed.days[1].midnight)
             feed.copy(days = listOf(feed.days[0], earlier))
         }
+        // The iqama countdown (its design of 22 December 2026): a week from a phone with the Iqama
+        // reminder on, day 5 a Friday, and the same week with an Asr on each day whose iqama opens no
+        // window: at the Maghrib, past it, at its own adhan, before it, its minutes Off, and a day with
+        // no iqamas at all.
+        val iqamaWeek = Fixtures.withIqama(Fixtures.capeTown(days = 7))
+        val oddIqamas = iqamaWeek.copy(
+            days = iqamaWeek.days.mapIndexed { index, day ->
+                val asrs = when (index) {
+                    0 -> day.times.maghrib
+                    1 -> day.times.maghrib + 600
+                    2 -> day.times.asr
+                    3 -> day.times.asr - 300
+                    else -> null
+                }
+                day.copy(iqama = day.iqama?.copy(asr = asrs).takeIf { index != 5 })
+            },
+        )
+        // Isha at 23:55 on day 0 and its iqama at 00:05 on day 1.
+        val lateIsha = Fixtures.withIqama(Fixtures.capeTown(days = 2)).let { feed ->
+            val first = feed.days[0]
+            val late = first.copy(times = first.times.copy(isha = at(0, 23, 55)), iqama = first.iqama?.copy(isha = at(1, 0, 5)))
+            feed.copy(days = listOf(late, feed.days[1]))
+        }
+        // The night no engine makes, in which nothing has begun when the date turns and the last start
+        // is taken to be an Isha two days ahead, here with an iqama half an hour from then.
+        val ishaAhead = Fixtures.withIqama(Fixtures.capeTown(days = 2)).let { feed ->
+            val later = Fixtures.shifted(feed.days[0], 2 * 86_400L)
+            feed.copy(days = listOf(later.copy(midnight = feed.days[0].midnight, iqama = WatchIqama(isha = at(1, 1, 30))), feed.days[1]))
+        }
+        // An adhan near the start of time and its iqama near the end, with day 1's times past it: the
+        // window's length is more than a Long holds, and wraps to a negative number.
+        val endOfTime = Fixtures.withIqama(Fixtures.capeTown(days = 2)).let { feed ->
+            fun every(at: Long) = WatchTimes(fajr = at, sunrise = at, dhuhr = at, asr = at, maghrib = at, isha = at)
+            val eve = feed.days[0].copy(
+                midnight = Long.MIN_VALUE + 1_000,
+                times = every(Long.MIN_VALUE + 2_000),
+                iqama = WatchIqama(isha = Long.MAX_VALUE - 5_000),
+            )
+            feed.copy(days = listOf(eve, feed.days[1].copy(midnight = -100L, times = every(Long.MAX_VALUE - 1_000), iqama = null)))
+        }
+        fun withoutSpoken(feed: WatchFeed) = feed.copy(ui = feed.ui.copy(spoken = null))
         val feeds = linkedMapOf(
             "capetown-en-24" to Fixtures.capeTown(),
             "capetown-en-24-5d" to Fixtures.capeTown(days = 5),
@@ -143,6 +184,17 @@ class VectorsTest {
             "tromso-may" to Fixtures.tromsoMay(),
             "tromso-late-maghrib" to Fixtures.lateMaghribNight(),
             "capetown-tomorrow-passed" to tomorrowPassed,
+            "capetown-iqama" to iqamaWeek,
+            "capetown-iqama-ar-ly" to Fixtures.withIqama(Fixtures.capeTown(days = 2, ui = Fixtures.arabicLibya())),
+            "capetown-iqama-ar-sa" to Fixtures.withIqama(Fixtures.capeTown(days = 2, ui = Fixtures.arabicSaudi())),
+            "capetown-iqama-odd" to oddIqamas,
+            "capetown-iqama-late-isha" to lateIsha,
+            "capetown-iqama-combined" to Fixtures.withIqama(Fixtures.combinedMaghribIsha()),
+            "capetown-iqama-isha-ahead" to ishaAhead,
+            "capetown-iqama-end-of-time" to endOfTime,
+            "capetown-iqama-no-words" to Fixtures.withIqama(Fixtures.capeTown(days = 2)).let { it.copy(ui = it.ui.copy(iqama = null)) },
+            "capetown-iqama-no-spoken" to withoutSpoken(Fixtures.withIqama(Fixtures.capeTown(days = 2))),
+            "capetown-iqama-ar-no-spoken" to withoutSpoken(Fixtures.withIqama(Fixtures.capeTown(days = 2, ui = Fixtures.arabicSaudi()))),
         )
 
         val cases = listOf(
@@ -203,6 +255,8 @@ class VectorsTest {
             Case("the guard: an Asr at 00:10 has begun, and yesterday's Isha at 00:20 is still ahead", "capetown-odd-night", at(1, 0, 15)),
             Case("the guard: yesterday's Isha began after today's latest prayer, so the list lights nothing and the glance the Asr", "capetown-odd-night", at(1, 0, 40)),
             Case("Ruling 11: no start of today or tomorrow is ahead, and the phone's answer would be a time already gone, so there is no moment", "capetown-tomorrow-passed", at(0, 23, 0)),
+            Case("between Asr's adhan and its iqama Maghrib is next and the period runs from the adhan, as with no iqama", "capetown-iqama", at(0, 16, 13)),
+            Case("the same at the iqama", "capetown-iqama", at(0, 16, 20)),
         )
 
         val countdowns = listOf("capetown-en-24", "capetown-ar-ly", "capetown-ar-sa", "capetown-bn", "capetown-ur").flatMap { feed ->
@@ -214,6 +268,60 @@ class VectorsTest {
                         put("countdown", WatchRules.countdown(feeds.getValue(feed), seconds))
                     }.toString()
                 }
+        }
+
+        val iqamas = listOf(
+            Case("a second before Asr's adhan there is no window", "capetown-iqama", at(0, 16, 9, 59)),
+            Case("Asr's adhan: all of its ten minutes are left", "capetown-iqama", at(0, 16, 10)),
+            Case("a second later the minute floors down", "capetown-iqama", at(0, 16, 10, 1)),
+            Case("seven of the ten minutes left", "capetown-iqama", at(0, 16, 13)),
+            Case("a minute left", "capetown-iqama", at(0, 16, 19)),
+            Case("59 seconds left", "capetown-iqama", at(0, 16, 19, 1)),
+            Case("the last second", "capetown-iqama", at(0, 16, 19, 59)),
+            Case("the iqama's own second is past the window", "capetown-iqama", at(0, 16, 20)),
+            Case("Fajr's window, of 15 minutes", "capetown-iqama", at(0, 4, 40)),
+            Case("Dhuhr's, of 10", "capetown-iqama", at(0, 12, 40)),
+            Case("Maghrib's, of 5", "capetown-iqama", at(0, 19, 6)),
+            Case("Isha's, of 10", "capetown-iqama", at(0, 20, 30)),
+            Case("a second before the next day's Fajr, long after Isha's iqama", "capetown-iqama", at(1, 4, 32, 59)),
+            Case("a Friday's Dhuhr has no iqama", "capetown-iqama", at(5, 12, 38)),
+            Case("a Friday's Asr has its own", "capetown-iqama", at(5, 16, 15)),
+            Case("the feed's last start opens no window, with no next prayer to go back to", "capetown-iqama", at(6, 20, 24)),
+            Case("an iqama exactly at the next prayer", "capetown-iqama-odd", at(0, 16, 13)),
+            Case("an iqama past the next prayer", "capetown-iqama-odd", at(1, 16, 13)),
+            Case("an iqama at its own adhan", "capetown-iqama-odd", at(2, 16, 10)),
+            Case("an iqama before its adhan, a minute before that iqama", "capetown-iqama-odd", at(3, 16, 4)),
+            Case("the same, at the adhan", "capetown-iqama-odd", at(3, 16, 10)),
+            Case("a prayer whose minutes are Off", "capetown-iqama-odd", at(4, 16, 13)),
+            Case("a day with no iqamas", "capetown-iqama-odd", at(5, 16, 13)),
+            Case("the reminder off: a feed with no iqama and no words for one", "capetown-en-24", at(0, 16, 13)),
+            Case("iqamas without the words to count to them in", "capetown-iqama-no-words", at(0, 16, 13)),
+            Case("a second before an Isha at 23:55", "capetown-iqama-late-isha", at(0, 23, 54, 59)),
+            Case("that Isha's adhan", "capetown-iqama-late-isha", at(0, 23, 55)),
+            Case("the last second of its date", "capetown-iqama-late-isha", at(0, 23, 59, 59)),
+            Case("midnight inside its window: the same prayer, adhan and iqama", "capetown-iqama-late-isha", at(1, 0, 0)),
+            Case("the window's last second, on the next date", "capetown-iqama-late-isha", at(1, 0, 4, 59)),
+            Case("its iqama, at 00:05", "capetown-iqama-late-isha", at(1, 0, 5)),
+            Case("a combined Maghrib and Isha: the Isha has begun, and the window is its own", "capetown-iqama-combined", at(1, 19, 7)),
+            Case("nothing has begun, and the Isha taken for the last start is still ahead: an iqama before it is none", "capetown-iqama-isha-ahead", at(1, 1, 0)),
+            Case("Libya: Arabic words, Western digits", "capetown-iqama-ar-ly", at(0, 16, 13)),
+            Case("Saudi Arabia: Arabic words, Arabic-Indic digits", "capetown-iqama-ar-sa", at(0, 16, 13)),
+            Case("no spoken words: the phrase and the screen's countdown", "capetown-iqama-no-spoken", at(0, 16, 13)),
+            Case("a window longer than a Long holds, whose length wraps to a negative number", "capetown-iqama-end-of-time", 0L),
+        )
+
+        val iqamaCounts = listOf(
+            "capetown-iqama", "capetown-iqama-ar-ly", "capetown-iqama-ar-sa", "capetown-iqama-no-spoken", "capetown-iqama-ar-no-spoken", "capetown-en-24",
+        ).flatMap { feed ->
+            listOf(-30L, 0L, 59L, 60L, 119L, 120L, 180L, 420L, 479L, 660L, 900L, 1800L, 3600L, 5400L).map { seconds ->
+                buildJsonObject {
+                    put("feed", feed)
+                    put("prayer", WatchPrayer.MAGHRIB.name)
+                    put("secondsLeft", seconds)
+                    put("minutes", WatchRules.iqamaMinutes(feeds.getValue(feed), seconds))
+                    put("spoken", WatchRules.spokenIqama(feeds.getValue(feed), WatchPrayer.MAGHRIB, seconds))
+                }.toString()
+            }
         }
 
         val refreshes = listOf(
@@ -241,6 +349,8 @@ class VectorsTest {
             append(section("feeds", '{', '}', feeds.map { (name, feed) -> "${JsonPrimitive(name)}: ${WatchFeedJson.encode(feed)}" }))
             append(section("cases", '[', ']', cases.map { caseJson(it, feeds) }))
             append(section("countdowns", '[', ']', countdowns))
+            append(section("iqamas", '[', ']', iqamas.map { iqamaJson(it, feeds) }))
+            append(section("iqamaCounts", '[', ']', iqamaCounts))
             append(section("refreshes", '[', ']', refreshes, last = true))
             appendLine("}")
         }
@@ -260,6 +370,25 @@ class VectorsTest {
             put("countdown", moment?.let { WatchRules.countdown(feed, it.secondsLeft) })
             put("litOnList", WatchRules.litOnList(feed, case.now)?.name)
             put("litOnGlance", WatchRules.litOnGlance(feed, case.now)?.name)
+        }.toString()
+    }
+
+    /** The window [case]'s time is in, as [WatchRules.iqama] has it, and its two forms in words. */
+    private fun iqamaJson(case: Case, feeds: Map<String, WatchFeed>): String {
+        val feed = feeds.getValue(case.feed)
+        val window = WatchRules.iqama(feed, case.now)
+        return buildJsonObject {
+            put("name", case.name)
+            put("feed", case.feed)
+            put("now", case.now)
+            put("prayer", window?.prayer?.name)
+            put("from", window?.from)
+            put("at", window?.at)
+            put("secondsLeft", window?.secondsLeft)
+            // The Float itself, widened to a Double, so that the port's Float is held exactly.
+            put("left", window?.left?.toDouble())
+            put("minutes", window?.let { WatchRules.iqamaMinutes(feed, it.secondsLeft) })
+            put("spoken", window?.let { WatchRules.spokenIqama(feed, it.prayer, it.secondsLeft) })
         }.toString()
     }
 
@@ -293,6 +422,16 @@ class VectorsTest {
             "(todayIndex in WatchRules.kt; capetown-no-midnights). " +
             "Numbers the watch writes use the nine digits that follow ui.digitZero (capetown-ar-sa, capetown-bn, capetown-ur). " +
             "countdowns are countdown on its own, and refreshes are needsRefresh. " +
+            "iqamas (the iqama countdown, 22 December 2026) are WatchRules.iqama at a time now on a feed whose days carry their iqamas: " +
+            "the prayer whose window it is, from (its adhan), at (its iqama), secondsLeft to the iqama, left (the share of the window " +
+            "still to come, 1 at the adhan: the Float itself widened to a Double, so exact), and what is written and said then: " +
+            "minutes (iqamaMinutes) and spoken (spokenIqama); all null where there is no window. The window is of the prayer that " +
+            "began last, open from its adhan's second to its iqama's, and there is none for an iqama at or past the next start, or at " +
+            "or before its own adhan (capetown-iqama-odd, capetown-iqama-isha-ahead), nor in a feed without ui.iqama. capetown-iqama-end-of-time has a window " +
+            "longer than a Long holds, whose length wraps to a negative number as Kotlin's Long does, so left is 0. " +
+            "iqamaCounts are iqamaMinutes and spokenIqama on their own, for Maghrib: whole minutes, floored and never 0, in the " +
+            "feed's digits, a number alone and nothing said in a feed without ui.iqama (capetown-en-24); and, in a feed without " +
+            "ui.spoken, the prayer's phrase and countdown joined by a comma, the Arabic one right to left. " +
             "VectorsTest.kt writes this file and checks it, and nobody edits it: change the rules, then rewrite it with " +
             "./gradlew :watchcore:testAndroidHostTest -Ptaqwa.updateVectors and commit the result."
     }

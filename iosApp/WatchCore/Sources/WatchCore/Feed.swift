@@ -29,7 +29,9 @@ import Foundation
 // three compact forms (Mohamed's report of the same day) empty when absent, as a 1.6.0 (44) phone
 // leaves them, and as every later phone leaves an empty one (Kotlin writes them only when they
 // hold a form, `EncodeDefault.Mode.NEVER`): the Galaxy Tile's words, which the Apple Watch reads
-// for nothing else.
+// for nothing else. The iqama countdown's two keys (its design of 22 December 2026),
+// `WatchDay.iqama` and `WatchUi.iqama`, are nil when absent or `null`: a phone writes them only
+// while its Iqama reminder is on.
 
 /// The feed. See `WatchFeed.kt`.
 struct WatchFeed: Decodable, Equatable {
@@ -93,11 +95,15 @@ struct WatchDay: Decodable, Equatable {
     /// from a 24-hour phone and in a feed written before the field: the watch then draws `clock`
     /// (Kotlin: `WatchSix<String>? = null`). Read through `WatchRules.clockText` and `spokenClock`.
     let clockTime: WatchSix<String>?
+    /// This day's iqamas while the phone's Iqama reminder is on, which `WatchRules.iqama` counts to.
+    /// Nil on a day with none, which is every day while it is off (Kotlin: `WatchIqama? = null`, not
+    /// written when null).
+    let iqama: WatchIqama?
 
     init(
         date: String, times: WatchTimes, clock: WatchSix<String>, names: WatchSix<String>, hijri: String,
         gregorian: String, weekday: String, dayNumber: String, midnight: Int64 = 0, hijriDayMonth: String = "",
-        gregorianSpoken: String = "", clockTime: WatchSix<String>? = nil
+        gregorianSpoken: String = "", clockTime: WatchSix<String>? = nil, iqama: WatchIqama? = nil
     ) {
         self.date = date
         self.times = times
@@ -111,10 +117,11 @@ struct WatchDay: Decodable, Equatable {
         self.hijriDayMonth = hijriDayMonth
         self.gregorianSpoken = gregorianSpoken
         self.clockTime = clockTime
+        self.iqama = iqama
     }
 
     private enum CodingKeys: String, CodingKey {
-        case date, times, clock, names, hijri, gregorian, weekday, dayNumber, midnight, hijriDayMonth, gregorianSpoken, clockTime
+        case date, times, clock, names, hijri, gregorian, weekday, dayNumber, midnight, hijriDayMonth, gregorianSpoken, clockTime, iqama
     }
 
     init(from decoder: Decoder) throws {
@@ -131,6 +138,7 @@ struct WatchDay: Decodable, Equatable {
         hijriDayMonth = try json.readDefaulted(String.self, .hijriDayMonth, "") // Kotlin: = ""
         gregorianSpoken = try json.readDefaulted(String.self, .gregorianSpoken, "") // Kotlin: = ""
         clockTime = try json.decodeIfPresent(WatchSix<String>.self, forKey: .clockTime) // Kotlin: WatchSix<String>? = null
+        iqama = try json.decodeIfPresent(WatchIqama.self, forKey: .iqama) // Kotlin: WatchIqama? = null
     }
 }
 
@@ -170,6 +178,47 @@ struct WatchTimes: Decodable, Equatable {
         isha = try json.decodeWhole(Int64.self, forKey: .isha)
         fajrEnd = try json.decodeWholeIfPresent(Int64.self, forKey: .fajrEnd) // Kotlin: Long? = null
         asrEnd = try json.decodeWholeIfPresent(Int64.self, forKey: .asrEnd) // Kotlin: Long? = null
+    }
+}
+
+/// A day's iqamas in epoch seconds, each the instant the phone's Iqama reminder rings at, or nil for
+/// a prayer with none: its minutes are Off, it is a Friday's Dhuhr, or the minutes reach the end of
+/// its time (Kotlin: `Long? = null`, each).
+struct WatchIqama: Decodable, Equatable {
+    let fajr: Int64?
+    let dhuhr: Int64?
+    let asr: Int64?
+    let maghrib: Int64?
+    let isha: Int64?
+
+    init(fajr: Int64? = nil, dhuhr: Int64? = nil, asr: Int64? = nil, maghrib: Int64? = nil, isha: Int64? = nil) {
+        self.fajr = fajr
+        self.dhuhr = dhuhr
+        self.asr = asr
+        self.maghrib = maghrib
+        self.isha = isha
+    }
+
+    private enum CodingKeys: String, CodingKey { case fajr, dhuhr, asr, maghrib, isha }
+
+    init(from decoder: Decoder) throws {
+        let json = try decoder.container(keyedBy: CodingKeys.self)
+        fajr = try json.decodeWholeIfPresent(Int64.self, forKey: .fajr)
+        dhuhr = try json.decodeWholeIfPresent(Int64.self, forKey: .dhuhr)
+        asr = try json.decodeWholeIfPresent(Int64.self, forKey: .asr)
+        maghrib = try json.decodeWholeIfPresent(Int64.self, forKey: .maghrib)
+        isha = try json.decodeWholeIfPresent(Int64.self, forKey: .isha)
+    }
+
+    /// [prayer]'s iqama on this day, or nil for none.
+    func of(_ prayer: WatchPrayer) -> Int64? {
+        switch prayer {
+        case .FAJR: return fajr
+        case .DHUHR: return dhuhr
+        case .ASR: return asr
+        case .MAGHRIB: return maghrib
+        case .ISHA: return isha
+        }
     }
 }
 
@@ -263,12 +312,15 @@ struct WatchUi: Decodable, Equatable {
     /// is true, as the phone's Prayer screen does. Nothing else follows it. True in a feed written
     /// before the field, whose watches always showed Sunrise (Kotlin: `= true`).
     let showSunrise: Bool
+    /// The words the watch counts to an iqama in. Nil while no day of the feed has one, and the rules
+    /// then count to none (Kotlin: `WatchIqamaWords? = null`, not written when null).
+    let iqama: WatchIqamaWords?
 
     init(
         language: String, rtl: Bool, digitZero: Character = "0", twelveHour: Bool, am: String, pm: String,
         countdown: WatchCountdownPhrases, nextIn: String, spoken: WatchSpoken? = nil,
         screens: WatchScreenWords = WatchScreenWords(), ringDigitZero: Character? = nil, latinScript: Bool = true,
-        showSunrise: Bool = true
+        showSunrise: Bool = true, iqama: WatchIqamaWords? = nil
     ) {
         self.language = language
         self.rtl = rtl
@@ -283,10 +335,11 @@ struct WatchUi: Decodable, Equatable {
         self.ringDigitZero = ringDigitZero
         self.latinScript = latinScript
         self.showSunrise = showSunrise
+        self.iqama = iqama
     }
 
     private enum CodingKeys: String, CodingKey {
-        case language, rtl, digitZero, twelveHour, am, pm, countdown, nextIn, spoken, screens, ringDigitZero, latinScript, showSunrise
+        case language, rtl, digitZero, twelveHour, am, pm, countdown, nextIn, spoken, screens, ringDigitZero, latinScript, showSunrise, iqama
     }
 
     init(from decoder: Decoder) throws {
@@ -304,6 +357,38 @@ struct WatchUi: Decodable, Equatable {
         ringDigitZero = try json.decodeIfPresent(UTF16Unit.self, forKey: .ringDigitZero)?.character // Kotlin: Char? = null
         latinScript = try json.readDefaulted(Bool.self, .latinScript, true) // Kotlin: = true
         showSunrise = try json.readDefaulted(Bool.self, .showSunrise, true) // Kotlin: = true
+        iqama = try json.decodeIfPresent(WatchIqamaWords.self, forKey: .iqama) // Kotlin: WatchIqamaWords? = null
+    }
+}
+
+/// What the watch says from an adhan to its iqama, in the phone's language: one phrase for each
+/// prayer, the label alone and the bare minutes for the small slots, and the two patterns a screen
+/// reader's sentence is made of. See `WatchFeed.kt`.
+struct WatchIqamaWords: Decodable, Equatable {
+    /// "Iqama".
+    let label: String
+    /// "Fajr iqama", and the four below for their own prayers.
+    let fajr: String
+    let dhuhr: String
+    let asr: String
+    let maghrib: String
+    let isha: String
+    /// `%1$s min`.
+    let minutes: String
+    /// `%1$s in %2$s`: the phrase and the time left.
+    let spokenIn: String
+    /// `%1$s in under a minute`.
+    let spokenSoon: String
+
+    /// [prayer]'s phrase: "Maghrib iqama".
+    func of(_ prayer: WatchPrayer) -> String {
+        switch prayer {
+        case .FAJR: return fajr
+        case .DHUHR: return dhuhr
+        case .ASR: return asr
+        case .MAGHRIB: return maghrib
+        case .ISHA: return isha
+        }
     }
 }
 

@@ -95,6 +95,16 @@ data class WatchDay(
      * a feed written before the field was added: the watch then draws and says [clock].
      */
     val clockTime: WatchSix<String>? = null,
+    /**
+     * This day's iqamas, while the phone's Iqama reminder is on: from an adhan the watch counts to
+     * its iqama ([WatchRules.iqama], the iqama countdown design of 22 December 2026). Null, and not
+     * written, on a day that has none, which is every day while the reminder is off, its default:
+     * that phone's feed is byte for byte what it was before the field. A watch not yet updated
+     * ignores it and goes on counting to the next prayer, so it joined the feed with no change to
+     * [WatchFeedJson.VERSION].
+     */
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    val iqama: WatchIqama? = null,
 )
 
 /**
@@ -116,6 +126,30 @@ data class WatchTimes(
      * none to give, such as a polar day. */
     val asrEnd: Long? = null,
 )
+
+/**
+ * A day's iqamas in epoch seconds, each the instant the phone's Iqama reminder rings at: the
+ * minutes set for the prayer, after its adhan (`IqamaTimes`). The phone works them out and the
+ * watch only compares them with its clock. Null for a prayer with none: its minutes are Off, it is
+ * a Friday's Dhuhr, where the khutbah comes first, or the minutes reach the end of its time.
+ */
+@Serializable
+data class WatchIqama(
+    val fajr: Long? = null,
+    val dhuhr: Long? = null,
+    val asr: Long? = null,
+    val maghrib: Long? = null,
+    val isha: Long? = null,
+)
+
+/** [prayer]'s iqama on this day, or null for none. */
+fun WatchIqama.of(prayer: WatchPrayer): Long? = when (prayer) {
+    WatchPrayer.FAJR -> fajr
+    WatchPrayer.DHUHR -> dhuhr
+    WatchPrayer.ASR -> asr
+    WatchPrayer.MAGHRIB -> maghrib
+    WatchPrayer.ISHA -> isha
+}
 
 /** One value for each of a day's six times, in the order of the day. The clock strings and the
  * names share this shape, and [of] reads it by [WatchTime]. */
@@ -273,7 +307,51 @@ data class WatchUi(
      * read correctly, so it joined the feed with no change to [WatchFeedJson.VERSION].
      */
     val showSunrise: Boolean = true,
+    /**
+     * The words the watch counts to an iqama in. Null, and not written, while no day of the feed
+     * has an iqama ([WatchDay.iqama]); the two come and go together, and the rules count to none
+     * without them ([WatchRules.iqama]).
+     */
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    val iqama: WatchIqamaWords? = null,
 )
+
+/**
+ * What the watch says from an adhan to its iqama, in the phone's language (`WatchWords.iqama`): one
+ * phrase for each prayer, since the order and the case endings differ between languages; the label
+ * alone, for the small slots; the bare minutes beside it; and the two patterns a screen reader's
+ * sentence is made of. Written as a phone writes a name: capitals are the surface's own, as they are
+ * for the prayers' names. How long is left is otherwise the feed's own countdown
+ * ([WatchUi.countdown]), "in 7 min".
+ */
+@Serializable
+data class WatchIqamaWords(
+    /** "Iqama", الإقامة. */
+    val label: String,
+    /** "Fajr iqama", إقامة الفجر; and the four below for their own prayers. */
+    val fajr: String,
+    val dhuhr: String,
+    val asr: String,
+    val maghrib: String,
+    val isha: String,
+    /** `%1$s min`, `%1$s د`: the unit of [WatchCountdownPhrases.minutes] with nothing before or after it. */
+    val minutes: String,
+    /** The phrase and the time left: `%1$s in %2$s`, `%1$s بعد %2$s`, which is [WatchSpoken.countdown]
+     * up to the clock time an iqama has none of. */
+    val spokenIn: String,
+    /** The phrase when less than a minute is left: `%1$s in under a minute`, [WatchSpoken.countdownSoon] cut
+     * the same way. */
+    val spokenSoon: String,
+)
+
+/** [prayer]'s phrase: "Maghrib iqama". */
+fun WatchIqamaWords.of(prayer: WatchPrayer): String = when (prayer) {
+    WatchPrayer.FAJR -> fajr
+    WatchPrayer.DHUHR -> dhuhr
+    WatchPrayer.ASR -> asr
+    WatchPrayer.MAGHRIB -> maghrib
+    WatchPrayer.ISHA -> isha
+}
 
 /**
  * The five phrases of the Galaxy watch's face screen (plan 5 Task 5): the chip and button that add
@@ -341,7 +419,7 @@ data class WatchCount(
  * The watch fills `%1$s` and `%2$s` with numbers in the phone's digits. Under a minute there is no
  * number to fill, and no compact form.
  *
- * A compact form left empty is not written at all (`EncodeDefault.Mode.NEVER`), the one exception
+ * A compact form left empty is not written at all (`EncodeDefault.Mode.NEVER`), an exception
  * to [WatchFeedJson]'s every key on the wire, so that a language that keeps its full forms costs
  * the feed nothing (the Lead's ruling of 9 November 2026: plan 2 Task 3's worst case, all 100
  * phrases on an ar-SA phone, fits within [WatchLinkContract.FEED_BUDGET_BYTES] and the budget does
