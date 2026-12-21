@@ -1,7 +1,11 @@
 package world.taqwa.app.watchfeed
 
 import org.w3c.dom.Element
+import world.taqwa.app.domain.ObligatoryPrayers
+import world.taqwa.app.i18n.PrayerNaming
 import world.taqwa.app.i18n.UiLanguage
+import world.taqwa.app.watch.WatchPrayer
+import world.taqwa.app.watch.of
 import java.io.File
 import java.util.Locale
 import javax.xml.parsers.DocumentBuilderFactory
@@ -174,6 +178,73 @@ class WatchWordsResourcesTest {
     }
 
     /**
+     * What a screen reader hears on the way to an iqama (the iqama countdown's design of
+     * 22 December 2026) is the Prayer screen's own sentence for the next prayer, and its
+     * under-a-minute form, up to the comma before the clock time: an iqama is some minutes after the
+     * adhan and never a time of its own.
+     */
+    @Test
+    fun theSpokenIqamaIsThePrayerScreensSentenceUpToItsClockTime() {
+        fun upToTheClock(sentence: String, clock: String): String {
+            val before = sentence.substringBefore(clock)
+            return before.substring(0, before.indexOfLast { it == ',' || it == ARABIC_COMMA })
+        }
+        for ((directory, language) in directories) {
+            val xml = strings(directory)
+            val words = WatchWords.iqama(language)
+            val countdown = assertNotNull(xml.string("prayer_a11y_countdown"), directory)
+            val soon = assertNotNull(xml.string("prayer_a11y_countdown_soon"), directory)
+            assertEquals(upToTheClock(countdown, clock = "%3\$s"), words.spokenIn, "$directory prayer_a11y_countdown")
+            assertEquals(upToTheClock(soon, clock = "%2\$s"), words.spokenSoon, "$directory prayer_a11y_countdown_soon")
+        }
+    }
+
+    /** The label is the word the phone's own Iqama reminder is named with (`notifications_iqama`), its capital apart. */
+    @Test
+    fun theIqamasLabelIsThePhonesOwnWord() {
+        for ((directory, language) in directories) {
+            val label = WatchWords.iqama(language).label
+            val reminder = assertNotNull(strings(directory).string("notifications_iqama"), "$directory notifications_iqama")
+            assertTrue(reminder.contains(label, ignoreCase = true), "$directory: '$label' is not in the reminder's name, '$reminder'")
+        }
+    }
+
+    /**
+     * Each prayer's phrase names its own prayer as every other line on the watch does
+     * ([PrayerNaming]), Arabic's with its article, and Bengali's with the genitive after it; and it
+     * names the iqama with the label's word, which in Arabic leaves its article to the prayer.
+     */
+    @Test
+    fun everyIqamaPhraseNamesItsPrayer() {
+        for (language in UiLanguage.entries) {
+            val words = WatchWords.iqama(language)
+            val iqama = if (language == UiLanguage.ARABIC) words.label.removePrefix("ال") else words.label
+            for (prayer in ObligatoryPrayers) {
+                val phrase = words.of(WatchPrayer.valueOf(prayer.name))
+                val name = PrayerNaming.name(prayer, language.code)
+                val named = if (language == UiLanguage.BENGALI) phrase.startsWith(name) else name in phrase
+                assertTrue(named, "${language.code} $prayer: '$phrase' does not name '$name'")
+                assertTrue(phrase.contains(iqama, ignoreCase = true), "${language.code} $prayer: '$phrase' has not '$iqama'")
+            }
+        }
+    }
+
+    /**
+     * The minutes a small slot writes alone are the number and the unit out of the language's own
+     * countdown, whole: what the countdown has before or after them stands apart, by a space.
+     */
+    @Test
+    fun theIqamasMinutesAreTheCountdownsOwnUnit() {
+        for (language in UiLanguage.entries) {
+            val minutes = WatchWords.iqama(language).minutes
+            val countdown = WatchWords.countdown(language).minutes
+            assertTrue(minutes in countdown, "${language.code}: '$minutes' is not in '$countdown'")
+            val rest = listOf(countdown.substringBefore(minutes).reversed(), countdown.substringAfter(minutes))
+            assertTrue(rest.all { it.isEmpty() || it.startsWith(' ') }, "${language.code}: '$minutes' is a part of a word of '$countdown'")
+        }
+    }
+
+    /**
      * Compose Multiplatform picks `values-<language>` for a phone in that language and `values`
      * when it has none, so a phone on [tag], whatever its digits' extension, shows the app in the
      * language `UiLanguage.of(tag)` names: the language Task 2's forms and Task 3's size test build
@@ -196,5 +267,9 @@ class WatchWordsResourcesTest {
                 }
             }
         }
+    }
+
+    private companion object {
+        val ARABIC_COMMA = Char(0x060C)
     }
 }
