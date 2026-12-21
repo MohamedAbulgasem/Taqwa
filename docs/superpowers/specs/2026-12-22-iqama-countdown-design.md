@@ -74,11 +74,11 @@ A person who wants it on the wrist without a sound sets the reminder's sound to 
 
 ### The Taqwa face (Galaxy)
 
-The window's words are the same in every style: the prayer line becomes one phrase in the accent, and the countdown under it goes from mist to ink and one size up. The clock, the dates and the wearer's own slots do not move.
+The window's words are the same in every style: the prayer line becomes one phrase in the accent, and the countdown under it goes from mist to ink and one size up. In the last minute its words are longer ("in under a minute"), so they are ink at today's size: one size up they would touch Sun's and Ring's rings in Indonesian, Urdu and Bengali. The clock, the dates and the wearer's own slots do not move.
 
 - **Arch**: both ends of the light climb back up the crown into the lamp. **Ring**: the arc unwinds to twelve with its point of light on the end; right to left it unwinds the other way. Both need no new drawing: they draw the share the source sends.
-- **Moon**: during the window its chapter arc uses the minute hand's scale, 6° a minute, from the minute hand to the iqama's minute, where the pointer sits. The hand walks into the pointer, like a diver's bezel. On the hour scale ten minutes would be 5°, too little to read.
-- **Sun**: a day is too long a dial for ten minutes, so the sun (or the crescent) at now gets a thin ring round it, and that ring drains. The marker's place on the dial does not jump at the adhan or at the iqama.
+- **Moon**: during the window its chapter arc uses the minute hand's scale, 6° a minute, from the minute hand to the iqama's minute, where the pointer sits. The hand walks into the pointer, like a diver's bezel. On the hour scale ten minutes would be 5°, too little to read. The faint arc behind the hour hand rests meanwhile, since it belongs to the hour scale.
+- **Sun**: a day is too long a dial for ten minutes, so the sun (or the crescent) at now gets a thin ring round it, and that ring drains. The marker's place on the dial does not jump at the adhan or at the iqama. No prayer's mark on the dial is lit in the accent meanwhile: the next thing is the iqama, and the ring round the sun says so.
 - **Always-on**: the thin arc at 60%, the phrase at 70%, the minutes at mist's level, as today's lines dim. No point of light and no glow, as today. The minutes are exact at each frame. The arc's value lags a minute always-on, so it may show a minute more than is left.
 - **Lit share**: an always-on frame in the window lights no more than the same style's worst frame today. If the bigger minutes line would raise a style's worst, always-on keeps today's size for it.
 
@@ -149,11 +149,11 @@ One function in the shared rules, in Kotlin and in Swift, held together by the v
 
 The next-prayer timeline splits each of its ten periods at the iqama. The window's step is an entry of its own with its own dynamic values; the step after it is the ordinary one, whose progress still counts from the adhan. A window is not a period, so the timeline still reaches ten periods. It holds about 26 entries at most in place of 16, and a test holds the size of what is sent.
 
-The ring's range in the window is the adhan to the iqama, and its value is where the light has drained to: the end at the adhan, the start at the iqama. So any face that draws the share draws it draining.
+The ring's range in the window is the adhan to the iqama, and its value is where the light has drained to: the end at the adhan, the start at the iqama. So any face that draws the share draws it draining. All three numbers are 10,000 higher than the minutes they stand for. The share is the same, and the raised numbers are how the Taqwa face knows a window (below).
 
 ### The face
 
-The face knows it is in a window when slot 0's title (IQAMA) is not slot 6's (MAGHRIB IQAMA); in every other minute both are the prayer's name. Both slots come from one plan. This comparison of two texts is new to the face, so it is the first thing to be proved on the emulator, before any drawing. If the runtime cannot do it, the two titles' lengths are compared instead; if that fails too, the slot that carries the face's settings (slot 7) says so.
+The face knows it is in a window when slot 0's range starts at 5,000 or more: an ordinary range is minutes from the day's Dhuhr and stays within a day or so of nought. That is one slot and one comparison of numbers, which the face already makes everywhere. Comparing slot 0's title (IQAMA) with slot 6's (MAGHRIB IQAMA) was the first idea; it is new to the runtime, and it is also true when one of the slots is empty or has been refreshed before the other, which would show a window to someone who never asked for one. The phrase is drawn from slot 6's own title, in slot 6's own group.
 
 As everywhere in the face, the flag moves an alpha or a value, and never a Condition.
 
