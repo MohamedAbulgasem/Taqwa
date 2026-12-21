@@ -24,12 +24,14 @@ PUSH_SHA256=04dc20a0994df3eaebf025e107f7589c147b2ce8a2c628745e01a5c0a63fe4dd
 
 WFF_JAR="$VALIDATOR_CACHE/wff-validator-release/wff-validator.jar"
 WFF_URL="https://github.com/google/watchface/releases/download/release/wff-validator.jar"
-# wff-validator as Google published it under "release" on 27 November 2026: 8,813,207 bytes, its
-# hash the digest GitHub lists for it; the one change since the copy of 16 October (google/watchface
-# 18d3844) centralizes the memory-footprint check's XML parser configuration. The copy of
-# 16 October 2026 (wff-validator 1.7.0, formats 1 to 5) was
+# wff-validator as Google published it under "release" on 18 December 2026: 8,813,168 bytes, its
+# hash the digest GitHub lists for it. The one change to the validator itself since the copy of
+# 27 November (google/watchface 97e9025) is where the jar keeps its schemas; the schemas and the
+# checks are as they were. The copy of 27 November 2026 was
+# 6ef308dbc306a9187b5b1f4997a662eb57e26ac3650cebbf2ab583cd38bb609e, and the one of 16 October 2026
+# (wff-validator 1.7.0, formats 1 to 5)
 # fb3262aa146de24c169a1d451901b4df2bfedca28a27c3c168a487e02d393771.
-WFF_SHA256=6ef308dbc306a9187b5b1f4997a662eb57e26ac3650cebbf2ab583cd38bb609e
+WFF_SHA256=f5b3d8f762eda9b16afad9154893af0db97671938a7245c72aa18db754edbf00
 
 # The package of the app that installs the face through Watch Face Push: the watch app's. A token
 # is for this package alone.
