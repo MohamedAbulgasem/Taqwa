@@ -64,8 +64,8 @@ class CityRepository(
 
     /**
      * Points the repository at the interface language, e.g. "ar-LY" or "en-GB". Only the part
-     * before the `-` matters, and only the nine languages the bundle ships names for load anything.
-     * Cheap and idempotent: the file itself is read on the next [search] or [nearest].
+     * before the `-` matters, and any but the nine languages the bundle ships names for is read as
+     * English. Cheap and idempotent: the files themselves are read on the next [search] or [nearest].
      */
     suspend fun setLanguage(languageTag: String) {
         val language = bundledLanguage(languageTag)
