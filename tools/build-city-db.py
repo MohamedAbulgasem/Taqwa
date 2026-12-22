@@ -1622,6 +1622,35 @@ NAME_FIXES = {
         "3635325": "Las Tejerías",  # Las Tejerías: had Tejerias (title)
         "3703443": "Panama",  # Panama City: had Panamá (title)
         "3841159": "Pigüé",  # Pigüé: had Piguee (title)
+        # WP73: the accents GeoNames' French names had lost and the English ones have. (Brasilia, Bogota, Valparaiso, Guantanamo
+        # and Cuito have none in French.)
+        "237379": "Ndélé", "2236568": "Uíge", "2356454": "Pô", "2360541": "Gayéri", "2362669": "Batié",
+        "2389086": "Berbérati", "2420985": "Forécariah", "2497655": "El Meghaïer", "2502958": "Bouïra",
+        "3428071": "Santo Tomé", "3429949": "Pirané", "3430340": "Oberá", "3430415": "Nogoyá",
+        "3430861": "Mar del Tuyú", "3432135": "Lanús", "3433360": "Ituzaingó", "3433658": "Gualeguaychú",
+        "3433803": "General José de San Martín", "3435103": "Curuzú Cuatiá", "3435352": "Colón",
+        "3435448": "Chascomús", "3435713": "Cañuelas", "3436047": "Benito Juárez", "3439297": "Caazapá",
+        "3454690": "Paulínia", "3493032": "San Pedro de Macorís", "3493100": "San José de Ocoa", "3508952": "Dajabón",
+        "3509207": "Cotuí", "3511540": "San Cristóbal", "3539560": "San José de las Lajas",
+        "3540667": "Sancti Spíritus", "3564178": "Ciego de Ávila", "3582883": "Usulután", "3584772": "La Unión",
+        "3587426": "Ahuachapán", "3828545": "San José del Guaviare", "3832694": "Villa María",
+        "3832778": "Villa Constitución", "3832811": "Villa Ángela", "3833520": "Tunuyán",
+        "3834502": "Termas de Río Hondo", "3834813": "Tafí Viejo", "3836142": "Santa María", "3836194": "Santa Lucía",
+        "3836992": "San Martín", "3836993": "Villa General San Martín", "3837855": "San Carlos de Bolívar",
+        "3838854": "Río Grande", "3838879": "Río Colorado", "3840300": "Presidencia Roque Sáenz Peña",
+        "3841679": "Pehuajó", "3842190": "Palpalá", "3842670": "Olavarría", "3844298": "San José de Metán",
+        "3844899": "Marcos Juárez", "3846915": "Libertador General San Martín", "3848687": "Las Breñas",
+        "3855090": "General Güemes", "3855666": "Famaillá", "3859512": "Deán Funes", "3859965": "Cosquín",
+        "3860164": "Coronel Suárez", "3864430": "Belén", "3865840": "Añatuya", "4562831": "Bayamón",
+        "4563298": "Cataño", "4566137": "Manatí", "4566385": "Mayagüez",
+        # WP73: the districts of Lyon and Marseille, which GeoNames wrote 3eme.
+        "6543968": "Lyon 2ème", "6543969": "Lyon 3ème", "6543970": "Lyon 4ème", "6543971": "Lyon 5ème",
+        "6543972": "Lyon 6ème", "6543973": "Lyon 7ème", "6543974": "Lyon 8ème", "6543975": "Lyon 9ème",
+        "7284883": "Marseille 2ème", "7284884": "Marseille 3ème", "7284885": "Marseille 4ème",
+        "7284886": "Marseille 5ème", "7284887": "Marseille 6ème", "7284888": "Marseille 7ème",
+        "7284889": "Marseille 8ème", "7284890": "Marseille 10ème", "7284891": "Marseille 9ème",
+        "7284892": "Marseille 11ème", "7284893": "Marseille 12ème", "7284894": "Marseille 13ème",
+        "7284895": "Marseille 14ème", "7284896": "Marseille 15ème", "7284897": "Marseille 16ème",
     },
     "hi": {
         # Tabuk: Wikidata's label (Q244232) is तबुक, सऊदी अरब, the city less what follows its comma; hiwiki has no article.

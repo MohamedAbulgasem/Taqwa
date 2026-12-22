@@ -279,7 +279,7 @@ id,name
 233346,Gulu
 233508,Entebbe
 235826,Zémio
-237379,Ndele
+237379,Ndélé
 239899,Bria
 240498,Bangassou
 240604,Bambari
@@ -3173,7 +3173,7 @@ id,name
 2235029,Bali
 2235189,Bafoussam
 2235196,Bafang
-2236568,Uige
+2236568,Uíge
 2239076,N'dalatando
 2239520,Mbanza Kongo
 2239862,Malanje
@@ -3367,7 +3367,7 @@ id,name
 2355404,Solenzo
 2355869,Sapouy
 2356228,Réo
-2356454,Po
+2356454,Pô
 2357043,Ouahigouya
 2357048,Ouagadougou
 2357062,Orodara
@@ -3382,7 +3382,7 @@ id,name
 2359608,Kaya
 2360073,Houndé
 2360238,Gourcy
-2360541,Gayeri
+2360541,Gayéri
 2360615,Garango
 2360620,Gaoua
 2360886,Fada N'gourma
@@ -3397,7 +3397,7 @@ id,name
 2362150,Boromo
 2362323,Bogandé
 2362344,Bobo-Dioulasso
-2362669,Batie
+2362669,Batié
 2362909,Banfora
 2363534,Tsévié
 2363908,Tchamba
@@ -3444,7 +3444,7 @@ id,name
 2388625,Bocaranga
 2388693,Bobangui
 2388873,Bimbo
-2389086,Berberati
+2389086,Berbérati
 2389691,Batangafo
 2389853,Bangui
 2391895,Savalou
@@ -3493,7 +3493,7 @@ id,name
 2419992,Kankan
 2420562,Guéckédou
 2420884,Fria
-2420985,Forecariah
+2420985,Forécariah
 2421690,Douako
 2422442,Dabola
 2422457,Coyah
@@ -3615,13 +3615,13 @@ id,name
 2495662,Guelma
 2496042,Ghazaouet
 2496049,Ghardaïa
-2497655,El Meghaier
+2497655,El Meghaïer
 2498305,El Menia
 2498543,El-Bayadh
 2498611,Chlef
 2500017,Djelfa
 2501152,Constantine
-2502958,Bouira
+2502958,Bouïra
 2503701,Bordj-Bou-Arreridj
 2503769,Blida
 2503826,Biskra
@@ -6033,7 +6033,7 @@ id,name
 3427687,Tortuguitas
 3427833,Tandil
 3428067,San Vicente
-3428071,Santo Tome
+3428071,Santo Tomé
 3428075,Santos Lugares
 3428576,San Pedro
 3428577,San Pedro
@@ -6053,12 +6053,12 @@ id,name
 3429777,Puerto Iguazú
 3429786,Puerto Esperanza
 3429886,Posadas
-3429949,Pirane
+3429949,Pirané
 3429971,Pinamar
 3429980,Pilar
 3430104,Paso de los Libres
-3430340,Obera
-3430415,Nogoya
+3430340,Oberá
+3430415,Nogoyá
 3430443,Necochea
 3430457,Navarro
 3430545,Morón
@@ -6069,7 +6069,7 @@ id,name
 3430697,Merlo
 3430708,Mercedes
 3430709,Mercedes
-3430861,Mar del Tuyu
+3430861,Mar del Tuyú
 3430863,Mar del Plata
 3430957,Magdalena
 3430988,Luján
@@ -6079,16 +6079,16 @@ id,name
 3431788,Las Flores
 3432043,La Plata
 3432079,La Paz
-3432135,Lanus
-3433360,Ituzaingo
+3432135,Lanús
+3433360,Ituzaingó
 3433424,Isidro Casanova
 3433522,Hurlingham
-3433658,Gualeguaychu
+3433658,Gualeguaychú
 3433663,Gualeguay
 3433715,Goya
 3433787,General Pacheco
 3433801,General Juan Madariaga
-3433803,General Jose de San Martin
+3433803,General José de San Martín
 3433817,General Belgrano
 3433899,Formosa
 3433956,Federal
@@ -6098,21 +6098,21 @@ id,name
 3434291,El Soberbio
 3434674,Eldorado
 3435038,Dolores
-3435103,Curuzu Cuatia
+3435103,Curuzú Cuatiá
 3435217,Corrientes
 3435261,Concordia
 3435264,Concepción del Uruguay
-3435352,Colon
-3435448,Chascomus
+3435352,Colón
+3435448,Chascomús
 3435607,Castelar
 3435644,Carmen de Areco
-3435713,Canuelas
+3435713,Cañuelas
 3435810,Campana
 3435910,Buenos Aires
 3435963,Coronel Brandsen
 3436040,Berisso
 3436043,Berazategui
-3436047,Benito Juarez
+3436047,Benito Juárez
 3436150,Baradero
 3436177,Balcarce
 3436199,Azul
@@ -6126,7 +6126,7 @@ id,name
 3438819,Coronel Oviedo
 3438834,Concepción
 3439101,Ciudad del Este
-3439297,Caazapa
+3439297,Caazapá
 3439320,Caacupé
 3439389,Asunción
 3439525,Young
@@ -6174,7 +6174,7 @@ id,name
 3452925,Porto Alegre
 3454031,Petrópolis
 3454244,Pelotas
-3454690,Paulinia
+3454690,Paulínia
 3454818,Pato Branco
 3455671,Ouro Preto
 3456160,Nova Iguaçu
@@ -6220,9 +6220,9 @@ id,name
 3492914,Santiago de los Caballeros
 3492984,Santa Cruz de El Seibo
 3492985,Santa Cruz de Barahona
-3493032,San Pedro de Macoris
+3493032,San Pedro de Macorís
 3493081,San Juan de la Maguana
-3493100,San Jose de Ocoa
+3493100,San José de Ocoa
 3493146,San Francisco de Macorís
 3493174,San Fernando de Monte Cristi
 3493175,Puerto Plata
@@ -6237,11 +6237,11 @@ id,name
 3496831,Mao
 3500957,La Romana
 3504765,Hato Mayor del Rey
-3508952,Dajabon
-3509207,Cotui
+3508952,Dajabón
+3509207,Cotuí
 3509382,Concepción de La Vega
 3511233,Bonao
-3511540,San Cristobal
+3511540,San Cristóbal
 3512067,Baní
 3512208,Azua
 3513090,Willemstad
@@ -6307,8 +6307,8 @@ id,name
 3534915,Trinidad
 3536729,Santiago de Cuba
 3537906,Santa Clara
-3539560,San Jose de las Lajas
-3540667,Sancti Spiritus
+3539560,San José de las Lajas
+3540667,Sancti Spíritus
 3544091,Pinar del Río
 3545867,Nueva Gerona
 3546434,Morón
@@ -6318,7 +6318,7 @@ id,name
 3556969,Holguín
 3557689,Guantanamo
 3564124,Cienfuegos
-3564178,Ciego de Avila
+3564178,Ciego de Ávila
 3566067,Camagüey
 3567597,Bayamo
 3567834,Baracoa
@@ -6360,7 +6360,7 @@ id,name
 3582672,Belmopan
 3582677,Belize City
 3582805,Zacatecoluca
-3582883,Usulutan
+3582883,Usulután
 3583102,Sonsonate
 3583158,Sensuntepeque
 3583178,San Vicente
@@ -6369,10 +6369,10 @@ id,name
 3583446,San Miguel
 3583747,San Francisco
 3584257,Santa Tecla
-3584772,La Union
+3584772,La Unión
 3586977,Cojutepeque
 3587091,Chalatenango
-3587426,Ahuachapan
+3587426,Ahuachapán
 3598132,Guatemala
 3599699,Antigua Guatemala
 3600949,Tegucigalpa
@@ -6550,33 +6550,33 @@ id,name
 3778045,Maturín
 3805673,San Fernando de Apure
 3815415,Tlaxcala
-3828545,San Jose del Guaviare
+3828545,San José del Guaviare
 3832132,Zapala
 3832260,Yerba Buena
-3832694,Villa Maria
+3832694,Villa María
 3832765,Villa del Rosario
-3832778,Villa Constitucion
+3832778,Villa Constitución
 3832791,Villa Carlos Paz
-3832811,Villa Angela
+3832811,Villa Ángela
 3832899,Viedma
 3833027,Vera
 3833112,Veinticinco de Mayo
 3833367,Ushuaïa
 3833512,Tupungato
-3833520,Tunuyan
+3833520,Tunuyán
 3833794,Tres Isletas
 3833859,Tres Arroyos
 3833875,Trenque Lauquen
 3833883,Trelew
 3834048,Tostado
 3834310,Toay
-3834502,Termas de Rio Hondo
+3834502,Termas de Río Hondo
 3834601,Tartagal
-3834813,Tafi Viejo
+3834813,Tafí Viejo
 3835869,Santiago del Estero
 3835994,Santa Rosa
-3836142,Santa Maria
-3836194,Santa Lucia
+3836142,Santa María
+3836194,Santa Lucía
 3836277,Santa Fe
 3836564,San Salvador de Jujuy
 3836620,San Ramón de la Nueva Orán
@@ -6584,15 +6584,15 @@ id,name
 3836772,San Pedro de Jujuy
 3836846,San Nicolás de los Arroyos
 3836873,San Miguel de Tucumán
-3836992,San Martin
-3836993,Villa General San Martin
+3836992,San Martín
+3836993,Villa General San Martín
 3837056,San Luis
 3837124,San Justo
 3837213,San Juan
 3837506,San Isidro
 3837675,San Francisco
 3837702,San Fernando del Valle de Catamarca
-3837855,San Carlos de Bolivar
+3837855,San Carlos de Bolívar
 3837980,San Antonio Oeste
 3838227,Salto
 3838233,Salta
@@ -6601,10 +6601,10 @@ id,name
 3838583,Rosario
 3838650,Rojas
 3838759,Rivadavia
-3838854,Rio Grande
+3838854,Río Grande
 3838859,Río Gallegos
 3838874,Río Cuarto
-3838879,Rio Colorado
+3838879,Río Colorado
 3839307,Rawson
 3839444,Ramallo
 3839479,Rafaela
@@ -6612,24 +6612,24 @@ id,name
 3839982,Punta Alta
 3840092,Puerto Madryn
 3840104,Puerto Deseado
-3840300,Presidencia Roque Saenz Pena
+3840300,Presidencia Roque Sáenz Peña
 3841159,Pigüé
 3841490,Pergamino
-3841679,Pehuajo
+3841679,Pehuajó
 3841956,Paraná
-3842190,Palpala
-3842670,Olavarria
+3842190,Palpalá
+3842670,Olavarría
 3842881,Nueve de Julio
 3843123,Neuquén
 3843803,Monteros
-3844298,San Jose de Metan
+3844298,San José de Metán
 3844421,Mendoza
-3844899,Marcos Juarez
+3844899,Marcos Juárez
 3845181,Malargüe
 3845330,Machagai
 3846864,Lincoln
-3846915,Libertador General San Martin
-3848687,Las Brenas
+3846915,Libertador General San Martín
+3848687,Las Breñas
 3848950,La Rioja
 3852468,Laboulaye
 3853354,Junín
@@ -6638,17 +6638,17 @@ id,name
 3855043,Los Toldos
 3855074,General Pinedo
 3855075,General Pico
-3855090,General Guemes
+3855090,General Güemes
 3855139,General Alvear
 3855143,General Acha
-3855666,Famailla
+3855666,Famaillá
 3856022,Esperanza
 3858677,El Calafate
 3859384,Diamante
-3859512,Dean Funes
+3859512,Deán Funes
 3859828,Cruz del Eje
-3859965,Cosquin
-3860164,Coronel Suarez
+3859965,Cosquín
+3860164,Coronel Suárez
 3860174,Coronel Pringles
 3860217,Coronda
 3860259,Córdoba
@@ -6669,10 +6669,10 @@ id,name
 3863882,Bragado
 3864331,Bell Ville
 3864375,Bella Vista
-3864430,Belen
+3864430,Belén
 3865086,Bahía Blanca
 3865436,Arrecifes
-3865840,Anatuya
+3865840,Añatuya
 3866163,Alta Gracia
 3866465,Aimogasta
 3866496,Aguilares
@@ -7087,18 +7087,18 @@ id,name
 4562506,Aguadilla
 4562635,Arecibo
 4562768,Barceloneta
-4562831,Bayamon
+4562831,Bayamón
 4563008,Caguas
 4563243,Carolina
-4563298,Catano
+4563298,Cataño
 4563308,Cayey
 4564946,Fajardo
 4565105,Guayama
 4565119,Guaynabo
 4565564,Humacao
 4566002,Levittown
-4566137,Manati
-4566385,Mayaguez
+4566137,Manatí
+4566385,Mayagüez
 4566880,Ponce
 4568127,San Juan
 4568451,Trujillo Alto
@@ -8126,14 +8126,14 @@ id,name
 6354908,Sydney
 6417459,Krasnoznamensk
 6534232,Lamezia Terme
-6543968,Lyon 2eme
-6543969,Lyon 3eme
-6543970,Lyon 4eme
-6543971,Lyon 5eme
-6543972,Lyon 6eme
-6543973,Lyon 7eme
-6543974,Lyon 8eme
-6543975,Lyon 9eme
+6543968,Lyon 2ème
+6543969,Lyon 3ème
+6543970,Lyon 4ème
+6543971,Lyon 5ème
+6543972,Lyon 6ème
+6543973,Lyon 7ème
+6543974,Lyon 8ème
+6543975,Lyon 9ème
 6544104,Sants-Montjuïc
 6544106,Vieille ville de Barcelone
 6544494,Madrid Centro
@@ -8200,21 +8200,21 @@ id,name
 7279747,Bhiwadi
 7281840,Parramatta
 7284882,Marseille 1er
-7284883,Marseille 2eme
-7284884,Marseille 3eme
-7284885,Marseille 4eme
-7284886,Marseille 5eme
-7284887,Marseille 6eme
-7284888,Marseille 7eme
-7284889,Marseille 8eme
-7284890,Marseille 10eme
-7284891,Marseille 9eme
-7284892,Marseille 11eme
-7284893,Marseille 12eme
-7284894,Marseille 13eme
-7284895,Marseille 14eme
-7284896,Marseille 15eme
-7284897,Marseille 16eme
+7284883,Marseille 2ème
+7284884,Marseille 3ème
+7284885,Marseille 4ème
+7284886,Marseille 5ème
+7284887,Marseille 6ème
+7284888,Marseille 7ème
+7284889,Marseille 8ème
+7284890,Marseille 10ème
+7284891,Marseille 9ème
+7284892,Marseille 11ème
+7284893,Marseille 12ème
+7284894,Marseille 13ème
+7284895,Marseille 14ème
+7284896,Marseille 15ème
+7284897,Marseille 16ème
 7289614,Halle-Neustadt
 7290243,Hambourg-Bergedorf
 7290718,Barra da Tijuca
