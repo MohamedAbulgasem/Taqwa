@@ -580,7 +580,7 @@ class CountdownExpressionTest {
     @Test
     fun aWindowCarriesNoHoursItCannotReach() {
         // A phone that rings the iqama adds up to ten entries to a timeline. An expression holds every
-        // form it could take, so with hours in them a window's two sentences are 7.5 KB in Arabic; the
+        // form it could take, so with hours in them a window's two sentences are 12.7 KB in Arabic; the
         // phone offers half an hour at the most, and without them they are under three.
         for (feed in reminded) {
             val ui = feed.ui

@@ -31,7 +31,7 @@ What would make it a failure although it works: an iqama shown early or on a Fri
 ## Constraints
 
 - **The watch never works a time out.** The phone sends the iqama's instants; the watch compares them with the clock.
-- **Never early.** Whole minutes, floored, and never "0 min". With the wrist down the words and the drawn arc may say up to two minutes more than is left. They never say less, and never more than the minutes the wearer set.
+- **Never early.** Whole minutes, floored, and never "0 min". With the wrist down the words and the drawn arc may say up to two minutes more than is left (one more where the system misses an update). They never say less, and never more than the minutes the wearer set.
 - **The feed stays version 1.** A watch not yet updated ignores the new keys and goes on as today; a phone not yet updated sends none and the watch shows no window.
 - **Ramadan ground is read, not edited**: `NotificationPlanner`, the settings screens and their strings, the Prayer screen, the phone's widgets, the Hijri lines.
 - No version numbers, store copy or privacy policy here. The privacy policy needs a line before release; see "Before release".

@@ -105,9 +105,10 @@
     - Always-on, the frame of a minute is drawn as the minute turns, a few milliseconds before that
       minute's data reach the face, and the update they then ask for is not drawn, the minute being
       the same (the runtime's log beside seven frames in a row, 22 December 2026). So from the second
-      such frame on, the countdown's words and the ring's value are the minute before's: they say a
-      minute more than is left, and never less. A timeline's next entry is in time: the frame of
-      16:20 showed the entry that began then.
+      such frame on, the countdown's words and the ring's value are the minute before's: as the frame
+      is drawn they say a minute more than is left, just before the next one almost two, and never
+      less. In a window the source holds them to the minutes it began with. A timeline's next entry is
+      in time: the frame of 16:20 showed the entry that began then.
     - A Font's letterSpacing is drawn when it is positive (the Gregorian line's 0.1 em), but a
       negative one is not: the glyphs keep their untracked advances, and the whole line lands 4 to
       5 px right of its centre on a 126 to 135 px clock. So the clocks carry none.
