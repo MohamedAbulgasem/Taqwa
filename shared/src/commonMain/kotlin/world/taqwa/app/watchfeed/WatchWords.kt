@@ -4,6 +4,7 @@ import world.taqwa.app.i18n.UiLanguage
 import world.taqwa.app.watch.WatchCount
 import world.taqwa.app.watch.WatchCountdownPhrases
 import world.taqwa.app.watch.WatchFaceWords
+import world.taqwa.app.watch.WatchIqamaWords
 import world.taqwa.app.watch.WatchScreenWords
 
 /**
@@ -52,6 +53,21 @@ internal object WatchWords {
 
     /** Friday's Dhuhr, as each language's `prayer_jumuah` names it on the Prayer screen. */
     fun jumuah(language: UiLanguage): String = JUMUAH.getValue(language)
+
+    /**
+     * What the watch says from a prayer's adhan to its iqama (the iqama countdown's design of
+     * 22 December 2026): the label and the bare minutes for the small slots, a phrase for each
+     * prayer, because the order and the endings differ from one language to the next, and a screen
+     * reader's two patterns. Their pieces are the phone's own, and `WatchWordsResourcesTest` holds
+     * them to it: the label is the word its Iqama reminder is named with, each phrase has the
+     * prayer's name as [world.taqwa.app.i18n.PrayerNaming] writes it, the minutes are [countdown]'s
+     * own unit, and the patterns are the Prayer screen's `prayer_a11y_countdown` and
+     * `prayer_a11y_countdown_soon` up to the comma before the clock time, which an iqama never gives.
+     *
+     * The phrases are new wording: English and Arabic have been read, and the other eight languages
+     * wait for their native readers.
+     */
+    fun iqama(language: UiLanguage): WatchIqamaWords = IQAMA.getValue(language)
 
     /**
      * The words of the watch's screens that the phone's Compose resources do not hold, in
@@ -194,6 +210,119 @@ internal object WatchWords {
             hours = "%1\$s घंटे में",
             minutes = "%1\$s मिनट में",
             underAMinute = "एक मिनट से कम में",
+        ),
+    )
+
+    private val IQAMA: Map<UiLanguage, WatchIqamaWords> = mapOf(
+        UiLanguage.ENGLISH to WatchIqamaWords(
+            label = "Iqama",
+            fajr = "Fajr iqama",
+            dhuhr = "Dhuhr iqama",
+            asr = "Asr iqama",
+            maghrib = "Maghrib iqama",
+            isha = "Isha iqama",
+            minutes = "%1\$s min",
+            spokenIn = "%1\$s in %2\$s",
+            spokenSoon = "%1\$s in under a minute",
+        ),
+        UiLanguage.ARABIC to WatchIqamaWords(
+            label = "الإقامة",
+            fajr = "إقامة الفجر",
+            dhuhr = "إقامة الظهر",
+            asr = "إقامة العصر",
+            maghrib = "إقامة المغرب",
+            isha = "إقامة العشاء",
+            minutes = "%1\$s د",
+            spokenIn = "%1\$s بعد %2\$s",
+            spokenSoon = "%1\$s بعد أقل من دقيقة",
+        ),
+        UiLanguage.FRENCH to WatchIqamaWords(
+            label = "Iqama",
+            fajr = "Iqama du Fajr",
+            dhuhr = "Iqama du Dhuhr",
+            asr = "Iqama de l’Asr",
+            maghrib = "Iqama du Maghrib",
+            isha = "Iqama de l’Isha",
+            minutes = "%1\$s min",
+            spokenIn = "%1\$s dans %2\$s",
+            spokenSoon = "%1\$s dans moins d’une minute",
+        ),
+        UiLanguage.TURKISH to WatchIqamaWords(
+            label = "Kamet",
+            fajr = "Sabah kameti",
+            dhuhr = "Öğle kameti",
+            asr = "İkindi kameti",
+            maghrib = "Akşam kameti",
+            isha = "Yatsı kameti",
+            minutes = "%1\$s dk",
+            spokenIn = "%2\$s sonra %1\$s",
+            spokenSoon = "Bir dakikadan az sonra %1\$s",
+        ),
+        UiLanguage.INDONESIAN to WatchIqamaWords(
+            label = "Iqamah",
+            fajr = "Iqamah Subuh",
+            dhuhr = "Iqamah Dzuhur",
+            asr = "Iqamah Ashar",
+            maghrib = "Iqamah Maghrib",
+            isha = "Iqamah Isya",
+            minutes = "%1\$s mnt",
+            spokenIn = "%1\$s dalam %2\$s",
+            spokenSoon = "%1\$s kurang dari satu menit lagi",
+        ),
+        UiLanguage.URDU to WatchIqamaWords(
+            label = "اقامت",
+            fajr = "فجر کی اقامت",
+            dhuhr = "ظہر کی اقامت",
+            asr = "عصر کی اقامت",
+            maghrib = "مغرب کی اقامت",
+            isha = "عشاء کی اقامت",
+            minutes = "%1\$s منٹ",
+            spokenIn = "%2\$s بعد %1\$s",
+            spokenSoon = "ایک منٹ سے کم میں %1\$s",
+        ),
+        UiLanguage.BENGALI to WatchIqamaWords(
+            label = "ইকামত",
+            fajr = "ফজরের ইকামত",
+            dhuhr = "যোহরের ইকামত",
+            asr = "আসরের ইকামত",
+            maghrib = "মাগরিবের ইকামত",
+            isha = "এশার ইকামত",
+            minutes = "%1\$sমিঃ",
+            spokenIn = "%2\$s পরে %1\$s",
+            spokenSoon = "এক মিনিটেরও কম সময়ে %1\$s",
+        ),
+        UiLanguage.PERSIAN to WatchIqamaWords(
+            label = "اقامه",
+            fajr = "اقامهٔ صبح",
+            dhuhr = "اقامهٔ ظهر",
+            asr = "اقامهٔ عصر",
+            maghrib = "اقامهٔ مغرب",
+            isha = "اقامهٔ عشا",
+            minutes = "%1\$s دقیقه",
+            spokenIn = "%1\$s تا %2\$s دیگر",
+            spokenSoon = "%1\$s تا کمتر از یک دقیقه دیگر",
+        ),
+        UiLanguage.MALAY to WatchIqamaWords(
+            label = "Iqamah",
+            fajr = "Iqamah Subuh",
+            dhuhr = "Iqamah Zohor",
+            asr = "Iqamah Asar",
+            maghrib = "Iqamah Maghrib",
+            isha = "Iqamah Isyak",
+            minutes = "%1\$s min",
+            spokenIn = "%1\$s dalam %2\$s",
+            spokenSoon = "%1\$s dalam masa kurang daripada seminit",
+        ),
+        UiLanguage.HINDI to WatchIqamaWords(
+            label = "इक़ामत",
+            fajr = "फ़ज्र की इक़ामत",
+            dhuhr = "ज़ुहर की इक़ामत",
+            asr = "अस्र की इक़ामत",
+            maghrib = "मग़रिब की इक़ामत",
+            isha = "इशा की इक़ामत",
+            minutes = "%1\$s मिनट",
+            spokenIn = "%1\$s में %2\$s बाक़ी",
+            spokenSoon = "%1\$s में एक मिनट से कम बाक़ी",
         ),
     )
 

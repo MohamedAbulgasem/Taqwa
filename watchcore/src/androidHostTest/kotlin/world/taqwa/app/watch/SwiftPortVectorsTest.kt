@@ -104,7 +104,7 @@ class SwiftPortVectorsTest {
     @Test
     fun decodeCasesAreWhatTheDecoderSays() {
         val cases = decodeCases()
-        assertEquals(97, cases.size, "every decode case is written")
+        assertEquals(112, cases.size, "every decode case is written")
         for (case in cases) {
             assertEquals(kotlinAnswer(textOf(case)), case.string("result"), case.string("name"))
         }
@@ -215,19 +215,23 @@ class SwiftPortVectorsTest {
      * value written in its own type: oneDay's own feed, value for value, but for
      * `bareRingDigitZero`, whose field oneDay leaves null, which is written as the bare `0` an
      * ar-SA phone's ring would send quoted. Plan 3's fields ([PLAN_3_LENIENT]) are read by the port
-     * since plan 4 Task 3, which added their cases.
+     * since plan 4 Task 3, which added their cases. The iqamas' ([IQAMA_LENIENT]), which oneDay has
+     * none of, are on `iqamaSaturday`, oneDay with them.
      */
     @Test
     fun everyFieldThePortReadsHasItsLenientCase() {
         val oneDayText = textOf(decodeCase("oneDay"))
         val oneDayFeed = assertNotNull(WatchFeedJson.decode(oneDayText))
+        val iqamaText = textOf(decodeCase("iqamaSaturday"))
+        val iqamaFeed = assertNotNull(WatchFeedJson.decode(iqamaText))
         val quoted = QUOTED.associateWith { name ->
             changedPaths(Json.parseToJsonElement(textOf(decodeCase("sample"))), Json.parseToJsonElement(textOf(decodeCase(name)))).single()
         }
         assertEquals(listOf("writtenAt", "version", "place.qiblaBearing", "ui.rtl"), quoted.values.toList())
         val lenient = LENIENT.associateWith { name ->
             val text = textOf(decodeCase(name))
-            val path = changedPaths(Json.parseToJsonElement(oneDayText), Json.parseToJsonElement(text)).single()
+            val (baseText, baseFeed) = if (name in IQAMA_LENIENT) iqamaText to iqamaFeed else oneDayText to oneDayFeed
+            val path = changedPaths(Json.parseToJsonElement(baseText), Json.parseToJsonElement(text)).single()
             val written = Json.parseToJsonElement(text).at(path)
             val kind = lenientPaths(WatchFeed.serializer().descriptor).getValue(path.replace(Regex("\\[[0-9]+]"), "[]"))
             if (kind == PrimitiveKind.CHAR) {
@@ -244,13 +248,14 @@ class SwiftPortVectorsTest {
             if (name == "bareRingDigitZero") {
                 assertEquals(oneDayFeed.copy(ui = oneDayFeed.ui.copy(ringDigitZero = '0')), feed, name)
             } else {
-                assertEquals(oneDayFeed, feed, "$name is oneDay's feed to Kotlin")
+                assertEquals(baseFeed, feed, "$name is its base's feed to Kotlin")
             }
             path.replace(Regex("\\[[0-9]+]"), "[]")
         }
         val read = lenientPaths(WatchFeed.serializer().descriptor).keys
         assertEquals(read.toList(), (quoted.values + lenient.values).sortedBy { read.indexOf(it) }, "each field the port reads, once")
         assertTrue(PLAN_3_LENIENT.all { it in lenient.values }, "plan 3's fields have theirs (plan 4 Task 3)")
+        assertEquals(read.filter { ".iqama." in it }, IQAMA_LENIENT.map { lenient.getValue(it) }, "and the iqamas theirs, each named for its parent")
     }
 
     /**
@@ -464,6 +469,68 @@ class SwiftPortVectorsTest {
         assertEquals(listOf("ui.showSunrise"), changedPaths(oneDay, Json.parseToJsonElement(textOf(refused))))
         assertEquals("true", decodeCase("oneDay").getValue("expect").jsonObject.getValue("showSunrise").jsonPrimitive.content)
         assertTrue("quotedShowSunrise" in LENIENT)
+    }
+
+    /**
+     * The iqama countdown's two keys (its design of 22 December 2026), `days[].iqama` and
+     * `ui.iqama`, each left out by a phone with nothing to say in it. `iqamaSaturday` is oneDay as a
+     * phone with the Iqama reminder on sends it, the base of the others here, and `iqamaFriday` the
+     * sample's Friday alone, whose Dhuhr has none, the encoder's null. Each key is read without the
+     * other (`iqamaWordsAlone`, `iqamaWithoutItsWords`); a null for either is none (`nullDayIqama`,
+     * `nullIqamaWords`), and so is an instant left out (`iqamaWithoutAsr`). All of them are a model's
+     * value, so the port reads each exactly. An instant that is a clock time (`textIqamaAsr`), a word
+     * left out (`iqamaWithoutItsLabel`) and a word that is null (`nullIqamaMinutes`) are refused, as
+     * Kotlin refuses them. `expect` holds day 0's iqamas and the words only where a feed has them, so
+     * every other case says by their absence that it has none.
+     */
+    @Test
+    fun theIqamaCasesAreReadAsKotlinReadsThem() {
+        val saturday = Json.parseToJsonElement(textOf(decodeCase("iqamaSaturday")))
+        assertEquals(listOf("days[0].iqama", "ui.iqama"), changedPaths(Json.parseToJsonElement(textOf(decodeCase("oneDay"))), saturday))
+        val changes = mapOf(
+            "iqamaWordsAlone" to "days[0].iqama",
+            "iqamaWithoutItsWords" to "ui.iqama",
+            "nullDayIqama" to "days[0].iqama",
+            "nullIqamaWords" to "ui.iqama",
+            "iqamaWithoutAsr" to "days[0].iqama.asr",
+            "textIqamaAsr" to "days[0].iqama.asr",
+            "iqamaWithoutItsLabel" to "ui.iqama.label",
+            "nullIqamaMinutes" to "ui.iqama.minutes",
+        )
+        for ((name, path) in changes) {
+            assertEquals(listOf(path), changedPaths(saturday, Json.parseToJsonElement(textOf(decodeCase(name)))), name)
+        }
+        for (name in listOf("textIqamaAsr", "iqamaWithoutItsLabel", "nullIqamaMinutes")) {
+            assertEquals("malformed", decodeCase(name).string("result"), name)
+            assertEquals(ONE_CHANGE, decodeCase(name).string("class"), name)
+            assertNull(decodeCase(name)["swift"], name)
+        }
+
+        fun iqamas(name: String) = decodeCase(name).getValue("expect").jsonObject["day0Iqama"]?.jsonObject
+            ?.mapValues { (_, at) -> at.jsonPrimitive.longOrNull }
+        fun words(name: String) = decodeCase(name).getValue("expect").jsonObject["iqamaWords"]?.jsonObject
+            ?.mapValues { (_, word) -> word.jsonPrimitive.content }
+        // Day 0 is Saturday 17 October: Fajr 04:33 and 15 minutes, Dhuhr 12:33, Asr 16:10 and Isha
+        // 20:24 and 10, Maghrib 19:04 and 5.
+        fun on(day: Int, hour: Int, minute: Int): Long? = Fixtures.at(day, hour, minute)
+        val five = mapOf("fajr" to on(-1, 4, 48), "dhuhr" to on(-1, 12, 43), "asr" to on(-1, 16, 20), "maghrib" to on(-1, 19, 9), "isha" to on(-1, 20, 34))
+        assertEquals(five, iqamas("iqamaSaturday"))
+        assertEquals("7 min", words("iqamaSaturday")?.getValue("minutes")?.let { WatchRules.filled(it, "7") })
+        assertEquals(WatchIqamaWords.serializer().descriptor.elementNames.toList(), words("iqamaSaturday")?.keys?.toList())
+        assertEquals(
+            mapOf("fajr" to on(5, 4, 48), "dhuhr" to null, "asr" to on(5, 16, 20), "maghrib" to on(5, 19, 9), "isha" to on(5, 20, 34)),
+            iqamas("iqamaFriday"),
+        )
+        assertEquals(five + ("asr" to null), iqamas("iqamaWithoutAsr"))
+        for (name in listOf("iqamaWordsAlone", "nullDayIqama")) {
+            assertNull(iqamas(name), name)
+            assertEquals(words("iqamaSaturday"), words(name), name)
+        }
+        for (name in listOf("iqamaWithoutItsWords", "nullIqamaWords")) {
+            assertEquals(five, iqamas(name), name)
+            assertNull(words(name), name)
+        }
+        assertTrue(listOf(iqamas("oneDay"), words("oneDay"), iqamas("olderPhone"), words("olderPhone")).all { it == null })
     }
 
     /**
@@ -682,13 +749,15 @@ class SwiftPortVectorsTest {
     /**
      * `newerPhone` is a later phone's text at version 1: the encoder's own text of a model's value,
      * with a key no build reads, `future`, in every kind of object the feed holds, each of the
-     * model's twelve classes once ([NEWER_PHONE_STRAYS], held to [OBJECT_TYPES], so a class added
+     * model's fourteen classes once ([NEWER_PHONE_STRAYS], held to [OBJECT_TYPES], so a class added
      * to the model fails here until `newerPhone` holds a `future` in it too): the root, the place,
      * the interface, its countdown phrases, its spoken words, its screens' words and one of their
-     * counts, a day, its times and its 12-hour times, and a phrase (Ruling 60 item 1d; the countdown
-     * phrases since its review round 1). Only a 12-hour phone's days carry a `clockTime`, so it is
-     * the twelve-hour English sample with the first sample's phrases. Kotlin reads it as that feed,
-     * every `future` ignored, and so must the port, each of whose objects decodes its own keys.
+     * counts, its iqama's words, a day, its times, its 12-hour times and its iqamas, and a phrase
+     * (Ruling 60 item 1d; the countdown phrases since its review round 1). Only a 12-hour phone's
+     * days carry a `clockTime`, and only a phone with the Iqama reminder on sends an `iqama`, so it
+     * is the twelve-hour English sample with both and with the first sample's phrases. Kotlin reads
+     * it as that feed, every `future` ignored, and so must the port, each of whose objects decodes its
+     * own keys.
      */
     @Test
     fun aLaterPhonesKeyIsIgnoredInEveryObject() {
@@ -708,7 +777,7 @@ class SwiftPortVectorsTest {
         val feed = assertNotNull(WatchFeedJson.decode(plain), "newerPhone without its strays")
         assertEquals(WatchFeedJson.encode(feed), plain, "newerPhone without its strays is the encoder's own text")
         assertEquals(feed, WatchFeedJson.decode(text), "Kotlin ignores every future")
-        assertEquals(Fixtures.capeTownSamples().getValue("en12").copy(tasbeeh = Fixtures.capeTownSample().tasbeeh), feed)
+        assertEquals(Fixtures.withIqama(Fixtures.capeTownSamples().getValue("en12").copy(tasbeeh = Fixtures.capeTownSample().tasbeeh)), feed)
         assertNotNull(feed.days[0].clockTime)
         assertTrue(feed.ui.screens.turnRight.isNotEmpty() && feed.tasbeeh.isNotEmpty())
     }
@@ -985,6 +1054,11 @@ class SwiftPortVectorsTest {
             "quotedFajrEnd",
             "quotedAsrEnd",
             "quotedMidnight",
+            "quotedIqamaFajr",
+            "quotedIqamaDhuhr",
+            "quotedIqamaAsr",
+            "quotedIqamaMaghrib",
+            "quotedIqamaIsha",
             "quotedDeclination",
             "quotedSouthern",
             "bareDigitZero",
@@ -998,6 +1072,12 @@ class SwiftPortVectorsTest {
             "quotedShowSunrise",
             "quotedTarget",
         )
+
+        /**
+         * The iqamas' lenient cases, on `iqamaSaturday`. Their fields share the times' names, so these
+         * take their parent's name too, and the times' keep the ones they had.
+         */
+        val IQAMA_LENIENT = listOf("quotedIqamaFajr", "quotedIqamaDhuhr", "quotedIqamaAsr", "quotedIqamaMaghrib", "quotedIqamaIsha")
 
         /** The fields the four [QUOTED] cases write as strings, on the sample. */
         val QUOTED_PATHS = setOf("writtenAt", "version", "place.qiblaBearing", "ui.rtl")
@@ -1024,14 +1104,15 @@ class SwiftPortVectorsTest {
 
         /**
          * Where `newerPhone` holds its key no build reads, `future`, in [strays]' spelling and the
-         * text's order: one in every kind of object the feed holds, each of the model's twelve
+         * text's order: one in every kind of object the feed holds, each of the model's fourteen
          * classes ([OBJECT_TYPES]) once (Ruling 60 item 1d), the countdown phrases (since its review
-         * round 1), the screens' words, the face screen's (plan 5 Task 5), one of their counts (`turnRight`'s first) and day 0's 12-hour
-         * times among them.
+         * round 1), the screens' words, the face screen's (plan 5 Task 5), one of their counts (`turnRight`'s first), day 0's 12-hour
+         * times, and its iqamas and their words among them.
          */
         val NEWER_PHONE_STRAYS = listOf(
             "days[].times.future",
             "days[].clockTime.future",
+            "days[].iqama.future",
             "days[].future",
             "place.future",
             "ui.countdown.future",
@@ -1039,6 +1120,7 @@ class SwiftPortVectorsTest {
             "ui.screens.turnRight[].future",
             "ui.screens.future",
             "ui.face.future",
+            "ui.iqama.future",
             "ui.future",
             "tasbeeh[].future",
             "future",
@@ -1118,6 +1200,10 @@ class SwiftPortVectorsTest {
             "version2",
             "emptyDays",
             "sunriseHidden",
+            "iqamaSaturday",
+            "iqamaFriday",
+            "iqamaWordsAlone",
+            "iqamaWithoutItsWords",
             "oneDay",
             "turkishIkindi",
             "englishIkindi",
@@ -1397,6 +1483,11 @@ class SwiftPortVectorsTest {
             "days[].times.fajrEnd",
             "days[].times.asrEnd",
             "days[].midnight",
+            "days[].iqama.fajr",
+            "days[].iqama.dhuhr",
+            "days[].iqama.asr",
+            "days[].iqama.maghrib",
+            "days[].iqama.isha",
             "ui.spoken.hours[].upTo",
             "ui.spoken.minutes[].upTo",
             "ui.screens.turnRight[].upTo",
@@ -1647,10 +1738,11 @@ class SwiftPortVectorsTest {
             // A key no build reads, in every kind of object a later phone might add one to, each of
             // the model's classes once (aLaterPhonesKeyIsIgnoredInEveryObject): the countdown
             // phrases, the screens' words, one of their counts and a day's 12-hour times among them
-            // (Ruling 60 item 1d). Only a 12-hour phone's days carry a clockTime, so the later phone
-            // is the twelve-hour English sample with the first sample's phrases.
+            // (Ruling 60 item 1d). Only a 12-hour phone's days carry a clockTime, and only one with the
+            // Iqama reminder on its iqamas and their words, so the later phone is the twelve-hour
+            // English sample with both and with the first sample's phrases.
             val later = Json.parseToJsonElement(
-                WatchFeedJson.encode(Fixtures.capeTownSamples().getValue("en12").copy(tasbeeh = sampleFeed.tasbeeh)),
+                WatchFeedJson.encode(Fixtures.withIqama(Fixtures.capeTownSamples().getValue("en12").copy(tasbeeh = sampleFeed.tasbeeh))),
             ).jsonObject
             val laterUi = later.getValue("ui").jsonObject
             val laterScreens = laterUi.getValue("screens").jsonObject
@@ -1665,6 +1757,7 @@ class SwiftPortVectorsTest {
                         .with("spoken", laterUi.getValue("spoken").jsonObject.withFuture())
                         .with("screens", laterScreens.with("turnRight", laterScreens.getValue("turnRight").withFutureInTheFirst()).withFuture())
                         .with("face", laterUi.getValue("face").jsonObject.withFuture())
+                        .with("iqama", laterUi.getValue("iqama").jsonObject.withFuture())
                         .withFuture(),
                 )
                 .with(
@@ -1674,6 +1767,7 @@ class SwiftPortVectorsTest {
                             if (index != 0) day else day.jsonObject
                                 .with("times", day.jsonObject.getValue("times").jsonObject.withFuture())
                                 .with("clockTime", day.jsonObject.getValue("clockTime").jsonObject.withFuture())
+                                .with("iqama", day.jsonObject.getValue("iqama").jsonObject.withFuture())
                                 .withFuture()
                         },
                     ),
@@ -1811,19 +1905,47 @@ class SwiftPortVectorsTest {
                 },
             )
 
+            // The iqama countdown (22 December 2026): oneDay, a Saturday, as a phone with the Iqama
+            // reminder on sends it, and the sample's Friday alone, whose Dhuhr has none; each key
+            // without the other; and iqamaSaturday with one change, a null, an instant or a word left
+            // out, and a value that is not one (theIqamaCasesAreReadAsKotlinReadsThem).
+            val iqamaSaturdayFeed = Fixtures.withIqama(oneDayFeed)
+            val iqamaSaturday = Json.parseToJsonElement(WatchFeedJson.encode(iqamaSaturdayFeed)).jsonObject
+            val iqamaDay = iqamaSaturday.getValue("days").jsonArray.single().jsonObject
+            val iqamaInstants = iqamaDay.getValue("iqama").jsonObject
+            val iqamaUi = iqamaSaturday.getValue("ui").jsonObject
+            val iqamaWords = iqamaUi.getValue("iqama").jsonObject
+            fun withIqamas(value: JsonElement) = iqamaSaturday.with("days", JsonArray(listOf(iqamaDay.with("iqama", value))))
+            fun withIqamaWords(value: JsonElement) = iqamaSaturday.with("ui", iqamaUi.with("iqama", value))
+            val iqama = listOf(
+                encoded("iqamaSaturday", "feed", iqamaSaturdayFeed),
+                encoded("iqamaFriday", "feed", Fixtures.withIqama(sampleFeed.copy(days = listOf(sampleFeed.days[6])))),
+                encoded("iqamaWordsAlone", "feed", iqamaSaturdayFeed.copy(days = oneDayFeed.days)),
+                encoded("iqamaWithoutItsWords", "feed", iqamaSaturdayFeed.copy(ui = oneDayFeed.ui)),
+                encoded("nullDayIqama", "feed", withIqamas(JsonNull)),
+                encoded("nullIqamaWords", "feed", withIqamaWords(JsonNull)),
+                encoded("iqamaWithoutAsr", "feed", withIqamas(iqamaInstants.without("asr"))),
+                inline("textIqamaAsr", "malformed", ONE_CHANGE, withIqamas(iqamaInstants.with("asr", JsonPrimitive("16:20")))),
+                inline("iqamaWithoutItsLabel", "malformed", ONE_CHANGE, withIqamaWords(iqamaWords.without("label"))),
+                inline("nullIqamaMinutes", "malformed", ONE_CHANGE, withIqamaWords(iqamaWords.with("minutes", JsonNull))),
+            )
+
             // Ruling 57 item 2: every other field the port reads that kotlinx reads leniently, on
             // oneDay, its own value written in that wrong type: a number or a boolean as a string,
             // a Char as a bare digit. The port refuses each (a safe difference: no phone writes one).
             // Plan 3's fields among them since the port reads them (plan 4 Task 3): oneDay's ring
-            // zero is null, so its case writes the bare 0 an ar-SA phone's ring would quote.
+            // zero is null, so its case writes the bare 0 an ar-SA phone's ring would quote. The
+            // iqamas' are on iqamaSaturday, since oneDay has none, and take their parent's name,
+            // since they share the times' ([IQAMA_LENIENT]).
             val lenientFields = lenientPaths(WatchFeed.serializer().descriptor).filterKeys { it !in QUOTED_PATHS }
             val lenient = lenientFields.map { (path, kind) ->
                 val last = path.substringAfterLast('.')
-                val repeated = lenientFields.keys.count { it.substringAfterLast('.') == last } > 1
+                val ofIqama = ".iqama." in path
+                val repeated = ofIqama || lenientFields.keys.count { ".iqama." !in it && it.substringAfterLast('.') == last } > 1
                 val parent = path.substringBeforeLast('.').substringAfterLast('.').removeSuffix("[]")
                 val name = (if (kind == PrimitiveKind.CHAR) "bare" else "quoted") +
                     (if (repeated) parent.replaceFirstChar { it.uppercase() } else "") + last.replaceFirstChar { it.uppercase() }
-                val json = oneDay.withFirstAt(path) { value ->
+                val json = (if (ofIqama) iqamaSaturday else oneDay).withFirstAt(path) { value ->
                     val content = if (value is JsonNull) "0" else value.jsonPrimitive.content
                     if (kind == PrimitiveKind.CHAR) JsonUnquotedLiteral(content) else JsonPrimitive(content)
                 }
@@ -1995,7 +2117,7 @@ class SwiftPortVectorsTest {
                 inline("quotedVersion", "feed", ONE_CHANGE, sample.with("version", JsonPrimitive("1")), swift = "malformed"),
                 inline("quotedBearing", "feed", ONE_CHANGE, sample.with("place", place.with("qiblaBearing", JsonPrimitive(place.getValue("qiblaBearing").jsonPrimitive.content))), swift = "malformed"),
                 inline("quotedRtl", "feed", ONE_CHANGE, sample.with("ui", ui.with("rtl", JsonPrimitive(ui.getValue("rtl").jsonPrimitive.content))), swift = "malformed"),
-            ) + lenient + plan3Refused + sunrise + compact + listOf(
+            ) + lenient + plan3Refused + sunrise + compact + iqama + listOf(
                 // The forms on the one-day sample, each one change to it
                 // (theFormsOnOneDayAreOneChangeEach): the base, then the forms kotlinx refuses,
                 encoded("oneDay", "feed", oneDayFeed),
@@ -2113,6 +2235,11 @@ class SwiftPortVectorsTest {
                     put("hasSpoken", feed.ui.spoken != null)
                     put("phrases", feed.tasbeeh.size)
                     put("city", feed.place.city)
+                    // Only where the feed has them: a case without either says it has none.
+                    day0?.iqama?.let { iqama ->
+                        putJsonObject("day0Iqama") { WatchPrayer.entries.forEach { put(it.name.lowercase(), iqama.of(it)) } }
+                    }
+                    feed.ui.iqama?.let { put("iqamaWords", PHONE_JSON.encodeToJsonElement(WatchIqamaWords.serializer(), it)) }
                 }
             }
             if (case.bom) put("bom", true)
@@ -2490,13 +2617,17 @@ class SwiftPortVectorsTest {
             "written by SwiftPortVectorsTest.kt from Kotlin's own answers (plan 4, Task 1). " +
             "decode: texts a watch may be handed: the four samples by file, the English sample with one change (olderPhone to " +
             "quotedRtl, notJson and newerPhone apart), newerPhone, a later phone's: the twelve-hour English sample with the " +
-            "first sample's phrases and a key no build reads, future, in every kind of object the feed holds, each of the " +
-            "model's twelve classes once, the countdown phrases, the screens' words, the face screen's words, one of their counts and day 0's 12-hour " +
-            "times among them (Ruling 60 item 1d), the lenient cases (quotedFajr to quotedTarget, Ruling 57 item 2), " +
-            "each oneDay with one more field the port reads written in a wrong type kotlinx reads leniently, " +
+            "first sample's phrases, its iqamas and a key no build reads, future, in every kind of object the feed holds, each of the " +
+            "model's fourteen classes once, the countdown phrases, the screens' words, the face screen's words, one of their counts, day 0's 12-hour " +
+            "times, and its iqamas and their words among them (Ruling 60 item 1d), the lenient cases (quotedFajr to quotedTarget, Ruling 57 item 2), " +
+            "each oneDay with one more field the port reads written in a wrong type kotlinx reads leniently (quotedIqamaFajr to " +
+            "quotedIqamaIsha on iqamaSaturday, since oneDay has no iqama), " +
             "plan 3's keys as kotlinx refuses them " +
             "(nullScreens to numberClockTime, Ruling 57 item 4), the phone's Show sunrise (sunriseHidden, oneDay with " +
             "ui.showSunrise false, and nullShowSunrise, with it null; olderPhone has no such key and shows Sunrise), " +
+            "the iqama countdown's keys, days[].iqama and ui.iqama, which a phone writes only while its Iqama reminder is on " +
+            "(iqamaSaturday, oneDay with both; iqamaFriday, the sample's Friday, whose Dhuhr has none; and iqamaSaturday with " +
+            "one change from iqamaWordsAlone, which has no days[].iqama, to nullIqamaMinutes), " +
             "the feeds the later sections run on " +
             "(turkishIkindi, englishIkindi, noMidnights, tromsoMay, and Ruling 57's ishaAtTheNextFajr, aDayOfOneMinute, " +
             "ishaFirstInADayOfOneMinute, startsAtTheEndOfTime, emptySpokenHours, emptySpokenMinutes, the labels' " +
@@ -2517,7 +2648,7 @@ class SwiftPortVectorsTest {
             "WatchFeedJson's, writes no such text: kotlinx's own reader reads no JSON from it (notJson, a trailing comma, a " +
             "byte-order mark), or the encoder, writing back the JSON kotlinx reads from it, writes another text (an integer " +
             "written with an exponent or as 1792303200.0, a key spelled with an escape, a key written twice), or a number at " +
-            "one of the model's integer fields (the root's version and writtenAt, a day's midnight and times, an upTo of a " +
+            "one of the model's integer fields (the root's version and writtenAt, a day's midnight, times and iqamas, an upTo of a " +
             "spoken or screen count, a phrase's target, an Int or a Long in every model the plans name) has a point or an " +
             "exponent (1.0, 2.0, 100.0). Otherwise ENCODER when the text holds a value of a model the plans name: a version " +
             "above ${WatchFeedJson.VERSION}, whatever the rest (a newer phone's: version2, newerShape, newerDayShape), or a " +
@@ -2529,7 +2660,8 @@ class SwiftPortVectorsTest {
             "the text is WatchFeedJson.encode's own; an older or a later phone's is the same encoder writing its JSON tree. " +
             "Otherwise ONE_CHANGE: an ENCODER case's text with one value changed, removed or set to null (version0, " +
             "missingVersion, noDays, nullInADefaultedField, twoCharacterZero, the four quoted cases, the lenient cases, " +
-            "nullScreens, nullLatinScript, twoCharacterRingZero, numberClockTime, nullShowSunrise, booleanVersion, wideVersion, wideTarget, " +
+            "nullScreens, nullLatinScript, twoCharacterRingZero, numberClockTime, nullShowSunrise, nullCompactHours, textIqamaAsr, " +
+            "iqamaWithoutItsLabel, nullIqamaMinutes, booleanVersion, wideVersion, wideTarget, " +
             "and the three digitZero cases of two UTF-16 units). The port is held by " +
             "class. On ENCODER and ONE_CHANGE it answers exactly swift where it is given and result elsewhere, and for a feed " +
             "decodes exactly expect. swift is on the four quoted cases and the lenient cases alone, each a value of the wrong " +
@@ -2561,8 +2693,9 @@ class SwiftPortVectorsTest {
             "expect is what Kotlin decodes: " +
             "the number of days, day 0's hijriDayMonth, gregorianSpoken and midnight (null with no day), ui.digitZero, " +
             "ui.ringDigitZero (null for none), ui.latinScript, ui.showSunrise, day0Asr (day 0's Asr as WatchRules.clockText draws it and " +
-            "WatchRules.spokenClock says it, null with no day), whether ui.spoken is there, the number of his phrases, and " +
-            "the city. " +
+            "WatchRules.spokenClock says it, null with no day), whether ui.spoken is there, the number of his phrases, " +
+            "the city, and, only where the feed has them, day0Iqama (day 0's five iqamas, null for a prayer with none) and " +
+            "iqamaWords (ui.iqama's nine words). A feed whose expect has neither has none. " +
             "Every case of spoken, labels, days, clock, words, moments and starts names its feed, a decode case, and carries that " +
             "case's class, always ENCODER: the port gives exactly its answer. The cases of filled, inDigits and contract are " +
             "no feeds and carry no class: the port gives exactly Kotlin's answer on each. " +

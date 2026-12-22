@@ -46,6 +46,34 @@ final class RulesVectorsTests: XCTestCase {
         }
     }
 
+    /// The iqama countdown's rule (its design of 22 December 2026): the window an instant is in, from
+    /// a prayer's adhan to its iqama, or none, and what is written and said in it. Every value is
+    /// Kotlin's exactly, the share's `Float` too.
+    func testEveryIqamaCaseMatchesTheVectors() throws {
+        for iqama in Vectors.nonEmpty(Vectors.rules.iqamas, "iqamas") {
+            let feed = try feed(iqama.feed)
+            let window = WatchRules.iqama(feed, now: iqama.now)
+            XCTAssertEqual(window?.prayer.rawValue, iqama.prayer, "prayer: \(iqama.name)")
+            XCTAssertEqual(window?.from, iqama.from, "from: \(iqama.name)")
+            XCTAssertEqual(window?.at, iqama.at, "at: \(iqama.name)")
+            XCTAssertEqual(window?.secondsLeft, iqama.secondsLeft, "secondsLeft: \(iqama.name)")
+            XCTAssertEqual(window.map { Double($0.left) }, iqama.left, "left: \(iqama.name)")
+            XCTAssertEqual(window.map { WatchRules.iqamaMinutes(feed, secondsLeft: $0.secondsLeft) }, iqama.minutes, "minutes: \(iqama.name)")
+            XCTAssertEqual(window.flatMap { WatchRules.spokenIqama(feed, $0.prayer, secondsLeft: $0.secondsLeft) }, iqama.spoken, "spoken: \(iqama.name)")
+        }
+        XCTAssertTrue(Vectors.rules.iqamas.contains { $0.prayer != nil } && Vectors.rules.iqamas.contains { $0.prayer == nil })
+    }
+
+    func testEveryIqamaCountMatchesTheVectors() throws {
+        for count in Vectors.nonEmpty(Vectors.rules.iqamaCounts, "iqamaCounts") {
+            let feed = try feed(count.feed)
+            guard let prayer = WatchPrayer(rawValue: count.prayer) else { return XCTFail("no prayer \(count.prayer)") }
+            let what = "\(count.feed) at \(count.secondsLeft) s"
+            XCTAssertEqual(WatchRules.iqamaMinutes(feed, secondsLeft: count.secondsLeft), count.minutes, what)
+            XCTAssertEqual(WatchRules.spokenIqama(feed, prayer, secondsLeft: count.secondsLeft), count.spoken, what)
+        }
+    }
+
     func testEveryRefreshMatchesTheVectors() throws {
         for refresh in Vectors.nonEmpty(Vectors.rules.refreshes, "refreshes") {
             XCTAssertEqual(WatchRules.needsRefresh(try feed(refresh.feed), now: refresh.now), refresh.needsRefresh, refresh.name)

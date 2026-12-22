@@ -54,6 +54,32 @@ object Fixtures {
         failed = "تعذّرت إضافة الواجهة. حاول مجددًا لاحقًا.",
     )
 
+    /** The iqama's words in English, as the phone's `WatchWords.iqama` writes them. */
+    val ENGLISH_IQAMA: WatchIqamaWords = WatchIqamaWords(
+        label = "Iqama",
+        fajr = "Fajr iqama",
+        dhuhr = "Dhuhr iqama",
+        asr = "Asr iqama",
+        maghrib = "Maghrib iqama",
+        isha = "Isha iqama",
+        minutes = "%1\$s min",
+        spokenIn = "%1\$s in %2\$s",
+        spokenSoon = "%1\$s in under a minute",
+    )
+
+    /** And in Arabic. */
+    val ARABIC_IQAMA: WatchIqamaWords = WatchIqamaWords(
+        label = "الإقامة",
+        fajr = "إقامة الفجر",
+        dhuhr = "إقامة الظهر",
+        asr = "إقامة العصر",
+        maghrib = "إقامة المغرب",
+        isha = "إقامة العشاء",
+        minutes = "%1\$s د",
+        spokenIn = "%1\$s بعد %2\$s",
+        spokenSoon = "%1\$s بعد أقل من دقيقة",
+    )
+
     val ARABIC_SCREENS: WatchScreenWords = WatchScreenWords(
         today = "اليوم",
         tasbeeh = "التسبيح",
@@ -284,6 +310,29 @@ object Fixtures {
      * rules then turn each day over at solar midnight.
      */
     fun withoutMidnights(feed: WatchFeed): WatchFeed = feed.copy(days = feed.days.map { it.copy(midnight = 0L) })
+
+    /**
+     * [feed] as a phone with the Iqama reminder on sends it, at the reminder's default minutes: the
+     * iqama of Fajr 15 minutes after its adhan, of Dhuhr, Asr and Isha 10 and of Maghrib 5, none on a
+     * Friday's Dhuhr, and the words in the feed's language, English or Arabic. Where the minutes
+     * reach the end of a prayer's time the phone sends none (`IqamaTimes`), and no day of
+     * [capeTown] comes near it; this adds them all the same.
+     */
+    fun withIqama(feed: WatchFeed): WatchFeed = feed.copy(
+        days = feed.days.map { day ->
+            val friday = day.weekday == ENGLISH.weekdays[5] || day.weekday == ARABIC.weekdays[5]
+            day.copy(
+                iqama = WatchIqama(
+                    fajr = day.times.fajr + 15 * 60,
+                    dhuhr = if (friday) null else day.times.dhuhr + 10 * 60,
+                    asr = day.times.asr + 10 * 60,
+                    maghrib = day.times.maghrib + 5 * 60,
+                    isha = day.times.isha + 10 * 60,
+                ),
+            )
+        },
+        ui = feed.ui.copy(iqama = if (feed.ui.language.startsWith("ar")) ARABIC_IQAMA else ENGLISH_IQAMA),
+    )
 
     /**
      * [day] moved [seconds] later, its midnight and every time with it. A date after a clock change

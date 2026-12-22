@@ -7,6 +7,8 @@ import kotlinx.datetime.atStartOfDayIn
 import kotlinx.datetime.plus
 import world.taqwa.app.domain.DayPrayerTimes
 import world.taqwa.app.domain.GeoLocation
+import world.taqwa.app.domain.NotificationSettings
+import world.taqwa.app.domain.ObligatoryPrayers
 import world.taqwa.app.domain.Prayer
 import world.taqwa.app.domain.PrayerSettings
 import world.taqwa.app.domain.PrayerTime
@@ -21,6 +23,9 @@ import world.taqwa.app.i18n.PrayerNaming
 import world.taqwa.app.i18n.TwelveHourClock
 import world.taqwa.app.i18n.UiLanguage
 import world.taqwa.app.i18n.twelveHourParts
+import world.taqwa.app.notifications.NotificationKind
+import world.taqwa.app.notifications.NotificationPlanner
+import world.taqwa.app.prayer.PrayerTimesEngine
 import world.taqwa.app.prayer.engine.registry.EntryClass
 import world.taqwa.app.qibla.QiblaMath
 import world.taqwa.app.qibla.WorldMagneticModel
@@ -29,10 +34,13 @@ import world.taqwa.app.tasbeeh.TasbeehPresets
 import world.taqwa.app.watch.WatchCount
 import world.taqwa.app.watch.WatchFeed
 import world.taqwa.app.watch.WatchFeedJson
+import world.taqwa.app.watch.WatchIqama
 import world.taqwa.app.watch.WatchLinkContract
+import world.taqwa.app.watch.WatchPrayer
 import world.taqwa.app.watch.WatchScreenWords
 import world.taqwa.app.watch.WatchSix
 import world.taqwa.app.watch.WatchSpoken
+import world.taqwa.app.watch.of
 import kotlin.math.floor
 import kotlin.math.roundToInt
 import kotlin.test.Test
@@ -395,6 +403,115 @@ class WatchFeedBuilderTest {
         assertNotEquals(watchFeedFingerprint(on), watchFeedFingerprint(off))
     }
 
+    /**
+     * The iqamas go only while the phone's Iqama reminder is on (the iqama countdown's design of
+     * 22 December 2026): off, as it is until the user turns it on, the feed is the same text, byte for
+     * byte, whatever minutes are kept, and so it is while Prayer notifications are off altogether or
+     * every prayer's minutes are.
+     */
+    @Test
+    fun theReminderOffLeavesTheFeedAsItWas() {
+        fun text(notifications: NotificationSettings) = WatchFeedJson.encode(assertNotNull(WatchFeedBuilder.build(inputs(notifications = notifications))))
+        val asItWas = text(NotificationSettings())
+        assertFalse(asItWas.contains("iqama", ignoreCase = true))
+        assertEquals(asItWas, text(NotificationSettings(iqama = false, iqamaMinutes = ObligatoryPrayers.associateWith { 30 })))
+        assertEquals(asItWas, text(REMINDER_ON.copy(enabled = false)))
+        assertEquals(asItWas, text(REMINDER_ON.copy(iqamaMinutes = ObligatoryPrayers.associateWith { 0 })))
+        assertNotEquals(asItWas, text(REMINDER_ON))
+    }
+
+    /**
+     * With the reminder on, each day's iqamas are the instants the phone rings it at, on the real
+     * engine and by the phone's own plan: a month in Cape Town, London's with the clocks going back in
+     * it, and Tromsø's May, whose nights leave some prayers none.
+     */
+    @Test
+    fun eachDaysIqamasArePlannedOnes() {
+        val engine = PrayerTimesEngine()
+        val settings = PrayerSettings()
+        val places = listOf(
+            CAPE_TOWN to NOW,
+            LONDON to Instant.parse("2026-10-20T07:00:00Z"),
+            GeoLocation(69.6492, 18.9553, "Europe/Oslo") to Instant.parse("2026-05-15T10:00:00Z"),
+        )
+        for ((place, now) in places) {
+            val feed = assertNotNull(
+                WatchFeedBuilder.build(inputs(location = place, now = now, timesFor = { engine.timesFor(place, it, settings) }, notifications = REMINDER_ON)),
+            )
+            val planned = NotificationPlanner.plan(
+                location = place, settings = settings, notifications = REMINDER_ON, engine = engine,
+                from = Instant.fromEpochSeconds(feed.days.first().midnight), windowDays = feed.days.size, capacity = Int.MAX_VALUE,
+            ).filter { it.kind == NotificationKind.IQAMA }.map { Triple(it.id.substringAfter("-IQAMA-"), it.prayer.name, it.instant.epochSeconds) }
+            val sent = feed.days.flatMap { day ->
+                WatchPrayer.entries.mapNotNull { prayer -> day.iqama?.of(prayer)?.let { Triple(day.date, prayer.name, it) } }
+            }
+            assertTrue(sent.size > 31 * 4, "${place.timeZoneId}: ${sent.size}")
+            // The plan starts a day early, so what it has for the eve is left out.
+            assertEquals(planned.filter { it.first >= feed.days.first().date }.sortedBy { it.third }, sent.sortedBy { it.third }, place.timeZoneId)
+        }
+    }
+
+    @Test
+    fun aFridayHasNoDhuhrIqama() {
+        val feed = assertNotNull(WatchFeedBuilder.build(inputs(notifications = REMINDER_ON)))
+        val midnight = LocalDate(2026, 10, 23).atStartOfDayIn(CAPE_TOWN_ZONE).epochSeconds
+        fun at(hour: Int, minute: Int) = midnight + (hour * 60 + minute) * 60
+        assertEquals(
+            WatchIqama(fajr = at(4, 48), dhuhr = null, asr = at(16, 20), maghrib = at(19, 9), isha = at(20, 34)),
+            feed.days.single { it.date == "2026-10-23" }.iqama,
+        )
+        // The feed's four Fridays, and no other day.
+        assertEquals(
+            listOf("2026-10-23", "2026-10-30", "2026-11-06", "2026-11-13"),
+            feed.days.filter { it.iqama?.dhuhr == null }.map { it.date },
+        )
+    }
+
+    /**
+     * An iqama must come before the next day's Fajr, so the feed's last day asks the engine for one
+     * date more than the feed holds. Where the engine cannot give that date, the last day has no
+     * iqamas, and the days before it keep theirs; with the reminder off it is never asked.
+     */
+    @Test
+    fun theLastDayHasItsIsha() {
+        val asked = mutableListOf<LocalDate>()
+        val times = timesAt(CAPE_TOWN_ZONE)
+        val feed = assertNotNull(WatchFeedBuilder.build(inputs(timesFor = { asked += it; times(it) }, notifications = REMINDER_ON)))
+        assertEquals("2026-11-16", feed.days.last().date)
+        assertEquals(feed.days.last().times.isha + 600, feed.days.last().iqama?.isha)
+        val dates = (0 until 32).map { LocalDate(2026, 10, 17).plus(it, DateTimeUnit.DAY) }
+        assertEquals(dates, asked, "the feed's 31 dates and the one after them, each once")
+        asked.clear()
+        assertNotNull(WatchFeedBuilder.build(inputs(timesFor = { asked += it; times(it) })))
+        assertEquals(dates.dropLast(1), asked, "with the reminder off")
+
+        for (missing in listOf(LocalDate(2026, 11, 17), LocalDate(2026, 10, 25))) {
+            val short = assertNotNull(
+                WatchFeedBuilder.build(inputs(timesFor = timesAt(CAPE_TOWN_ZONE, throwOn = setOf(missing)), notifications = REMINDER_ON)),
+            )
+            assertEquals(missing.plus(-1, DateTimeUnit.DAY).toString(), short.days.last().date)
+            assertNull(short.days.last().iqama, "$missing")
+            assertTrue(short.days.dropLast(1).all { it.iqama?.isha != null }, "$missing")
+        }
+    }
+
+    /** The words to count to the iqamas in go with them, in the phone's own language, and only with them. */
+    @Test
+    fun theIqamasWordsGoWithThem() {
+        for (language in UiLanguage.entries) {
+            val on = assertNotNull(WatchFeedBuilder.build(inputs(language = language, notifications = REMINDER_ON)))
+            assertEquals(WatchWords.iqama(language), on.ui.iqama, language.code)
+            assertNull(assertNotNull(WatchFeedBuilder.build(inputs(language = language))).ui.iqama, language.code)
+        }
+        // One prayer with minutes is enough for them, and a day it has no iqama on has no key.
+        val dhuhrAlone = REMINDER_ON.copy(iqamaMinutes = ObligatoryPrayers.associateWith { if (it == Prayer.DHUHR) 10 else 0 })
+        val feed = assertNotNull(WatchFeedBuilder.build(inputs(notifications = dhuhrAlone)))
+        assertEquals(WatchWords.iqama(UiLanguage.ENGLISH), feed.ui.iqama)
+        assertNull(feed.days.single { it.date == "2026-10-23" }.iqama)
+        val saturday = feed.days.single { it.date == "2026-10-24" }
+        assertEquals(WatchIqama(dhuhr = saturday.times.dhuhr + 600), saturday.iqama)
+    }
+
     @Test
     fun theScreensWordsGoAsTheyAre() {
         val words = WatchScreenWords(round = "TOUR %1\$s", bezelHint = "Tournez la lunette")
@@ -565,6 +682,9 @@ class WatchFeedBuilderTest {
         val CAPE_TOWN = GeoLocation(-33.9249, 18.4241, "Africa/Johannesburg", cityName = "Cape Town", cityId = 3369157)
         val LONDON = GeoLocation(51.5074, -0.1278, "Europe/London")
 
+        /** The Iqama reminder as it is when it is first turned on: Fajr 15, Dhuhr 10, Asr 10, Maghrib 5 and Isha 10 minutes. */
+        val REMINDER_ON = NotificationSettings(iqama = true)
+
         fun inputs(
             location: GeoLocation = CAPE_TOWN,
             city: String = "Cape Town",
@@ -577,6 +697,7 @@ class WatchFeedBuilderTest {
             now: Instant = NOW,
             timesFor: (LocalDate) -> DayPrayerTimes = timesAt(CAPE_TOWN_ZONE),
             prayerSettings: PrayerSettings = PrayerSettings(),
+            notifications: NotificationSettings = NotificationSettings(),
         ) = WatchFeedInputs(
             location = location,
             city = city,
@@ -584,6 +705,7 @@ class WatchFeedBuilderTest {
             spoken = spoken,
             screens = screens,
             prayerSettings = prayerSettings,
+            notifications = notifications,
             format = format,
             clockFormat = clockFormat,
             phrases = phrases,

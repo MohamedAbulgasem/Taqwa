@@ -6,7 +6,8 @@
             "digitSets": ["0123456789"],
             "weekdays": ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"],
             "months": ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"],
-            "countdown": {"hoursMinutes": "in %1$s h %2$s min", "hours": "in %1$s h", "minutes": "in %1$s min", "underAMinute": "in under a minute"}
+            "countdown": {"hoursMinutes": "in %1$s h %2$s min", "hours": "in %1$s h", "minutes": "in %1$s min", "underAMinute": "in under a minute"},
+            "iqama": {"label": "Iqama", "fajr": "Fajr iqama", "dhuhr": "Dhuhr iqama", "asr": "Asr iqama", "maghrib": "Maghrib iqama", "isha": "Isha iqama", "minutes": "%1$s min"}
         },
         "en-GB": {
             "language": "en",
@@ -14,7 +15,8 @@
             "digitSets": ["0123456789"],
             "weekdays": ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"],
             "months": ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEPT", "OCT", "NOV", "DEC"],
-            "countdown": {"hoursMinutes": "in %1$s h %2$s min", "hours": "in %1$s h", "minutes": "in %1$s min", "underAMinute": "in under a minute"}
+            "countdown": {"hoursMinutes": "in %1$s h %2$s min", "hours": "in %1$s h", "minutes": "in %1$s min", "underAMinute": "in under a minute"},
+            "iqama": {"label": "Iqama", "fajr": "Fajr iqama", "dhuhr": "Dhuhr iqama", "asr": "Asr iqama", "maghrib": "Maghrib iqama", "isha": "Isha iqama", "minutes": "%1$s min"}
         },
         "en-US": {
             "language": "en",
@@ -22,7 +24,8 @@
             "digitSets": ["0123456789"],
             "weekdays": ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"],
             "months": ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"],
-            "countdown": {"hoursMinutes": "in %1$s h %2$s min", "hours": "in %1$s h", "minutes": "in %1$s min", "underAMinute": "in under a minute"}
+            "countdown": {"hoursMinutes": "in %1$s h %2$s min", "hours": "in %1$s h", "minutes": "in %1$s min", "underAMinute": "in under a minute"},
+            "iqama": {"label": "Iqama", "fajr": "Fajr iqama", "dhuhr": "Dhuhr iqama", "asr": "Asr iqama", "maghrib": "Maghrib iqama", "isha": "Isha iqama", "minutes": "%1$s min"}
         },
         "en-ZA": {
             "language": "en",
@@ -30,7 +33,8 @@
             "digitSets": ["0123456789"],
             "weekdays": ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"],
             "months": ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEPT", "OCT", "NOV", "DEC"],
-            "countdown": {"hoursMinutes": "in %1$s h %2$s min", "hours": "in %1$s h", "minutes": "in %1$s min", "underAMinute": "in under a minute"}
+            "countdown": {"hoursMinutes": "in %1$s h %2$s min", "hours": "in %1$s h", "minutes": "in %1$s min", "underAMinute": "in under a minute"},
+            "iqama": {"label": "Iqama", "fajr": "Fajr iqama", "dhuhr": "Dhuhr iqama", "asr": "Asr iqama", "maghrib": "Maghrib iqama", "isha": "Isha iqama", "minutes": "%1$s min"}
         },
         "ar-SA": {
             "language": "ar",
@@ -38,7 +42,8 @@
             "digitSets": ["٠١٢٣٤٥٦٧٨٩", "0123456789"],
             "weekdays": ["الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"],
             "months": ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"],
-            "countdown": {"hoursMinutes": "بعد %1$s س %2$s د", "hours": "بعد %1$s س", "minutes": "بعد %1$s د", "underAMinute": "بعد أقل من دقيقة"}
+            "countdown": {"hoursMinutes": "بعد %1$s س %2$s د", "hours": "بعد %1$s س", "minutes": "بعد %1$s د", "underAMinute": "بعد أقل من دقيقة"},
+            "iqama": {"label": "الإقامة", "fajr": "إقامة الفجر", "dhuhr": "إقامة الظهر", "asr": "إقامة العصر", "maghrib": "إقامة المغرب", "isha": "إقامة العشاء", "minutes": "%1$s د"}
         },
         "ar-EG": {
             "language": "ar",
@@ -46,7 +51,8 @@
             "digitSets": ["٠١٢٣٤٥٦٧٨٩", "0123456789"],
             "weekdays": ["الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"],
             "months": ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"],
-            "countdown": {"hoursMinutes": "بعد %1$s س %2$s د", "hours": "بعد %1$s س", "minutes": "بعد %1$s د", "underAMinute": "بعد أقل من دقيقة"}
+            "countdown": {"hoursMinutes": "بعد %1$s س %2$s د", "hours": "بعد %1$s س", "minutes": "بعد %1$s د", "underAMinute": "بعد أقل من دقيقة"},
+            "iqama": {"label": "الإقامة", "fajr": "إقامة الفجر", "dhuhr": "إقامة الظهر", "asr": "إقامة العصر", "maghrib": "إقامة المغرب", "isha": "إقامة العشاء", "minutes": "%1$s د"}
         },
         "ar-LY": {
             "language": "ar",
@@ -54,7 +60,8 @@
             "digitSets": ["0123456789", "٠١٢٣٤٥٦٧٨٩"],
             "weekdays": ["الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"],
             "months": ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"],
-            "countdown": {"hoursMinutes": "بعد %1$s س %2$s د", "hours": "بعد %1$s س", "minutes": "بعد %1$s د", "underAMinute": "بعد أقل من دقيقة"}
+            "countdown": {"hoursMinutes": "بعد %1$s س %2$s د", "hours": "بعد %1$s س", "minutes": "بعد %1$s د", "underAMinute": "بعد أقل من دقيقة"},
+            "iqama": {"label": "الإقامة", "fajr": "إقامة الفجر", "dhuhr": "إقامة الظهر", "asr": "إقامة العصر", "maghrib": "إقامة المغرب", "isha": "إقامة العشاء", "minutes": "%1$s د"}
         },
         "ar-MA": {
             "language": "ar",
@@ -62,7 +69,8 @@
             "digitSets": ["0123456789", "٠١٢٣٤٥٦٧٨٩"],
             "weekdays": ["الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"],
             "months": ["يناير", "فبراير", "مارس", "أبريل", "ماي", "يونيو", "يوليوز", "غشت", "شتنبر", "أكتوبر", "نونبر", "دجنبر"],
-            "countdown": {"hoursMinutes": "بعد %1$s س %2$s د", "hours": "بعد %1$s س", "minutes": "بعد %1$s د", "underAMinute": "بعد أقل من دقيقة"}
+            "countdown": {"hoursMinutes": "بعد %1$s س %2$s د", "hours": "بعد %1$s س", "minutes": "بعد %1$s د", "underAMinute": "بعد أقل من دقيقة"},
+            "iqama": {"label": "الإقامة", "fajr": "إقامة الفجر", "dhuhr": "إقامة الظهر", "asr": "إقامة العصر", "maghrib": "إقامة المغرب", "isha": "إقامة العشاء", "minutes": "%1$s د"}
         },
         "ar-TN": {
             "language": "ar",
@@ -70,7 +78,8 @@
             "digitSets": ["0123456789", "٠١٢٣٤٥٦٧٨٩"],
             "weekdays": ["الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"],
             "months": ["جانفي", "فيفري", "مارس", "أفريل", "ماي", "جوان", "جويلية", "أوت", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"],
-            "countdown": {"hoursMinutes": "بعد %1$s س %2$s د", "hours": "بعد %1$s س", "minutes": "بعد %1$s د", "underAMinute": "بعد أقل من دقيقة"}
+            "countdown": {"hoursMinutes": "بعد %1$s س %2$s د", "hours": "بعد %1$s س", "minutes": "بعد %1$s د", "underAMinute": "بعد أقل من دقيقة"},
+            "iqama": {"label": "الإقامة", "fajr": "إقامة الفجر", "dhuhr": "إقامة الظهر", "asr": "إقامة العصر", "maghrib": "إقامة المغرب", "isha": "إقامة العشاء", "minutes": "%1$s د"}
         },
         "ar-DZ": {
             "language": "ar",
@@ -78,7 +87,8 @@
             "digitSets": ["0123456789", "٠١٢٣٤٥٦٧٨٩"],
             "weekdays": ["الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"],
             "months": ["جانفي", "فيفري", "مارس", "أفريل", "ماي", "جوان", "جويلية", "أوت", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"],
-            "countdown": {"hoursMinutes": "بعد %1$s س %2$s د", "hours": "بعد %1$s س", "minutes": "بعد %1$s د", "underAMinute": "بعد أقل من دقيقة"}
+            "countdown": {"hoursMinutes": "بعد %1$s س %2$s د", "hours": "بعد %1$s س", "minutes": "بعد %1$s د", "underAMinute": "بعد أقل من دقيقة"},
+            "iqama": {"label": "الإقامة", "fajr": "إقامة الفجر", "dhuhr": "إقامة الظهر", "asr": "إقامة العصر", "maghrib": "إقامة المغرب", "isha": "إقامة العشاء", "minutes": "%1$s د"}
         },
         "ar-IQ": {
             "language": "ar",
@@ -86,7 +96,8 @@
             "digitSets": ["٠١٢٣٤٥٦٧٨٩", "0123456789"],
             "weekdays": ["الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"],
             "months": ["كانون الثاني", "شباط", "آذار", "نيسان", "أيار", "حزيران", "تموز", "آب", "أيلول", "تشرين الأول", "تشرين الثاني", "كانون الأول"],
-            "countdown": {"hoursMinutes": "بعد %1$s س %2$s د", "hours": "بعد %1$s س", "minutes": "بعد %1$s د", "underAMinute": "بعد أقل من دقيقة"}
+            "countdown": {"hoursMinutes": "بعد %1$s س %2$s د", "hours": "بعد %1$s س", "minutes": "بعد %1$s د", "underAMinute": "بعد أقل من دقيقة"},
+            "iqama": {"label": "الإقامة", "fajr": "إقامة الفجر", "dhuhr": "إقامة الظهر", "asr": "إقامة العصر", "maghrib": "إقامة المغرب", "isha": "إقامة العشاء", "minutes": "%1$s د"}
         },
         "ar-SY": {
             "language": "ar",
@@ -94,7 +105,8 @@
             "digitSets": ["٠١٢٣٤٥٦٧٨٩", "0123456789"],
             "weekdays": ["الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"],
             "months": ["كانون الثاني", "شباط", "آذار", "نيسان", "أيار", "حزيران", "تموز", "آب", "أيلول", "تشرين الأول", "تشرين الثاني", "كانون الأول"],
-            "countdown": {"hoursMinutes": "بعد %1$s س %2$s د", "hours": "بعد %1$s س", "minutes": "بعد %1$s د", "underAMinute": "بعد أقل من دقيقة"}
+            "countdown": {"hoursMinutes": "بعد %1$s س %2$s د", "hours": "بعد %1$s س", "minutes": "بعد %1$s د", "underAMinute": "بعد أقل من دقيقة"},
+            "iqama": {"label": "الإقامة", "fajr": "إقامة الفجر", "dhuhr": "إقامة الظهر", "asr": "إقامة العصر", "maghrib": "إقامة المغرب", "isha": "إقامة العشاء", "minutes": "%1$s د"}
         },
         "ar-JO": {
             "language": "ar",
@@ -102,7 +114,8 @@
             "digitSets": ["٠١٢٣٤٥٦٧٨٩", "0123456789"],
             "weekdays": ["الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"],
             "months": ["كانون الثاني", "شباط", "آذار", "نيسان", "أيار", "حزيران", "تموز", "آب", "أيلول", "تشرين الأول", "تشرين الثاني", "كانون الأول"],
-            "countdown": {"hoursMinutes": "بعد %1$s س %2$s د", "hours": "بعد %1$s س", "minutes": "بعد %1$s د", "underAMinute": "بعد أقل من دقيقة"}
+            "countdown": {"hoursMinutes": "بعد %1$s س %2$s د", "hours": "بعد %1$s س", "minutes": "بعد %1$s د", "underAMinute": "بعد أقل من دقيقة"},
+            "iqama": {"label": "الإقامة", "fajr": "إقامة الفجر", "dhuhr": "إقامة الظهر", "asr": "إقامة العصر", "maghrib": "إقامة المغرب", "isha": "إقامة العشاء", "minutes": "%1$s د"}
         },
         "ar-LB": {
             "language": "ar",
@@ -110,7 +123,8 @@
             "digitSets": ["٠١٢٣٤٥٦٧٨٩", "0123456789"],
             "weekdays": ["الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"],
             "months": ["كانون الثاني", "شباط", "آذار", "نيسان", "أيار", "حزيران", "تموز", "آب", "أيلول", "تشرين الأول", "تشرين الثاني", "كانون الأول"],
-            "countdown": {"hoursMinutes": "بعد %1$s س %2$s د", "hours": "بعد %1$s س", "minutes": "بعد %1$s د", "underAMinute": "بعد أقل من دقيقة"}
+            "countdown": {"hoursMinutes": "بعد %1$s س %2$s د", "hours": "بعد %1$s س", "minutes": "بعد %1$s د", "underAMinute": "بعد أقل من دقيقة"},
+            "iqama": {"label": "الإقامة", "fajr": "إقامة الفجر", "dhuhr": "إقامة الظهر", "asr": "إقامة العصر", "maghrib": "إقامة المغرب", "isha": "إقامة العشاء", "minutes": "%1$s د"}
         },
         "ar-AE": {
             "language": "ar",
@@ -118,7 +132,8 @@
             "digitSets": ["0123456789", "٠١٢٣٤٥٦٧٨٩"],
             "weekdays": ["الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"],
             "months": ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"],
-            "countdown": {"hoursMinutes": "بعد %1$s س %2$s د", "hours": "بعد %1$s س", "minutes": "بعد %1$s د", "underAMinute": "بعد أقل من دقيقة"}
+            "countdown": {"hoursMinutes": "بعد %1$s س %2$s د", "hours": "بعد %1$s س", "minutes": "بعد %1$s د", "underAMinute": "بعد أقل من دقيقة"},
+            "iqama": {"label": "الإقامة", "fajr": "إقامة الفجر", "dhuhr": "إقامة الظهر", "asr": "إقامة العصر", "maghrib": "إقامة المغرب", "isha": "إقامة العشاء", "minutes": "%1$s د"}
         },
         "fr-FR": {
             "language": "fr",
@@ -126,7 +141,8 @@
             "digitSets": ["0123456789"],
             "weekdays": ["DIM", "LUN", "MAR", "MER", "JEU", "VEN", "SAM"],
             "months": ["JANV", "FÉVR", "MARS", "AVR", "MAI", "JUIN", "JUIL", "AOÛT", "SEPT", "OCT", "NOV", "DÉC"],
-            "countdown": {"hoursMinutes": "dans %1$s h %2$s min", "hours": "dans %1$s h", "minutes": "dans %1$s min", "underAMinute": "d’ici une minute"}
+            "countdown": {"hoursMinutes": "dans %1$s h %2$s min", "hours": "dans %1$s h", "minutes": "dans %1$s min", "underAMinute": "d’ici une minute"},
+            "iqama": {"label": "Iqama", "fajr": "Iqama du Fajr", "dhuhr": "Iqama du Dhuhr", "asr": "Iqama de l’Asr", "maghrib": "Iqama du Maghrib", "isha": "Iqama de l’Isha", "minutes": "%1$s min"}
         },
         "fr-MA": {
             "language": "fr",
@@ -134,7 +150,8 @@
             "digitSets": ["0123456789"],
             "weekdays": ["DIM", "LUN", "MAR", "MER", "JEU", "VEN", "SAM"],
             "months": ["JAN", "FÉV", "MAR", "AVR", "MAI", "JUI", "JUIL", "AOÛT", "SEPT", "OCT", "NOV", "DÉC"],
-            "countdown": {"hoursMinutes": "dans %1$s h %2$s min", "hours": "dans %1$s h", "minutes": "dans %1$s min", "underAMinute": "d’ici une minute"}
+            "countdown": {"hoursMinutes": "dans %1$s h %2$s min", "hours": "dans %1$s h", "minutes": "dans %1$s min", "underAMinute": "d’ici une minute"},
+            "iqama": {"label": "Iqama", "fajr": "Iqama du Fajr", "dhuhr": "Iqama du Dhuhr", "asr": "Iqama de l’Asr", "maghrib": "Iqama du Maghrib", "isha": "Iqama de l’Isha", "minutes": "%1$s min"}
         },
         "fr-DZ": {
             "language": "fr",
@@ -142,7 +159,8 @@
             "digitSets": ["0123456789"],
             "weekdays": ["DIM", "LUN", "MAR", "MER", "JEU", "VEN", "SAM"],
             "months": ["JANV", "FÉVR", "MARS", "AVR", "MAI", "JUIN", "JUIL", "AOÛT", "SEPT", "OCT", "NOV", "DÉC"],
-            "countdown": {"hoursMinutes": "dans %1$s h %2$s min", "hours": "dans %1$s h", "minutes": "dans %1$s min", "underAMinute": "d’ici une minute"}
+            "countdown": {"hoursMinutes": "dans %1$s h %2$s min", "hours": "dans %1$s h", "minutes": "dans %1$s min", "underAMinute": "d’ici une minute"},
+            "iqama": {"label": "Iqama", "fajr": "Iqama du Fajr", "dhuhr": "Iqama du Dhuhr", "asr": "Iqama de l’Asr", "maghrib": "Iqama du Maghrib", "isha": "Iqama de l’Isha", "minutes": "%1$s min"}
         },
         "fr-CA": {
             "language": "fr",
@@ -150,7 +168,8 @@
             "digitSets": ["0123456789"],
             "weekdays": ["DIM", "LUN", "MAR", "MER", "JEU", "VEN", "SAM"],
             "months": ["JANV", "FÉVR", "MARS", "AVR", "MAI", "JUIN", "JUILL", "AOÛT", "SEPT", "OCT", "NOV", "DÉC"],
-            "countdown": {"hoursMinutes": "dans %1$s h %2$s min", "hours": "dans %1$s h", "minutes": "dans %1$s min", "underAMinute": "d’ici une minute"}
+            "countdown": {"hoursMinutes": "dans %1$s h %2$s min", "hours": "dans %1$s h", "minutes": "dans %1$s min", "underAMinute": "d’ici une minute"},
+            "iqama": {"label": "Iqama", "fajr": "Iqama du Fajr", "dhuhr": "Iqama du Dhuhr", "asr": "Iqama de l’Asr", "maghrib": "Iqama du Maghrib", "isha": "Iqama de l’Isha", "minutes": "%1$s min"}
         },
         "tr-TR": {
             "language": "tr",
@@ -158,7 +177,8 @@
             "digitSets": ["0123456789"],
             "weekdays": ["PAZ", "PZT", "SAL", "ÇAR", "PER", "CUM", "CMT"],
             "months": ["OCA", "ŞUB", "MAR", "NİS", "MAY", "HAZ", "TEM", "AĞU", "EYL", "EKİ", "KAS", "ARA"],
-            "countdown": {"hoursMinutes": "%1$s sa %2$s dk sonra", "hours": "%1$s sa sonra", "minutes": "%1$s dk sonra", "underAMinute": "bir dakika içinde"}
+            "countdown": {"hoursMinutes": "%1$s sa %2$s dk sonra", "hours": "%1$s sa sonra", "minutes": "%1$s dk sonra", "underAMinute": "bir dakika içinde"},
+            "iqama": {"label": "Kamet", "fajr": "Sabah kameti", "dhuhr": "Öğle kameti", "asr": "İkindi kameti", "maghrib": "Akşam kameti", "isha": "Yatsı kameti", "minutes": "%1$s dk"}
         },
         "id-ID": {
             "language": "id",
@@ -166,7 +186,8 @@
             "digitSets": ["0123456789"],
             "weekdays": ["MIN", "SEN", "SEL", "RAB", "KAM", "JUM", "SAB"],
             "months": ["JAN", "FEB", "MAR", "APR", "MEI", "JUN", "JUL", "AGU", "SEP", "OKT", "NOV", "DES"],
-            "countdown": {"hoursMinutes": "%1$s j %2$s mnt lagi", "hours": "%1$s j lagi", "minutes": "%1$s mnt lagi", "underAMinute": "kurang dari semenit"}
+            "countdown": {"hoursMinutes": "%1$s j %2$s mnt lagi", "hours": "%1$s j lagi", "minutes": "%1$s mnt lagi", "underAMinute": "kurang dari semenit"},
+            "iqama": {"label": "Iqamah", "fajr": "Iqamah Subuh", "dhuhr": "Iqamah Dzuhur", "asr": "Iqamah Ashar", "maghrib": "Iqamah Maghrib", "isha": "Iqamah Isya", "minutes": "%1$s mnt"}
         },
         "ur-PK": {
             "language": "ur",
@@ -174,7 +195,8 @@
             "digitSets": ["0123456789", "۰۱۲۳۴۵۶۷۸۹"],
             "weekdays": ["اتوار", "پیر", "منگل", "بدھ", "جمعرات", "جمعہ", "ہفتہ"],
             "months": ["جنوری", "فروری", "مارچ", "اپریل", "مئی", "جون", "جولائی", "اگست", "ستمبر", "اکتوبر", "نومبر", "دسمبر"],
-            "countdown": {"hoursMinutes": "%1$s گھنٹے %2$s منٹ میں", "hours": "%1$s گھنٹے میں", "minutes": "%1$s منٹ میں", "underAMinute": "ایک منٹ سے کم میں"}
+            "countdown": {"hoursMinutes": "%1$s گھنٹے %2$s منٹ میں", "hours": "%1$s گھنٹے میں", "minutes": "%1$s منٹ میں", "underAMinute": "ایک منٹ سے کم میں"},
+            "iqama": {"label": "اقامت", "fajr": "فجر کی اقامت", "dhuhr": "ظہر کی اقامت", "asr": "عصر کی اقامت", "maghrib": "مغرب کی اقامت", "isha": "عشاء کی اقامت", "minutes": "%1$s منٹ"}
         },
         "ur-IN": {
             "language": "ur",
@@ -182,7 +204,8 @@
             "digitSets": ["۰۱۲۳۴۵۶۷۸۹", "0123456789"],
             "weekdays": ["اتوار", "پیر", "منگل", "بدھ", "جمعرات", "جمعہ", "ہفتہ"],
             "months": ["جنوری", "فروری", "مارچ", "اپریل", "مئی", "جون", "جولائی", "اگست", "ستمبر", "اکتوبر", "نومبر", "دسمبر"],
-            "countdown": {"hoursMinutes": "%1$s گھنٹے %2$s منٹ میں", "hours": "%1$s گھنٹے میں", "minutes": "%1$s منٹ میں", "underAMinute": "ایک منٹ سے کم میں"}
+            "countdown": {"hoursMinutes": "%1$s گھنٹے %2$s منٹ میں", "hours": "%1$s گھنٹے میں", "minutes": "%1$s منٹ میں", "underAMinute": "ایک منٹ سے کم میں"},
+            "iqama": {"label": "اقامت", "fajr": "فجر کی اقامت", "dhuhr": "ظہر کی اقامت", "asr": "عصر کی اقامت", "maghrib": "مغرب کی اقامت", "isha": "عشاء کی اقامت", "minutes": "%1$s منٹ"}
         },
         "bn-BD": {
             "language": "bn",
@@ -190,7 +213,8 @@
             "digitSets": ["০১২৩৪৫৬৭৮৯"],
             "weekdays": ["রবি", "সোম", "মঙ্গল", "বুধ", "বৃহস্পতি", "শুক্র", "শনি"],
             "months": ["জানু", "ফেব", "মার্চ", "এপ্রি", "মে", "জুন", "জুল", "আগ", "সেপ", "অক্টো", "নভে", "ডিসে"],
-            "countdown": {"hoursMinutes": "%1$sঘঃ %2$sমিঃ পরে", "hours": "%1$sঘঃ পরে", "minutes": "%1$sমিঃ পরে", "underAMinute": "এক মিনিটের কম সময়ে"}
+            "countdown": {"hoursMinutes": "%1$sঘঃ %2$sমিঃ পরে", "hours": "%1$sঘঃ পরে", "minutes": "%1$sমিঃ পরে", "underAMinute": "এক মিনিটের কম সময়ে"},
+            "iqama": {"label": "ইকামত", "fajr": "ফজরের ইকামত", "dhuhr": "যোহরের ইকামত", "asr": "আসরের ইকামত", "maghrib": "মাগরিবের ইকামত", "isha": "এশার ইকামত", "minutes": "%1$sমিঃ"}
         },
         "bn-IN": {
             "language": "bn",
@@ -198,7 +222,8 @@
             "digitSets": ["০১২৩৪৫৬৭৮৯"],
             "weekdays": ["রবি", "সোম", "মঙ্গল", "বুধ", "বৃহস্পতি", "শুক্র", "শনি"],
             "months": ["জানু", "ফেব", "মার্চ", "এপ্রি", "মে", "জুন", "জুল", "আগ", "সেপ্টেঃ", "অক্টোঃ", "নভেঃ", "ডিসেঃ"],
-            "countdown": {"hoursMinutes": "%1$sঘঃ %2$sমিঃ পরে", "hours": "%1$sঘঃ পরে", "minutes": "%1$sমিঃ পরে", "underAMinute": "এক মিনিটের কম সময়ে"}
+            "countdown": {"hoursMinutes": "%1$sঘঃ %2$sমিঃ পরে", "hours": "%1$sঘঃ পরে", "minutes": "%1$sমিঃ পরে", "underAMinute": "এক মিনিটের কম সময়ে"},
+            "iqama": {"label": "ইকামত", "fajr": "ফজরের ইকামত", "dhuhr": "যোহরের ইকামত", "asr": "আসরের ইকামত", "maghrib": "মাগরিবের ইকামত", "isha": "এশার ইকামত", "minutes": "%1$sমিঃ"}
         },
         "fa-IR": {
             "language": "fa",
@@ -206,7 +231,8 @@
             "digitSets": ["0123456789"],
             "weekdays": ["یکشنبه", "دوشنبه", "سه‌شنبه", "چهارشنبه", "پنجشنبه", "جمعه", "شنبه"],
             "months": ["ژانویه", "فوریه", "مارس", "آوریل", "مه", "ژوئن", "ژوئیه", "اوت", "سپتامبر", "اکتبر", "نوامبر", "دسامبر"],
-            "countdown": {"hoursMinutes": "%1$s ساعت %2$s دقیقه بعد", "hours": "%1$s ساعت بعد", "minutes": "%1$s دقیقه بعد", "underAMinute": "کمتر از یک دقیقه"}
+            "countdown": {"hoursMinutes": "%1$s ساعت %2$s دقیقه بعد", "hours": "%1$s ساعت بعد", "minutes": "%1$s دقیقه بعد", "underAMinute": "کمتر از یک دقیقه"},
+            "iqama": {"label": "اقامه", "fajr": "اقامهٔ صبح", "dhuhr": "اقامهٔ ظهر", "asr": "اقامهٔ عصر", "maghrib": "اقامهٔ مغرب", "isha": "اقامهٔ عشا", "minutes": "%1$s دقیقه"}
         },
         "fa-AF": {
             "language": "fa",
@@ -214,7 +240,8 @@
             "digitSets": ["0123456789"],
             "weekdays": ["یکشنبه", "دوشنبه", "سه‌شنبه", "چهارشنبه", "پنجشنبه", "جمعه", "شنبه"],
             "months": ["جنو", "فبروری", "مارچ", "اپریل", "می", "جون", "جول", "اگست", "سپتمبر", "اکتوبر", "نومبر", "دسم"],
-            "countdown": {"hoursMinutes": "%1$s ساعت %2$s دقیقه بعد", "hours": "%1$s ساعت بعد", "minutes": "%1$s دقیقه بعد", "underAMinute": "کمتر از یک دقیقه"}
+            "countdown": {"hoursMinutes": "%1$s ساعت %2$s دقیقه بعد", "hours": "%1$s ساعت بعد", "minutes": "%1$s دقیقه بعد", "underAMinute": "کمتر از یک دقیقه"},
+            "iqama": {"label": "اقامه", "fajr": "اقامهٔ صبح", "dhuhr": "اقامهٔ ظهر", "asr": "اقامهٔ عصر", "maghrib": "اقامهٔ مغرب", "isha": "اقامهٔ عشا", "minutes": "%1$s دقیقه"}
         },
         "ms-MY": {
             "language": "ms",
@@ -222,7 +249,8 @@
             "digitSets": ["0123456789"],
             "weekdays": ["AHD", "ISN", "SEL", "RAB", "KHA", "JUM", "SAB"],
             "months": ["JAN", "FEB", "MAC", "APR", "MEI", "JUN", "JUL", "OGO", "SEP", "OKT", "NOV", "DIS"],
-            "countdown": {"hoursMinutes": "%1$s j %2$s min lagi", "hours": "%1$s j lagi", "minutes": "%1$s min lagi", "underAMinute": "kurang seminit lagi"}
+            "countdown": {"hoursMinutes": "%1$s j %2$s min lagi", "hours": "%1$s j lagi", "minutes": "%1$s min lagi", "underAMinute": "kurang seminit lagi"},
+            "iqama": {"label": "Iqamah", "fajr": "Iqamah Subuh", "dhuhr": "Iqamah Zohor", "asr": "Iqamah Asar", "maghrib": "Iqamah Maghrib", "isha": "Iqamah Isyak", "minutes": "%1$s min"}
         },
         "hi-IN": {
             "language": "hi",
@@ -230,7 +258,8 @@
             "digitSets": ["0123456789"],
             "weekdays": ["रवि", "सोम", "मंगल", "बुध", "गुरु", "शुक्र", "शनि"],
             "months": ["जन॰", "फ़र॰", "मार्च", "अप्रैल", "मई", "जून", "जुल॰", "अग॰", "सित॰", "अक्तू॰", "नव॰", "दिस॰"],
-            "countdown": {"hoursMinutes": "%1$s घंटे %2$s मिनट में", "hours": "%1$s घंटे में", "minutes": "%1$s मिनट में", "underAMinute": "एक मिनट से कम में"}
+            "countdown": {"hoursMinutes": "%1$s घंटे %2$s मिनट में", "hours": "%1$s घंटे में", "minutes": "%1$s मिनट में", "underAMinute": "एक मिनट से कम में"},
+            "iqama": {"label": "इक़ामत", "fajr": "फ़ज्र की इक़ामत", "dhuhr": "ज़ुहर की इक़ामत", "asr": "अस्र की इक़ामत", "maghrib": "मग़रिब की इक़ामत", "isha": "इशा की इक़ामत", "minutes": "%1$s मिनट"}
         },
         "he-IL": {
             "language": "en",
@@ -238,7 +267,8 @@
             "digitSets": ["0123456789"],
             "weekdays": ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"],
             "months": ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"],
-            "countdown": {"hoursMinutes": "in %1$s h %2$s min", "hours": "in %1$s h", "minutes": "in %1$s min", "underAMinute": "in under a minute"}
+            "countdown": {"hoursMinutes": "in %1$s h %2$s min", "hours": "in %1$s h", "minutes": "in %1$s min", "underAMinute": "in under a minute"},
+            "iqama": {"label": "Iqama", "fajr": "Fajr iqama", "dhuhr": "Dhuhr iqama", "asr": "Asr iqama", "maghrib": "Maghrib iqama", "isha": "Isha iqama", "minutes": "%1$s min"}
         },
         "mr-IN": {
             "language": "en",
@@ -246,7 +276,8 @@
             "digitSets": ["0123456789"],
             "weekdays": ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"],
             "months": ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"],
-            "countdown": {"hoursMinutes": "in %1$s h %2$s min", "hours": "in %1$s h", "minutes": "in %1$s min", "underAMinute": "in under a minute"}
+            "countdown": {"hoursMinutes": "in %1$s h %2$s min", "hours": "in %1$s h", "minutes": "in %1$s min", "underAMinute": "in under a minute"},
+            "iqama": {"label": "Iqama", "fajr": "Fajr iqama", "dhuhr": "Dhuhr iqama", "asr": "Asr iqama", "maghrib": "Maghrib iqama", "isha": "Isha iqama", "minutes": "%1$s min"}
         },
         "zh-CN": {
             "language": "en",
@@ -254,7 +285,8 @@
             "digitSets": ["0123456789"],
             "weekdays": ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"],
             "months": ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"],
-            "countdown": {"hoursMinutes": "in %1$s h %2$s min", "hours": "in %1$s h", "minutes": "in %1$s min", "underAMinute": "in under a minute"}
+            "countdown": {"hoursMinutes": "in %1$s h %2$s min", "hours": "in %1$s h", "minutes": "in %1$s min", "underAMinute": "in under a minute"},
+            "iqama": {"label": "Iqama", "fajr": "Fajr iqama", "dhuhr": "Dhuhr iqama", "asr": "Asr iqama", "maghrib": "Maghrib iqama", "isha": "Isha iqama", "minutes": "%1$s min"}
         }
     }
 }

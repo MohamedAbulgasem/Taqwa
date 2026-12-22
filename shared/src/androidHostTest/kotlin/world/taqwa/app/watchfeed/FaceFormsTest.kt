@@ -24,8 +24,8 @@ import kotlin.test.fail
 
 /**
  * The phone's forms that the face's fit tools measure (`tools/watchface/phone-forms.json`: the
- * Gregorian date words, the countdown's phrases and the digit sets, for every tag the face is
- * measured for), held to what the feed writes.
+ * Gregorian date words, the countdown's phrases, the iqama's words and the digit sets, for every tag
+ * the face is measured for), held to what the feed writes.
  *
  * The file is [PhoneForms.json] as the JVM's CLDR gives it. It fails when the file is missing or
  * differs. After a change that is meant, write it again with
@@ -118,7 +118,7 @@ class FaceFormsTest {
             val entry = assertNotNull(locales[tag]?.jsonObject, "$tag is not in the forms file")
             assertEquals("en", entry.getValue("language").jsonPrimitive.content, tag)
             assertEquals(false, entry.getValue("rtl").jsonPrimitive.boolean, tag)
-            for (key in listOf("weekdays", "months", "countdown")) assertEquals(english.getValue(key), entry.getValue(key), "$tag's $key")
+            for (key in listOf("weekdays", "months", "countdown", "iqama")) assertEquals(english.getValue(key), entry.getValue(key), "$tag's $key")
             assertEquals(listOf("0123456789"), strings(entry.getValue("digitSets").jsonArray), "$tag's digit sets")
         }
     }
@@ -137,7 +137,7 @@ class FaceFormsTest {
             assertEquals(rtl, entry.getValue("rtl").jsonPrimitive.boolean, tag)
             assertEquals(listOf("0123456789"), strings(entry.getValue("digitSets").jsonArray), "$tag's digit sets")
             assertEquals(WatchWords.countdown(UiLanguage.of(tag)).underAMinute, entry.getValue("countdown").jsonObject.getValue("underAMinute").jsonPrimitive.content, tag)
-            for (key in listOf("weekdays", "months", "countdown")) assertNotEquals(english.getValue(key), entry.getValue(key), "$tag's $key")
+            for (key in listOf("weekdays", "months", "countdown", "iqama")) assertNotEquals(english.getValue(key), entry.getValue(key), "$tag's $key")
         }
     }
 
@@ -154,10 +154,33 @@ class FaceFormsTest {
         assertEquals(false, entry.getValue("rtl").jsonPrimitive.boolean)
         assertEquals(listOf("0123456789"), strings(entry.getValue("digitSets").jsonArray))
         assertEquals(WatchWords.countdown(UiLanguage.HINDI).underAMinute, entry.getValue("countdown").jsonObject.getValue("underAMinute").jsonPrimitive.content)
-        for (key in listOf("weekdays", "months", "countdown")) assertNotEquals(english.getValue(key), entry.getValue(key), "hi-IN's $key")
+        for (key in listOf("weekdays", "months", "countdown", "iqama")) assertNotEquals(english.getValue(key), entry.getValue(key), "hi-IN's $key")
         val devanagari = { text: String -> text.any { it in '\u0900'..'\u097F' } }
         for (key in listOf("weekdays", "months")) {
             for (word in strings(entry.getValue(key).jsonArray)) assertTrue(devanagari(word), "hi-IN's $key: $word")
+        }
+    }
+
+    /**
+     * The iqama's words (the iqama countdown's design of 22 December 2026) are the feed's own for
+     * every tag, as the phone writes them: the face draws the label and the phrases in capitals,
+     * which are the watch's to make. The two spoken patterns are not drawn, so they are not here.
+     */
+    @Test
+    fun theIqamasWordsAreTheOnesTheFeedWrites() {
+        for (tag in PhoneTags.TAGS + PhoneTags.FALLBACK_TAGS) {
+            val words = WatchWords.iqama(FaceScript.wordsLanguage(UiLanguage.of(tag)))
+            val iqama = assertNotNull(locales.getValue(tag).jsonObject["iqama"]?.jsonObject, "$tag has no iqama")
+            val expected = listOf(
+                "label" to words.label,
+                "fajr" to words.fajr,
+                "dhuhr" to words.dhuhr,
+                "asr" to words.asr,
+                "maghrib" to words.maghrib,
+                "isha" to words.isha,
+                "minutes" to words.minutes,
+            )
+            assertEquals(expected, iqama.map { (key, word) -> key to word.jsonPrimitive.content }, tag)
         }
     }
 

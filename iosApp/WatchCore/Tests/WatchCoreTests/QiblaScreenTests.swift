@@ -215,7 +215,7 @@ final class QiblaScreenTests: XCTestCase {
             }
             XCTAssertEqual(QiblaScreen.model(feed, .low(.INTERFERENCE)).detail, "")
         }
-        XCTAssertEqual(feeds.count, 4 + 6, "the four samples and the six goldens")
+        XCTAssertEqual(feeds.count, 4 + 8, "the four samples and the eight goldens")
     }
 
     func testTheBearingIsThePhonesWholeDegree() {

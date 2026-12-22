@@ -26,6 +26,20 @@ data class WatchMoment(
 )
 
 /**
+ * A moment between a prayer's adhan and its iqama: [prayer] began at [from] and its iqama is [at],
+ * both in epoch seconds. [secondsLeft] is the time to the iqama, and [left] the share of the window
+ * still to come, 1 at the adhan and draining to 0 at the iqama: the arc or ring that filled up to the
+ * adhan empties by it.
+ */
+data class WatchIqamaMoment(
+    val prayer: WatchPrayer,
+    val from: Long,
+    val at: Long,
+    val secondsLeft: Long,
+    val left: Float,
+)
+
+/**
  * The rules every watch surface applies to the feed (spec 1.4): which start is next and which
  * came before, how far the ring has filled, how the countdown reads, which row is lit, and when
  * the watch should ask the phone for a new feed. The watch reads the feed and never works a time
@@ -173,15 +187,72 @@ object WatchRules {
     fun spokenCountdown(feed: WatchFeed, name: String, clock: String, secondsLeft: Long): String? {
         val spoken = feed.ui.spoken?.takeIf { it.hours.isNotEmpty() && it.minutes.isNotEmpty() } ?: return null
         if (secondsLeft < 60L) return spoken.countdownSoon.fill(name, clock)
+        return spoken.countdown.fill(name, spokenDuration(feed, spoken, secondsLeft), clock)
+    }
+
+    /** [secondsLeft], a minute or more, in whole minutes, floored, as [spoken] says them: hours and
+     * minutes, whole hours or minutes alone. */
+    private fun spokenDuration(feed: WatchFeed, spoken: WatchSpoken, secondsLeft: Long): String {
         val totalMinutes = secondsLeft / 60L
         val hours = totalMinutes / 60L
         val minutes = totalMinutes % 60L
-        val duration = when {
+        return when {
             hours == 0L -> counted(feed, spoken.minutes, minutes)
             minutes == 0L -> counted(feed, spoken.hours, hours)
             else -> spoken.hoursMinutes.fill(counted(feed, spoken.hours, hours), counted(feed, spoken.minutes, minutes))
         }
-        return spoken.countdown.fill(name, duration, clock)
+    }
+
+    /**
+     * The window [now] (epoch seconds) is in, from a prayer's adhan to its iqama, or null when it is in
+     * none (the iqama countdown design of 22 December 2026). The prayer is the one that began last, as
+     * [moment] has it, so a window that crosses midnight still belongs to the day it opened on. Its
+     * day's iqama counts only while it is ahead of [now], after its own adhan and before the next
+     * start: the phone sends no other ([WatchIqama]), and a watch handed one would count past the
+     * prayer's own time. The window opens at the adhan's own second and is over at the iqama's.
+     *
+     * Null in a feed without the words to count in ([WatchUi.iqama]), as every phone's is while its
+     * Iqama reminder is off; and wherever [moment] is, so the feed's last start opens no window, since
+     * there is no next prayer to go back to after it. [moment] itself, the lit rows and
+     * [needsRefresh] know nothing of the iqama and answer as they always did.
+     */
+    fun iqama(feed: WatchFeed, now: Long): WatchIqamaMoment? {
+        if (feed.ui.iqama == null) return null
+        val moment = moment(feed, now) ?: return null
+        val adhan = moment.previous
+        val at = feed.days[adhan.dayIndex].iqama?.of(adhan.prayer) ?: return null
+        if (at <= adhan.at || at <= now || at >= moment.next.at) return null
+        val left = ((at - now).toFloat() / (at - adhan.at).toFloat()).coerceIn(0f, 1f)
+        return WatchIqamaMoment(adhan.prayer, from = adhan.at, at = at, secondsLeft = at - now, left = left)
+    }
+
+    /**
+     * The time left to an iqama as a small slot writes it beside [WatchIqamaWords.label]: the minutes
+     * alone, "7 min", in the feed's digits. They are [countdown]'s whole minutes, floored, but never
+     * nought: a slot has no room for "in under a minute", and "0 min" would say the iqama is here. A
+     * feed with no words for an iqama has no window to ask from; the number then stands alone.
+     */
+    fun iqamaMinutes(feed: WatchFeed, secondsLeft: Long): String {
+        val minutes = digits(feed, (secondsLeft / 60L).coerceAtLeast(1L))
+        return feed.ui.iqama?.minutes?.fill(minutes) ?: minutes
+    }
+
+    /**
+     * The countdown to [prayer]'s iqama as a screen reader is told it [secondsLeft] before it, in the
+     * feed's words: "Maghrib iqama in 7 minutes", the minutes in the phrase their number takes
+     * ([counted]), and "Maghrib iqama in under a minute" below one. It has no clock time: the phone's
+     * reminder quotes none either, since the iqama is minutes after the adhan and not the mosque's
+     * own time. With no spoken words, or a list of phrases that is empty, it is the phrase and the
+     * screen's countdown, joined with the comma of the feed's direction: "Maghrib iqama, in 7 min".
+     * Null when the feed has no words for an iqama.
+     */
+    fun spokenIqama(feed: WatchFeed, prayer: WatchPrayer, secondsLeft: Long): String? {
+        val words = feed.ui.iqama ?: return null
+        val phrase = words.of(prayer)
+        val spoken = feed.ui.spoken?.takeIf { it.hours.isNotEmpty() && it.minutes.isNotEmpty() }
+            ?: return phrase + (if (feed.ui.rtl) "، " else ", ") + countdown(feed, secondsLeft)
+        if (secondsLeft < 60L) return words.spokenSoon.fill(phrase)
+        return words.spokenIn.fill(phrase, spokenDuration(feed, spoken, secondsLeft))
     }
 
     /**

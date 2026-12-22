@@ -198,7 +198,7 @@ class AppContainer {
 
     /**
      * The feed for one ask, built on the sync's worker inside its budget: the location planned (or
-     * the stored one), the clock and the prayer settings, then the interface language, the screen
+     * the stored one), the clock, the prayer and the notification settings, then the interface language, the screen
      * reader's words and the words of the watch's screens read one after the other, so that all
      * three come from one resource environment. The format is a fresh `createPlatformFormat` for each ask, as the coordinator
      * builds its own: an Android format's `NumberFormat` is not shared across threads
@@ -208,6 +208,7 @@ class AppContainer {
         val location = planned ?: settingsRepository.location.first() ?: return@feed null
         val clockFormat = settingsRepository.clockFormat.first()
         val prayerSettings = settingsRepository.prayerSettings.first()
+        val notifications = settingsRepository.notificationSettings.first()
         val language = watchUiLanguage()
         val spoken = watchSpoken()
         val screens = watchScreenWords(language)
@@ -220,6 +221,7 @@ class AppContainer {
                 spoken = spoken,
                 screens = screens,
                 prayerSettings = prayerSettings,
+                notifications = notifications,
                 format = format,
                 clockFormat = clockFormat,
                 phrases = tasbeehStore.customPresets.first(),

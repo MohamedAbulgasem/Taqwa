@@ -5,9 +5,12 @@ import world.taqwa.app.watch.WatchCountdownPhrases
 import world.taqwa.app.watch.WatchFaceWords
 import world.taqwa.app.watch.WatchFeed
 import world.taqwa.app.watch.WatchFeedJson
+import world.taqwa.app.watch.WatchIqamaWords
 import world.taqwa.app.watch.WatchPlace
+import world.taqwa.app.watch.WatchPrayer
 import world.taqwa.app.watch.WatchRules
 import world.taqwa.app.watch.WatchUi
+import world.taqwa.app.watch.of
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -236,6 +239,67 @@ class WatchWordsTest {
         }
         assertEquals(emptyList(), problems)
     }
+
+    /** The words from an adhan to its iqama (the design of 22 December 2026) in the two languages that have been read. */
+    @Test
+    fun theIqamasWordsAreTheDesignsInEnglishAndArabic() {
+        assertEquals(
+            WatchIqamaWords(
+                label = "Iqama",
+                fajr = "Fajr iqama",
+                dhuhr = "Dhuhr iqama",
+                asr = "Asr iqama",
+                maghrib = "Maghrib iqama",
+                isha = "Isha iqama",
+                minutes = "%1\$s min",
+                spokenIn = "%1\$s in %2\$s",
+                spokenSoon = "%1\$s in under a minute",
+            ),
+            WatchWords.iqama(UiLanguage.ENGLISH),
+        )
+        assertEquals(
+            WatchIqamaWords(
+                label = "الإقامة",
+                fajr = "إقامة الفجر",
+                dhuhr = "إقامة الظهر",
+                asr = "إقامة العصر",
+                maghrib = "إقامة المغرب",
+                isha = "إقامة العشاء",
+                minutes = "%1\$s د",
+                spokenIn = "%1\$s بعد %2\$s",
+                spokenSoon = "%1\$s بعد أقل من دقيقة",
+            ),
+            WatchWords.iqama(UiLanguage.ARABIC),
+        )
+    }
+
+    /**
+     * Every language has the iqama's nine words whole: the label and five phrases, all different, with
+     * no place to fill and no digit; the minutes with the number's place alone; and the two spoken
+     * patterns with the phrase's place, and the time's in the first. None has a digit of its own (the
+     * watch writes digits only where it fills the feed's figures) or a straight apostrophe.
+     */
+    @Test
+    fun everyLanguageHasTheIqamasWordsWithTheirPlaces() {
+        for (language in UiLanguage.entries) {
+            val code = language.code
+            val words = WatchWords.iqama(language)
+            val names = listOf(words.label) + WatchPrayer.entries.map { words.of(it) }
+            assertEquals(names.size, names.toSet().size, "$code: $names")
+            for (name in names) assertEquals(emptyList(), places(name), "$code: '$name'")
+            assertEquals(listOf("%1\$s"), places(words.minutes), "$code minutes: ${words.minutes}")
+            assertEquals(listOf("%1\$s", "%2\$s"), places(words.spokenIn).sorted(), "$code spokenIn: ${words.spokenIn}")
+            assertEquals(listOf("%1\$s"), places(words.spokenSoon), "$code spokenSoon: ${words.spokenSoon}")
+            for (text in names + words.minutes + words.spokenIn + words.spokenSoon) {
+                assertTrue(text.isNotBlank() && text == text.trim(), "$code: '$text' is blank or has a space at an end")
+                assertFalse(PLACE.replace(text, "").any { it.isDigit() }, "$code: '$text' has a digit of its own")
+                assertFalse('\'' in text, "$code: '$text' has a straight apostrophe, write ’")
+            }
+        }
+    }
+
+    /** [text]'s places, as they stand in it. */
+    private fun places(text: String): List<String> = PLACE.findAll(text).map { it.value }.toList()
 
     /** The face screen's five phrases (plan 5 Task 5): the plan's English, and every language whole. */
     @Test

@@ -49,6 +49,8 @@ final class FeedVectorsTests: XCTestCase {
                 "quotedAsrEnd", "quotedMidnight", "quotedDeclination", "quotedSouthern", "bareDigitZero", "quotedTwelveHour",
                 "quotedHoursUpTo", "quotedMinutesUpTo", "quotedTurnRightUpTo", "quotedTurnLeftUpTo", "bareRingDigitZero",
                 "quotedLatinScript", "quotedShowSunrise", "quotedTarget",
+                // the iqamas among them, on a feed that has them.
+                "quotedIqamaFajr", "quotedIqamaDhuhr", "quotedIqamaAsr", "quotedIqamaMaghrib", "quotedIqamaIsha",
             ],
             "the cases where the port answers otherwise than Kotlin: a wrong type kotlinx reads leniently, refused"
         )
@@ -85,11 +87,45 @@ final class FeedVectorsTests: XCTestCase {
         XCTAssertFalse(friday.ui.showSunrise)
     }
 
+    /// The iqama countdown's two keys (its design of 22 December 2026), read as Kotlin reads them:
+    /// `iqamaSaturday` has every prayer's iqama and the words, `iqamaFriday` none for its Dhuhr; each
+    /// key is read without the other; and none is nil, whether the key is absent, as every phone's is
+    /// with the Iqama reminder off, or `null`, or one instant is left out. An instant that is no whole
+    /// number and a word that is missing or `null` are refused, never read as none.
+    func testTheIqamaKeysAreReadAndAFeedWithoutThemHasNone() throws {
+        let saturday = try Vectors.feed("iqamaSaturday")
+        let iqama = try XCTUnwrap(saturday.days[0].iqama)
+        let times = saturday.days[0].times
+        XCTAssertEqual(WatchPrayer.allCases.map { iqama.of($0) }, [times.fajr + 900, times.dhuhr + 600, times.asr + 600, times.maghrib + 300, times.isha + 600])
+        let words = try XCTUnwrap(saturday.ui.iqama)
+        XCTAssertEqual(WatchPrayer.allCases.map { words.of($0) }, ["Fajr iqama", "Dhuhr iqama", "Asr iqama", "Maghrib iqama", "Isha iqama"])
+        let friday = try XCTUnwrap(try Vectors.feed("iqamaFriday").days[0].iqama)
+        XCTAssertNil(friday.of(.DHUHR))
+        XCTAssertNotNil(friday.of(.ASR))
+        for name in ["iqamaWordsAlone", "nullDayIqama"] {
+            XCTAssertNil(try Vectors.feed(name).days[0].iqama, name)
+            XCTAssertEqual(try Vectors.feed(name).ui.iqama, words, name)
+        }
+        for name in ["iqamaWithoutItsWords", "nullIqamaWords"] {
+            XCTAssertEqual(try Vectors.feed(name).days[0].iqama, iqama, name)
+            XCTAssertNil(try Vectors.feed(name).ui.iqama, name)
+        }
+        XCTAssertNil(try Vectors.feed("iqamaWithoutAsr").days[0].iqama?.asr)
+        for name in ["oneDay", "olderPhone", "sample"] {
+            XCTAssertNil(try Vectors.feed(name).days[0].iqama, name)
+            XCTAssertNil(try Vectors.feed(name).ui.iqama, name)
+            XCTAssertFalse(String(decoding: try Vectors.text(of: try Vectors.decodeCase(name)), as: UTF8.self).contains("iqama"), name)
+        }
+        for name in ["textIqamaAsr", "iqamaWithoutItsLabel", "nullIqamaMinutes"] {
+            XCTAssertEqual(FeedDecoder.decode(try Vectors.text(of: try Vectors.decodeCase(name))), .malformed, name)
+        }
+    }
+
     /// `newerPhone`, a later phone's text at version 1, holds a key no build reads, `future`, in
-    /// every kind of object the feed holds, each of the model's eleven types once (Ruling 60 item
+    /// every kind of object the feed holds, each of the model's thirteen types once (Ruling 60 item
     /// 1d; Kotlin holds the list to its model's classes): the countdown phrases, the screens' words,
-    /// one of their counts and a day's 12-hour times among them. The port reads it as the same text
-    /// with every `future` taken out, as kotlinx does
+    /// one of their counts, a day's 12-hour times and its iqamas, and the iqama's words among them.
+    /// The port reads it as the same text with every `future` taken out, as kotlinx does
     /// (`SwiftPortVectorsTest.aLaterPhonesKeyIsIgnoredInEveryObject`), so none of its objects,
     /// `WatchCountdownPhrases`, `WatchScreenWords`, `WatchCount` and `WatchSix` included, refuses a
     /// key it does not know.
@@ -117,14 +153,17 @@ final class FeedVectorsTests: XCTestCase {
                 "", "place", "ui", "ui.countdown", "ui.spoken", "ui.screens", "ui.screens.turnRight[0]",
                 // The Galaxy's face screen words (plan 5 Task 5), which this port does not read at all.
                 "ui.face",
-                "days[0]", "days[0].times", "days[0].clockTime", "tasbeeh[0]",
+                "ui.iqama",
+                "days[0]", "days[0].times", "days[0].clockTime", "days[0].iqama", "tasbeeh[0]",
             ]
         )
-        XCTAssertEqual(found.count, 12, "one future in each")
+        XCTAssertEqual(found.count, 14, "one future in each")
         guard case let .feed(newer) = FeedDecoder.decode(text) else { return XCTFail("newerPhone is no feed") }
         guard case let .feed(without) = FeedDecoder.decode(plain) else { return XCTFail("newerPhone without its futures is no feed") }
         XCTAssertEqual(newer, without)
         XCTAssertNotNil(newer.days.first?.clockTime)
+        XCTAssertNotNil(newer.days.first?.iqama)
+        XCTAssertNotNil(newer.ui.iqama)
         XCTAssertFalse(newer.ui.screens.turnRight.isEmpty)
     }
 
@@ -204,14 +243,15 @@ final class FeedVectorsTests: XCTestCase {
         }
     }
 
-    /// Ruling 56 item 4's types at their ends, on `oneDay` with one number changed: a Kotlin `Int`
-    /// (the version, a phrase's target, a spoken count's `upTo`) reads as an `Int32` and a `Long`
-    /// (`writtenAt`, a midnight, a time) as an `Int64`, every value within its range read exactly
-    /// and one beyond it refused, as kotlinx refuses it. The vectors hold one end of two of them
-    /// (`wideVersion`, `wideTarget`); this holds both ends of all six, so a field declared `Int`,
-    /// which is 64 bits on a Mac and 32 on a watch, cannot pass here and differ there.
+    /// Ruling 56 item 4's types at their ends, on `iqamaSaturday`, which is `oneDay` with its iqamas,
+    /// with one number changed: a Kotlin `Int` (the version, a phrase's target, a spoken count's
+    /// `upTo`) reads as an `Int32` and a `Long` (`writtenAt`, a midnight, a time, an iqama) as an
+    /// `Int64`, every value within its range read exactly and one beyond it refused, as kotlinx refuses
+    /// it. The vectors hold one end of two of them (`wideVersion`, `wideTarget`); this holds both ends
+    /// of all seven, so a field declared `Int`, which is 64 bits on a Mac and 32 on a watch, cannot
+    /// pass here and differ there.
     func testEveryIntIsAnInt32AndEveryLongAnInt64() throws {
-        let oneDay = try XCTUnwrap(try Vectors.decodeCase("oneDay").json)
+        let oneDay = try XCTUnwrap(try Vectors.decodeCase("iqamaSaturday").json)
         func decoded(_ member: String, _ value: String) throws -> FeedDecodeResult {
             let key = member.prefix { $0 != ":" }
             let range = try XCTUnwrap(oneDay.range(of: member), "oneDay has no \(member)")
@@ -240,6 +280,7 @@ final class FeedVectorsTests: XCTestCase {
             ("\"writtenAt\":1792303200", { $0.writtenAt }),
             ("\"midnight\":1792188000", { $0.days[0].midnight }),
             ("\"asr\":1792246200", { $0.days[0].times.asr }),
+            ("\"asr\":1792246800", { $0.days[0].iqama!.asr! }),
         ]
         for (member, read) in int64s {
             XCTAssertEqual(read(try feed(member, "9223372036854775807")), Int64.max, member)
@@ -359,11 +400,12 @@ final class FeedVectorsTests: XCTestCase {
     /// A feed whose numbers are at the ends of an `Int64` is still a feed, and the rules answer on
     /// it without trapping, as Kotlin's wrapping `Long` arithmetic answers without throwing.
     func testTheRulesNeverTrapOnExtremeNumbers() throws {
-        let oneDay = try XCTUnwrap(try Vectors.decodeCase("oneDay").json)
+        let oneDay = try XCTUnwrap(try Vectors.decodeCase("iqamaSaturday").json)
         for (member, value) in [
             ("\"writtenAt\":1792303200", "-9223372036854775808"), ("\"writtenAt\":1792303200", "9223372036854775807"),
             ("\"midnight\":1792188000", "9223372036854775807"), ("\"midnight\":1792188000", "-9223372036854775808"),
             ("\"asr\":1792246200", "9223372036854775807"), ("\"asr\":1792246200", "-9223372036854775808"),
+            ("\"asr\":1792246800", "9223372036854775807"), ("\"asr\":1792246800", "-9223372036854775808"),
         ] {
             let key = member.prefix { $0 != ":" }
             let text = oneDay.replacingOccurrences(of: member, with: "\(key):\(value)")
@@ -380,6 +422,9 @@ final class FeedVectorsTests: XCTestCase {
                 _ = WatchRules.today(feed, now: now).flatMap { WatchRules.dayStart(feed, $0) }
                 _ = WatchRules.countdown(feed, secondsLeft: now)
                 _ = WatchRules.spokenCountdown(feed, name: "Asr", clock: "16:10", secondsLeft: now)
+                _ = WatchRules.iqama(feed, now: now)
+                _ = WatchRules.iqamaMinutes(feed, secondsLeft: now)
+                _ = WatchRules.spokenIqama(feed, .ASR, secondsLeft: now)
             }
         }
     }
@@ -402,6 +447,19 @@ final class FeedVectorsTests: XCTestCase {
         XCTAssertEqual(feed.ui.spoken != nil, expect.hasSpoken, "hasSpoken: \(name)")
         XCTAssertEqual(feed.tasbeeh.count, expect.phrases, "phrases: \(name)")
         XCTAssertEqual(feed.place.city, expect.city, "city: \(name)")
+        XCTAssertEqual(
+            day0?.iqama.map { ["fajr": $0.fajr, "dhuhr": $0.dhuhr, "asr": $0.asr, "maghrib": $0.maghrib, "isha": $0.isha] },
+            expect.day0Iqama, "day0Iqama: \(name)"
+        )
+        XCTAssertEqual(
+            feed.ui.iqama.map {
+                [
+                    "label": $0.label, "fajr": $0.fajr, "dhuhr": $0.dhuhr, "asr": $0.asr, "maghrib": $0.maghrib, "isha": $0.isha,
+                    "minutes": $0.minutes, "spokenIn": $0.spokenIn, "spokenSoon": $0.spokenSoon,
+                ]
+            },
+            expect.iqamaWords, "iqamaWords: \(name)"
+        )
     }
 
     private func vector(_ start: WatchStart?) -> StartVector? {
