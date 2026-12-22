@@ -18,6 +18,7 @@ import world.taqwa.app.i18n.UiLanguage
 import world.taqwa.app.quran.SearchHit
 import world.taqwa.app.quran.SearchQuery
 import world.taqwa.app.quran.Surah
+import world.taqwa.app.quran.TextKind
 import world.taqwa.app.quran.TranslationInfo
 import world.taqwa.app.settings.Bookmark
 import world.taqwa.app.settings.BookmarkStore
@@ -96,6 +97,8 @@ sealed interface QuranRootUiState {
          * (spec §5.1) — an Urdu translation stays right-to-left under an English UI and an English
          * one left-to-right under an Arabic one. "en" until [QuranRootViewModel.load] resolves it. */
         val translationLanguage: String = "en",
+        /** What kind of text [translationId] is, for the Quran's words a hit's row never speaks. */
+        val translationKind: TextKind = TextKind.TRANSLATION,
     ) : QuranRootUiState {
         /**
          * [surahs] narrowed by [filter] (spec §2.1 point 1): case-insensitive against the English
@@ -214,6 +217,7 @@ class QuranRootViewModel(
     /** The translation the Latin search runs against, resolved once by [load]. */
     private var translationId: String = FALLBACK_TRANSLATION
     private var translationLanguage: String = "en"
+    private var translationKind: TextKind = TextKind.TRANSLATION
 
     /** Ayah lists by surah, so a hundred bookmarks in one surah cost one query, not a hundred. */
     private val ayahsBySurah = mutableMapOf<Int, List<Ayah>>()
@@ -232,6 +236,7 @@ class QuranRootViewModel(
         // The same resolution ReaderViewModel does for its own cards: the catalogue's language for
         // the translation actually in use, "en" only if the row somehow has none.
         translationLanguage = translations.firstOrNull { it.id == translationId }?.language ?: "en"
+        translationKind = translations.firstOrNull { it.id == translationId }?.kind ?: TextKind.TRANSLATION
         val position = settings.readingPosition.first()
         val continueCard = position?.let { pos ->
             byNumber[pos.surah]?.let { surah ->
@@ -253,6 +258,7 @@ class QuranRootViewModel(
                 bookmarks = previous?.bookmarks.orEmpty(),
                 translationId = translationId,
                 translationLanguage = translationLanguage,
+                translationKind = translationKind,
             )
         }
         applyBookmarks(latestBookmarks)
@@ -309,7 +315,7 @@ class QuranRootViewModel(
             // translation comes first and the Arabic text fills what is left.
             val hits = when {
                 SearchQuery.searchesTranslationFirst(text, translationLanguage) -> {
-                    val own = source.searchTranslation(translationId, text, SEARCH_LIMIT + 1)
+                    val own = searchTranslation(text)
                     if (own.size > SEARCH_LIMIT) {
                         own
                     } else {
@@ -319,7 +325,7 @@ class QuranRootViewModel(
                     }
                 }
                 SearchQuery.isArabic(text) -> source.searchArabic(text, SEARCH_LIMIT + 1)
-                else -> source.searchTranslation(translationId, text, SEARCH_LIMIT + 1)
+                else -> searchTranslation(text)
             }
                 // A reference typed as 2:255, in any script's digits, is that ayah: it comes first,
                 // as an ordinary row that opens like any other (no jump), and the usual results
@@ -348,6 +354,18 @@ class QuranRootViewModel(
     }
 
     /**
+     * The hits of the reader's translation, each with the ayah its text belongs to: where a run of
+     * ayahs shares one text the search finds all of it, in reading order, so the run's first ayah is
+     * among the hits.
+     */
+    private suspend fun searchTranslation(text: String): List<SearchHit> {
+        val hits = source.searchTranslation(translationId, text, SEARCH_LIMIT + 1)
+        val bySurah = hits.groupBy { it.surah }
+            .mapValues { (_, found) -> found.associate { it.ayah to it.translation.orEmpty() } }
+        return hits.map { it.copy(translationAyah = firstAyahSharing(bySurah.getValue(it.surah), it.ayah)) }
+    }
+
+    /**
      * An Arabic hit carries no translation of its own — the Arabic search reads the ayah table
      * alone — so the row said what was found and not what it means. The reader's translation is
      * filled in here, one read per surah touched (spec §17.3). Not under an Arabic interface:
@@ -358,7 +376,9 @@ class QuranRootViewModel(
         val bySurah = hits.filter { it.translation == null }.map { it.surah }.distinct()
             .associateWith { source.translationTexts(translationId, it) }
         return hits.map { hit ->
-            if (hit.translation != null) hit else hit.copy(translation = bySurah[hit.surah]?.get(hit.ayah))
+            if (hit.translation != null) return@map hit
+            val texts = bySurah.getValue(hit.surah)
+            hit.copy(translation = texts[hit.ayah], translationAyah = firstAyahSharing(texts, hit.ayah))
         }
     }
 

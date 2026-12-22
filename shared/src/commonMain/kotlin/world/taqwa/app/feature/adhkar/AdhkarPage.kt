@@ -22,6 +22,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.text
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
@@ -44,6 +45,7 @@ import world.taqwa.app.design.MixedScriptText
 import world.taqwa.app.design.TaqwaText
 import world.taqwa.app.design.mushafFamily
 import world.taqwa.app.design.quran
+import world.taqwa.app.feature.quran.hitSpokenReference
 import world.taqwa.app.i18n.LocalPlatformFormat
 import world.taqwa.app.i18n.UiLanguage
 import world.taqwa.app.i18n.isLatinScriptUi
@@ -57,6 +59,7 @@ import world.taqwa.app.resources.adhkar_a11y_count
 import world.taqwa.app.resources.adhkar_once
 import world.taqwa.app.resources.adhkar_times
 import world.taqwa.app.resources.adhkar_times_today
+import world.taqwa.app.resources.quran_ayah_n
 import world.taqwa.app.resources.source_abu_dawud
 import world.taqwa.app.resources.source_ahmad
 import world.taqwa.app.resources.source_bukhari
@@ -84,7 +87,9 @@ import world.taqwa.app.widget.QuranPlace
  * **What a screen reader hears** (spec §3.7): the page is one group, "label. words. reference",
  * with "Count" as a custom action beside the tap. The words are the translation where one is shown;
  * otherwise the Arabic, marked as Arabic so the reader's own Arabic voice says it. A Quran page's
- * Arabic is never voiced: its block stands for its reference line, and the reciter is its voice.
+ * Arabic is never voiced: its block stands for the passage's name ([spokenPassageName]), and the
+ * reciter is its voice. Its translation is spoken as the reader's cards speak it, without the
+ * Quran's own words, and its reference is the hadiths that give it.
  */
 @Composable
 internal fun AdhkarPageView(
@@ -100,6 +105,9 @@ internal fun AdhkarPageView(
     val countLabel = stringResource(Res.string.adhkar_a11y_count)
     val reference = referenceLine(page.item.sources)
     val quran = page.quran
+    // To a screen reader a Quran page's block says the passage by name, and its foot the hadiths alone.
+    val passageName = quran?.let { spokenPassageName(it, page.item.quran?.ayah) }
+    val hadiths = if (passageName == null) "" else referenceLine(page.item.sources.filter { it.collection != "quran" })
     // A Quran page shows the reader's translation of the passage, a du'a its own.
     val translation = if (quran != null) quran.translation else page.translation
     // Never under the Arabic interface: the Arabic is already the reader's own language there.
@@ -124,7 +132,7 @@ internal fun AdhkarPageView(
         Text(pageLabel(page).uppercaseIn(language), style = TaqwaText.sectionLabel, color = colors.accent)
         Spacer(Modifier.height(16.dp))
         if (quran != null) {
-            QuranBlock(quran, page.item.quran?.prefix, arabicSizeSp, reference)
+            QuranBlock(quran, page.item.quran?.prefix, arabicSizeSp, passageName ?: reference)
         } else if (page.arabic != null) {
             DuaArabic(page.arabic, arabicSizeSp, voiced = !translationShown)
         }
@@ -156,7 +164,9 @@ internal fun AdhkarPageView(
                     color = colors.textSecondary,
                     lineHeight = 21.sp,
                     textAlign = TextAlign.Start,
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth().then(
+                        if (quran != null) Modifier.clearAndSetSemantics { quran.spokenTranslation?.let { text = it } } else Modifier,
+                    ),
                 )
             }
         }
@@ -165,8 +175,11 @@ internal fun AdhkarPageView(
             reference,
             style = TaqwaText.caption.copy(fontSize = 12.sp),
             color = colors.textTertiary,
-            // A Quran page's block already says its reference; once is enough.
-            modifier = if (quran != null) Modifier.clearAndSetSemantics {} else Modifier,
+            modifier = when {
+                quran == null -> Modifier
+                // A Quran page's block already says which passage it is; once is enough.
+                else -> Modifier.clearAndSetSemantics { if (hadiths.isNotEmpty()) text = AnnotatedString(hadiths) }
+            },
         )
         Spacer(Modifier.height(24.dp))
     }
@@ -262,6 +275,19 @@ private fun QuranBlock(text: QuranPageText, prefixKind: QuranPrefix?, sizeSp: In
             )
         }
     }
+}
+
+/**
+ * What a screen reader is told a passage is: "Al-Baqarah, Ayah 255", as a search result names its
+ * ayah ([hitSpokenReference]), or the surah's name alone where the passage is the surah whole
+ * ([ayah] null). Null when the surah's name is not known.
+ */
+@Composable
+private fun spokenPassageName(text: QuranPageText, ayah: Int?): String? {
+    val surah = text.surahName ?: return null
+    if (ayah == null) return surah
+    val number = LocalPlatformFormat.current.localizedDigits(ayah)
+    return hitSpokenReference(surah, stringResource(Res.string.quran_ayah_n, number), uiLanguage().rtl)
 }
 
 /** The ayahs of [surah] run on as one paragraph, each closed by its roundel in the accent. Each is

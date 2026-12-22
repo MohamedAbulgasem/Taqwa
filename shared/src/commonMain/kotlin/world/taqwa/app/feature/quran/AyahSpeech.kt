@@ -5,6 +5,7 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.intl.LocaleList
 import androidx.compose.ui.text.withStyle
+import world.taqwa.app.quran.PassageTranslation
 import world.taqwa.app.quran.TextKind
 import world.taqwa.app.recitation.SpeechText
 
@@ -35,15 +36,54 @@ internal fun spokenAyah(
     surah: Int,
     ayah: Int,
 ): AnnotatedString {
-    val spoken = translation?.let { SpeechText.withoutQuranText(translationKind, translationLanguage, surah, ayah, it) }
+    val spoken = spokenTranslation(translation, translationLanguage, translationKind, surah, ayah)
     return buildAnnotatedString {
         append(ayahLabel)
-        if (!spoken.isNullOrBlank()) {
+        if (spoken != null) {
             append(". ")
-            withStyle(SpanStyle(localeList = LocaleList(translationLanguage))) { append(spoken) }
+            append(spoken)
         }
     }
 }
+
+/**
+ * The translation's part of [spokenAyah] on its own, for a place that says which ayah it is beside
+ * it: a search result. Null when the text holds nothing but the Quran's own words.
+ */
+internal fun spokenTranslation(
+    translation: String?,
+    translationLanguage: String,
+    translationKind: TextKind,
+    surah: Int,
+    ayah: Int,
+): AnnotatedString? = translation
+    ?.let { SpeechText.withoutQuranText(translationKind, translationLanguage, surah, ayah, it) }
+    ?.takeIf { it.isNotBlank() }
+    ?.let { spokenIn(translationLanguage, it) }
+
+/**
+ * The translation of [ayahs] of [surah] as one text, for a page that shows a passage whole: each
+ * ayah's as its card speaks it, joined as [PassageTranslation] joins them on the page. [texts] is
+ * the whole surah's, which tells an ayah that shares its text with the ones before it. Null when
+ * nothing is left to say.
+ */
+internal fun spokenPassage(
+    texts: Map<Int, String>,
+    ayahs: Iterable<Int>,
+    translationLanguage: String,
+    translationKind: TextKind,
+    surah: Int,
+): AnnotatedString? {
+    val spoken = ayahs.mapNotNull { ayah ->
+        spokenTranslation(texts[ayah], translationLanguage, translationKind, surah, firstAyahSharing(texts, ayah))
+            ?.let { ayah to it.text }
+    }
+    return PassageTranslation.join(spoken.toMap())?.let { spokenIn(translationLanguage, it) }
+}
+
+/** [text] tagged with [language], for a voice that speaks it. */
+private fun spokenIn(language: String, text: String): AnnotatedString =
+    buildAnnotatedString { withStyle(SpanStyle(localeList = LocaleList(language))) { append(text) } }
 
 /**
  * The first of the consecutive ayahs in [texts] that carry [ayah]'s text: [ayah] itself unless the

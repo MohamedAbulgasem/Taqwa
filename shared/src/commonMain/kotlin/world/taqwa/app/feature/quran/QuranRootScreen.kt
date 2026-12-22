@@ -61,6 +61,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.text
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.TextFieldValue
@@ -97,6 +98,7 @@ import world.taqwa.app.quran.RTL_TRANSLATION_LANGUAGES
 import world.taqwa.app.quran.Revelation
 import world.taqwa.app.quran.SearchHit
 import world.taqwa.app.quran.Surah
+import world.taqwa.app.quran.TextKind
 import world.taqwa.app.quran.displayName
 import world.taqwa.app.resources.Res
 import world.taqwa.app.resources.quran_a11y_ayah_count
@@ -299,6 +301,7 @@ fun QuranRootScreen(
                     surahsByNumber = surahsByNumber,
                     query = results.query,
                     translationLanguage = ready.translationLanguage,
+                    translationKind = ready.translationKind,
                 ) { hit -> open(hit.surah, hit.ayah) }
             }
         }
@@ -362,6 +365,7 @@ private fun LazyListScope.searchHitItems(
     surahsByNumber: Map<Int, Surah>,
     query: String,
     translationLanguage: String,
+    translationKind: TextKind,
     onOpen: (SearchHit) -> Unit,
 ) {
     item(key = "hit-cap-top") {
@@ -378,7 +382,7 @@ private fun LazyListScope.searchHitItems(
             Box(Modifier.contentWidth().padding(horizontal = SettingsGutter)) {
                 Column {
                     CardRow {
-                        SearchHitRow(hit, surahsByNumber[hit.surah], query, translationLanguage) { onOpen(hit) }
+                        SearchHitRow(hit, surahsByNumber[hit.surah], query, translationLanguage, translationKind) { onOpen(hit) }
                     }
                     if (index != hits.lastIndex) CardDivider()
                 }
@@ -910,6 +914,10 @@ internal fun JuzArabicBadge(number: Int) {
  *
  * [translationLanguage] is the translation's own language, not the UI's (spec §5.1) — the snippet
  * reads in the direction it is written in, whichever way the surrounding screen runs.
+ *
+ * A screen reader is told which ayah it is, then its translation as the reader's card for that ayah
+ * speaks it ([spokenTranslation], by [translationKind]): never the Quran's words, neither the line
+ * of the ayah nor the ones the translation holds.
  */
 @Composable
 private fun SearchHitRow(
@@ -917,6 +925,7 @@ private fun SearchHitRow(
     surah: Surah?,
     query: String,
     translationLanguage: String,
+    translationKind: TextKind,
     onClick: () -> Unit,
 ) {
     val colors = LocalTaqwaColors.current
@@ -991,6 +1000,9 @@ private fun SearchHitRow(
                     SpanStyle(color = colors.textPrimary, fontWeight = FontWeight.SemiBold),
                 ).let { if (latin) systemFaceWhereManropeLacks(it) else it }
             }
+            val spoken = remember(hit, translationLanguage, translationKind) {
+                spokenTranslation(translation, translationLanguage, translationKind, hit.surah, hit.translationAyah)
+            }
             CompositionLocalProvider(LocalLayoutDirection provides direction) {
                 Text(
                     highlighted,
@@ -999,7 +1011,7 @@ private fun SearchHitRow(
                     textAlign = TextAlign.Start,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth().clearAndSetSemantics { spoken?.let { text = it } },
                 )
             }
         }

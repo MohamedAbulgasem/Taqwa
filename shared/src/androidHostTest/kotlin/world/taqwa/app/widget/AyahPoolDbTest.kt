@@ -3,11 +3,14 @@ package world.taqwa.app.widget
 import app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.runTest
+import world.taqwa.app.feature.quran.firstAyahSharing
 import world.taqwa.app.i18n.EnglishPlatformFormat
 import world.taqwa.app.i18n.PlatformFormat
 import world.taqwa.app.quran.QuranRepository
 import world.taqwa.app.quran.QuranRepositoryDbTest
 import world.taqwa.app.quran.ReadingSettings
+import world.taqwa.app.quran.TextKind
+import world.taqwa.app.recitation.SpeechText
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -72,6 +75,23 @@ class AyahPoolDbTest {
 
     @Test fun thePoolHasNoDuplicateReferences() {
         assertEquals(AyahPool.REFS.size, AyahPool.REFS.distinct().size)
+    }
+
+    // The ayah widget gives a screen reader the translation as its card shows it, and never the
+    // Arabic. A phone voice never reads the Quran, so no pool ayah's text may hold the Quran's words
+    // in any text a reader can choose: an ayah a tafsir quotes, or the letters some surahs open with.
+    @Test fun noPoolAyahsTextHoldsTheQuransOwnWords() = runTest {
+        val holding = mutableListOf<String>()
+        for (translation in repo.translations().filter { it.kind != TextKind.TRANSLITERATION }) {
+            val surahs = AyahPool.REFS.map { it.first }.distinct().associateWith { repo.translationTexts(translation.id, it) }
+            for ((surah, ayah) in AyahPool.REFS) {
+                val texts = surahs.getValue(surah)
+                val text = texts.getValue(ayah)
+                val spoken = SpeechText.withoutQuranText(translation.kind, translation.language, surah, firstAyahSharing(texts, ayah), text)
+                if (spoken != text) holding += "${translation.id} $surah:$ayah"
+            }
+        }
+        assertEquals(emptyList(), holding)
     }
 
     // The sample card the Widgets screen and the iOS widget gallery show before a mirror exists is

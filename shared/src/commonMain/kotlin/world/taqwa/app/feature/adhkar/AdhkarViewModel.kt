@@ -1,5 +1,6 @@
 package world.taqwa.app.feature.adhkar
 
+import androidx.compose.ui.text.AnnotatedString
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
@@ -36,14 +37,18 @@ import world.taqwa.app.domain.GeoLocation
 import world.taqwa.app.domain.Prayer
 import world.taqwa.app.domain.PrayerSettings
 import world.taqwa.app.feature.prayer.formatClock
+import world.taqwa.app.feature.quran.spokenPassage
 import world.taqwa.app.i18n.PlatformFormat
+import world.taqwa.app.i18n.UiLanguage
 import world.taqwa.app.i18n.lineSeparator
 import world.taqwa.app.prayer.PrayerTimesEngine
 import world.taqwa.app.qibla.Haptics
 import world.taqwa.app.quran.PassageTranslation
 import world.taqwa.app.quran.QuranSource
 import world.taqwa.app.quran.ReadingSettings
+import world.taqwa.app.quran.Surah
 import world.taqwa.app.quran.TranslationInfo
+import world.taqwa.app.quran.displayName
 import world.taqwa.app.quran.textAfter
 import world.taqwa.app.settings.AdhkarStore
 import world.taqwa.app.settings.SettingsRepository
@@ -72,6 +77,10 @@ import kotlin.time.Instant
  * it draws here exactly as in the reader.
  * @property surah the passage's surah, which with each line's number is that ayah's place in the
  * Quran, for its drawing (HafsSpelling's table).
+ * @property spokenTranslation what a screen reader is given of [translation], as the reader's cards
+ * speak it ([spokenPassage]): without the Quran's own words. Null says nothing, never [translation].
+ * @property surahName [surah] as the interface names it, which a screen reader is given for the
+ * passage; null leaves it the page's reference line.
  */
 data class QuranPageText(
     val prefix: String?,
@@ -80,6 +89,8 @@ data class QuranPageText(
     val translationLanguage: String = "en",
     val followedBy: String? = null,
     val surah: Int,
+    val spokenTranslation: AnnotatedString? = null,
+    val surahName: String? = null,
 )
 
 /**
@@ -284,6 +295,7 @@ class AdhkarViewModel(
     private var text: AdhkarText? = null
     private var textRead = false
     private var basmala: String? = null
+    private var surahs: List<Surah>? = null
 
     /** Opens [set], or the set the half day is in when it is null (spec §2.3). */
     fun open(set: AdhkarSet?) {
@@ -513,7 +525,15 @@ class AdhkarViewModel(
                 PassageTranslation.join(quran.translationTexts(info.id, ref.surah))
             }
         }
-        return QuranPageText(prefix, lines, translated, translation?.language ?: "en", followedBy, ref.surah)
+        // For a screen reader: the passage by name, and its translation without the Quran's own words.
+        val spoken = translation?.let { info ->
+            spokenPassage(quran.translationTexts(info.id, ref.surah), lines.mapNotNull { it.second }, info.language, info.kind, ref.surah)
+        }
+        val surah = (surahs ?: quran.surahs().also { surahs = it }).firstOrNull { it.number == ref.surah }
+        return QuranPageText(
+            prefix, lines, translated, translation?.language ?: "en", followedBy, ref.surah,
+            spoken, surah?.displayName(UiLanguage.of(language).rtl),
+        )
     }
 
     /**

@@ -40,6 +40,9 @@ data class SearchHit(
     val matchedWords: Set<Int> = emptySet(),
     /** What is read straight after the ayah, for its drawing ([Ayah.followedBy]). */
     val followedBy: String? = null,
+    /** The ayah [translation] belongs to, which decides which of the Quran's words a screen reader is
+     * not given: the first of a run of ayahs that share one text, as on the reader's cards. */
+    val translationAyah: Int = ayah,
 )
 
 data class Juz(val number: Int, val startSurah: Int, val startAyah: Int)

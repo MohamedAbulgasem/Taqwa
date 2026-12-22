@@ -1,5 +1,6 @@
 package world.taqwa.app.feature.adhkar
 
+import androidx.compose.ui.text.intl.LocaleList
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.Flow
@@ -28,6 +29,7 @@ import world.taqwa.app.adhkar.AdhkarSet
 import world.taqwa.app.adhkar.AdhkarText
 import world.taqwa.app.adhkar.EN_JSON
 import world.taqwa.app.adhkar.ITEMS_JSON
+import world.taqwa.app.adhkar.QuranRef
 import world.taqwa.app.adhkar.pagesFor
 import world.taqwa.app.domain.DayPrayerTimes
 import world.taqwa.app.domain.GeoLocation
@@ -39,12 +41,17 @@ import world.taqwa.app.qibla.Haptics
 import world.taqwa.app.quran.Ayah
 import world.taqwa.app.quran.QuranSource
 import world.taqwa.app.quran.ReadingSettings
+import world.taqwa.app.quran.Revelation
+import world.taqwa.app.quran.Surah
+import world.taqwa.app.quran.TextKind
+import world.taqwa.app.quran.TranslationInfo
 import world.taqwa.app.settings.AdhkarStore
 import world.taqwa.app.settings.SettingsRepository
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotEquals
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.hours
@@ -170,6 +177,7 @@ class AdhkarViewModelTest {
         location: GeoLocation? = tripoli,
         catalogue: suspend () -> List<AdhkarItem> = { items },
         quran: QuranSource = this@AdhkarViewModelTest.quran,
+        language: String = "en",
     ): Rig {
         val path = "/tmp/taqwa-test-adhkar-$name.preferences_pb".toPath()
         FileSystem.SYSTEM.delete(path, mustExist = false)
@@ -193,7 +201,7 @@ class AdhkarViewModelTest {
                 haptics = haptics,
                 now = { clock.now },
                 format = EnglishPlatformFormat,
-                language = "en",
+                language = language,
                 scope = backgroundScope,
                 // As the route does: the set reported is marked done, so a test can see the mark.
                 onSetCompleted = { set, day ->
@@ -706,6 +714,100 @@ class AdhkarViewModelTest {
         loaded(rig, AdhkarSet.MORNING)
         val falaq = rig.viewModel.state.value.pages.first { it.quran?.surah == 113 }.quran!!
         assertEquals(paragraph, falaq.translation)
+    }
+
+    // ── What a screen reader is given for a Quran page: never the Quran's own words ──────────
+
+    /** The surahs these pages name, from quran.db's own table. */
+    private val named = listOf(
+        Surah(2, "البقرة", "Al-Baqarah", "The Cow", Revelation.MADANI, 286, 2, 1),
+        Surah(112, "الإخلاص", "Al-Ikhlas", "Sincerity", Revelation.MAKKI, 4, 604, 30),
+        Surah(113, "الفلق", "Al-Falaq", "The Dawn", Revelation.MAKKI, 5, 604, 30),
+        Surah(114, "الناس", "An-Nas", "Mankind", Revelation.MAKKI, 6, 604, 30),
+        Surah(11, "هود", "Hud", "Hud", Revelation.MAKKI, 123, 221, 11),
+    )
+
+    /** Tafsir al-Muyassar at 1:2, up to its first comma: the ayah, quoted fully voweled in
+     * parentheses, then the tafsir's own words. From quran.db. */
+    private val muyassarOneTwo = "(الحَمْدُ للهِ رَبِّ العَالَمِينَ) الثناء على الله بصفاته التي كلُّها أوصاف كمال"
+
+    /** Diyanet's Turkish at Hud 11:1, up to its second full stop: one text given to 11:1, 11:2 and
+     * 11:3, and stored under each. From quran.db. */
+    private val turkishElifLamRa = "Elif, Lam, Ra. Bu Kitap, hakim ve haberdar olan Allah tarafından, Allah'tan başkasına kulluk etmeyesiniz diye ayetleri kesin kılınmış, sonra da uzun uzadıya açıklanmış bir Kitap'dır."
+
+    /** Junagarhi's Urdu at 2:1, nothing but the letters. From quran.db. */
+    private val urduAlifLamMeem = "الم"
+
+    /** The page of a passage that is in neither set today, read in [translation] with [texts] under its surah. */
+    private suspend fun TestScope.passagePage(name: String, ref: QuranRef, translation: TranslationInfo, texts: Map<Int, String>): QuranPageText {
+        val item = items.first { it.id == "hisn-075" }.copy(quran = ref)
+        val source = FakeQuranSource(
+            surahList = named,
+            ayahsBySurah = mapOf(ref.surah to texts.keys.map { Ayah(ref.surah, it, "ayah-$it", 1, 1, 1, 0) }),
+            translationsList = listOf(translation),
+            translationTextsById = mapOf(translation.id to mapOf(ref.surah to texts)),
+        )
+        val rig = rig(name, ::tenPastFajr, catalogue = { listOf(item) }, quran = source)
+        rig.settings.setReadingSettings(ReadingSettings(translationId = translation.id))
+        rig.viewModel.open(AdhkarSet.MORNING)
+        return loaded(rig, AdhkarSet.MORNING).pages.single().quran!!
+    }
+
+    @Test fun `a quran page names its surah in the interface's script`() = runTest {
+        for ((language, kursiSurah) in listOf("en" to named[0].nameLatin, "ar" to named[0].nameArabic, "tr" to named[0].nameLatin)) {
+            val rig = rig("named-$language", ::tenPastFajr, quran = FakeQuranSource(
+                surahList = named,
+                ayahsBySurah = mapOf(
+                    1 to listOf(Ayah(1, 1, basmala, 1, 1, 1, 0)),
+                    2 to listOf(Ayah(2, 255, kursi, 42, 3, 9, 0)),
+                    112 to (1..4).map { Ayah(112, it, "ikhlas-$it", 604, 30, 240, 0) },
+                    113 to (1..5).map { Ayah(113, it, "falaq-$it", 604, 30, 240, 0) },
+                    114 to (1..6).map { Ayah(114, it, "nas-$it", 604, 30, 240, 0) },
+                ),
+            ), language = language)
+            rig.viewModel.open(AdhkarSet.EVENING)
+            val pages = loaded(rig, AdhkarSet.EVENING).pages
+            val names = named.filter { it.number != 11 }.map { if (language == "ar") it.nameArabic else it.nameLatin }
+            assertEquals(kursiSurah, pages[0].quran!!.surahName, language)
+            assertEquals(names, pages.mapNotNull { it.quran?.surahName }, language)
+        }
+    }
+
+    @Test fun `a quran page speaks its translation in its own language`() = runTest {
+        val rig = rig("spoken", ::tenPastFajr)
+        rig.viewModel.open(AdhkarSet.MORNING)
+        val pages = loaded(rig, AdhkarSet.MORNING).pages.mapNotNull { it.quran }
+        assertEquals(4, pages.size)
+        for (page in pages) {
+            val spoken = assertNotNull(page.spokenTranslation)
+            assertEquals(page.translation, spoken.text)
+            assertEquals(LocaleList("en"), spoken.spanStyles.single().item.localeList)
+        }
+    }
+
+    @Test fun `a quran page never speaks the ayah its tafsir quotes`() = runTest {
+        val muyassar = TranslationInfo("ar.muyassar", "ar", "Muyassar", "Muyassar", "licence", "url", TextKind.TAFSIR)
+        val page = passagePage("tafsir", QuranRef(2, 255, null), muyassar, mapOf(255 to muyassarOneTwo))
+        // The page still shows the tafsir whole.
+        assertEquals(muyassarOneTwo, page.translation)
+        assertEquals(muyassarOneTwo.substringAfter(") "), page.spokenTranslation?.text)
+    }
+
+    @Test fun `a quran page never speaks the letters its translation opens with`() = runTest {
+        val diyanet = TranslationInfo("tr.diyanet", "tr", "Diyanet", "Diyanet", "licence", "url", TextKind.TRANSLATION)
+        val words = turkishElifLamRa.substringAfter(". ")
+        // 11:2 alone shows 11:1's text again, and the surah from its first ayah shows it once.
+        val alone = passagePage("letters-ayah", QuranRef(11, 2, null), diyanet, (1..3).associateWith { turkishElifLamRa })
+        assertEquals(turkishElifLamRa, alone.translation)
+        assertEquals(words, alone.spokenTranslation?.text)
+        val whole = passagePage("letters-surah", QuranRef(11, null, null), diyanet, (1..3).associateWith { turkishElifLamRa })
+        assertEquals(turkishElifLamRa, whole.translation)
+        assertEquals(words, whole.spokenTranslation?.text)
+        // Where the translation is the letters and nothing else the page speaks no translation.
+        val junagarhi = TranslationInfo("ur.junagarhi", "ur", "Junagarhi", "Junagarhi", "licence", "url", TextKind.TRANSLATION)
+        val letters = passagePage("letters-only", QuranRef(2, 1, null), junagarhi, mapOf(1 to urduAlifLamMeem))
+        assertEquals(urduAlifLamMeem, letters.translation)
+        assertNull(letters.spokenTranslation)
     }
 
     @Test fun `the speaker plays ayat al-kursi alone and each qul whole`() = runTest {
