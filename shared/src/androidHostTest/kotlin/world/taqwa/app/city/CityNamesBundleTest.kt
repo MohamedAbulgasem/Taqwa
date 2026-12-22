@@ -764,7 +764,8 @@ class CityNamesBundleTest {
      * a fault: one city had the other's name (Mesquite, Texas, and Moscow, Idaho, in Arabic; Jalgaon Jamod and Jalgaon in
      * Bengali). The pairs that are left are cities a language truly writes alike, each looked at and listed by hand in
      * [WRITTEN_ALIKE]. A new pair fails here until somebody has looked at it, and so does a listed one that is gone. A city a
-     * language has no name for shows its English one. Not counted: cities called alike in English too, and those within 40 km.
+     * language has no name for shows its English one. Not counted: cities called alike in English too ([NAMESAKES] are told
+     * apart), and those within 40 km.
      */
     @Test
     fun twoFarCitiesOfACountryShareANameOnlyWhereTheLanguageWritesThemAlike() {
@@ -782,6 +783,21 @@ class CityNamesBundleTest {
             assertEquals(emptyList(), known.filter { it !in pairs }, "$language, gone")
             assertEquals(emptyList(), found.filter { (a, b) -> a[2] == b[2] }.map(::told), "$language, in one region")
         }
+    }
+
+    /**
+     * Two cities of one region that English calls alike each have a name, and not the same one. Where a file named the smaller
+     * alone, a person of the larger one typed that name and was offered the smaller, with nothing to say so: Persian had the
+     * Akbarpur by Kanpur and not the one 257 km east of it, Hindi and Bengali the Vijayapura by Bangalore and not the city that
+     * was Bijapur, 452 km away. The pairs still so are counted in the design document (`2026-09-10-taqwa-city-languages-design.md`).
+     */
+    @Test
+    fun namesakesOfOneRegionAreToldApart() {
+        val written = NAMESAKES.mapValues { (language, names) ->
+            val file = namePairs(language).toMap()
+            names.mapValues { (id, _) -> file[id] }
+        }
+        assertEquals(NAMESAKES, written)
     }
 
     /** The great-circle distance of two rows of `cities.csv` (id, name, region, country, code, latitude, longitude, zone). */
@@ -989,6 +1005,24 @@ class CityNamesBundleTest {
                 1279681, // Quxu: had Gonggar Xoi's
                 1857046, // Minoh: had Mino's
                 6648023, // Shuifu: had Xiangjiaba's
+            ),
+        )
+
+        /** Cities of one region that English calls alike, the larger first. */
+        val NAMESAKES = mapOf(
+            "bn" to mapOf(
+                1275701 to "বিজয়পুর", // Vijayapura, once Bijapur
+                1462711 to "বিজয়পুরা", // Vijayapura, by Bangalore
+            ),
+            "fa" to mapOf(
+                1279134 to "اکبرپور امبدکار نگار", // Akbarpur, Ambedkar Nagar
+                1279135 to "اکبرپور کانپور دیهات", // Akbarpur, Kanpur Dehat
+            ),
+            "hi" to mapOf(
+                1275701 to "विजयपुरा", // Vijayapura, once Bijapur
+                1462711 to "विजयपुरा देवनहल्ली", // Vijayapura, by Bangalore, in the taluk of Devanahalli
+                1258599 to "रामपुर", // Rampur
+                1258598 to "रामपुर मनिहारान", // Rampur Maniharan
             ),
         )
 

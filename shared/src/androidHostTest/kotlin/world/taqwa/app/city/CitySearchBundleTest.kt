@@ -371,6 +371,20 @@ class CitySearchBundleTest {
     }
 
     @Test
+    fun aNameTwoCitiesOfARegionShareFindsBothTheLargerFirst() = runTest {
+        // The smaller alone had a name, so a person of the larger one was offered the smaller only, and its prayer times:
+        // ten minutes late in Akbarpur, eight minutes early in Vijayapura.
+        for ((languageTag, query, larger, smaller) in listOf(
+            Searched("fa-IR", "اکبرپور", AKBARPUR, AKBARPUR_KANPUR_DEHAT), Searched("hi-IN", "विजयपुरा", VIJAYAPURA, VIJAYAPURA_DEVANAHALLI),
+            Searched("bn-BD", "বিজয়পুর", VIJAYAPURA, VIJAYAPURA_DEVANAHALLI),
+        )) {
+            assertEquals(listOf(larger, smaller), ids(languageTag, query), "$languageTag $query")
+        }
+        // Rampur was not found by its own name, but Rampur Hat and Rampur Maniharan were.
+        assertEquals(RAMPUR, ids("hi-IN", "रामपुर").first())
+    }
+
+    @Test
     fun aNameLeftAsItIsKeepsTheCityPeopleTypeFirst() = runTest {
         // The search puts the larger city first, not the whole name, so a longer right name would come before each of these:
         // Keelung's «كيلونغ» before Kiel, Kentron's before Kent, San Ramón de la Nueva Orán's before San Ramon, Suqian's before
@@ -451,6 +465,11 @@ class CitySearchBundleTest {
         const val SAN_RAMON = 5392593
         const val SOCHI = 491422
         const val SIVAS = 300619
+        const val AKBARPUR = 1279134
+        const val AKBARPUR_KANPUR_DEHAT = 1279135
+        const val VIJAYAPURA = 1275701
+        const val VIJAYAPURA_DEVANAHALLI = 1462711
+        const val RAMPUR = 1258599
 
         /** The plain he, the do-chashmi he, the plain he with a hamza and the round taa: every he an Urdu name holds. */
         const val HES = "\u06C1\u06BE\u06C2\u06C3"

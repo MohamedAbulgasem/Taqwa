@@ -99,6 +99,8 @@ DROPPED = {
 # the name as it was less what had been added to it (itself), or only how the name is said (ear). The search puts the larger
 # city first, not the whole name first, so a right name that begins with the whole name of another city whose people type
 # that language is not written: كيلونغ (Keelung) would come before Kiel (كيل), Sivastopol before Sivas.
+# Two cities of one region never read alike, so a word that tells them apart stays in a name (Akbarpur's district, in
+# Persian). Where the smaller alone has a name, it answers for the larger one too.
 NAME_FIXES = {
     "ar": {
         "89055": "البيضاء",  # Al Bayḑā’: GeoNames had قرية البيضاء
@@ -889,6 +891,7 @@ NAME_FIXES = {
         "1249978": "বেনটোটা",  # Bentota: had চেস্কে বুদেজোভিসে, České Budějovice, Czechia, 7,697 km (text)
         "1254331": "তিরুভাল্লুর",  # Tiruvallur: had তিরুভারুর, Thiruvarur, Tamil Nadu, 265 km (text)
         "1269406": "জলগাঁও জামোদ",  # Jalgaon Jamod: had জালগাঁও, Jalgaon, Maharashtra, 101 km (title)
+        "1275701": "বিজয়পুর",  # Vijayapura: had no name, and the smaller Vijayapura, 452 km, answered for it (label)
         "1275901": "ভিওয়ান্ডি",  # Bhiwandi: had ভিওয়াদি, Bhiwadi, Rajasthan, 1,063 km (title)
         "1788852": "শিনিং",  # Xining: had জিনিং, Jining, Shandong, 1,339 km (label)
         "1790630": "শিআন",  # Xi’an: had জিয়ান, Ji'an, Jiangxi, 982 km (title)
@@ -1154,6 +1157,7 @@ NAME_FIXES = {
         "866152": "اربونی",  # Erebuni: had دژ اربونی, the Erebuni fortress, a ruin and museum (label)
         "1263214": "میروت",  # Meerut: had مرتا, Merta, Rajasthan, 445 km (title)
         "1275716": "بیهار شریف",  # Bihār Sharīf: had بیهار, Bihar, the state (text)
+        "1279134": "اکبرپور امبدکار نگار",  # Akbarpur: had no name, and the smaller Akbarpur, 257 km, answered for it (title)
         "1279681": "چوشو",  # Quxu: had شوی, Gonggar Xoi, a village 10.6 km away (title)
         "1292507": "تانبیوزایات",  # Thanbyuzayat: had تاگونداینگ, Tagundaing, another village (text)
         "1854807": "ناگایو",  # Obita: had ناگانو, Nagano, 870 km (text)
@@ -1211,7 +1215,6 @@ NAME_FIXES = {
         "1262578": "مکتسر",  # Muktsar: had سری موکستار صاحیب (title)
         "1269920": "هوبلی",  # Hubballi: had هوبلی -دارودا (text)
         "1278676": "اناندپور",  # Anandpur: had اناندپور سهیب (itself)
-        "1279135": "اکبرپور",  # Akbarpur: had اکبرپور کنپور دهات (title)
         "1280281": "چامدو",  # Qamdo: had چنگوان چامدو (label)
         "1349452": "ساور",  # Savar: had ساور اوپازیلا (itself)
         "1564046": "ترانگ بانگ",  # Trảng Bàng: had منطقهٔ ترانگ بانگ (text)
@@ -1325,6 +1328,7 @@ NAME_FIXES = {
         "1274890": "چاکرادارپور",  # Chakradharpur: had چاکراشپور (files)
         "1275971": "بهلای",  # Bhilai: had بالای (title)
         "1277358": "بندی‌پورا",  # Bandipura: had بندپیورا (files)
+        "1279135": "اکبرپور کانپور دیهات",  # Akbarpur: had اکبرپور کنپور دهات; its district tells it from the larger Akbarpur (title)
         "1283546": "بیمشوار",  # Chari̇̄koṭ: had بیمسوار (title)
         "1492517": "شادرینسک",  # Shadrinsk: had شادرنیسک (title)
         "1502060": "کراسنواورالسک",  # Krasnoural’sk: had کراسنولاسک (ear)
@@ -1806,6 +1810,9 @@ NAME_FIXES = {
         "215976": "इलेबो",  # Ilebo: had कनंगा, Kananga, DR Congo, 267 km (label)
         "216449": "गांदाजीका",  # Gandajika: had इलेबो, Ilebo, DR Congo, 459 km (label)
         "1257093": "सावर",  # Sawar: had सरवाड़, Sarwar, bundled, 55 km (text)
+        "1258599": "रामपुर",  # Rāmpur: had no name, and रामपुर मनिहारान, Rampur Maniharan, 189 km, answered for it (label)
+        "1275701": "विजयपुरा",  # Vijayapura: had no name, and the smaller Vijayapura, 452 km, answered for it (text)
+        "1462711": "विजयपुरा देवनहल्ली",  # Vijayapura: had विजयपुरा, now the larger one's; Devanahalli is its taluk (itself)
         "1794903": "शीयान",  # Shiyan: had शियान, Xi'an, 248 km (text)
         "2224827": "न्गाउंडेरे",  # Ngaoundéré: had गोंडिया, Gondia, Maharashtra, India, 7,294 km (label)
         "2316748": "बोलोबो",  # Bolobo: had क्वामोउथ, Kwamouth, DR Congo, about 113 km (label)
