@@ -92,7 +92,8 @@ def clusters(text):
 
 class Line:
     """One of the centre's lines in one direction, as face-centre.py writes it: its font, size and
-    spacing, its box's x and width, and its baselines by style and the wearer's slots."""
+    spacing, its box's x and width, and its baselines by style and the wearer's slots: where the
+    font's metrics put them, and drawn, on the px the runtime draws them on (face-centre.py drawn_on())."""
 
     def __init__(self, name, rtl, system_dir, size=None):
         """size: one of ARCH_GREGORIAN_STEPS' sizes for Arch's right-to-left date, or one of PHRASE_STEPS'
@@ -109,6 +110,7 @@ class Line:
         r, tops, self.h = FC.centre_line(name, rtl, size)
         below = FC.baseline_below_middle([r])[0]
         self.baselines = {key: top + self.h / 2 + below for key, top in tops.items()}
+        self.drawn = {key: top + FC.drawn_on(self.h, r) for key, top in tops.items()}
         self.x, self.width = FC.LINE_BOX
         self.room = (self.width - GUARD) * self.size / r[1]   # as wide as the line may come, as drawn
 
@@ -483,7 +485,7 @@ def set_name(digit_set):
 
 # px the phrase and the time under it keep between their inks: the grain of the drawings they are measured
 # on, so that they do not touch there. The emulator draws them further apart than that: the nearest pair,
-# Persian's اقامهٔ صبح over کمتر از یک دقیقه on Arch with the wearer's slots filled, is 0.5 px apart by these
+# Persian's اقامهٔ صبح over کمتر از یک دقیقه on Arch with the wearer's slots filled, is 0.8 px apart by these
 # drawings and 2 px on emulator-5558's frame.
 APART = 0.25
 
@@ -560,10 +562,10 @@ def iqama_check(locales, sysdir, least):
 
         usual = list(countdowns(w.countdown, w.digits, hours=23))
         far, clear, near = (0.0, "", 0.0, ""), (float("inf"), ""), (float("inf"), "", "")
-        for place in sorted(everyday[w.rtl].baselines):
-            limit, longest = farthest(usual, everyday[w.rtl], everyday[w.rtl].baselines[place], most=40)
-            found = [farthest([p], line, line.baselines[place]) for p, line in phrases]
-            found.append(farthest(w.minutes, minutes[w.rtl], minutes[w.rtl].baselines[place]))
+        for place in sorted(everyday[w.rtl].drawn):
+            limit, longest = farthest(usual, everyday[w.rtl], everyday[w.rtl].drawn[place], most=40)
+            found = [farthest([p], line, line.drawn[place]) for p, line in phrases]
+            found.append(farthest(w.minutes, minutes[w.rtl], minutes[w.rtl].drawn[place]))
             for px, text in found:
                 if px > limit:
                     failures.append("%s (%s): its ink comes %.1f px from the face's centre on %s%s, farther than the"
@@ -572,16 +574,16 @@ def iqama_check(locales, sysdir, least):
             far = max(far, max(found) + (limit, longest))
             if place[0] == "arch":
                 for text, line in drawn_as:
-                    px = box_bound(text, line, line.baselines[place])
+                    px = box_bound(text, line, line.drawn[place])
                     if px < least + 0.5:
-                        px = exact(text, line, line.baselines[place])
+                        px = exact(text, line, line.drawn[place])
                     if px < least:
                         failures.append("%s (%s): %.1f px from Arch's lit stroke, under %g" % (text, who, px, least))
                     clear = min(clear, (px, text))
             for phrase, upper in phrases:
                 for text, lower in [(t, minutes[w.rtl]) for t in w.minutes] + [(w.soon, everyday[w.rtl])]:
-                    near = min(near, (H.apart(outline(phrase, upper)[1] + upper.baselines[place],
-                                              outline(text, lower)[0] + lower.baselines[place], 1 / SS), phrase, text))
+                    near = min(near, (H.apart(outline(phrase, upper)[1] + upper.drawn[place],
+                                              outline(text, lower)[0] + lower.drawn[place], 1 / SS), phrase, text))
         if near[0] < APART:
             failures.append("%s over %s (%s): %.1f px apart, under %g" % (near[1], near[2], who, near[0], APART))
         widest = max((layout(t, l)[0], t) for t, l in phrases)

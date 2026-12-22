@@ -399,14 +399,17 @@ class Drawn(collections.namedtuple("Drawn", "part alpha angle groups sources")):
         (font,) = self.part.iter("Font")
         return font.get("family"), round(float(font.get("size")) * self.scale(), 2), font.get("color"), font.get("letterSpacing")
 
-    def baseline(self):
-        """The line of a straight PartText of one Font: its box's middle and what the font's metrics add,
-        scaled about the part's pivot."""
+    def written(self):
+        """Where the metrics put the baseline of a straight PartText of one Font, px down its box."""
         (font,) = self.part.iter("Font")
-        height = float(self.part.get("height"))
-        written = height / 2 + D.FC.baseline_below_middle([(font.get("family"), float(font.get("size")))])[0]
-        pivot = height * float(self.part.get("pivotY", 0.5))
-        return self.get("y") + pivot + self.scale() * (written - pivot)
+        below, _ = D.FC.baseline_below_middle([(font.get("family"), float(font.get("size")))])
+        return float(self.part.get("height")) / 2 + below
+
+    def baseline(self):
+        """Where the runtime draws it, px down the face: on the nearest whole px of the box, scaled about
+        the part's pivot."""
+        pivot = float(self.part.get("height")) * float(self.part.get("pivotY", 0.5))
+        return self.get("y") + pivot + self.scale() * (math.floor(self.written() + 0.5) - pivot)
 
 
 def drawn(sources, ambient=False, path=D.FC.FACE_XML):
@@ -600,8 +603,8 @@ class TheWindowsLines(unittest.TestCase):
                 self.assertEqual(phrase.font(), (label.get("family"), round(float(label.get("size")), 2), ACCENT, label.get("letterSpacing")))
                 everyday = reading(drawn(moment(**case), ambient), LABEL, 0)[0]
                 below = D.FC.baseline_below_middle([(label.get("family"), float(label.get("size")))])[0]
-                line = everyday.get("y") + float(everyday.part.get("height")) / 2 + below
-                self.assertLess(abs(phrase.baseline() - line), 0.1)
+                line = everyday.get("y") + math.floor(float(everyday.part.get("height")) / 2 + below + 0.5)
+                self.assertAlmostEqual(phrase.baseline(), line, 2)
 
     def test_a_phrase_of_sixteen_characters_is_three_quarters_of_a_unit_smaller_on_the_same_line(self):
         for case, ambient in everywhere(CENTRE):
@@ -633,10 +636,20 @@ class TheWindowsLines(unittest.TestCase):
             for words in ("in 6 min", SOON):
                 with self.subTest(ambient=ambient, words=words, **case):
                     (count,) = reading(drawn(moment(iqama=10, count=words, **case), ambient), COUNT)
-                    self.assertLess(abs(count.baseline() - today.baseline()), 0.5)
+                    self.assertEqual(count.baseline(), today.baseline())
                     family, size, _, _ = count.font()
                     self.assertGreaterEqual(float(count.part.get("height")), D.FC.baseline_below_middle([(family, size)])[1])
                     self.assertEqual((count.part.get("x"), count.part.get("width")), (today.part.get("x"), today.part.get("width")))
+
+    def test_the_runtime_leaves_the_larger_countdown_the_tops_of_its_letters(self):
+        # It draws a baseline on the nearest whole px of the box, but makes room above it from where the
+        # metrics have it. Where that moves the line up, the letters' top row can be missing: the 6 of
+        # "بعد 6 د" lost it in boxes of 64, 66 ... 86 px, and in none of 65, 67 ... 87 (seen on
+        # emulator-5558).
+        for case, ambient in everywhere(CENTRE):
+            with self.subTest(ambient=ambient, **case):
+                (count,) = reading(drawn(moment(iqama=10, count="in 6 min", **case), ambient), COUNT)
+                self.assertGreaterEqual(count.written() % 1, 0.5)
 
     def test_a_slot_with_no_data_or_a_step_behind_shows_no_window(self):
         for style in STYLES:

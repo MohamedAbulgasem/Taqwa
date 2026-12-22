@@ -235,6 +235,13 @@ def baseline_below_middle(runs, which=0):
     return (asc - desc) / 2, tallest
 
 
+def drawn_on(height, r):
+    """The px of its box, height tall, that the runtime draws the baseline of a line of one run on: the
+    nearest whole one to where the font's metrics put it (single letters of these fonts, at eight sizes
+    in twelve heights each, on emulator-5558's frames, 22 December 2026)."""
+    return rnd(height / 2 + baseline_below_middle([r])[0])
+
+
 def box_for(baseline, runs, slack=4, which=0):
     """(top, height) of a PartText whose run [which] sits on baseline."""
     below, line = baseline_below_middle(runs, which)
@@ -493,9 +500,9 @@ def centre_line(name, rtl, size=None, colour=None):
     """The Gregorian line ("greg"), the countdown ("count"), or a window's phrase or minutes left
     ("phrase", "minutes") right to left or not: its run, its box's tops by (style, comps) as
     tops_for() gives them, and the box's height (the Latin boxes' as measured in Task 6, a window's
-    as its font needs). The phrase sits on the prayer line's baseline, and the minutes on the
-    countdown's, where that was measured. size: another size than CENTRE_LINE_FONT's, the baseline
-    kept (one of ARCH_GREGORIAN_STEPS'); colour: another colour than the line's own."""
+    as its font needs). The phrase is drawn on the px the prayer's name is, and the minutes on the
+    countdown's (drawn_on()). size: another size than CENTRE_LINE_FONT's, the baseline kept (one of
+    ARCH_GREGORIAN_STEPS'); colour: another colour than the line's own."""
     family, own, spacing = CENTRE_LINE_FONT[name][rtl]
     size = own if size is None else size
     said, param, line, latin_h = {"greg": ("#FF" + INK, "[COMPLICATION.TEXT]", "g", 42),
@@ -504,18 +511,22 @@ def centre_line(name, rtl, size=None, colour=None):
                                   "minutes": ("#FF" + INK, "[COMPLICATION.6.TEXT]", "c", None)}[name]
     r = run(family, size, colour or said, template="%s", params=[param], spacing=spacing)
     if name == "minutes":
+        # The runtime makes the room for a line's tops from where the metrics have its baseline. Where
+        # drawn_on() is up from there, the top row of the letters can be left out: in a box 72 px tall,
+        # 0.02 px up, the 6 of "بعد 6 د" lost it, and in one of 73, drawn 0.48 px down, it does not
+        # (the everyday countdown's boxes lose nothing). So the box is one whose baseline goes down.
         count, count_tops, count_h = centre_line("count", rtl)
-        line_at = count_h / 2 + baseline_below_middle([count])[0]
-        placed = {key: box_for(top + line_at, [r]) for key, top in count_tops.items()}
-        return r, {key: top for key, (top, _) in placed.items()}, placed[("ring", False)][1]
+        _, h = box_for(0, [r])
+        while drawn_on(h, r) < h / 2 + baseline_below_middle([r])[0]:
+            h += 1
+        return r, {key: top + drawn_on(count_h, count) - drawn_on(h, r) for key, top in count_tops.items()}, h
     tops, h = tops_for(name, [r], line)
     if name == "phrase":
-        # The runtime puts a text's baseline on a whole px of its box (29.48 on 29 and 29.91 on 30, on
-        # emulator-5558's frames). So the phrase takes the box of the prayer's name, whose baseline comes
-        # on its 30th px, made as much taller as puts the phrase's, written smaller, on that px too.
-        tops, h = tops_for(name, [LABEL_FONT[rtl]], line)
-        name_on = rnd(h / 2 + baseline_below_middle([LABEL_FONT[rtl]])[0])
-        while rnd(h / 2 + baseline_below_middle([r])[0]) < name_on:
+        # the box of the prayer's name, as much taller as puts the phrase, written smaller, on its px
+        name_font = LABEL_FONT[rtl]
+        tops, h = tops_for(name, [name_font], line)
+        name_on = drawn_on(h, name_font)
+        while drawn_on(h, r) < name_on:
             h += 1
     return r, tops, (h if rtl or latin_h is None else latin_h)
 
