@@ -35,15 +35,34 @@ internal fun spokenAyah(
     surah: Int,
     ayah: Int,
 ): AnnotatedString {
-    val spoken = translation?.let { SpeechText.withoutQuranText(translationKind, translationLanguage, surah, ayah, it) }
+    val spoken = spokenTranslation(translation, translationLanguage, translationKind, surah, ayah)
     return buildAnnotatedString {
         append(ayahLabel)
-        if (!spoken.isNullOrBlank()) {
+        if (spoken != null) {
             append(". ")
-            withStyle(SpanStyle(localeList = LocaleList(translationLanguage))) { append(spoken) }
+            append(spoken)
         }
     }
 }
+
+/**
+ * The translation's part of [spokenAyah] on its own, for a place that says which ayah it is beside
+ * it: a search result. Null when the text holds nothing but the Quran's own words.
+ */
+internal fun spokenTranslation(
+    translation: String?,
+    translationLanguage: String,
+    translationKind: TextKind,
+    surah: Int,
+    ayah: Int,
+): AnnotatedString? = translation
+    ?.let { SpeechText.withoutQuranText(translationKind, translationLanguage, surah, ayah, it) }
+    ?.takeIf { it.isNotBlank() }
+    ?.let { spokenIn(translationLanguage, it) }
+
+/** [text] tagged with [language], for a voice that speaks it. */
+private fun spokenIn(language: String, text: String): AnnotatedString =
+    buildAnnotatedString { withStyle(SpanStyle(localeList = LocaleList(language))) { append(text) } }
 
 /**
  * The first of the consecutive ayahs in [texts] that carry [ayah]'s text: [ayah] itself unless the

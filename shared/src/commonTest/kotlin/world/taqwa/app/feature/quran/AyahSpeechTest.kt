@@ -5,6 +5,8 @@ import world.taqwa.app.quran.TextKind
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class AyahSpeechTest {
@@ -119,5 +121,23 @@ class AyahSpeechTest {
         // As read-aloud groups a run: a missing ayah ends it, and an ayah with no text is its own.
         assertEquals(3, firstAyahSharing(mapOf(1 to turkishElifLamRa, 3 to turkishElifLamRa), 3))
         assertEquals(5, firstAyahSharing(hud, 5))
+    }
+
+    // ── The translation away from its ayah's card: under a search hit ─────────────────────────
+
+    @Test
+    fun aTranslationByItselfIsSpokenAsItsCardSpeaksIt() {
+        val spoken = assertNotNull(spokenTranslation(englishAlifLamRa, "en", TextKind.TRANSLATION, surah = 10, ayah = 1))
+        assertEquals(englishAlifLamRa.substringAfter(". "), spoken.text)
+        val run = spoken.spanStyles.single()
+        assertEquals(LocaleList("en"), run.item.localeList)
+        assertEquals(0 to spoken.text.length, run.start to run.end)
+    }
+
+    @Test
+    fun aTranslationWithNothingButTheQuransWordsIsNotSpokenAtAll() {
+        assertNull(spokenTranslation(urduAlifLamMeem, "ur", TextKind.TRANSLATION, surah = 2, ayah = 1))
+        assertNull(spokenTranslation(transliteratedOneTwo, "en", TextKind.TRANSLITERATION, surah = 1, ayah = 2))
+        assertNull(spokenTranslation(null, "en", TextKind.TRANSLATION, surah = 2, ayah = 255))
     }
 }
