@@ -338,6 +338,53 @@ class CitySearchBundleTest {
         assertEquals(listOf(SAHIWAL_NAMESAKE, SAHIWAL), ids("en", "sahiwal"))
     }
 
+    // WP73 (the names of the other eight languages), a delimited block.
+
+    @Test
+    fun aCitysNameNoLongerLeadsToTheCityThatHadIt() = runTest {
+        // Each query is the name of one city (its first result), which the file also gave another, far away: a person who typed
+        // Abadan's was offered Ibadan first, and Kananga's (which the list has no Hindi name for) only Ilebo.
+        for ((languageTag, query, own, other) in listOf(
+            Searched("fa-IR", "آبادان", ABADAN, IBADAN), Searched("ar-LY", "موسكو", MOSCOW, MESQUITE),
+            Searched("ar-LY", "وهران", ORAN, SAN_RAMON_DE_LA_NUEVA_ORAN), Searched("hi-IN", "कनंगा", null, ILEBO),
+            Searched("fr-FR", "Bahawalpur", BAHAWALPUR, BAHAWALNAGAR), Searched("tr-TR", "Yenişehir", YENISEHIR, LARISA),
+        )) {
+            val found = ids(languageTag, query)
+            assertEquals(own, found.firstOrNull(), "$languageTag $query: $found")
+            assertTrue(other !in found, "$languageTag $query: $found")
+        }
+        // Jalgaon and Jalgaon Jamod shared one Bengali name; now the shorter finds both, the city first.
+        assertEquals(listOf(JALGAON, JALGAON_JAMOD), ids("bn-BD", "জলগাঁও"))
+        assertEquals(listOf(JALGAON_JAMOD), ids("bn-BD", "জলগাঁও জামোদ"))
+    }
+
+    @Test
+    fun aCityIsFoundByItsOwnNameInEachLanguage() = runTest {
+        for ((languageTag, query, city) in listOf(
+            Triple("ar-LY", "الخرطوم", KHARTOUM), Triple("ar-LY", "البصرة", BASRA), Triple("ar-LY", "كولونيا", KOLN),
+            Triple("fa-IR", "ایبادان", IBADAN), Triple("bn-BD", "শিআন", XIAN), Triple("hi-IN", "सावर", SAWAR),
+            Triple("fr-FR", "Bahawalnagar", BAHAWALNAGAR), Triple("id-ID", "Cubatão", CUBATAO), Triple("tr-TR", "Larisa", LARISA),
+            Triple("ms-MY", "Marawi", MARAWI),
+        )) {
+            assertTrue(city in ids(languageTag, query), "$languageTag $query")
+        }
+    }
+
+    @Test
+    fun aNameLeftAsItIsKeepsTheCityPeopleTypeFirst() = runTest {
+        // The search puts the larger city first, not the whole name, so a longer right name would come before each of these:
+        // Keelung's «كيلونغ» before Kiel, Kentron's before Kent, San Ramón de la Nueva Orán's before San Ramon, Suqian's before
+        // Sochi, Sevastopol's "Sivastopol" before Sivas. Those cities keep the name they had, or none.
+        for ((languageTag, query, city) in listOf(
+            Triple("ar-LY", "كيل", KIEL), Triple("ar-LY", "كينت", KENT), Triple("ar-LY", "سان رامون", SAN_RAMON),
+            Triple("fa-IR", "سوچی", SOCHI), Triple("tr-TR", "Sivas", SIVAS),
+        )) {
+            assertEquals(city, ids(languageTag, query).first(), "$languageTag $query")
+        }
+    }
+
+    private data class Searched(val languageTag: String, val query: String, val own: Int?, val other: Int)
+
     private companion object {
         const val NO_MATCH = 4
 
@@ -382,6 +429,28 @@ class CitySearchBundleTest {
         const val BAHAWALNAGAR = 1183883
         const val SAHIWAL = 1166548
         const val SAHIWAL_NAMESAKE = 1166547
+        const val ABADAN = 145459
+        const val IBADAN = 2339354
+        const val MOSCOW = 524901
+        const val MESQUITE = 4710826
+        const val SAN_RAMON_DE_LA_NUEVA_ORAN = 3836620
+        const val ILEBO = 215976
+        const val YENISEHIR = 737611
+        const val LARISA = 258576
+        const val JALGAON = 1269407
+        const val JALGAON_JAMOD = 1269406
+        const val KHARTOUM = 379252
+        const val BASRA = 99532
+        const val KOLN = 2886242
+        const val XIAN = 1790630
+        const val SAWAR = 1257093
+        const val CUBATAO = 3465059
+        const val MARAWI = 1701053
+        const val KIEL = 2891122
+        const val KENT = 5799625
+        const val SAN_RAMON = 5392593
+        const val SOCHI = 491422
+        const val SIVAS = 300619
 
         /** The plain he, the do-chashmi he, the plain he with a hamza and the round taa: every he an Urdu name holds. */
         const val HES = "\u06C1\u06BE\u06C2\u06C3"

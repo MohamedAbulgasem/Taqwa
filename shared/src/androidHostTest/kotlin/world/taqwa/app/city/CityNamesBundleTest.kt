@@ -3,6 +3,11 @@ package world.taqwa.app.city
 import kotlinx.coroutines.test.runTest
 import java.io.File
 import java.text.Normalizer
+import kotlin.math.asin
+import kotlin.math.cos
+import kotlin.math.pow
+import kotlin.math.sin
+import kotlin.math.sqrt
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -755,6 +760,38 @@ class CityNamesBundleTest {
     }
 
     /**
+     * Two cities of one country that the list shows by one name are told apart by their region alone, and most such pairs were
+     * a fault: one city had the other's name (Mesquite, Texas, and Moscow, Idaho, in Arabic; Jalgaon Jamod and Jalgaon in
+     * Bengali). The pairs that are left are cities a language truly writes alike, each looked at and listed by hand in
+     * [WRITTEN_ALIKE]. A new pair fails here until somebody has looked at it, and so does a listed one that is gone. A city a
+     * language has no name for shows its English one. Not counted: cities called alike in English too, and those within 40 km.
+     */
+    @Test
+    fun twoFarCitiesOfACountryShareANameOnlyWhereTheLanguageWritesThemAlike() {
+        val cities = resource("cities.csv").readText().lineSequence().drop(1).filter { it.isNotBlank() }
+            .map { it.split(",") }.toList()
+        for ((language, known) in WRITTEN_ALIKE) {
+            val names = namePairs(language).toMap()
+            val found = cities
+                .groupBy { c -> c[4] to CityText.fold(names[c[0].toInt()] ?: c[1], language) }.values
+                .flatMap { alike -> alike.flatMapIndexed { i, a -> alike.drop(i + 1).map { b -> a to b } } }
+                .filter { (a, b) -> CityText.fold(a[1]) != CityText.fold(b[1]) && kilometres(a, b) > 40 }
+            fun told(pair: Pair<List<String>, List<String>>) = pair.toList().joinToString(" and ") { "${it[0]} ${it[1]}, ${it[2]}" }
+            val pairs = found.associateBy { (a, b) -> a[0].toInt() to b[0].toInt() }
+            assertEquals(emptyList(), pairs.filterKeys { it !in known }.values.map(::told), "$language, new")
+            assertEquals(emptyList(), known.filter { it !in pairs }, "$language, gone")
+            assertEquals(emptyList(), found.filter { (a, b) -> a[2] == b[2] }.map(::told), "$language, in one region")
+        }
+    }
+
+    /** The great-circle distance of two rows of `cities.csv` (id, name, region, country, code, latitude, longitude, zone). */
+    private fun kilometres(a: List<String>, b: List<String>): Double {
+        val (lat1, lon1, lat2, lon2) = listOf(a[5], a[6], b[5], b[6]).map { Math.toRadians(it.toDouble()) }
+        val h = sin((lat2 - lat1) / 2).pow(2) + cos(lat1) * cos(lat2) * sin((lon2 - lon1) / 2).pow(2)
+        return 12_742 * asin(sqrt(h))
+    }
+
+    /**
      * Each name is in the letters of its own language. GeoNames had Arabic names typed on a Persian keyboard (فوکویاما), names
      * in Latin letters in the Arabic and Bengali files, a hidden mark of the writing's direction behind some, and a comma with
      * a comment behind it. A few names hold digits (Marseille 10ème), an initial's full stop, a slash or brackets of their own.
@@ -957,5 +994,88 @@ class CityNamesBundleTest {
 
         /** Kentron, the middle of Yerevan, in the Arabic file. */
         const val KENTRON = 7670941
+
+        /**
+         * Cities of one country over 40 km apart that a language writes alike and English does not, the larger first, each looked
+         * at on 22 December 2026: two towns of one name spelt apart in English, or two names that sound alike in the language.
+         */
+        val WRITTEN_ALIKE: Map<String, Set<Pair<Int, Int>>> = mapOf(
+            "ar" to setOf(
+                5206379 to 4277241, // Pittsburgh and Pittsburg, Kansas
+                2911522 to 2911520, // Halle (Saale) and Halle, North Rhine-Westphalia
+                1861310 to 1864945, // Itami and Atami, Shizuoka
+                5359488 to 5097672, // Inglewood and Englewood, New Jersey
+                5369367 to 5802049, // Lynwood and Lynnwood, Washington
+                4166274 to 4080555, // North Port and Northport, Alabama
+                6822219 to 1863592, // Gujō and Gojō, Nara
+                4397962 to 5126555, // Mehlville and Melville, New York
+            ),
+            "bn" to emptySet(), // none since Jalgaon and Jalgaon Jamod have a name each
+            "fa" to setOf(
+                1785781 to 1785777, // Yulin and Yulinshi, Shaanxi
+                5263045 to 5740900, // Milwaukee and Milwaukie, Oregon
+                3523466 to 3996426, // Heroica Matamoros and Matamoros, Coahuila
+                5206379 to 4277241, // Pittsburgh and Pittsburg, Kansas
+                4956184 to 5177358, // Worcester and Wooster, Ohio
+                1857046 to 1857062, // Minoh and Mino, Gifu
+                5014051 to 8299577, // Warren and Warren Township, New Jersey
+                2982652 to 2983362, // Rouen and Roanne, Rhône-Alpes
+                4706057 to 5429522, // Lewisville and Louisville, Colorado
+                5097529 to 4669828, // Edison and Addison, Texas
+                4469160 to 4626334, // Greenville and Greeneville, Tennessee
+                4951257 to 4597919, // Somerville and Summerville, South Carolina
+                4751839 to 4508204, // Centreville and Centerville, Ohio
+                4751839 to 5772654, // Centreville and Centerville, Utah
+                4406831 to 7259034, // Saint Charles and St. Charles, Maryland
+                4580543 to 4626334, // Greenville and Greeneville, Tennessee
+                5063805 to 4147290, // Bellevue and Bellview, Florida
+                5175865 to 8299577, // Warren and Warren Township, New Jersey
+                5337696 to 4151352, // Claremont and Clermont, Florida
+                4428475 to 4626334, // Greenville and Greeneville, Tennessee
+                5218270 to 4791160, // Wayne and Vienna, Virginia
+                4397962 to 5126555, // Mehlville and Melville, New York
+                4695066 to 4626334, // Greenville and Greeneville, Tennessee
+            ),
+            "fr" to setOf(
+                1275701 to 1275700, // Vijayapura and Bījāpur, Chhattisgarh
+                2911522 to 2911520, // Halle (Saale) and Halle, North Rhine-Westphalia
+                2786578 to 2787356, // Sint-Niklaas and Saint-Nicolas, Wallonia
+            ),
+            "hi" to setOf(
+                1785781 to 1785777, // Yulin and Yulinshi, Shaanxi
+                1257845 to 1257851, // Saugor and Sāgar, Karnataka
+                1277214 to 1277216, // Bānswāra and Bānswāda, Telangana
+                1258744 to 1258637, // Closepet and Rāmnagar, Uttarakhand
+                1258744 to 1258642, // Closepet and Rāmnagar, Uttar Pradesh
+                5570160 to 5207728, // Redding and Reading, Pennsylvania
+                1860748 to 1859941, // Kashima-shi and Kashima, Saga
+                1510205 to 1510203, // Berëzovskiy and Beryozovsky, Sverdlovsk Oblast
+                1264433 to 1264436, // Mahārāganj and Mahārājgani, Bihar
+            ),
+            "id" to setOf(
+                2911522 to 2911520, // Halle (Saale) and Halle, North Rhine-Westphalia
+            ),
+            "ms" to setOf(
+                1785781 to 1785777, // Yulin and Yulinshi, Shaanxi
+                1812621 to 1809023, // Dongcun and Haiyang, Anhui
+                3523466 to 3996426, // Heroica Matamoros and Matamoros, Coahuila
+                1275701 to 1275700, // Vijayapura and Bījāpur, Chhattisgarh
+                4297999 to 4941935, // Lexington-Fayette and Lexington, Massachusetts
+                4297999 to 4585000, // Lexington-Fayette and Lexington, South Carolina
+                4297999 to 4475773, // Lexington-Fayette and Lexington, North Carolina
+                1257845 to 1257851, // Saugor and Sāgar, Karnataka
+                4026082 to 3979174, // Ciudad Lázaro Cárdenas and Lázaro Cárdenas, Baja California
+                1809467 to 1788406, // Guixi and Huayuan, Jiangxi
+                1860748 to 1859941, // Kashima-shi and Kashima, Saga
+                1854667 to 1854665, // Ogawa and Ogawamachi, Saitama
+                1269573 to 1269574, // Jagdīspur and Jagdīshpur, Uttar Pradesh
+                1854665 to 2111514, // Ogawamachi and Ogawa, Tochigi
+                608359 to 608362, // Shalqar and Shalkar, Atyrau Oblisi
+                1273191 to 10705043, // Deori Khās and Deori, Chhattisgarh
+            ),
+            "tr" to setOf(
+                293253 to 293254, // Jaffa and Yāfā, Northern District
+            ),
+        )
     }
 }
