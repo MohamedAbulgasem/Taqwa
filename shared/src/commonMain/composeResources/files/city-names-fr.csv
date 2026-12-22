@@ -1412,7 +1412,7 @@ id,name
 877401,Songea
 877747,Mtwara
 878281,Lindi
-879431,Chutes Victoria
+879431,Victoria Falls
 882009,Ruwa
 882599,Redcliff
 884979,Mutare
@@ -1427,7 +1427,7 @@ id,name
 894701,Bulawayo
 895061,Bindura
 895269,Beitbridge
-895953,Zambèze
+895953,Zambezi
 897045,Solwezi
 898912,Serenje
 898947,Senanga
@@ -1597,7 +1597,7 @@ id,name
 1070940,Tananarive
 1076105,Hell-Ville
 1076454,Andapa
-1078171,Vohibinany
+1078171,Brickaville (Vohibinany)
 1078553,Ampanihy
 1078966,Ampahana
 1079048,Ambovombe
@@ -1769,7 +1769,7 @@ id,name
 1182665,Bhera
 1182682,Bhawana
 1182787,Bhalwal
-1183883,Bahawâlpur
+1183883,Bahawalnagar
 1184845,Ahmedpur Sharqia
 1185099,Sylhet
 1185106,Jamalpur
@@ -2672,7 +2672,7 @@ id,name
 1787093,Yantai
 1787227,Yangzhou
 1787746,Yancheng
-1787824,Xuzhou
+1787824,Tongshan
 1788534,Xinyang
 1788852,Xining
 1789065,Ankang
@@ -3239,7 +3239,7 @@ id,name
 2269514,Castelo Branco
 2269594,Cascais
 2270380,Câmara de Lobos
-2270978,Tour de Belém
+2270978,Belém
 2270985,Béja
 2271071,Barreiro
 2271772,Amadora
@@ -3280,7 +3280,7 @@ id,name
 2294768,Tarkwa
 2294877,Tamale
 2294962,Agona Swedru
-2295458,Sékondi
+2295458,Sekondi-Takoradi
 2295672,Saltpond
 2295684,Salaga
 2296458,Kasoa
@@ -5245,7 +5245,7 @@ id,name
 3072649,Kroměříž
 3073371,Kolín
 3073699,Kladno
-3073789,Fryštát
+3073789,Karviná
 3073803,Karlovy Vary
 3074199,Jihlava
 3074603,Jablonec nad Nisou
@@ -5298,7 +5298,7 @@ id,name
 3088825,Płock
 3088972,Piotrków Trybunalski
 3089578,Pabianice
-3089658,Auschwitz
+3089658,Oświęcim
 3089684,Ostrów Wielkopolski
 3090048,Opole
 3090436,Nysa
@@ -5366,7 +5366,7 @@ id,name
 3109718,Santander
 3109981,Santa Coloma de Gramenet
 3110044,Saint-Sébastien
-3110458,El Escorial
+3110458,San Lorenzo de El Escorial
 3110519,Sant Joan Despí
 3110642,Sant Feliu de Llobregat
 3110834,Sant Boi de Llobregat
@@ -5898,7 +5898,7 @@ id,name
 3183719,Vlora
 3183875,Tirana
 3184081,Shkodër
-3184497,Pekin
+3184497,Peqin
 3184862,Lushnja
 3184935,Lezhe
 3185060,Kuchova
@@ -6049,7 +6049,7 @@ id,name
 3429577,Resistencia
 3429594,Reconquista
 3429652,Quilmes
-3429732,Porto Rico
+3429732,Puerto Rico
 3429777,Puerto Iguazú
 3429786,Puerto Esperanza
 3429886,Posadas
@@ -6149,7 +6149,7 @@ id,name
 3441894,Maldonado
 3442098,La Paz
 3442568,Fray Bentos
-3442585,Floride
+3442585,Florida
 3442727,Durazno
 3442750,Dolores
 3443013,Colonia del Sacramento
@@ -6509,7 +6509,7 @@ id,name
 3688689,Bogota
 3688928,Bello
 3689147,Barranquilla
-3689560,Arménie
+3689560,Armenia
 3689718,Arauca
 3690875,Virú
 3691094,Uchiza
@@ -6676,7 +6676,7 @@ id,name
 3866163,Alta Gracia
 3866465,Aimogasta
 3866496,Aguilares
-3867291,Philadelphie
+3867291,Filadelfia
 3868121,Viña del Mar
 3868626,Valparaiso
 3868707,Valdivia
@@ -7764,7 +7764,7 @@ id,name
 5372223,Menlo Park
 5372253,Merced
 5373327,Milpitas
-5373492,Mira Loma
+5373492,Jurupa Valley
 5373900,Modesto
 5374175,Monrovia
 5374361,Monterey
@@ -8000,7 +8000,7 @@ id,name
 5847486,Kailua
 5853992,Wahiawa
 5854686,Waipahu
-5855927,Baie de Hilo
+5855927,Hilo
 5856195,Honolulu
 5861187,Eagle River
 5861897,Fairbanks
@@ -8050,7 +8050,7 @@ id,name
 6077243,Montréal
 6085772,Nanaimo
 6087029,Nepean
-6087892,Chutes Niagara
+6087892,Niagara Falls
 6089692,Nord Delta
 6094817,Ottawa
 6113335,Prince Albert

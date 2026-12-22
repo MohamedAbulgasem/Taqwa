@@ -729,6 +729,31 @@ class CityNamesBundleTest {
         assertEquals(emptyList(), arabic)
     }
 
+    // WP73 (the names of the other eight languages), a delimited block.
+
+    /**
+     * The cities that had another place's name, by the file they had it in, each with its own: a person who typed the other
+     * place's name could take this city's prayer times for it (Persian gave Ibadan the name of Abadan, Arabic gave Mesquite
+     * that of Moscow). What each name was and what the right one rests on is in `tools/build-city-db.py` (`NAME_FIXES`, the
+     * WP73 blocks), and the Python test holds every other name put right that day (22 December 2026) to the files.
+     */
+    @Test
+    fun aCityThatHadAnotherPlacesNameHasItsOwn() {
+        for ((language, names) in ONCE_ANOTHER_PLACES) {
+            val file = namePairs(language).toMap()
+            assertEquals(emptyMap(), names.filter { (id, name) -> file[id] != name }.mapValues { (id, _) -> file[id] }, language)
+        }
+    }
+
+    /** Where no right name could be found, or it would answer for another city, the city has none and shows its English one. */
+    @Test
+    fun aCityWhoseNameWasAnotherPlacesAndWhoseOwnIsNotKnownHasNone() {
+        for ((language, ids) in NONE_FOR) {
+            val file = namePairs(language).toMap()
+            assertEquals(emptyMap(), ids.filter { it in file }.associateWith { file[it] }, language)
+        }
+    }
+
     private companion object {
         /** Urdu's alphabet, with its forms that carry a hamza (أ inside a word, ؤ, ئ, ۂ) and the round taa. */
         const val URDU_LETTERS = "ءآأؤئابپتٹثجچحخدڈذرڑزژسشصضطظعغفقکگلمنںوہۂۃھیے"
@@ -744,5 +769,154 @@ class CityNamesBundleTest {
 
         /** About 60 % of the 964 names (the Python test holds the same 600), so that a failed fetch cannot ship an empty file. */
         const val MALAY_FLOOR = 600
+
+        // WP73, a delimited block.
+
+        /** The cities that had another place's name in a file, each with its own. */
+        val ONCE_ANOTHER_PLACES = mapOf(
+            "ar" to mapOf(
+                147105 to "شوشا", // Shusha
+                354440 to "الصلاحات", // Aş Şalāḩāt
+                371760 to "كوستي", // Kosti
+                445694 to "عقرة", // 'Ākra
+                617026 to "أبوفيان", // Abovyan
+                1512770 to "سرداريا", // Sirdaryo
+                1624863 to "تانجونغ بينانغ", // Tanjung Pinang
+                1850396 to "تنري", // Tenri
+                2218840 to "بني وليد", // Bani Walid
+                2219701 to "العجيلات", // Al Ajaylat
+                2347283 to "مدينة بنين", // Benin City
+                2542051 to "المحمدية", // Mohammedia
+                2660119 to "كونيتس", // Köniz
+                2871983 to "مندن (زاورلند)", // Menden
+                3080231 to "زغورجيلتس", // Zgorzelec
+                3090048 to "أوبولي", // Opole
+                3454690 to "بولينيا", // Paulínia
+                3666304 to "فاليدوبار", // Valledupar
+                4361831 to "ماريلاند سيتي", // Maryland City
+                4362743 to "مونتجومري فيليج", // Montgomery Village
+                4710826 to "مسكيت", // Mesquite
+                4838524 to "ميريدن", // Meriden
+                4931482 to "بروكلاين", // Brookline
+                4958141 to "بيديفورد", // Biddeford
+                5373492 to "جوروبا فالي", // Jurupa Valley
+                6546693 to "بوجنيبة", // Boujniba
+                6822218 to "موتوسو", // Motosu
+                8374203 to "عرعرة النقب", // ‘Ar‘ara BaNegev
+                11837657 to "إيتشيكاوا", // Ichikawa
+            ),
+            "bn" to mapOf(
+                147105 to "শুশা", // Shusha
+                1193745 to "নগরনলুয়াকোট", // Nagar Naluākot
+                1249978 to "বেনটোটা", // Bentota
+                1254331 to "তিরুভাল্লুর", // Tiruvallur
+                1269406 to "জলগাঁও জামোদ", // Jalgaon Jamod
+                1275901 to "ভিওয়ান্ডি", // Bhiwandi
+                1788852 to "শিনিং", // Xining
+                1790630 to "শিআন", // Xi’an
+                7926419 to "পাওটানা হাট", // Paotana Hat
+                8096217 to "ইস্টভেল", // Eastvale
+            ),
+            "fa" to mapOf(
+                92138 to "القائم", // Al Qā’im
+                284572 to "عطاروت", // ‘Aţārūt
+                866152 to "اربونی", // Erebuni
+                1263214 to "میروت", // Meerut
+                1275716 to "بیهار شریف", // Bihār Sharīf
+                1279681 to "چوشو", // Quxu
+                1292507 to "تانبیوزایات", // Thanbyuzayat
+                1854807 to "ناگایو", // Obita
+                2068823 to "کالگورلی", // Kalgoorlie
+                2339354 to "ایبادان", // Ibadan
+                2429296 to "لای", // Laï
+                3982213 to "تکومان", // Tecomán
+                4003757 to "سیوداد بنیتو خوارس", // Ciudad Benito Juárez
+                4013708 to "سیوداد خوارس", // Ciudad Juárez
+                4377664 to "بلو اسپرینگز", // Blue Springs
+                4407237 to "سنت پیترز", // Saint Peters
+                4586523 to "مولدین", // Mauldin
+                5431710 to "مونتروز", // Montrose
+                6822182 to "یاچیو", // Yachiyo
+            ),
+            "fr" to mapOf(
+                879431 to "Victoria Falls", // Victoria Falls
+                895953 to "Zambezi", // Zambezi
+                1078171 to "Brickaville (Vohibinany)", // Ampasimanolotra
+                1183883 to "Bahawalnagar", // Bahawalnagar
+                1787824 to "Tongshan", // Tongshan
+                2270978 to "Belém", // Belém
+                2295458 to "Sekondi-Takoradi", // Sekondi-Takoradi
+                3073789 to "Karviná", // Karviná
+                3089658 to "Oświęcim", // Oświęcim
+                3110458 to "San Lorenzo de El Escorial", // San Lorenzo de El Escorial
+                3184497 to "Peqin", // Peqin
+                3429732 to "Puerto Rico", // Puerto Rico
+                3442585 to "Florida", // Florida
+                3689560 to "Armenia", // Armenia
+                3867291 to "Filadelfia", // Filadelfia
+                5373492 to "Jurupa Valley", // Jurupa Valley
+                5855927 to "Hilo", // Hilo
+                6087892 to "Niagara Falls", // Niagara Falls
+            ),
+            "hi" to mapOf(
+                215976 to "इलेबो", // Ilebo
+                216449 to "गांदाजीका", // Gandajika
+                1257093 to "सावर", // Sawar
+                1794903 to "शीयान", // Shiyan
+                2224827 to "न्गाउंडेरे", // Ngaoundéré
+                2316748 to "बोलोबो", // Bolobo
+                2325506 to "ओटान अयेग्बाजू", // Otan Ayegbaju
+                2556464 to "अज़रू", // Azrou
+                2778067 to "ग्रात्स", // Graz
+                2824801 to "ज़ुल्सबाख-रोज़ेनबर्ग", // Sulzbach-Rosenberg
+                5324200 to "एंटिओक", // Antioch
+                6185607 to "यॉर्कटन", // Yorkton
+            ),
+            "id" to mapOf(
+                147105 to "Shusha", // Shusha
+                1787824 to "Tongshan", // Tongshan
+                3429732 to "Puerto Rico", // Puerto Rico
+                3465059 to "Cubatão", // Cubatão
+            ),
+            "tr" to mapOf(
+                308224 to "Kemalpaşa", // Kemalpaşa
+                787157 to "İpek", // Pejë
+                3184497 to "Peklin", // Peqin
+                3429732 to "Puerto Rico", // Puerto Rico
+                3689560 to "Armenia", // Armenia
+            ),
+        )
+
+        /** Cities with no name in a file that once gave them another place's, and why. */
+        val NONE_FOR = mapOf(
+            "ar" to listOf(
+                3836620, // San Ramón de la Nueva Orán: had Oran's; its own would come before San Ramon, California
+            ),
+            "bn" to listOf(
+                1185108, // Shibganj: another, larger one has no Bengali name
+                1194041, // Mohammadpur: the one people mean is a part of Dhaka
+            ),
+            "fa" to listOf(
+                1257093, // Sawar: had Sarwar's
+                1594402, // An Khe: had An Tuc's
+                3534749, // San Germán: had Urbano Noris's
+                8504959, // Finlyandskiy: had the Finland Station's
+            ),
+            "hi" to listOf(
+                197335, // Upper Gilgil: had Gilgil's
+                1274468, // Chetwayi: had Chavakkad's
+                1514883, // Qayroqqum: had Guliston's
+                1786778, // Yezhou: had Ezhou's
+                2213695, // Qasr al Qarabulli: had Qasr Khiyar's
+                2400555, // Franceville: had Bolobo's
+                6648023, // Shuifu: had Xiangjiaba's
+            ),
+            "ms" to listOf(
+                1274468, // Chetwayi: had Chavakkad's
+                1279681, // Quxu: had Gonggar Xoi's
+                1857046, // Minoh: had Mino's
+                6648023, // Shuifu: had Xiangjiaba's
+            ),
+        )
     }
 }

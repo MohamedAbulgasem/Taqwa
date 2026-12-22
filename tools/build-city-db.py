@@ -90,6 +90,15 @@ DROPPED = {
 # A second pass the same day adds the fawiki or hiwiki title, less what a bracket or comma adds, where the label
 # adds a word for a city or a town the city's name does not have (PLACE_WORDS) or gives two forms with a slash,
 # and the title is the bare name.
+# The WP73 blocks (22 December 2026) put right names in the eight languages other than Urdu, whose GeoNames or Wikidata
+# name was another place's (a person who types the city's name then takes that place's prayer times), not the town's name,
+# held a comment, was in another alphabet or was misspelt. Readers went through every name a script found odd and the ones
+# that sound least like their city. Each line says what the file had and, last and in brackets, what the name rests on: the
+# title of the city's own article in that language's Wikipedia (title), Wikidata's label or an alias of it (label, alias),
+# the text of other articles there (text), the app's other files, which have it right (files), the English name (English),
+# the name as it was less what had been added to it (itself), or only how the name is said (ear). The search puts the larger
+# city first, not the whole name first, so a right name that begins with the whole name of another city whose people type
+# that language is not written: كيلونغ (Keelung) would come before Kiel (كيل), Sivastopol before Sivas.
 NAME_FIXES = {
     "ar": {
         "89055": "البيضاء",  # Al Bayḑā’: GeoNames had قرية البيضاء
@@ -142,6 +151,36 @@ NAME_FIXES = {
         "2538475": "الرباط",  # Rabat: GeoNames had رباط
         "3353383": "روندو",  # Rundu: GeoNames had رونdu
         "6167865": "تورنتو",  # Toronto: GeoNames had تورونتو
+        # WP73: another place's name.
+        "147105": "شوشا",  # Shusha: had سوسة, Sousse, Tunisia, 3,182 km (title)
+        "354440": "الصلاحات",  # Aş Şalāḩāt: had كفر الصلاحات, Kafr as-Salahat, another village of the same governorate (text)
+        "371760": "كوستي",  # Kosti: had ربك, Rabak, 9 km (title)
+        "445694": "عقرة",  # 'Ākra: had بيوك, Bayuk, a village of Sulaymaniyah Governorate (title)
+        "617026": "أبوفيان",  # Abovyan: had أبوفيان، أرارات, the tail names Ararat, where another Abovyan, a village, lies (title)
+        "1512770": "سرداريا",  # Sirdaryo: had سيحون, the river Syr Darya (title)
+        "1624863": "تانجونغ بينانغ",  # Tanjung Pinang: had تانجونغ, Tanjung, South Kalimantan, 1,265 km (text)
+        "1850396": "تنري",  # Tenri: had تيرني, Terni, Italy, 9,676 km (files)
+        "2218840": "بني وليد",  # Bani Walid: had قصر ليبيا, Qasr Libya, in the east of Libya, 705 km (title)
+        "2219701": "العجيلات",  # Al Ajaylat: had النقاط الخمس, An Nuqat al Khams, the district it lies in (title)
+        "2347283": "مدينة بنين",  # Benin City: had بنين, the country Benin (alias)
+        "2542051": "المحمدية",  # Mohammedia: had الهراويين, Lahraouyine, 21 km (title)
+        "2660119": "كونيتس",  # Köniz: had كوينز, Queens, New York, 6,260 km (ear)
+        "2871983": "مندن (زاورلند)",  # Menden: had مندن, which this list also gives Minden, 122 km (title)
+        "3080231": "زغورجيلتس",  # Zgorzelec: had غورلتس, Görlitz, Germany, on the other bank of the river, 2 km (title)
+        "3090048": "أوبولي",  # Opole: had أبولوسكي, the voivodeship (title)
+        "3454690": "بولينيا",  # Paulínia: had بباوليستا, Paulista, Pernambuco, 2,107 km, and misspelt (title)
+        "3666304": "فاليدوبار",  # Valledupar: had توربو, Turbo, Antioquia, 464 km (title)
+        "4361831": "ماريلاند سيتي",  # Maryland City: had ماريلند, reads as Maryland, the state it lies in (English)
+        "4362743": "مونتجومري فيليج",  # Montgomery Village: had مونتجومري, reads as Montgomery, Alabama, 1,116 km (files)
+        "4710826": "مسكيت",  # Mesquite: had موسكو, Moscow, Idaho, 2,322 km, and the Russian capital (title)
+        "4838524": "ميريدن",  # Meriden: had ميريديان, Meridian, Mississippi, 1,738 km, and Meridian, Idaho, 3,535 km (files)
+        "4931482": "بروكلاين",  # Brookline: had بروكلين, Brooklyn, New York, 301 km (ear)
+        "4958141": "بيديفورد",  # Biddeford: had بيدفورد, Bedford, Texas, 2,601 km (ear)
+        "5373492": "جوروبا فالي",  # Jurupa Valley: had ميرا لوما, Mira Loma, 3 km, today a part of the city (title)
+        "6546693": "بوجنيبة",  # Boujniba: had ابي الجعد (البلدية), Boujad, 38 km (title)
+        "6822218": "موتوسو",  # Motosu: had موتسو, Mutsu, 757 km (files)
+        "8374203": "عرعرة النقب",  # ‘Ar‘ara BaNegev: had عرعرة, ‘Ar‘ara, Haifa District, 149 km (title)
+        "11837657": "إيتشيكاوا",  # Ichikawa: had ايشيكاوا, Ishikawa (files)
     },
     "bn": {
         "250090": "জারকা",  # Zarqa: GeoNames had no Bengali name
@@ -202,6 +241,17 @@ NAME_FIXES = {
         "6075357": "মিসিসগা",  # Mississauga: GeoNames had no Bengali name
         "6167865": "টরন্টো",  # Toronto: misspelt
         "7483813": "নাটোর",  # Natore: GeoNames had Nātor
+        # WP73: another place's name.
+        "147105": "শুশা",  # Shusha: had সুসা, Sousse, Tunisia (text)
+        "1193745": "নগরনলুয়াকোট",  # Nagar Naluākot: had সুটরিয়া, Sutria, another village of the same union, a few km (text)
+        "1249978": "বেনটোটা",  # Bentota: had চেস্কে বুদেজোভিসে, České Budějovice, Czechia, 7,697 km (text)
+        "1254331": "তিরুভাল্লুর",  # Tiruvallur: had তিরুভারুর, Thiruvarur, Tamil Nadu, 265 km (text)
+        "1269406": "জলগাঁও জামোদ",  # Jalgaon Jamod: had জালগাঁও, Jalgaon, Maharashtra, 101 km (title)
+        "1275901": "ভিওয়ান্ডি",  # Bhiwandi: had ভিওয়াদি, Bhiwadi, Rajasthan, 1,063 km (title)
+        "1788852": "শিনিং",  # Xining: had জিনিং, Jining, Shandong, 1,339 km (label)
+        "1790630": "শিআন",  # Xi’an: had জিয়ান, Ji'an, Jiangxi, 982 km (title)
+        "7926419": "পাওটানা হাট",  # Paotana Hat: had Shibdeb, another village of the same union, a few km (text)
+        "8096217": "ইস্টভেল",  # Eastvale: had ডেন্টন, Denton, Texas, 1,891 km (text)
     },
     "fa": {
         # Abu Ghraib: Wikidata's label (Q335021) is ابو قرایب; the label writes it with qaf, Persian writes ghayn.
@@ -373,10 +423,49 @@ NAME_FIXES = {
         # South Tangerang: Wikidata's label (Q10128) is جنوب تانگرنگ; the label puts south first as a noun (jonub);
         # the title is the Persian form. This is fawiki's title (read 5 Dec 2026).
         "8581443": "تانگرانگ جنوبی",
+        # WP73: another place's name.
+        "92138": "القائم",  # Al Qā’im: had حصیبه, Husaybah, the next town (label)
+        "284572": "عطاروت",  # ‘Aţārūt: had قلندیا, Qalandia, the village 1.0 km away (text)
+        "866152": "اربونی",  # Erebuni: had دژ اربونی, the Erebuni fortress, a ruin and museum (label)
+        "1263214": "میروت",  # Meerut: had مرتا, Merta, Rajasthan, 445 km (title)
+        "1275716": "بیهار شریف",  # Bihār Sharīf: had بیهار, Bihar, the state (text)
+        "1279681": "چوشو",  # Quxu: had شوی, Gonggar Xoi, a village 10.6 km away (title)
+        "1292507": "تانبیوزایات",  # Thanbyuzayat: had تاگونداینگ, Tagundaing, another village (text)
+        "1854807": "ناگایو",  # Obita: had ناگانو, Nagano, 870 km (text)
+        "2068823": "کالگورلی",  # Kalgoorlie: had گلدفیلدز-اسپرانس, Goldfields-Esperance, the region around it (title)
+        "2339354": "ایبادان",  # Ibadan: had ابادان, Abadan, Khuzestan, Iran, 5,275 km (title)
+        "2429296": "لای",  # Laï: had لادی, Lodi, New Jersey, 9,357 km (title)
+        "3982213": "تکومان",  # Tecomán: had کاندواکان, Cunduacán, Tabasco, 1,133 km (text)
+        "4003757": "سیوداد بنیتو خوارس",  # Ciudad Benito Juárez: had خوارز, reads as Ciudad Juárez, Chihuahua, 917 km (title)
+        "4013708": "سیوداد خوارس",  # Ciudad Juárez: had no name (title)
+        "4377664": "بلو اسپرینگز",  # Blue Springs: had سنت پیترز, Saint Peters, Missouri, 317 km (title)
+        "4407237": "سنت پیترز",  # Saint Peters: had بلو اسپرینگز, Blue Springs, Missouri, 317 km (title)
+        "4586523": "مولدین",  # Mauldin: had ملدن, Malden, Massachusetts, 1,293 km (files)
+        "5431710": "مونتروز",  # Montrose: had مونترو, Montreux, Switzerland, 8,564 km (files)
+        "6822182": "یاچیو",  # Yachiyo: had یاشیو, Yashio, Saitama, 28 km (title)
     },
     "fr": {
         "359783": "Assiout",  # Assiut: GeoNames had no French name
         "1736376": "Kota Bharu",  # GeoNames had the variant Kota Bahru
+        # WP73: another place's name.
+        "879431": "Victoria Falls",  # Victoria Falls: had Chutes Victoria, the waterfall (title)
+        "895953": "Zambezi",  # Zambezi: had Zambèze, the river (label)
+        "1078171": "Brickaville (Vohibinany)",  # Ampasimanolotra: had Vohibinany, a name of its own beside it, 163 km (alias)
+        "1183883": "Bahawalnagar",  # Bahawalnagar: had Bahawâlpur, 166 km (title)
+        "1787824": "Tongshan",  # Tongshan: had Xuzhou, 12 km (title)
+        "2270978": "Belém",  # Belém: had Tour de Belém, the tower (title)
+        "2295458": "Sekondi-Takoradi",  # Sekondi-Takoradi: had Sékondi, 5 km, a row of its own (alias)
+        "3073789": "Karviná",  # Karviná: had Fryštát, a quarter of the town (title)
+        "3089658": "Oświęcim",  # Oświęcim: had Auschwitz, in French this name is the camp (title)
+        "3110458": "San Lorenzo de El Escorial",  # San Lorenzo de El Escorial: had El Escorial, 2 km, a row of its own (label)
+        "3184497": "Peqin",  # Peqin: had Pekin, Beijing, 7,700 km, but for an accent (title)
+        "3429732": "Puerto Rico",  # Puerto Rico: had Porto Rico, the island, in French, 5,174 km (title)
+        "3442585": "Florida",  # Florida: had Floride, the US state, in French (title)
+        "3689560": "Armenia",  # Armenia: had Arménie, the country, in French (label)
+        "3867291": "Filadelfia",  # Filadelfia: had Philadelphie, Philadelphia, United States, 7,102 km (title)
+        "5373492": "Jurupa Valley",  # Jurupa Valley: had Mira Loma, 3 km, today a part of the city (title)
+        "5855927": "Hilo",  # Hilo: had Baie de Hilo, the bay it lies on (title)
+        "6087892": "Niagara Falls",  # Niagara Falls: had Chutes Niagara, the waterfall (title)
     },
     "hi": {
         # Tabuk: Wikidata's label (Q244232) is तबुक, सऊदी अरब, the city less what follows its comma; hiwiki has no article.
@@ -528,6 +617,19 @@ NAME_FIXES = {
         # Gadag-Betageri: Wikidata's label (Q522115) is गडग; the label leaves out Betageri. This is hiwiki's title
         # (read 5 Dec 2026).
         "8740017": "गदग-बेटगेरी",
+        # WP73: another place's name.
+        "215976": "इलेबो",  # Ilebo: had कनंगा, Kananga, DR Congo, 267 km (label)
+        "216449": "गांदाजीका",  # Gandajika: had इलेबो, Ilebo, DR Congo, 459 km (label)
+        "1257093": "सावर",  # Sawar: had सरवाड़, Sarwar, bundled, 55 km (text)
+        "1794903": "शीयान",  # Shiyan: had शियान, Xi'an, 248 km (text)
+        "2224827": "न्गाउंडेरे",  # Ngaoundéré: had गोंडिया, Gondia, Maharashtra, India, 7,294 km (label)
+        "2316748": "बोलोबो",  # Bolobo: had क्वामोउथ, Kwamouth, DR Congo, about 113 km (label)
+        "2325506": "ओटान अयेग्बाजू",  # Otan Ayegbaju: had ओटा, Ota, Ogun State, 222 km (label)
+        "2556464": "अज़रू",  # Azrou: had एज़ोव, reads as Azov, Russia, 4,016 km (files)
+        "2778067": "ग्रात्स",  # Graz: had इनेरे श्टाट, Innere Stadt, the inner district of Graz (text)
+        "2824801": "ज़ुल्सबाख-रोज़ेनबर्ग",  # Sulzbach-Rosenberg: had ज़ुल्सबाख, Sulzbach, Saarland, 340 km (files)
+        "5324200": "एंटिओक",  # Antioch: had अन्ताकिया, ancient Antioch (Antakya), Turkey, 11,458 km (text)
+        "6185607": "यॉर्कटन",  # Yorkton: had यॉर्कटाउन, Yorktown, another North American name (label)
     },
     "id": {
         "359783": "Asyut",  # Assiut: GeoNames had no Indonesian name
@@ -544,6 +646,11 @@ NAME_FIXES = {
         # Brussels: GeoNames had Brusel. Brussel is idwiki's title on the Capital Region's item (Q240); the
         # city's own item (Q239) is labelled Kota Brussel.
         "2800866": "Brussel",
+        # WP73: another place's name.
+        "147105": "Shusha",  # Shusha: had Susa, the ancient city in Iran and an Italian town (title)
+        "1787824": "Tongshan",  # Tongshan: had Xuzhou, 12 km (label)
+        "3429732": "Puerto Rico",  # Puerto Rico: had Puerto Riko, Puerto Rico, the island, 5,174 km (text)
+        "3465059": "Cubatão",  # Cubatão: had Kuba, Cuba, the country (Kuba in Indonesian) (title)
     },
     "tr": {
         "107304": "Büreyde",  # Buraydah: GeoNames had Burayda
@@ -556,6 +663,12 @@ NAME_FIXES = {
         "2553604": "Kazablanka",  # Casablanca: GeoNames had the Ottoman form
         "2561668": "Agadir",  # GeoNames had ğ for its g
         "2803138": "Anvers",  # Antwerp: GeoNames had the English name
+        # WP73: another place's name.
+        "308224": "Kemalpaşa",  # Kemalpaşa: had Karabel, a mountain pass south of the town (title)
+        "787157": "İpek",  # Pejë: had Peç, Pécs, Hungary, 413 km (title)
+        "3184497": "Peklin",  # Peqin: had Pekin, Beijing (Pekin in Turkish), 7,700 km (title)
+        "3429732": "Puerto Rico",  # Puerto Rico: had Porto Riko, the island of Puerto Rico, 5,174 km (text)
+        "3689560": "Armenia",  # Armenia: had Ermenistan, Armenia, the country, 12,163 km (title)
     },
     "ur": {
         "101628": "تبوک",  # Tabuk: GeoNames had ", Saudi Arabia" after it
@@ -723,8 +836,17 @@ def alt_names_lines(local: str | None):
 # name no longer is (Manas labelled Jalal-Abad), a part of the city or a place beside it, or a spelling too far from
 # the name to read as it. Each was judged on 5 December 2026 from the item's labels, its fawiki or hiwiki title and the
 # city's English name; where the right name was certain it is in NAME_FIXES instead. No id may be in both. A name GeoNames
-# would give a city is dropped the same way (finished_names).
+# would give a city is dropped the same way (ar, bn: finished_names).
 NAME_DROPS = {
+    "ar": {
+        # WP73 (22 December 2026).
+        "3836620": "San Ramon de la Nueva Oran: GeoNames had Oran's name, the Algerian city's; the right one would come before San Ramon in California for a person who types that",
+    },
+    "bn": {
+        # WP73 (22 December 2026).
+        "1185108": "Shibganj: GeoNames had it in Latin letters; the larger Shibganj, 123 km away in the same division, has no Bengali name, and this one would answer for it",
+        "1194041": "Mohammadpur: GeoNames had it in Latin letters; the well-known one is a part of Dhaka, 224 km away and not in the list, and this one would answer for it",
+    },
     "fa": {
         "41428": "Padegan-e Manjil: the label names a marines' training centre",
         "1200109": "Gazipur: its own item's label writes Qazi with qaf; the name is Ghazi",
@@ -739,6 +861,11 @@ NAME_DROPS = {
         "1817993": "Anqing: the label and title read Anging",
         "2037346": "Fuxin: the label reads Faksin, the pinyin x read as ks",
         "11995100": "Bazhong: its own item's label reads Bazhang",
+        # WP73 (22 December 2026).
+        "1257093": "Sawar: the label is Sarwar, a town 55 km away; the item is Sarwar's",
+        "1594402": "An Khe: the item and its label are An Tuc's, a commune about 560 km away",
+        "3534749": "San German: the label is Urbano Noris, the municipality around it",
+        "8504959": "Finlyandskiy: the item and its label are the Finland Station's",
     },
     "hi": {
         "63795": "Burao: the label writes the letter RRA (U+0931), which Hindi does not use, and NFC keeps it composed",
@@ -789,6 +916,14 @@ NAME_DROPS = {
         "4005492": "Guadalupe: the label reads Gurlupe",
         "6992326": "Mohali: the label is Ajitgarh, another name",
         "10630003": "Xuzhou: the label (Suzhou) is neither city's name",
+        # WP73 (22 December 2026).
+        "197335": "Upper Gilgil: the label is Gilgil, a town 33 km away",
+        "1274468": "Chetwayi: the label is Chavakkad, the municipality beside it",
+        "1514883": "Qayroqqum: the label is Guliston, the town's new name and that of a city in Uzbekistan 90 km away",
+        "1786778": "Yezhou: the label leaves out the y and reads as Ezhou, 490 km away",
+        "2213695": "Qasr al Qarabulli: the label is Qasr Khiyar, a town beside it",
+        "2400555": "Franceville: the label is Bolobo, a town in the DR Congo 300 km away",
+        "6648023": "Shuifu: the item and its label are Xiangjiaba's, a town 10 km away",
     },
     # Malay: the label is not the city's name, or the website's own checked name (site/cities.tsv, 4 December 2026)
     # is the English one and the file must not say otherwise. Each was judged on 18 December 2026 from the item's
@@ -836,6 +971,11 @@ NAME_DROPS = {
         "1272375": "Doraha: the label reads Daroha",
         "294098": "Nazareth: the label reads Nazerath",
         "3868626": "Valparaiso: the label reads Balparaiso",
+        # WP73 (22 December 2026).
+        "1274468": "Chetwayi: the label is Chavakkad, the municipality beside it",
+        "1279681": "Quxu: the label is Gonggar Xoi, a town 11 km away",
+        "1857046": "Minoh: the label is Mino, a city in Gifu 153 km away",
+        "6648023": "Shuifu: the item and its label are Xiangjiaba's, a town 10 km away",
     },
 }
 
