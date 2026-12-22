@@ -71,18 +71,20 @@ class AppContainer {
     val adhkarStore: AdhkarStore by lazy { DataStoreAdhkarStore(dataStore) }
     val cityRepository = CityRepository(
         loadCsv = { Res.readBytes("files/cities.csv").decodeToString() },
-        // `Res.readBytes` throws rather than returning null for a file that is not bundled, and
-        // the six name files cover only six of the languages the app can be read in.
-        loadNames = { language ->
-            try {
-                Res.readBytes("files/city-names-$language.csv").decodeToString()
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (missing: Exception) {
-                null
-            }
-        },
+        loadNames = { language -> bundledText("files/city-names-$language.csv") },
+        loadOtherNames = { bundledText("files/city-other-names.csv") },
     )
+
+    /** A bundled text file, or null when the app has none there: `Res.readBytes` throws for one it lacks. */
+    private suspend fun bundledText(path: String): String? =
+        try {
+            Res.readBytes(path).decodeToString()
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (missing: Exception) {
+            null
+        }
+
     val quranRepository by lazy { QuranRepository() }
 
     /**

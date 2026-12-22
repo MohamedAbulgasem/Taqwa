@@ -274,4 +274,129 @@ class CityRepositoryTest {
         assertEquals("London", r.displayName(2643743))
         assertEquals("London", r.search("london").first().displayName)
     }
+
+    // WP74 (a city's other names), a delimited block.
+
+    private val worldCsv = """
+        id,name,region,country,countryCode,lat,lon,tz
+        1275339,Mumbai,Maharashtra,India,IN,19.07283,72.88261,Asia/Kolkata
+        2867714,Munich,Bavaria,Germany,DE,48.13743,11.57549,Europe/Berlin
+        104515,Makkah,Mecca Region,Saudi Arabia,SA,21.42664,39.82563,Asia/Riyadh
+        1170295,Mirpur Khas,Sindh,Pakistan,PK,25.5276,69.01255,Asia/Karachi
+        1169027,New Mirpur City,Azad Kashmir,Pakistan,PK,33.14782,73.75187,Asia/Karachi
+        1137168,Khanabad,Kunduz,Afghanistan,AF,36.68304,69.11279,Asia/Kabul
+        1,Old Mirpur,,Freedonia,FD,10.0,10.0,Etc/UTC
+        2,Mirpurton,,Freedonia,FD,11.0,10.0,Etc/UTC
+    """.trimIndent()
+
+    private val worldOtherNames = """
+        language,id,name
+        ar,104515,مكة المشرفة
+        en,104515,Mecca
+        en,104515,Mekka
+        en,1169027,Mirpur
+        en,1275339,Bombay
+        en,2867714,München
+        fa,1137168,خان${'\u200C'}آباد
+        ur,1275339,بمبئی
+    """.trimIndent()
+
+    private var otherNamesRead = 0
+
+    /** The cities above, with [otherNames] for the file of other names, and Arabic's name for Makkah alone. */
+    private fun world(otherNames: String? = worldOtherNames) = CityRepository(
+        loadCsv = { worldCsv },
+        loadNames = { language -> if (language == "ar") "id,name\n104515,مكة المكرمة" else null },
+        loadOtherNames = {
+            otherNamesRead++
+            otherNames
+        },
+    )
+
+    private fun List<City>.names() = map { it.name }
+
+    @Test
+    fun aCityIsFoundByAnotherNameAndItsRowShowsItsOwn() = runTest {
+        val r = world()
+        for (typed in listOf("Mecca", "mecca", "mec", "MEKKA")) {
+            val makkah = r.search(typed).single()
+            assertEquals("Makkah", makkah.displayName, typed)
+            assertNull(makkah.localizedName, typed)
+            assertEquals(r.search("makkah").single(), makkah, typed)
+        }
+        assertEquals(listOf("Mumbai"), r.search("Bombay").names())
+        // Nothing else reads the other names: the name of a city, and the nearest one's, are the list's.
+        assertEquals("Makkah", r.displayName(104515))
+        assertEquals("Makkah", r.loadedDisplayName(104515))
+        assertEquals("Mumbai", r.nearest(19.0, 72.8)?.displayName)
+    }
+
+    @Test
+    fun anEnglishOtherNameWorksInEveryLanguageAndAnotherLanguagesOnlyInItsOwn() = runTest {
+        val r = world()
+        for (languageTag in listOf("en-GB", "ar-LY", "tr-TR", "ur-PK", "de-DE")) {
+            r.setLanguage(languageTag)
+            assertEquals(listOf("Makkah"), r.search("mecca").names(), languageTag)
+        }
+        r.setLanguage("ar")
+        assertEquals("مكة المكرمة", r.search("mecca").single().displayName)
+        assertEquals(listOf("Makkah"), r.search("مكه المشرفه").names())
+        assertTrue(r.search("بمبئی").isEmpty(), "Urdu's name for Mumbai, under Arabic")
+        r.setLanguage("ur")
+        assertEquals(listOf("Mumbai"), r.search("بمبئی").names())
+        assertTrue(r.search("مكة المشرفة").isEmpty(), "Arabic's name for Makkah, under Urdu")
+        r.setLanguage("en")
+        assertTrue(r.search("بمبئی").isEmpty(), "Urdu's name for Mumbai, under English")
+    }
+
+    @Test
+    fun anOtherNameIsFoldedAsItsLanguagesNamesAre() = runTest {
+        val r = world()
+        for (typed in listOf("München", "munchen", "MÜNCHEN")) assertEquals(listOf("Munich"), r.search(typed).names(), typed)
+        r.setLanguage("fa")
+        assertEquals(listOf("Munich"), r.search("munchen").names())
+        // Persian's, with its non-joiner, without it, with a space for it, and with a plain alef.
+        for (typed in listOf("خان\u200Cآباد", "خانآباد", "خان آباد", "خان\u200Cاباد")) {
+            assertEquals(listOf("Khanabad"), r.search(typed).names(), typed)
+        }
+    }
+
+    @Test
+    fun aCityIsListedOnceAtTheBetterTierOfAllItsNamesAndInTheListsOrder() = runTest {
+        // "mirpur" starts Mirpur Khas and Mirpurton; it is a later word of New Mirpur City, which its other name brings
+        // up between the two, and of Old Mirpur, which has no other name and stays below them.
+        assertEquals(listOf("Mirpur Khas", "New Mirpur City", "Mirpurton", "Old Mirpur"), world().search("mirpur").names())
+        assertEquals(listOf("Mirpur Khas", "Mirpurton", "New Mirpur City", "Old Mirpur"), world(otherNames = null).search("mirpur").names())
+        // Found by its own name and by both of its others ("m"): once, where the list has it.
+        assertEquals(
+            listOf("Mumbai", "Munich", "Makkah", "Mirpur Khas", "New Mirpur City", "Mirpurton", "Old Mirpur"),
+            world().search("m").names(),
+        )
+        assertEquals(listOf("Mumbai", "Munich"), world().search("m", limit = 2).names())
+    }
+
+    @Test
+    fun theOtherNamesAreReadOnceForALanguage() = runTest {
+        val r = world()
+        r.search("mecca")
+        r.search("bombay")
+        r.setLanguage("en-US")
+        r.search("mecca")
+        assertEquals(1, otherNamesRead)
+        r.setLanguage("ar")
+        r.search("mecca")
+        r.setLanguage("ar-EG")
+        r.search("mecca")
+        assertEquals(2, otherNamesRead)
+    }
+
+    @Test
+    fun withoutTheFileOrWithARowItCannotReadTheSearchIsAsItWas() = runTest {
+        for (file in listOf(null, "", "language,id,name", "language,id,name\n\nen,104515\nen,x,Mecca\nen,104515,\nen,77,Atlantis\nxx,104515,Mecca")) {
+            val r = world(file)
+            assertTrue(r.search("mecca").isEmpty(), "$file")
+            assertTrue(r.search("atlantis").isEmpty(), "$file")
+            assertEquals(listOf("Makkah"), r.search("makkah").names(), "$file")
+        }
+    }
 }

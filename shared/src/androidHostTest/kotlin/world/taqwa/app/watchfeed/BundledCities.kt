@@ -20,6 +20,7 @@ internal object BundledCities {
     fun repository(): CityRepository = CityRepository(
         loadCsv = { File(files(), "cities.csv").readText() },
         loadNames = { language -> File(files(), "city-names-$language.csv").takeIf { it.exists() }?.readText() },
+        loadOtherNames = { File(files(), "city-other-names.csv").readText() },
     )
 
     /** Every name the bundle holds: the list's own, then each language's. */

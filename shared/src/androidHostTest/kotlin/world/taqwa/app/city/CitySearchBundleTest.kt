@@ -24,7 +24,14 @@ class CitySearchBundleTest {
     private val repo = CityRepository(
         loadCsv = { File(files(), "cities.csv").readText() },
         loadNames = { language -> File(files(), "city-names-$language.csv").readText() },
+        loadOtherNames = { File(files(), "city-other-names.csv").readText() },
     )
+
+    /** The other names a search under [language] reads, folded, by city: English's, and the language's own (WP74). */
+    private fun otherNames(language: String): Map<Int, List<String>> =
+        File(files(), "city-other-names.csv").readLines().drop(1).filter { it.isNotBlank() }.map { it.split(',', limit = 3) }
+            .filter { it[0] == "en" || it[0] == language }
+            .groupBy({ it[1].toInt() }, { CityText.fold(it[2], if (it[0] == "en") "" else language) })
 
     /** Each bundled city's place in the list (population descending), by id: the order inside a tier. */
     private val rowOf: Map<Int, Int> by lazy {
@@ -85,8 +92,8 @@ class CitySearchBundleTest {
 
     /**
      * The order the KDoc promises, checked result by result against the rule itself: each result's tier from its
-     * two names, then its place in the list, must rise from one result to the next. A prefix match below a word or
-     * spaceless one, a tier out of the list's order or a city listed twice each break the rise.
+     * names, its other ones among them, then its place in the list, must rise from one result to the next. A prefix match
+     * below a word or spaceless one, a tier out of the list's order or a city listed twice each break the rise.
      */
     @Test
     fun aPrefixMatchIsNeverPushedBelowAWordOrSpacelessMatch() = runTest {
@@ -94,9 +101,10 @@ class CitySearchBundleTest {
             repo.setLanguage(languageTag)
             val language = languageTag.substringBefore('-').lowercase()
             val q = CityText.fold(query, language)
+            val others = otherNames(language)
             val order = repo.search(query, limit = 300).map { city ->
-                val local = city.localizedName?.let { tier(CityText.fold(it, language), q) } ?: NO_MATCH
-                minOf(tier(city.foldedName, q), local) to rowOf.getValue(city.id)
+                val names = listOfNotNull(city.foldedName, city.localizedName?.let { CityText.fold(it, language) }) + others[city.id].orEmpty()
+                names.minOf { tier(it, q) } to rowOf.getValue(city.id)
             }
             assertTrue(order.none { it.first == NO_MATCH }, "$languageTag $query: a result that does not match: $order")
             assertEquals(order.sortedWith(compareBy({ it.first }, { it.second })).distinct(), order, "$languageTag $query")
@@ -176,10 +184,11 @@ class CitySearchBundleTest {
         val local: Map<Int, String> = if (language == "en") emptyMap() else
             File(files(), "city-names-$language.csv").readLines().drop(1).filter { it.isNotBlank() }
                 .associate { it.substringBefore(',').toInt() to CityText.fold(it.substringAfter(','), language) }
+        val others = otherNames(language)
         return File(files(), "cities.csv").readLines().drop(1).filter { it.isNotBlank() }
             .mapIndexedNotNull { row, line ->
                 val id = line.substringBefore(',').toInt()
-                val best = minOf(tier(CityText.fold(line.split(',')[1]), q), local[id]?.let { tier(it, q) } ?: NO_MATCH)
+                val best = (listOfNotNull(CityText.fold(line.split(',')[1]), local[id]) + others[id].orEmpty()).minOf { tier(it, q) }
                 if (best == NO_MATCH) null else Triple(best, row, id)
             }
             .sortedWith(compareBy({ it.first }, { it.second }))
@@ -294,9 +303,8 @@ class CitySearchBundleTest {
 
     /**
      * The 50 largest cities of Pakistan and of India in the list, each by one usual name as an Urdu keyboard types it, not as
-     * the list happens to write it: Multan without its pesh, Hyderabad in one word and without its state. One name each: the
-     * list has a single spelling for a city, so another that people also type finds nothing (چنئی for Chennai, کلکتہ for
-     * Kolkata, دلی for Delhi, لکھنو for Lucknow).
+     * the list happens to write it: Multan without its pesh, Hyderabad in one word and without its state. The other spellings
+     * people type (چنئی for Chennai, کلکتہ for Kolkata, دلی for Delhi, لکھنو for Lucknow) are CityOtherNamesBundleTest's.
      */
     @Test
     fun theLargestCitiesOfPakistanAndIndiaAreFoundByTheirUsualUrduNames() = runTest {
@@ -505,6 +513,11 @@ class CitySearchBundleTest {
             "en" to "town",
             "en" to "santa",
             "en" to "york",
+            // Names that some cities have only among their other ones (WP74): Madinah's, Casablanca's, Hebron's, New Mirpur City's.
+            "en" to "medina",
+            "en" to "dar",
+            "en" to "al",
+            "tr-TR" to "mirpur",
             "id-ID" to "new york",
             "id-ID" to "kota",
             "ar-LY" to "تاون",
@@ -521,6 +534,8 @@ class CitySearchBundleTest {
             // Urdu, its he's read as one: «پور» starts Port Said's name and ends Jaipur's, and «شہر» typed with an Arabic he.
             "ur-PK" to "\u067E\u0648\u0631",
             "ur-PK" to "\u0634\u0647\u0631",
+            // Urdu's other names: «بن» starts Varanasi's, Banaras.
+            "ur-PK" to "\u0628\u0646",
         )
     }
 }
