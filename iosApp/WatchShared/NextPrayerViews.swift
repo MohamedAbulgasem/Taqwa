@@ -39,18 +39,25 @@ struct NextPrayerView: View {
         if let glance = content.glance {
             switch family {
             case .accessoryCircular:
-                CircularGlance(glance: glance, shown: content.countdownShown)
+                CircularGlance(label: content.circularLabel ?? "", value: content.circularValue ?? "", fill: content.fill, latin: glance.latinScript)
             case .accessoryCorner:
-                CornerGlance(glance: glance, shown: content.countdownShown, line: content.cornerLine ?? "")
+                CornerGlance(line: content.cornerLine ?? "", fill: content.fill, rtl: glance.rtl)
             case .accessoryInline:
-                Text(content.inlineLine)
+                if content.iqama == nil {
+                    Text(content.inlineLine)
+                } else {
+                    // An iqama's line is long and some faces' slots are short: the longest that fits.
+                    ViewThatFits(in: .horizontal) {
+                        ForEach(content.inlineLines, id: \.self) { Text($0) }
+                    }
+                }
             default:
                 if card {
                     StackCard(appName: content.appName, latin: content.latin) {
-                        RectangularGlance(glance: glance, shown: content.countdownShown)
+                        RectangularGlance(content: content)
                     }
                 } else {
-                    RectangularGlance(glance: glance, shown: content.countdownShown)
+                    RectangularGlance(content: content)
                 }
             }
         } else {
@@ -59,43 +66,58 @@ struct NextPrayerView: View {
     }
 }
 
-/// `aCircular`: the ring's track and accent arc as a gauge, with the label over the time.
+/// `aCircular`: the ring's track and accent arc as a gauge, with the label over the time; to an iqama
+/// the label over the minutes left, in a gauge that drains.
 private struct CircularGlance: View {
-    let glance: Glance
-    let shown: Bool
+    let label: String
+    let value: String
+    let fill: Float
+    let latin: Bool
 
     var body: some View {
-        Gauge(value: Double(shown ? glance.progress : 0)) {
+        Gauge(value: Double(fill)) {
             EmptyView()
         } currentValueLabel: {
-            VStack(spacing: 0) {
-                Text(glance.label)
-                    .font(TaqwaFont.of(.extraBold, TaqwaFont.labelSize(7.6, latin: glance.latinScript), latin: glance.latinScript))
-                    .tracking(TaqwaFont.tracking(0.5, latin: glance.latinScript))
-                    .foregroundStyle(TaqwaColor.amber)
-                    .widgetAccentable()
-                Text(glance.time)
-                    .font(TaqwaFont.of(.semiBold, 10, latin: glance.latinScript))
-                    .foregroundStyle(TaqwaColor.ink)
-            }
-            .lineLimit(1)
-            .minimumScaleFactor(0.5)
+            CircularWords(label: label, value: value, latin: latin)
         }
         .gaugeStyle(.accessoryCircularCapacity)
         .tint(TaqwaColor.amber)
     }
 }
 
-/// `aAnalog`'s corner: a gauge holding the Taqwa arch, with the label and the time along the bezel.
-/// The gauge is `appRing` drawn to the corner's own small box (`RingGauge`): the system's circular
-/// gauge keeps the circular family's size, and would spill out of a corner.
-private struct CornerGlance: View {
-    let glance: Glance
-    let shown: Bool
-    let line: String
+/// The circular's two lines, inside its gauge.
+struct CircularWords: View {
+    let label: String
+    let value: String
+    let latin: Bool
 
     var body: some View {
-        RingGauge(progress: shown ? glance.progress : 0, rtl: glance.rtl) { side in
+        VStack(spacing: 0) {
+            Text(label)
+                .font(TaqwaFont.of(.extraBold, TaqwaFont.labelSize(7.6, latin: latin), latin: latin))
+                .tracking(TaqwaFont.tracking(0.5, latin: latin))
+                .foregroundStyle(TaqwaColor.amber)
+                .widgetAccentable()
+            Text(value)
+                .font(TaqwaFont.of(.semiBold, 10, latin: latin))
+                .foregroundStyle(TaqwaColor.ink)
+        }
+        .lineLimit(1)
+        .minimumScaleFactor(0.5)
+    }
+}
+
+/// `aAnalog`'s corner: a gauge holding the Taqwa arch, with the label and the time along the bezel, or
+/// to an iqama the label and the minutes left. The gauge is `appRing` drawn to the corner's own small
+/// box (`RingGauge`): the system's circular gauge keeps the circular family's size, and would spill
+/// out of a corner.
+private struct CornerGlance: View {
+    let line: String
+    let fill: Float
+    let rtl: Bool
+
+    var body: some View {
+        RingGauge(progress: fill, rtl: rtl) { side in
             ArchMark(height: side * 0.45)
                 .foregroundStyle(TaqwaColor.mist)
         }
@@ -108,42 +130,59 @@ private struct CornerGlance: View {
 
 /// `aRect`: the label in the accent above the countdown, the time beside it in ink, and the period
 /// bar, the ring's model laid flat. Without the countdown, the label and the time alone above the
-/// bar's track.
+/// bar's track. To an iqama, its phrase alone on the first line, since it is long, the minutes left on
+/// the second in the time's ink and size, and the bar drains.
 struct RectangularGlance: View {
-    let glance: Glance
-    let shown: Bool
+    let content: NextPrayerContent
 
     var body: some View {
-        let latin = glance.latinScript
         VStack(alignment: .leading, spacing: 1) {
-            HStack(alignment: .firstTextBaseline, spacing: 4) {
-                Text(glance.label)
-                    .font(TaqwaFont.of(.extraBold, TaqwaFont.labelSize(11.5, latin: latin), latin: latin))
-                    .tracking(TaqwaFont.tracking(1.1, latin: latin))
-                    .foregroundStyle(TaqwaColor.amber)
-                    .widgetAccentable()
-                Text(glance.time)
-                    .font(TaqwaFont.of(.semiBold, 15, latin: latin))
-                    .foregroundStyle(TaqwaColor.ink)
+            if content.iqama == nil {
+                HStack(alignment: .firstTextBaseline, spacing: 4) {
+                    label
+                    value
+                }
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
+            } else {
+                VStack(alignment: .leading, spacing: 1) {
+                    label
+                    value
+                }
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
             }
-            .lineLimit(1)
-            .minimumScaleFactor(0.6)
-            if shown {
-                Text(glance.countdown)
-                    .font(TaqwaFont.of(.semiBold, 12.5, latin: latin))
+            if let countdown = content.rectangularCountdown {
+                Text(countdown)
+                    .font(TaqwaFont.of(.semiBold, 12.5, latin: content.latin))
                     .foregroundStyle(TaqwaColor.mist)
                     .lineLimit(1)
                     .minimumScaleFactor(0.6)
             }
-            PeriodBar(progress: shown ? glance.progress : 0)
+            PeriodBar(progress: content.fill)
                 .padding(.top, 4)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
+
+    private var label: some View {
+        Text(content.rectangularLabel ?? "")
+            .font(TaqwaFont.of(.extraBold, TaqwaFont.labelSize(11.5, latin: content.latin), latin: content.latin))
+            .tracking(TaqwaFont.tracking(1.1, latin: content.latin))
+            .foregroundStyle(TaqwaColor.amber)
+            .widgetAccentable()
+    }
+
+    private var value: some View {
+        Text(content.rectangularValue ?? "")
+            .font(TaqwaFont.of(.semiBold, 15, latin: content.latin))
+            .foregroundStyle(TaqwaColor.ink)
+    }
 }
 
 /// The period bar, 4 pt high: a hairline track, filled in reading order to the share of the period
-/// gone (from the right in a right-to-left language). With no share, the track alone.
+/// gone, or to an iqama the share of its minutes left (from the right in a right-to-left language). With
+/// no share, the track alone.
 struct PeriodBar: View {
     let progress: Float
 

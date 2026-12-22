@@ -47,9 +47,10 @@ struct NextPrayerProvider: TimelineProvider {
         completion(Timeline(entries: entries, policy: policy))
     }
 
-    /// The Smart Stack's windows, watchOS 11 and later: the half hour before each of the next ten
-    /// starts (plan 4's question 2). The app marks them stale whenever it stores a feed
-    /// (`NextPrayerWidgets.reload`), so watchOS asks again then and not only now and then.
+    /// The Smart Stack's windows, watchOS 11 and later: from half an hour before each of the next ten
+    /// starts (plan 4's question 2) until it, or until its iqama while the phone's Iqama reminder is
+    /// on. The app marks them stale whenever it stores a feed (`NextPrayerWidgets.reload`), so watchOS
+    /// asks again then and not only now and then.
     @available(watchOS 11.0, *)
     func relevance() async -> WidgetRelevance<Void> {
         guard let feed = FeedStore.appGroup().read() else { return WidgetRelevance([]) }
@@ -68,8 +69,8 @@ struct NextPrayerProvider: TimelineProvider {
     private static func entries(_ timeline: GlanceTimeline) -> [NextPrayerEntry] {
         let own = OwnWords.lines // the watch's own words, read once for the whole timeline
         return timeline.entries.map { entry in
-            let relevance = entry.glance.map { glance in
-                TimelineEntryRelevance(score: entry.relevant ? 1 : 0, duration: TimeInterval(glance.nextAt - entry.at))
+            let relevance = entry.relevantUntil.map { until in
+                TimelineEntryRelevance(score: entry.relevant ? 1 : 0, duration: TimeInterval(until - entry.at))
             }
             return NextPrayerEntry(date: date(entry.at), content: NextPrayerContent(entry, of: timeline, own: own), relevance: relevance)
         }

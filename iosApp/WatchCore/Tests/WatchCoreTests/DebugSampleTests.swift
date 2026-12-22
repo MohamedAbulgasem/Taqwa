@@ -255,6 +255,84 @@ final class DebugSampleTests: XCTestCase {
         }
     }
 
+    // MARK: - -taqwaIqama: a phone whose Iqama reminder is on (the iqama countdown's design)
+
+    func testTheIqamaArgumentIsRead() {
+        XCTAssertEqual(DebugArguments(["app", "-taqwaIqama", "10"]).iqama, 10)
+        XCTAssertEqual(DebugArguments(["app", "-taqwaIqama", "1"]).iqama, 1)
+        XCTAssertEqual(DebugArguments(["app", "-taqwaIqama", "30"]).iqama, 30, "the longest the reminder has")
+        XCTAssertNil(DebugArguments(["app"]).iqama)
+        for wrong in ["0", "31", "-5", "ten", "2.5", ""] {
+            XCTAssertNil(DebugArguments(["app", "-taqwaIqama", wrong]).iqama, "not '\(wrong)'")
+        }
+        XCTAssertFalse(DebugArguments(["app", "-taqwaIqama", "10"]).holdsState, "it adds to a sample, and sets no feed of its own")
+    }
+
+    /// Every prayer of every day that many minutes after its moved adhan, but for the Dhuhr of the
+    /// sample's own Fridays, whose name is Jumuʿah, as the phone gives them; in the words the phone writes
+    /// in the sample's language; and nothing else is changed.
+    func testASampleIsGivenItsIqamasAfterItsMove() throws {
+        for name in DebugSample.names {
+            let text = try Vectors.data("\(try XCTUnwrap(DebugSample.resourceName(name))).json")
+            let plain = try StoreFixtures.decoded(try DebugSample.redated(text, now: friday, phrase: nil))
+            let given = try StoreFixtures.decoded(try DebugSample.redated(text, now: friday, phrase: nil, iqama: 10))
+
+            for (index, day) in given.days.enumerated() {
+                let iqama = try XCTUnwrap(day.iqama, "\(name) \(day.date)")
+                XCTAssertEqual(iqama.fajr, day.times.fajr + 600, day.date)
+                XCTAssertEqual(iqama.dhuhr, index % 7 == 6 ? nil : day.times.dhuhr + 600, day.date)
+                XCTAssertEqual(iqama.asr, day.times.asr + 600, day.date)
+                XCTAssertEqual(iqama.maghrib, day.times.maghrib + 600, day.date)
+                XCTAssertEqual(iqama.isha, day.times.isha + 600, day.date)
+            }
+            XCTAssertEqual(given.days[6].date, "2026-10-23", "the sample's first Friday")
+            let golden = name.hasPrefix("ar") ? "phone-tripoli-iqama-ar-ly12" : "phone-capetown-iqama-en"
+            XCTAssertEqual(given.ui.iqama, try StoreFixtures.decoded(try Vectors.data("phone/\(golden).json")).ui.iqama, "\(name): the phone's own words")
+            XCTAssertEqual(Self.withoutIqama(given), plain, "\(name): nothing else is changed")
+        }
+    }
+
+    func testInAWindowTheSampleCountsToItsIqama() throws {
+        // The mockups' day: Asr at 16:10, and three minutes on.
+        let feed = try StoreFixtures.decoded(try DebugSample.redated(try StoreFixtures.sampleText, now: friday, phrase: nil, iqama: 10))
+        let now = try XCTUnwrap(DebugSample.clockStart("16:13", now: friday))
+        let window = try XCTUnwrap(WatchRules.iqama(feed, now: now))
+        XCTAssertEqual(window.prayer, .ASR)
+        XCTAssertEqual(window.secondsLeft, 420)
+        XCTAssertNil(WatchRules.iqama(feed, now: now + 420), "and at the iqama no more")
+    }
+
+    func testStartInGivesItsStartAnIqamaToo() throws {
+        let text = try StoreFixtures.sampleText
+        let moved = try StoreFixtures.decoded(try DebugSample.startingIn(text, minutes: 12, now: friday, phrase: nil, iqama: 5))
+        let window = try XCTUnwrap(WatchRules.iqama(moved, now: friday + 720))
+        XCTAssertEqual(window.prayer, .ASR)
+        XCTAssertEqual(window.at, friday + 720 + 300)
+        XCTAssertEqual(Self.withoutIqama(moved), try StoreFixtures.decoded(try DebugSample.startingIn(text, minutes: 12, now: friday, phrase: nil)))
+    }
+
+    /// [feed] as a phone with the Iqama reminder off writes it.
+    private static func withoutIqama(_ feed: WatchFeed) -> WatchFeed {
+        let ui = feed.ui
+        return WatchFeed(
+            version: feed.version, writtenAt: feed.writtenAt,
+            days: feed.days.map { day in
+                WatchDay(
+                    date: day.date, times: day.times, clock: day.clock, names: day.names, hijri: day.hijri, gregorian: day.gregorian,
+                    weekday: day.weekday, dayNumber: day.dayNumber, midnight: day.midnight, hijriDayMonth: day.hijriDayMonth,
+                    gregorianSpoken: day.gregorianSpoken, clockTime: day.clockTime
+                )
+            },
+            place: feed.place,
+            ui: WatchUi(
+                language: ui.language, rtl: ui.rtl, digitZero: ui.digitZero, twelveHour: ui.twelveHour, am: ui.am, pm: ui.pm,
+                countdown: ui.countdown, nextIn: ui.nextIn, spoken: ui.spoken, screens: ui.screens,
+                ringDigitZero: ui.ringDigitZero, latinScript: ui.latinScript, showSunrise: ui.showSunrise
+            ),
+            tasbeeh: feed.tasbeeh
+        )
+    }
+
     func testTheNewerNoticeIsAVersionTwoFeed() {
         XCTAssertEqual(FeedDecoder.decode(DebugSample.newerFeed), .newerVersion)
     }

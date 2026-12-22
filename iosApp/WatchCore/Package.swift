@@ -8,7 +8,9 @@
 //
 // `WatchViews` serves the tests alone: by symbolic links in `Tests/WatchViews/`, it compiles
 // WatchCore's sources together with the few view files from `iosApp/WatchShared/` and
-// `iosApp/TaqwaWatch/` that the Mac can build, in one module, as each Xcode target compiles them.
+// `iosApp/TaqwaWatch/` that the Mac can build, in one module, as each Xcode target compiles them;
+// `WatchOnly.swift` beside the links stands in for what the complications' views name that only
+// watchOS has.
 // `WatchViewsTests` then draws them off-device (ImageRenderer, an NSHostingView): what only the
 // simulator's shots held before (Ruling 64 item 3). The files themselves stay where the targets
 // find them; a package cannot reach outside its own folder but through a link.

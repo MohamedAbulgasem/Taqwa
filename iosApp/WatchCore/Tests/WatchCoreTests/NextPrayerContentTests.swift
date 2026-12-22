@@ -82,6 +82,137 @@ final class NextPrayerContentTests: XCTestCase {
         XCTAssertFalse(NextPrayerContent(odd, of: timeline, own: own).countdownShown)
     }
 
+    // MARK: - From an adhan to its iqama (the iqama countdown's design, 22 December 2026)
+
+    /// The Cape Town phone whose Iqama reminder is on: Saturday 24 October is `capeTown`'s day 7, its Asr
+    /// at 16:11 and that iqama at 16:21.
+    private var ringing: WatchFeed {
+        get throws { try StoreFixtures.decoded(try Vectors.data("phone/phone-capetown-iqama-en.json")) }
+    }
+
+    /// [feed] with the language and the words of a window another phone's.
+    private func speaking(_ feed: WatchFeed, _ language: String, countdown: WatchCountdownPhrases, iqama: WatchIqamaWords) -> WatchFeed {
+        let ui = feed.ui
+        return WatchFeed(
+            version: feed.version, writtenAt: feed.writtenAt, days: feed.days, place: feed.place,
+            ui: WatchUi(
+                language: language, rtl: ui.rtl, digitZero: ui.digitZero, twelveHour: ui.twelveHour, am: ui.am, pm: ui.pm,
+                countdown: countdown, nextIn: ui.nextIn, spoken: ui.spoken, screens: ui.screens,
+                ringDigitZero: ui.ringDigitZero, latinScript: ui.latinScript, iqama: iqama
+            ),
+            tasbeeh: feed.tasbeeh
+        )
+    }
+
+    func testFromTheAdhanEachPlaceCountsToTheIqama() throws {
+        // 7 min 30 s before Asr's iqama, three quarters of its ten minutes still to come.
+        let content = first(try ringing, now: capeTown(16, 13, 30, day: 7))
+
+        XCTAssertEqual(content.circularLabel, "IQAMA")
+        XCTAssertEqual(content.circularValue, "7 min")
+        XCTAssertEqual(content.cornerLine, "IQAMA in 7 min")
+        XCTAssertEqual(content.rectangularLabel, "ASR IQAMA")
+        XCTAssertEqual(content.rectangularValue, "in 7 min")
+        XCTAssertNil(content.rectangularCountdown, "the minutes are the value, in ink, and nothing is in mist")
+        XCTAssertEqual(content.inlineLine, "ASR IQAMA in 7 min")
+        XCTAssertEqual(content.inlineLines, ["ASR IQAMA in 7 min", "IQAMA in 7 min", "IQAMA 7 min"], "shorter ones for a short slot")
+        XCTAssertEqual(content.fill, 0.75, "what is left, draining")
+        XCTAssertEqual(content.spoken(inline: false), Speech.line("Asr iqama in 7 minutes", language: "en"))
+        XCTAssertEqual(content.spoken(inline: true), content.spoken(inline: false), "every family says the one sentence")
+    }
+
+    func testInTheLastMinuteTheSmallPlacesWriteOne() throws {
+        let content = first(try ringing, now: capeTown(16, 20, 30, day: 7))
+
+        XCTAssertEqual(content.circularValue, "1 min", "never 0")
+        XCTAssertEqual(content.cornerLine, "IQAMA 1 min", "a corner's bezel cannot hold the words")
+        XCTAssertEqual(content.rectangularLabel, "ASR IQAMA")
+        XCTAssertEqual(content.rectangularValue, "in under a minute")
+        XCTAssertEqual(content.inlineLines, ["ASR IQAMA in under a minute", "IQAMA in under a minute", "IQAMA 1 min"])
+        XCTAssertEqual(content.fill, Float(30) / Float(600))
+        XCTAssertEqual(String(content.spoken(inline: false).characters), "Asr iqama in under a minute")
+    }
+
+    func testAnArabicPhonesIqamaIsDrawnAndSaidInArabic() throws {
+        // Sunday 18 October in Tripoli, 3 min 30 s before Maghrib's iqama at 18:41.
+        let feed = try StoreFixtures.decoded(try Vectors.data("phone/phone-tripoli-iqama-ar-ly12.json"))
+        let content = first(feed, now: capeTown(18, 37, 30))
+
+        XCTAssertEqual(content.circularLabel, "الإقامة")
+        XCTAssertEqual(content.circularValue, "3 د")
+        XCTAssertEqual(content.cornerLine, "الإقامة بعد 3 د")
+        XCTAssertEqual(content.rectangularLabel, "إقامة المغرب")
+        XCTAssertEqual(content.rectangularValue, "بعد 3 د")
+        XCTAssertEqual(content.inlineLine, "إقامة المغرب بعد 3 د")
+        XCTAssertEqual(content.spoken(inline: false), Speech.line("إقامة المغرب بعد 3 دقائق", language: "ar-LY"))
+        XCTAssertEqual(content.fill, 0.7)
+    }
+
+    /// Capitals are the language's own, as a prayer's label's are: Turkish writes İ. Its countdown is
+    /// longer than a corner's bezel is sure to hold, so the corner writes the minutes alone from the adhan
+    /// on, and never one form and then the other.
+    func testATurkishPhonesIqamaIsInTurkishCapitalsAndItsCornerIsShort() throws {
+        let turkish = speaking(
+            try ringing, "tr",
+            countdown: WatchCountdownPhrases(hoursMinutes: "%1$s sa %2$s dk sonra", hours: "%1$s sa sonra", minutes: "%1$s dk sonra", underAMinute: "bir dakika içinde"),
+            iqama: WatchIqamaWords(
+                label: "Kamet", fajr: "Sabah kameti", dhuhr: "Öğle kameti", asr: "İkindi kameti", maghrib: "Akşam kameti", isha: "Yatsı kameti",
+                minutes: "%1$s dk", spokenIn: "%1$s, %2$s sonra", spokenSoon: "%1$s bir dakikadan az"
+            )
+        )
+        let content = first(turkish, now: capeTown(16, 13, 30, day: 7))
+
+        XCTAssertEqual(content.rectangularLabel, "İKİNDİ KAMETİ")
+        XCTAssertEqual(content.rectangularValue, "7 dk sonra")
+        XCTAssertEqual(content.circularLabel, "KAMET")
+        XCTAssertEqual(content.cornerLine, "KAMET 7 dk")
+        for minute in Int64(11)...20 {
+            let corner = first(turkish, now: capeTown(16, minute, 30, day: 7)).cornerLine
+            XCTAssertEqual(corner, "KAMET \(max(20 - minute, 1)) dk", "16:\(minute):30")
+        }
+    }
+
+    func testOutsideAWindowEachPlaceDrawsTheNextPrayerAsItDid() throws {
+        // A minute before Asr's adhan, and at its iqama; and a phone with the reminder off, at the adhan.
+        let off = try StoreFixtures.decoded(try Vectors.data("phone/phone-capetown-friday-en.json"))
+        let before = first(try ringing, now: capeTown(16, 9, 30, day: 7))
+        let after = first(try ringing, now: capeTown(16, 21, day: 7))
+        for (content, label, time, countdown) in [
+            (before, "ASR", "16:11", "in 1 min"), (after, "MAGHRIB", "19:11", "in 2 h 49 min"),
+            (first(off, now: capeTown(16, 11, day: 7)), "MAGHRIB", "19:11", "in 2 h 59 min"),
+        ] {
+            XCTAssertNil(content.iqama)
+            XCTAssertEqual(content.circularLabel, label)
+            XCTAssertEqual(content.circularValue, time)
+            XCTAssertEqual(content.cornerLine, "\(label) \(time)")
+            XCTAssertEqual(content.rectangularLabel, label)
+            XCTAssertEqual(content.rectangularValue, time)
+            XCTAssertEqual(content.rectangularCountdown, countdown)
+            XCTAssertEqual(content.inlineLines, ["\(label) \(countdown)"])
+            XCTAssertEqual(content.fill, content.glance?.progress)
+        }
+        XCTAssertEqual(after.fill, Float(601) / Float(3 * 3_600), "at the iqama the period's true share, from the adhan at 16:11 to 19:11")
+    }
+
+    func testWithoutTheCountdownNoPlaceNamesAnIqama() throws {
+        // The gallery's third part, inside a window; and the hour's end, when that falls inside one.
+        let now = capeTown(15, 15, day: 7)
+        let timeline = Glances.timeline(try ringing, newerVersionSeen: false, now: now)
+        let end = try XCTUnwrap(timeline.entries.first { $0.at == now + Glances.horizon })
+        for content in [first(try ringing, now: capeTown(16, 13, 30, day: 7)).withoutCountdown, NextPrayerContent(end, of: timeline, own: own)] {
+            XCTAssertNil(content.iqama)
+            XCTAssertEqual(content.circularLabel, "MAGHRIB")
+            XCTAssertEqual(content.circularValue, "19:11")
+            XCTAssertEqual(content.cornerLine, "MAGHRIB 19:11")
+            XCTAssertEqual(content.rectangularLabel, "MAGHRIB")
+            XCTAssertEqual(content.rectangularValue, "19:11")
+            XCTAssertNil(content.rectangularCountdown)
+            XCTAssertEqual(content.inlineLines, ["MAGHRIB 19:11"])
+            XCTAssertEqual(content.fill, 0, "the track alone")
+            XCTAssertEqual(String(content.spoken(inline: false).characters), "Maghrib, 19:11")
+        }
+    }
+
     // MARK: - The empty form, in plan 3's call 5 order
 
     func testASpentFeedSaysOpenTaqwaOnYourPhoneInItsOwnWords() throws {

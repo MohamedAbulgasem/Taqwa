@@ -531,6 +531,242 @@ final class GlanceTests: XCTestCase {
         XCTAssertGreaterThan(spans, 10_000)
     }
 
+    // MARK: - From an adhan to its iqama (the iqama countdown's design, 22 December 2026)
+
+    /// A golden of `watchcore/vectors/phone/`: `phone-capetown-iqama-en`, the Cape Town phone whose Iqama
+    /// reminder is on (Fajr 15 minutes, Dhuhr, Asr and Isha 10, Maghrib 5, and a Friday's Dhuhr none), and
+    /// `phone-capetown-friday-en`, the same phone with it off; `phone-tripoli-iqama-ar-ly12` and
+    /// `phone-tripoli-ar-ly12` likewise. In `capeTown`'s days, the first pair starts on day 5, Thursday 22
+    /// October, and the second on day 0; Tripoli too is on UTC+2.
+    private func golden(_ name: String) throws -> WatchFeed {
+        try StoreFixtures.decoded(try Vectors.data("phone/\(name).json"))
+    }
+
+    /// [feed] with the iqamas of its day [index] replaced, and its times when [times] is given.
+    private func replacing(_ feed: WatchFeed, day index: Int, times: WatchTimes? = nil, iqama: WatchIqama?) -> WatchFeed {
+        var days = feed.days
+        let day = days[index]
+        days[index] = WatchDay(
+            date: day.date, times: times ?? day.times, clock: day.clock, names: day.names, hijri: day.hijri, gregorian: day.gregorian,
+            weekday: day.weekday, dayNumber: day.dayNumber, midnight: day.midnight, hijriDayMonth: day.hijriDayMonth,
+            gregorianSpoken: day.gregorianSpoken, clockTime: day.clockTime, iqama: iqama
+        )
+        return WatchFeed(version: feed.version, writtenAt: feed.writtenAt, days: days, place: feed.place, ui: feed.ui, tasbeeh: feed.tasbeeh)
+    }
+
+    /// The four feeds whose windows differ: the two goldens, an Isha at 23:55 whose iqama is on the next
+    /// date, and a Maghrib and an Isha that begin together.
+    private var ringing: [(name: String, feed: WatchFeed)] {
+        get throws {
+            try ["phone-capetown-iqama-en", "phone-tripoli-iqama-ar-ly12"].map { ($0, try golden($0)) }
+                + ["capetown-iqama-late-isha", "capetown-iqama-combined"].map { ($0, try XCTUnwrap(Vectors.rules.feeds[$0], $0)) }
+        }
+    }
+
+    func testFromTheAdhanEachMinuteCountsToTheIqama() throws {
+        // Saturday 24 October: Asr at 16:11, its iqama at 16:21.
+        let now = capeTown(15, 45, day: 7)
+        let hour = hour(Glances.timeline(try golden("phone-capetown-iqama-en"), newerVersionSeen: false, now: now), from: now)
+        func entry(_ minute: Int64) throws -> GlanceEntry { try XCTUnwrap(hour.first { $0.at == capeTown(16, minute, day: 7) }) }
+
+        XCTAssertNil(try entry(10).glance?.iqama, "a minute before the adhan the prayer is still counted to")
+        XCTAssertEqual(try entry(11).glance?.iqama, IqamaGlance(
+            label: "IQAMA", phrase: "ASR IQAMA", minutes: "9 min", countdown: "in 9 min", bezel: "in 9 min", spoken: "Asr iqama in 9 minutes",
+            left: Float(599) / Float(600), at: capeTown(16, 21, day: 7)
+        ), "at the adhan, the minute that holds after it, as a prayer's countdown is drawn")
+        XCTAssertEqual(
+            try (11...20).map { try entry($0).glance?.iqama?.countdown },
+            ["in 9 min", "in 8 min", "in 7 min", "in 6 min", "in 5 min", "in 4 min", "in 3 min", "in 2 min", "in 1 min", "in under a minute"]
+        )
+        XCTAssertEqual(
+            try (11...20).map { try entry($0).glance?.iqama?.left },
+            (0...9).map { (step: Int) in Float(599 - 60 * step) / Float(600) }, "and the share left drains by as much each minute"
+        )
+        let last = try XCTUnwrap(try entry(20).glance?.iqama)
+        XCTAssertEqual(last.minutes, "1 min", "a small slot never writes 0")
+        XCTAssertEqual(last.spoken, "Asr iqama in under a minute")
+        for minute in Int64(11)...20 {
+            let glance = try XCTUnwrap(try entry(minute).glance)
+            XCTAssertTrue(try entry(minute).countdownShown)
+            XCTAssertEqual(glance.label, "MAGHRIB", "the prayer after it is still the glance's own")
+            XCTAssertEqual(glance.nextAt, capeTown(19, 11, day: 7))
+        }
+    }
+
+    func testAtTheIqamaTheNextPrayerIsCountedToAgain() throws {
+        let now = capeTown(15, 45, day: 7)
+        let hour = hour(Glances.timeline(try golden("phone-capetown-iqama-en"), newerVersionSeen: false, now: now), from: now)
+
+        let atTheIqama = try XCTUnwrap(hour.first { $0.at == capeTown(16, 21, day: 7) }, "an entry exactly at the iqama")
+
+        XCTAssertNil(atTheIqama.glance?.iqama)
+        XCTAssertTrue(atTheIqama.countdownShown)
+        XCTAssertEqual(atTheIqama.glance?.countdown, "in 2 h 49 min")
+        XCTAssertEqual(atTheIqama.glance?.progress, Float(601) / Float(3 * 3_600), "the period's true share, measured from the adhan at 16:11 to 19:11")
+        XCTAssertTrue(hour.filter { $0.at > atTheIqama.at }.allSatisfy { $0.glance?.iqama == nil }, "and no entry after it says IQAMA")
+    }
+
+    func testAnArabicPhonesIqamaIsInItsWordsAndDigits() throws {
+        // Sunday 18 October in Tripoli: Maghrib at 18:36, its iqama at 18:41.
+        let glance = try XCTUnwrap(Glances.make(try golden("phone-tripoli-iqama-ar-ly12"), now: capeTown(18, 37)))
+
+        XCTAssertEqual(glance.iqama, IqamaGlance(
+            label: "الإقامة", phrase: "إقامة المغرب", minutes: "4 د", countdown: "بعد 4 د", bezel: "بعد 4 د", spoken: "إقامة المغرب بعد 4 دقائق",
+            left: Float(240) / Float(300), at: capeTown(18, 41)
+        ))
+        XCTAssertEqual(
+            Glances.make(try XCTUnwrap(Vectors.rules.feeds["capetown-iqama-ar-sa"]), now: capeTown(16, 13))?.iqama?.minutes, "٧ د",
+            "a Saudi phone's digits"
+        )
+    }
+
+    func testAFridaysDhuhrHasNoIqama() throws {
+        // Friday 23 October: Jumuʿah at 12:36, the day before a Dhuhr whose iqama is ten minutes on.
+        let feed = try golden("phone-capetown-iqama-en")
+
+        for minute in Int64(36)...46 {
+            let friday = try XCTUnwrap(Glances.make(feed, now: capeTown(12, minute, day: 6)))
+            XCTAssertNil(friday.iqama, "12:\(minute)")
+            XCTAssertEqual(friday.label, "ASR", "12:\(minute)")
+        }
+        XCTAssertEqual(Glances.make(feed, now: capeTown(12, 37, day: 7))?.iqama?.phrase, "DHUHR IQAMA", "Saturday's")
+    }
+
+    func testAnEntryWithoutItsCountdownSaysNothingOfAnIqama() throws {
+        // The hour's end at 16:15, inside Asr's window, and the entries past it, one at each adhan: a
+        // reload that comes late shows the next prayer, and never an iqama that has stood for hours.
+        let feed = try golden("phone-capetown-iqama-en")
+        let now = capeTown(15, 15, day: 7)
+
+        let timeline = Glances.timeline(feed, newerVersionSeen: false, now: now)
+        let end = try XCTUnwrap(timeline.entries.first { $0.at == capeTown(16, 15, day: 7) })
+
+        XCTAssertNotNil(Glances.make(feed, now: end.at)?.iqama, "the instant is inside the window")
+        XCTAssertFalse(end.countdownShown)
+        XCTAssertNil(end.glance?.iqama)
+        XCTAssertEqual(end.glance?.label, "MAGHRIB")
+        let late = timeline.entries.filter { $0.at > end.at }
+        XCTAssertEqual(late.count, Glances.lateStarts)
+        XCTAssertTrue(late.allSatisfy { !$0.countdownShown && $0.glance != nil && $0.glance?.iqama == nil })
+    }
+
+    func testTheCountToAnIqamaRunsOnAcrossMidnight() throws {
+        // Isha at 23:55 on the 18th, its iqama at 00:05 on the 19th.
+        let feed = try XCTUnwrap(Vectors.rules.feeds["capetown-iqama-late-isha"])
+        let now = capeTown(23, 40)
+
+        let window = Glances.timeline(feed, newerVersionSeen: false, now: now).entries.filter { $0.glance?.iqama != nil }
+
+        XCTAssertEqual(window.map(\.at), (55...64).map { capeTown(23, $0) }, "from 23:55 to 00:04")
+        XCTAssertEqual(window.map(\.glance?.iqama?.minutes), ["9 min", "8 min", "7 min", "6 min", "5 min", "4 min", "3 min", "2 min", "1 min", "1 min"])
+        XCTAssertEqual(window.map(\.glance?.iqama?.left), (0...9).map { (step: Int) in Float(599 - 60 * step) / Float(600) }, "no jump where the date turns")
+        XCTAssertTrue(window.allSatisfy { $0.glance?.iqama?.phrase == "ISHA IQAMA" && $0.glance?.iqama?.at == capeTown(24, 5) })
+    }
+
+    /// `testEveryEntryShowsWhatHoldsUntilTheNext`, for the windows: from instants around every adhan and
+    /// every iqama, each entry of the hour draws the iqama that holds through its whole span, in the
+    /// minute that holds, or none where none does.
+    func testEveryEntryShowsTheIqamaThatHoldsUntilTheNext() throws {
+        var windows = 0
+        var mismatches: [String] = []
+        for (name, feed) in try ringing {
+            for start in WatchRules.starts(feed).dropLast().prefix(10) {
+                let iqama = WatchRules.iqama(feed, now: start.at)?.at ?? start.at
+                for now in [start.at - 1_800, start.at - 1, start.at, start.at + 1, start.at + 90, iqama - 60, iqama - 30, iqama - 1, iqama] {
+                    guard Glances.make(feed, now: now) != nil else { continue }
+                    let hour = hour(Glances.timeline(feed, newerVersionSeen: false, now: now), from: now)
+                    for (entry, following) in zip(hour, hour.dropFirst()) {
+                        for t in Set([entry.at + 1, following.at - 1]) where t > entry.at && t < following.at {
+                            guard let drawn = entry.glance, let holds = Glances.make(feed, now: t) else { continue }
+                            if holds.iqama != nil { windows += 1 }
+                            if drawn.iqama?.phrase != holds.iqama?.phrase || drawn.iqama?.countdown != holds.iqama?.countdown
+                                || drawn.iqama?.minutes != holds.iqama?.minutes || drawn.iqama?.spoken != holds.iqama?.spoken || drawn.iqama?.at != holds.iqama?.at {
+                                mismatches.append("\(name) from \(now): \(entry.at) draws \(drawn.iqama?.countdown ?? "none"), \(t) holds \(holds.iqama?.countdown ?? "none")")
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        XCTAssertEqual(mismatches.count, 0, "\(mismatches.count) mismatches, the first: \(mismatches.prefix(5))")
+        XCTAssertGreaterThan(windows, 2_000)
+    }
+
+    /// The phone's iqamas are on whole minutes; one that was not would still be stepped to exactly, and
+    /// its minutes counted back from it, as a start's are: IQAMA never stays on past it.
+    func testAnIqamaBetweenTwoMinutesHasItsOwnEntry() throws {
+        let feed = replacing(try golden("phone-capetown-iqama-en"), day: 2, iqama: WatchIqama(asr: capeTown(16, 21, 30, day: 7)))
+
+        // From 16:12:30, nine minutes before that iqama.
+        let now = capeTown(16, 12, 30, day: 7)
+        let hour = hour(Glances.timeline(feed, newerVersionSeen: false, now: now), from: now)
+
+        XCTAssertEqual(hour.prefix(12).map(\.at), (0...9).map { now + 60 * $0 } + [capeTown(16, 22, day: 7), capeTown(16, 23, day: 7)])
+        XCTAssertEqual(hour[0].glance?.iqama?.countdown, "in 8 min", "the minute that holds, never one second's")
+        XCTAssertEqual(hour[8].glance?.iqama?.countdown, "in under a minute")
+        XCTAssertNil(hour[9].glance?.iqama, "16:21:30")
+    }
+
+    /// The timelines of two phones that differ in the Iqama reminder alone are one timeline, but for the
+    /// iqama: the same instants, glances, reload and words. So at the default settings, with the
+    /// reminder off, nothing on the Apple Watch is other than it was.
+    func testTheReminderOnlyAddsTheIqama() throws {
+        for (on, off) in [("phone-capetown-iqama-en", "phone-capetown-friday-en"), ("phone-tripoli-iqama-ar-ly12", "phone-tripoli-ar-ly12")] {
+            let ringing = try golden(on)
+            let silent = try golden(off)
+            for start in WatchRules.starts(silent).prefix(15) + WatchRules.starts(silent).suffix(4) {
+                for now in [start.at - 1_800, start.at - 30, start.at, start.at + 180] {
+                    let with = Glances.timeline(ringing, newerVersionSeen: false, now: now)
+                    let without = Glances.timeline(silent, newerVersionSeen: false, now: now)
+                    XCTAssertTrue(without.entries.allSatisfy { $0.glance?.iqama == nil }, "\(off) from \(now)")
+                    XCTAssertEqual(with.entries.map(\.at), without.entries.map(\.at), "\(on) from \(now)")
+                    XCTAssertEqual(with.entries.map(\.countdownShown), without.entries.map(\.countdownShown), "\(on) from \(now)")
+                    XCTAssertEqual(with.entries.map { entry in
+                        var glance = entry.glance
+                        glance?.iqama = nil
+                        return glance
+                    }, without.entries.map(\.glance), "\(on) from \(now)")
+                    XCTAssertEqual(with.reloadAt, without.reloadAt, "\(on) from \(now)")
+                    XCTAssertEqual(with.words, without.words)
+                    XCTAssertEqual(with.script, without.script)
+                }
+            }
+        }
+    }
+
+    /// The documented 72, with the windows in: an iqama, like an adhan, is on a whole minute, so its
+    /// entry is one the hour already has. From half past a minute, where the hour holds the most, half an
+    /// hour before every start of every day of the phones that ring them, and of one day of the others.
+    func testNoGoldensTimelineHoldsMoreThan72Entries() throws {
+        for name in Vectors.nonEmpty(try Vectors.files(in: "phone", endingIn: ".json"), "phone goldens") {
+            let feed = try StoreFixtures.decoded(try Vectors.data("phone/\(name)"))
+            for day in feed.days {
+                let iqamas = day.iqama.map { iqama in WatchPrayer.allCases.compactMap { iqama.of($0) } } ?? []
+                XCTAssertTrue(iqamas.allSatisfy { $0 % 60 == 0 }, "\(name) \(day.date): every iqama is on a whole minute")
+            }
+            let counts = WatchRules.starts(feed).filter { feed.ui.iqama != nil || $0.dayIndex == 2 }.map {
+                Glances.timeline(feed, newerVersionSeen: false, now: $0.at - 1_830).entries.count
+            }
+            XCTAssertEqual(counts.max(), 72, "\(name): the hour's 62, and the 10 after it")
+        }
+    }
+
+    /// The feeds of the vectors that no phone writes (an iqama at or past the next adhan, or at or before
+    /// its own; words with no iqama; iqamas with no words; instants at the end of time): a timeline and
+    /// its windows are made of each, never a crash, and wherever the rule has no window none is drawn.
+    func testAnOddFeedsTimelineSaysAnIqamaOnlyWhereTheRuleHasOne() throws {
+        for rule in Vectors.nonEmpty(Vectors.rules.iqamas, "iqamas") {
+            let feed = try XCTUnwrap(Vectors.rules.feeds[rule.feed], rule.feed)
+            XCTAssertEqual(Glances.make(feed, now: rule.now)?.iqama?.at, rule.at, rule.name)
+            let windows = Glances.relevanceWindows(feed, now: rule.now)
+            if rule.at != nil { XCTAssertEqual(windows.first?.lowerBound, rule.now, rule.name) }
+            for entry in Glances.timeline(feed, newerVersionSeen: false, now: rule.now).entries where entry.countdownShown {
+                let holds = entry.at == rule.now ? [WatchRules.iqama(feed, now: entry.at)?.at, WatchRules.iqama(feed, now: entry.at &+ 1)?.at] : [WatchRules.iqama(feed, now: entry.at &+ 1)?.at]
+                XCTAssertTrue(holds.contains(entry.glance?.iqama?.at), "\(rule.name): \(entry.at)")
+            }
+        }
+    }
+
     // MARK: - Without a usable feed
 
     func testASpentFeedEndsInTheEmptyEntry() throws {
@@ -624,6 +860,129 @@ final class GlanceTests: XCTestCase {
         let feed = try sample
         let pastTheEnd = try XCTUnwrap(WatchRules.starts(feed).last).at
         XCTAssertEqual(Glances.relevanceWindows(feed, now: pastTheEnd), [], "no start is coming")
+    }
+
+    // MARK: - Relevance with the Iqama reminder on: held until the iqama
+
+    func testWithTheReminderOnAWindowRunsOnToTheIqama() throws {
+        // From Friday 23 October at 08:00. Jumuʿah has no iqama, so its window ends at its adhan.
+        let feed = try golden("phone-capetown-iqama-en")
+
+        let windows = Glances.relevanceWindows(feed, now: capeTown(8, 0, day: 6))
+
+        XCTAssertEqual(windows, [
+            capeTown(12, 6, day: 6)...capeTown(12, 36, day: 6), capeTown(15, 41, day: 6)...capeTown(16, 21, day: 6),
+            capeTown(18, 40, day: 6)...capeTown(19, 15, day: 6), capeTown(20, 0, day: 6)...capeTown(20, 40, day: 6),
+            capeTown(4, 4, day: 7)...capeTown(4, 49, day: 7), capeTown(12, 6, day: 7)...capeTown(12, 46, day: 7),
+            capeTown(15, 41, day: 7)...capeTown(16, 21, day: 7), capeTown(18, 41, day: 7)...capeTown(19, 16, day: 7),
+            capeTown(20, 1, day: 7)...capeTown(20, 41, day: 7), capeTown(4, 2, day: 8)...capeTown(4, 47, day: 8),
+        ])
+        XCTAssertEqual(Glances.relevanceWindows(feed, now: capeTown(8, 0, day: 6), count: 2), Array(windows.prefix(2)), "the last one asked for runs to its iqama too")
+    }
+
+    func testAskedInsideAWindowTheFirstRunsFromNowToTheIqama() throws {
+        let feed = try golden("phone-capetown-iqama-en")
+        let maghrib = capeTown(18, 41, day: 7)...capeTown(19, 16, day: 7)
+        func windows(_ minute: Int64, count: Int = 2) -> [ClosedRange<Int64>] {
+            Glances.relevanceWindows(feed, now: capeTown(16, minute, day: 7), count: count)
+        }
+
+        XCTAssertEqual(windows(11), [capeTown(16, 11, day: 7)...capeTown(16, 21, day: 7), maghrib], "at Asr's adhan")
+        XCTAssertEqual(windows(15), [capeTown(16, 15, day: 7)...capeTown(16, 21, day: 7), maghrib])
+        XCTAssertEqual(windows(15, count: 1), [capeTown(16, 15, day: 7)...capeTown(16, 21, day: 7)])
+        XCTAssertEqual(windows(21, count: 1), [maghrib], "at the iqama the next prayer's is the first")
+    }
+
+    /// Saturday 24 October with a Maghrib at 19:11 whose iqama is half an hour on, at 19:41, and an Isha
+    /// at 19:55, as close as a northern summer has them: Isha's half hour would begin at 19:25.
+    private var tight: WatchFeed {
+        get throws {
+            let feed = try golden("phone-capetown-iqama-en")
+            let t = feed.days[2].times
+            return replacing(
+                feed, day: 2,
+                times: WatchTimes(
+                    fajr: t.fajr, sunrise: t.sunrise, dhuhr: t.dhuhr, asr: t.asr, maghrib: t.maghrib, isha: capeTown(19, 55, day: 7),
+                    fajrEnd: t.fajrEnd, asrEnd: t.asrEnd
+                ),
+                iqama: WatchIqama(maghrib: capeTown(19, 41, day: 7), isha: capeTown(20, 5, day: 7))
+            )
+        }
+    }
+
+    func testAHalfHourThatBeginsInsideAWindowBeginsWhereItEnds() throws {
+        XCTAssertEqual(Glances.relevanceWindows(try tight, now: capeTown(18, 0, day: 7), count: 2), [
+            capeTown(18, 41, day: 7)...capeTown(19, 41, day: 7), capeTown(19, 41, day: 7)...capeTown(20, 5, day: 7),
+        ])
+    }
+
+    func testTheSmartStackHoldsTaqwaUntilTheIqama() throws {
+        let timeline = Glances.timeline(try golden("phone-capetown-iqama-en"), newerVersionSeen: false, now: capeTown(15, 30, day: 7))
+        func entry(_ hours: Int64, _ minutes: Int64) throws -> GlanceEntry {
+            try XCTUnwrap(timeline.entries.first { $0.at == capeTown(hours, minutes, day: 7) })
+        }
+
+        XCTAssertFalse(try entry(15, 40).relevant)
+        for minute in Int64(41)...80 {
+            XCTAssertTrue(try entry(15, minute).relevant, "15:\(minute): from half an hour before Asr at 16:11 to its iqama at 16:21")
+            XCTAssertEqual(try entry(15, minute).relevantUntil, capeTown(16, 21, day: 7), "15:\(minute): one hold, not one that lets go at the adhan")
+        }
+        XCTAssertFalse(try entry(16, 21).relevant, "the iqama: Maghrib is hours away")
+        // Past the hour, at Maghrib's adhan: the entry says nothing of an iqama, and is held to it.
+        let late = try entry(19, 11)
+        XCTAssertFalse(late.countdownShown)
+        XCTAssertTrue(late.relevant)
+        XCTAssertEqual(late.relevantUntil, capeTown(19, 16, day: 7))
+    }
+
+    /// The two ways the Smart Stack is told agree: at the instants around every adhan and iqama, an
+    /// entry (of the hour, and past it) is `relevant` exactly when its instant is in one of the windows,
+    /// and is relevant until that window ends. The windows never overlap. For every phone with the
+    /// reminder on, the odd feeds of the vectors, Tromsø's May, where the date's turn drops a start, and
+    /// a Fajr five minutes before its own date begins, which the rules take for begun from midnight on.
+    func testAnInstantIsInAWindowExactlyWhenItsEntryIsRelevant() throws {
+        let cape = try golden("phone-capetown-iqama-en")
+        let t = cape.days[3].times
+        let early = replacing(
+            cape, day: 3,
+            times: WatchTimes(
+                fajr: capeTown(23, 55, day: 7), sunrise: t.sunrise, dhuhr: t.dhuhr, asr: t.asr, maghrib: t.maghrib, isha: t.isha,
+                fajrEnd: t.fajrEnd, asrEnd: t.asrEnd
+            ),
+            iqama: WatchIqama(fajr: capeTown(24, 10, day: 7), dhuhr: t.dhuhr + 600)
+        )
+        XCTAssertNotNil(WatchRules.iqama(early, now: capeTown(0, 0, day: 8)), "in its window from midnight")
+        var feeds = try ringing + [("tight", try tight), ("a Fajr before its date", early)]
+        for name in ["capetown-iqama-odd", "tromso-may", "tromso-late-maghrib"] { feeds.append((name, try XCTUnwrap(Vectors.rules.feeds[name], name))) }
+        var relevant = 0
+        var mismatches: [String] = []
+        for (name, feed) in feeds {
+            let starts = WatchRules.starts(feed).filter { $0.at < feed.days[0].midnight + 4 * 86_400 }
+            let first = try XCTUnwrap(starts.first).at
+            let windows = Glances.relevanceWindows(feed, now: first, count: 100)
+            for (earlier, later) in zip(windows, windows.dropFirst()) where later.lowerBound < earlier.upperBound {
+                mismatches.append("\(name): windows overlap at \(later.lowerBound)")
+            }
+            for start in starts {
+                let iqama = WatchRules.iqama(feed, now: start.at)?.at ?? start.at
+                for now in [start.at - 1_801, start.at - 1_800, start.at - 1, start.at, start.at + 61, iqama - 1, iqama] where now >= first {
+                    for entry in Glances.timeline(feed, newerVersionSeen: false, now: now).entries {
+                        guard let glance = entry.glance else { continue }
+                        let window = windows.first { $0.lowerBound <= entry.at && entry.at < $0.upperBound }
+                        if entry.relevant { relevant += 1 }
+                        if entry.relevant != (window != nil) {
+                            mismatches.append("\(name) from \(now): at \(entry.at) relevant \(entry.relevant), in \(String(describing: window))")
+                        } else if let window, feed.ui.iqama != nil, entry.relevantUntil != window.upperBound {
+                            mismatches.append("\(name) from \(now): at \(entry.at) until \(String(describing: entry.relevantUntil)), in \(window)")
+                        } else if feed.ui.iqama == nil, entry.relevantUntil != glance.nextAt {
+                            mismatches.append("\(name) from \(now): at \(entry.at) until \(String(describing: entry.relevantUntil)), not its start")
+                        }
+                    }
+                }
+            }
+        }
+        XCTAssertEqual(mismatches.count, 0, "\(mismatches.count) mismatches, the first: \(mismatches.prefix(5))")
+        XCTAssertGreaterThan(relevant, 5_000)
     }
 
     // MARK: - VoiceOver's language (erratum p4 #5)
