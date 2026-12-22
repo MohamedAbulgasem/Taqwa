@@ -3,6 +3,11 @@ package world.taqwa.app.city
 import kotlinx.coroutines.test.runTest
 import java.io.File
 import java.text.Normalizer
+import kotlin.math.asin
+import kotlin.math.cos
+import kotlin.math.pow
+import kotlin.math.sin
+import kotlin.math.sqrt
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -729,6 +734,115 @@ class CityNamesBundleTest {
         assertEquals(emptyList(), arabic)
     }
 
+    // WP73 (the names of the other eight languages), a delimited block.
+
+    /**
+     * The cities that had another place's name, by the file they had it in, each with its own: a person who typed the other
+     * place's name could take this city's prayer times for it (Persian gave Ibadan the name of Abadan, Arabic gave Mesquite
+     * that of Moscow). What each name was and what the right one rests on is in `tools/build-city-db.py` (`NAME_FIXES`, the
+     * WP73 blocks), and the Python test holds every other name put right that day (22 December 2026) to the files.
+     */
+    @Test
+    fun aCityThatHadAnotherPlacesNameHasItsOwn() {
+        for ((language, names) in ONCE_ANOTHER_PLACES) {
+            val file = namePairs(language).toMap()
+            assertEquals(emptyMap(), names.filter { (id, name) -> file[id] != name }.mapValues { (id, _) -> file[id] }, language)
+        }
+    }
+
+    /** Where no right name could be found, or it would answer for another city, the city has none and shows its English one. */
+    @Test
+    fun aCityWhoseNameWasAnotherPlacesAndWhoseOwnIsNotKnownHasNone() {
+        for ((language, ids) in NONE_FOR) {
+            val file = namePairs(language).toMap()
+            assertEquals(emptyMap(), ids.filter { it in file }.associateWith { file[it] }, language)
+        }
+    }
+
+    /**
+     * Two cities of one country that the list shows by one name are told apart by their region alone, and most such pairs were
+     * a fault: one city had the other's name (Mesquite, Texas, and Moscow, Idaho, in Arabic; Jalgaon Jamod and Jalgaon in
+     * Bengali). The pairs that are left are cities a language truly writes alike, each looked at and listed by hand in
+     * [WRITTEN_ALIKE]. A new pair fails here until somebody has looked at it, and so does a listed one that is gone. A city a
+     * language has no name for shows its English one. Not counted: cities called alike in English too ([NAMESAKES] are told
+     * apart), and those within 40 km.
+     */
+    @Test
+    fun twoFarCitiesOfACountryShareANameOnlyWhereTheLanguageWritesThemAlike() {
+        val cities = resource("cities.csv").readText().lineSequence().drop(1).filter { it.isNotBlank() }
+            .map { it.split(",") }.toList()
+        for ((language, known) in WRITTEN_ALIKE) {
+            val names = namePairs(language).toMap()
+            val found = cities
+                .groupBy { c -> c[4] to CityText.fold(names[c[0].toInt()] ?: c[1], language) }.values
+                .flatMap { alike -> alike.flatMapIndexed { i, a -> alike.drop(i + 1).map { b -> a to b } } }
+                .filter { (a, b) -> CityText.fold(a[1]) != CityText.fold(b[1]) && kilometres(a, b) > 40 }
+            fun told(pair: Pair<List<String>, List<String>>) = pair.toList().joinToString(" and ") { "${it[0]} ${it[1]}, ${it[2]}" }
+            val pairs = found.associateBy { (a, b) -> a[0].toInt() to b[0].toInt() }
+            assertEquals(emptyList(), pairs.filterKeys { it !in known }.values.map(::told), "$language, new")
+            assertEquals(emptyList(), known.filter { it !in pairs }, "$language, gone")
+            assertEquals(emptyList(), found.filter { (a, b) -> a[2] == b[2] }.map(::told), "$language, in one region")
+        }
+    }
+
+    /**
+     * Two cities of one region that English calls alike each have a name, and not the same one. Where a file named the smaller
+     * alone, a person of the larger one typed that name and was offered the smaller, with nothing to say so: Persian had the
+     * Akbarpur by Kanpur and not the one 257 km east of it, Hindi and Bengali the Vijayapura by Bangalore and not the city that
+     * was Bijapur, 452 km away. The pairs still so are counted in the design document (`2026-09-10-taqwa-city-languages-design.md`).
+     */
+    @Test
+    fun namesakesOfOneRegionAreToldApart() {
+        val written = NAMESAKES.mapValues { (language, names) ->
+            val file = namePairs(language).toMap()
+            names.mapValues { (id, _) -> file[id] }
+        }
+        assertEquals(NAMESAKES, written)
+    }
+
+    /** The great-circle distance of two rows of `cities.csv` (id, name, region, country, code, latitude, longitude, zone). */
+    private fun kilometres(a: List<String>, b: List<String>): Double {
+        val (lat1, lon1, lat2, lon2) = listOf(a[5], a[6], b[5], b[6]).map { Math.toRadians(it.toDouble()) }
+        val h = sin((lat2 - lat1) / 2).pow(2) + cos(lat1) * cos(lat2) * sin((lon2 - lon1) / 2).pow(2)
+        return 12_742 * asin(sqrt(h))
+    }
+
+    /**
+     * Each name is in the letters of its own language. GeoNames had Arabic names typed on a Persian keyboard (فوکویاما), names
+     * in Latin letters in the Arabic and Bengali files, a hidden mark of the writing's direction behind some, and a comma with
+     * a comment behind it. A few names hold digits (Marseille 10ème), an initial's full stop, a slash or brackets of their own.
+     */
+    @Test
+    fun theNamesOfTheOtherLanguagesHoldOnlyLettersTheyWrite() {
+        val latin = Regex("[\\p{IsLatin}0-9 '\u2018\u2019./()-]+")
+        val letters = mapOf(
+            "ar" to Regex("[\u0621-\u063A\u0641-\u064A\u064B-\u0652\u0670\u0671\u0660-\u0669 .()-]+"),
+            "bn" to Regex("[\u0980-\u09FF\u200C '.-]+"),
+            "fr" to latin, "id" to latin, "tr" to latin,
+        )
+        for ((language, written) in letters) {
+            assertEquals(emptyList(), namePairs(language).filterNot { (_, name) -> written.matches(name) }, language)
+        }
+    }
+
+    /**
+     * A town has its own name, not its district's or its province's: قضاء تلكيف is not what a person types for Tel Keppe, and it
+     * is found only by its later word. Kentron keeps the word: its bare name would come before Kent's for a person who types that.
+     */
+    @Test
+    fun noNameKeepsTheWordForADistrictOrAProvince() {
+        for ((language, words) in listOf(
+            "ar" to listOf("قضاء", "محافظة", "شعبية", "بلدية", "ولاية", "مقاطعة"),
+            "bn" to listOf("জেলা", "উপজেলা", "তহসিল", "প্রদেশ", "বিভাগ"),
+            "fr" to listOf("Arrondissement", "Province", "District", "Comté"),
+            "id" to listOf("Provinsi", "Kabupaten", "Distrik", "Munisipalitas"),
+            "tr" to listOf("ili", "Belediyesi", "Bölgesi"),
+        )) {
+            val kept = namePairs(language).filter { (id, name) -> name.split(' ').any { it in words } && id != KENTRON }
+            assertEquals(emptyList(), kept, language)
+        }
+    }
+
     private companion object {
         /** Urdu's alphabet, with its forms that carry a hamza (أ inside a word, ؤ, ئ, ۂ) and the round taa. */
         const val URDU_LETTERS = "ءآأؤئابپتٹثجچحخدڈذرڑزژسشصضطظعغفقکگلمنںوہۂۃھیے"
@@ -744,5 +858,270 @@ class CityNamesBundleTest {
 
         /** About 60 % of the 964 names (the Python test holds the same 600), so that a failed fetch cannot ship an empty file. */
         const val MALAY_FLOOR = 600
+
+        // WP73, a delimited block.
+
+        /** The cities that had another place's name in a file, each with its own. */
+        val ONCE_ANOTHER_PLACES = mapOf(
+            "ar" to mapOf(
+                147105 to "شوشا", // Shusha
+                354440 to "الصلاحات", // Aş Şalāḩāt
+                371760 to "كوستي", // Kosti
+                445694 to "عقرة", // 'Ākra
+                617026 to "أبوفيان", // Abovyan
+                1512770 to "سرداريا", // Sirdaryo
+                1624863 to "تانجونغ بينانغ", // Tanjung Pinang
+                1850396 to "تنري", // Tenri
+                2218840 to "بني وليد", // Bani Walid
+                2219701 to "العجيلات", // Al Ajaylat
+                2347283 to "مدينة بنين", // Benin City
+                2542051 to "المحمدية", // Mohammedia
+                2660119 to "كونيتس", // Köniz
+                2871983 to "مندن (زاورلند)", // Menden
+                3080231 to "زغورجيلتس", // Zgorzelec
+                3090048 to "أوبولي", // Opole
+                3454690 to "بولينيا", // Paulínia
+                3666304 to "فاليدوبار", // Valledupar
+                4361831 to "ماريلاند سيتي", // Maryland City
+                4362743 to "مونتجومري فيليج", // Montgomery Village
+                4710826 to "مسكيت", // Mesquite
+                4838524 to "ميريدن", // Meriden
+                4931482 to "بروكلاين", // Brookline
+                4958141 to "بيديفورد", // Biddeford
+                5373492 to "جوروبا فالي", // Jurupa Valley
+                6546693 to "بوجنيبة", // Boujniba
+                6822218 to "موتوسو", // Motosu
+                8374203 to "عرعرة النقب", // ‘Ar‘ara BaNegev
+                11837657 to "إيتشيكاوا", // Ichikawa
+            ),
+            "bn" to mapOf(
+                147105 to "শুশা", // Shusha
+                1193745 to "নগরনলুয়াকোট", // Nagar Naluākot
+                1249978 to "বেনটোটা", // Bentota
+                1254331 to "তিরুভাল্লুর", // Tiruvallur
+                1269406 to "জলগাঁও জামোদ", // Jalgaon Jamod
+                1275901 to "ভিওয়ান্ডি", // Bhiwandi
+                1788852 to "শিনিং", // Xining
+                1790630 to "শিআন", // Xi’an
+                7926419 to "পাওটানা হাট", // Paotana Hat
+                8096217 to "ইস্টভেল", // Eastvale
+            ),
+            "fa" to mapOf(
+                92138 to "القائم", // Al Qā’im
+                284572 to "عطاروت", // ‘Aţārūt
+                866152 to "اربونی", // Erebuni
+                1263214 to "میروت", // Meerut
+                1275716 to "بیهار شریف", // Bihār Sharīf
+                1279681 to "چوشو", // Quxu
+                1292507 to "تانبیوزایات", // Thanbyuzayat
+                1854807 to "ناگایو", // Obita
+                2068823 to "کالگورلی", // Kalgoorlie
+                2339354 to "ایبادان", // Ibadan
+                2429296 to "لای", // Laï
+                3982213 to "تکومان", // Tecomán
+                4003757 to "سیوداد بنیتو خوارس", // Ciudad Benito Juárez
+                4013708 to "سیوداد خوارس", // Ciudad Juárez
+                4377664 to "بلو اسپرینگز", // Blue Springs
+                4407237 to "سنت پیترز", // Saint Peters
+                4586523 to "مولدین", // Mauldin
+                5431710 to "مونتروز", // Montrose
+                6822182 to "یاچیو", // Yachiyo
+            ),
+            "fr" to mapOf(
+                879431 to "Victoria Falls", // Victoria Falls
+                895953 to "Zambezi", // Zambezi
+                1078171 to "Brickaville (Vohibinany)", // Ampasimanolotra
+                1183883 to "Bahawalnagar", // Bahawalnagar
+                1787824 to "Tongshan", // Tongshan
+                2270978 to "Belém", // Belém
+                2295458 to "Sekondi-Takoradi", // Sekondi-Takoradi
+                3073789 to "Karviná", // Karviná
+                3089658 to "Oświęcim", // Oświęcim
+                3110458 to "San Lorenzo de El Escorial", // San Lorenzo de El Escorial
+                3184497 to "Peqin", // Peqin
+                3429732 to "Puerto Rico", // Puerto Rico
+                3442585 to "Florida", // Florida
+                3689560 to "Armenia", // Armenia
+                3867291 to "Filadelfia", // Filadelfia
+                5373492 to "Jurupa Valley", // Jurupa Valley
+                5855927 to "Hilo", // Hilo
+                6087892 to "Niagara Falls", // Niagara Falls
+            ),
+            "hi" to mapOf(
+                215976 to "इलेबो", // Ilebo
+                216449 to "गांदाजीका", // Gandajika
+                1257093 to "सावर", // Sawar
+                1794903 to "शीयान", // Shiyan
+                2224827 to "न्गाउंडेरे", // Ngaoundéré
+                2316748 to "बोलोबो", // Bolobo
+                2325506 to "ओटान अयेग्बाजू", // Otan Ayegbaju
+                2556464 to "अज़रू", // Azrou
+                2778067 to "ग्रात्स", // Graz
+                2824801 to "ज़ुल्सबाख-रोज़ेनबर्ग", // Sulzbach-Rosenberg
+                5324200 to "एंटिओक", // Antioch
+                6185607 to "यॉर्कटन", // Yorkton
+            ),
+            "id" to mapOf(
+                147105 to "Shusha", // Shusha
+                1787824 to "Tongshan", // Tongshan
+                3429732 to "Puerto Rico", // Puerto Rico
+                3465059 to "Cubatão", // Cubatão
+            ),
+            "tr" to mapOf(
+                308224 to "Kemalpaşa", // Kemalpaşa
+                787157 to "İpek", // Pejë
+                3184497 to "Peklin", // Peqin
+                3429732 to "Puerto Rico", // Puerto Rico
+                3689560 to "Armenia", // Armenia
+            ),
+        )
+
+        /** Cities with no name in a file that once gave them another place's, and why. */
+        val NONE_FOR = mapOf(
+            "ar" to listOf(
+                3836620, // San Ramón de la Nueva Orán: had Oran's; its own would come before San Ramon, California
+            ),
+            "bn" to listOf(
+                1185108, // Shibganj: another, larger one has no Bengali name
+                1194041, // Mohammadpur: the one people mean is a part of Dhaka
+            ),
+            "fa" to listOf(
+                1257093, // Sawar: had Sarwar's
+                1594402, // An Khe: had An Tuc's
+                3534749, // San Germán: had Urbano Noris's
+                8504959, // Finlyandskiy: had the Finland Station's
+            ),
+            "hi" to listOf(
+                197335, // Upper Gilgil: had Gilgil's
+                284572, // ‘Aţārūt: had Qalandia's
+                349653, // Şān al Ḩajar al Qiblīyah: had that of Tanis, the ancient city beside it
+                1274468, // Chetwayi: had Chavakkad's
+                1514883, // Qayroqqum: had Guliston's
+                1786778, // Yezhou: had Ezhou's
+                2213695, // Qasr al Qarabulli: had Qasr Khiyar's
+                2400555, // Franceville: had Bolobo's
+                6648023, // Shuifu: had Xiangjiaba's
+            ),
+            "ms" to listOf(
+                1274468, // Chetwayi: had Chavakkad's
+                1279681, // Quxu: had Gonggar Xoi's
+                1857046, // Minoh: had Mino's
+                6648023, // Shuifu: had Xiangjiaba's
+            ),
+        )
+
+        /** Cities of one region that English calls alike, the larger first. */
+        val NAMESAKES = mapOf(
+            "bn" to mapOf(
+                1275701 to "বিজয়পুর", // Vijayapura, once Bijapur
+                1462711 to "বিজয়পুরা", // Vijayapura, by Bangalore
+            ),
+            "fa" to mapOf(
+                1279134 to "اکبرپور امبدکار نگار", // Akbarpur, Ambedkar Nagar
+                1279135 to "اکبرپور کانپور دیهات", // Akbarpur, Kanpur Dehat
+                2867838 to "مولهایم آن در رور", // Mülheim an der Ruhr
+                8593865 to "مولهایم", // Mülheim, a part of Cologne
+            ),
+            "hi" to mapOf(
+                1275701 to "विजयपुरा", // Vijayapura, once Bijapur
+                1462711 to "विजयपुरा देवनहल्ली", // Vijayapura, by Bangalore, in the taluk of Devanahalli
+                1258599 to "रामपुर", // Rampur
+                1258598 to "रामपुर मनिहारान", // Rampur Maniharan
+                1258868 to "राजगढ़ चूरू", // Rajgarh, Churu
+                1258869 to "राजगढ़", // Rajgarh, Alwar
+                1256705 to "शाहपुरा जयपुर", // Shahpura, Jaipur
+                1256706 to "शाहपुरा", // Shahpura, Bhilwara
+                1258674 to "रामगढ़ शेखावाटी", // Ramgarh Shekhawati; the smaller had this name
+                1258677 to "दांता रामगढ़", // Danta Ramgarh
+                2647261 to "हेज़ हिलिंगडन", // Hayes, Hillingdon
+                2647262 to "हेज़", // Hayes, Bromley
+            ),
+        )
+
+        /** Kentron, the middle of Yerevan, in the Arabic file. */
+        const val KENTRON = 7670941
+
+        /**
+         * Cities of one country over 40 km apart that a language writes alike and English does not, the larger first, each looked
+         * at on 22 December 2026: two towns of one name spelt apart in English, or two names that sound alike in the language.
+         */
+        val WRITTEN_ALIKE: Map<String, Set<Pair<Int, Int>>> = mapOf(
+            "ar" to setOf(
+                5206379 to 4277241, // Pittsburgh and Pittsburg, Kansas
+                2911522 to 2911520, // Halle (Saale) and Halle, North Rhine-Westphalia
+                1861310 to 1864945, // Itami and Atami, Shizuoka
+                5359488 to 5097672, // Inglewood and Englewood, New Jersey
+                5369367 to 5802049, // Lynwood and Lynnwood, Washington
+                4166274 to 4080555, // North Port and Northport, Alabama
+                6822219 to 1863592, // Gujō and Gojō, Nara
+                4397962 to 5126555, // Mehlville and Melville, New York
+            ),
+            "bn" to emptySet(), // none since Jalgaon and Jalgaon Jamod have a name each
+            "fa" to setOf(
+                1785781 to 1785777, // Yulin and Yulinshi, Shaanxi
+                5263045 to 5740900, // Milwaukee and Milwaukie, Oregon
+                3523466 to 3996426, // Heroica Matamoros and Matamoros, Coahuila
+                5206379 to 4277241, // Pittsburgh and Pittsburg, Kansas
+                4956184 to 5177358, // Worcester and Wooster, Ohio
+                1857046 to 1857062, // Minoh and Mino, Gifu
+                5014051 to 8299577, // Warren and Warren Township, New Jersey
+                2982652 to 2983362, // Rouen and Roanne, Rhône-Alpes
+                4706057 to 5429522, // Lewisville and Louisville, Colorado
+                5097529 to 4669828, // Edison and Addison, Texas
+                4469160 to 4626334, // Greenville and Greeneville, Tennessee
+                4951257 to 4597919, // Somerville and Summerville, South Carolina
+                4751839 to 4508204, // Centreville and Centerville, Ohio
+                4751839 to 5772654, // Centreville and Centerville, Utah
+                4406831 to 7259034, // Saint Charles and St. Charles, Maryland
+                4580543 to 4626334, // Greenville and Greeneville, Tennessee
+                5063805 to 4147290, // Bellevue and Bellview, Florida
+                5175865 to 8299577, // Warren and Warren Township, New Jersey
+                5337696 to 4151352, // Claremont and Clermont, Florida
+                4428475 to 4626334, // Greenville and Greeneville, Tennessee
+                5218270 to 4791160, // Wayne and Vienna, Virginia
+                4397962 to 5126555, // Mehlville and Melville, New York
+                4695066 to 4626334, // Greenville and Greeneville, Tennessee
+            ),
+            "fr" to setOf(
+                1275701 to 1275700, // Vijayapura and Bījāpur, Chhattisgarh
+                2911522 to 2911520, // Halle (Saale) and Halle, North Rhine-Westphalia
+                2786578 to 2787356, // Sint-Niklaas and Saint-Nicolas, Wallonia
+            ),
+            "hi" to setOf(
+                1785781 to 1785777, // Yulin and Yulinshi, Shaanxi
+                1257845 to 1257851, // Saugor and Sāgar, Karnataka
+                1277214 to 1277216, // Bānswāra and Bānswāda, Telangana
+                1258744 to 1258637, // Closepet and Rāmnagar, Uttarakhand
+                1258744 to 1258642, // Closepet and Rāmnagar, Uttar Pradesh
+                5570160 to 5207728, // Redding and Reading, Pennsylvania
+                1860748 to 1859941, // Kashima-shi and Kashima, Saga
+                1510205 to 1510203, // Berëzovskiy and Beryozovsky, Sverdlovsk Oblast
+                1264433 to 1264436, // Mahārāganj and Mahārājgani, Bihar
+            ),
+            "id" to setOf(
+                2911522 to 2911520, // Halle (Saale) and Halle, North Rhine-Westphalia
+            ),
+            "ms" to setOf(
+                1785781 to 1785777, // Yulin and Yulinshi, Shaanxi
+                1812621 to 1809023, // Dongcun and Haiyang, Anhui
+                3523466 to 3996426, // Heroica Matamoros and Matamoros, Coahuila
+                1275701 to 1275700, // Vijayapura and Bījāpur, Chhattisgarh
+                4297999 to 4941935, // Lexington-Fayette and Lexington, Massachusetts
+                4297999 to 4585000, // Lexington-Fayette and Lexington, South Carolina
+                4297999 to 4475773, // Lexington-Fayette and Lexington, North Carolina
+                1257845 to 1257851, // Saugor and Sāgar, Karnataka
+                4026082 to 3979174, // Ciudad Lázaro Cárdenas and Lázaro Cárdenas, Baja California
+                1809467 to 1788406, // Guixi and Huayuan, Jiangxi
+                1860748 to 1859941, // Kashima-shi and Kashima, Saga
+                1854667 to 1854665, // Ogawa and Ogawamachi, Saitama
+                1269573 to 1269574, // Jagdīspur and Jagdīshpur, Uttar Pradesh
+                1854665 to 2111514, // Ogawamachi and Ogawa, Tochigi
+                608359 to 608362, // Shalqar and Shalkar, Atyrau Oblisi
+                1273191 to 10705043, // Deori Khās and Deori, Chhattisgarh
+            ),
+            "tr" to setOf(
+                293253 to 293254, // Jaffa and Yāfā, Northern District
+            ),
+        )
     }
 }

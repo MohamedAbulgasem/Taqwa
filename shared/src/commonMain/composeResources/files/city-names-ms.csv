@@ -149,7 +149,6 @@ id,name
 418838,Fuladshahr
 418911,Chamgardan
 428219,Karuzi
-463829,Zelenogradsky
 487928,Stary Oskol
 498817,Sankt Petersburg
 511359,Pereslavl-Zalessky
@@ -333,7 +332,7 @@ id,name
 1258831,Rajnandgaon
 1258891,Rajauri
 1258932,Rajahmundry
-1259056,Raghogarh -Vijaypur
+1259056,Raghogarh-Vijaypur
 1259064,Rae Bareli
 1259083,Rabkavi Banhatti
 1259158,Purusottampur
@@ -571,7 +570,6 @@ id,name
 1274285,Chhota Udaipur
 1274346,Chharra Rafatpur
 1274389,Chettipalayam
-1274468,Chavakkad
 1274560,Charthaval
 1274640,Channarayapattana
 1274664,Changanassery
@@ -654,7 +652,6 @@ id,name
 1279228,Ahmadnagar
 1279323,Adoor
 1279396,Mount Abu
-1279681,Gonggar Xoi
 1279715,Shigatse
 1279891,Tengchong
 1280003,Shiquanhe
@@ -707,7 +704,7 @@ id,name
 1696165,Palayan
 1696899,Ozamiz
 1700925,Marikina
-1701053,Merawi
+1701053,Marawi
 1701947,Mandaue
 1701966,Mandaluyong
 1704703,Mabalacat
@@ -769,7 +766,6 @@ id,name
 1854774,Oda
 1854807,Nagayo
 1856881,Joso
-1857046,Mino
 1858902,Komatsushima
 1859951,Kashihara
 1859998,Kasamatsu
@@ -867,7 +863,6 @@ id,name
 2965353,Clonmel
 2977824,Saint-Ouen-sur-Seine
 2988394,Passy
-3026613,Charleville
 3029374,Montmartre
 3067696,Praha
 3169070,Rom
@@ -876,7 +871,6 @@ id,name
 3347019,Namibe
 3348078,Kuito
 3349181,Kuemba
-3350917,Cambundy
 3351307,Kahama
 3432555,Gregorio de Laferrere
 3515001,Tuxtla Gutierrez
@@ -890,13 +884,11 @@ id,name
 3583747,San Francisco Gotera
 3598132,Bandar Guatemala
 3617095,El Rama
-3645527,Ciudad Urdaneta
 3651297,Santo Domingo
 3651694,San Lorenzo
 3703443,Kota Panama
 3837702,San Fernando del Valle de Catamarca
 3874997,Puerto Aisen
-3882428,Villa Los Angeles
 3904906,Santa Cruz
 3979802,Zamora
 3983058,Silao
@@ -915,7 +907,6 @@ id,name
 6254845,Dipayal Silgadhi
 6611854,Naypyidaw
 6615604,Pergunungan Biru
-6648023,Xiangjiaba
 6653052,Shahrak-e Sadara
 6691831,Vatikan
 6694821,Nanto
