@@ -293,8 +293,10 @@ class CitySearchBundleTest {
     }
 
     /**
-     * The 50 largest cities of Pakistan and of India in the list, by the name an Urdu keyboard types for each, not as
-     * the list happens to write it: Multan without its pesh, Hyderabad in one word and without its state.
+     * The 50 largest cities of Pakistan and of India in the list, each by one usual name as an Urdu keyboard types it, not as
+     * the list happens to write it: Multan without its pesh, Hyderabad in one word and without its state. One name each: the
+     * list has a single spelling for a city, so another that people also type finds nothing (چنئی for Chennai, کلکتہ for
+     * Kolkata, دلی for Delhi, لکھنو for Lucknow).
      */
     @Test
     fun theLargestCitiesOfPakistanAndIndiaAreFoundByTheirUsualUrduNames() = runTest {

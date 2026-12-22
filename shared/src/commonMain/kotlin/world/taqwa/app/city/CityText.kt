@@ -32,11 +32,11 @@ object CityText {
 
     /**
      * Urdu's own step, on text the translation search has folded. Its three remaining he's are read as one, the Arabic ه
-     * that [fold] reads ة as too: the plain he ہ (U+06C1), the do-chashmi he ھ (U+06BE), which breathes on the consonant before it, and the
-     * round taa ۃ (U+06C3), which ends a word where many people write a he. An Arabic keyboard has only its own he, and
-     * people mix the other two up, so a city is found whichever is typed: «لاہور», «لاھور» and «لاهور» are all Lahore. The
-     * Quran search keeps them apart, since its text spells each word one way; no two Urdu city names differ by a he alone.
-     * The zero-width non-joiner goes too, as under Persian.
+     * that [fold] reads ة as too: the plain he ہ (U+06C1), the do-chashmi he ھ (U+06BE), which breathes on the consonant
+     * before it, and the round taa ۃ (U+06C3), which ends a word where many people write a he. An Arabic keyboard has only
+     * its own he, and people mix the other two up, so a city is found whichever is typed: «لاہور», «لاھور» and «لاهور» are
+     * all Lahore. The Quran search keeps them apart, since its text spells each word one way; no two Urdu city names differ
+     * by a he alone. The zero-width non-joiner goes too, as under Persian.
      */
     private fun foldUrdu(s: String): String =
         s.replace('\u06C1', '\u0647').replace('\u06BE', '\u0647').replace('\u06C3', '\u0647').replace("\u200C", "")
