@@ -125,7 +125,7 @@ id,name
 147622,Lankaran
 147982,İmişli
 148106,Fizuli
-148290,Calilaabad
+148290,Celilabad
 148340,Puşkino
 148354,Beylegan
 148445,Astara
@@ -161,7 +161,7 @@ id,name
 161943,Gumdag
 162158,Beherden
 162183,Aşkabat
-162199,Aenew
+162199,Anav
 163345,Tartus
 166365,Neva
 167357,Münbiç
@@ -237,7 +237,7 @@ id,name
 255683,Patras
 256866,Midilli
 258576,Larisa
-258620,Izdin
+258620,İzdin
 259289,Korint
 259973,Sakız
 260114,Hanya
@@ -269,11 +269,11 @@ id,name
 284899,Eriha
 285066,El Halil
 285629,Havalli
-285799,El Chra
+285799,El Cehre
 285815,El Farvaniye
 285839,El Ahmedi
 286245,Sur
-286282,Sahar
+286282,Suhar
 286621,Salalah
 286987,Nizwa
 287286,Maskat
@@ -546,7 +546,7 @@ id,name
 521118,Nijnekamsk
 523392,Nar'yan-Mar
 523523,Nalçık
-523812,Mıytişçi
+523812,Mıtişçi
 524305,Murmansk
 524901,Moskova
 527529,Minzele
@@ -617,7 +617,7 @@ id,name
 593116,Vilnüs
 593672,Utena
 593926,Telşiai
-593959,Taurague
+593959,Tauragė
 594739,Şiauliai
 596128,Panevėžys
 596238,Palanga
@@ -684,7 +684,7 @@ id,name
 662187,Zimniçe
 662334,Zalau
 663118,Vaslui
-664518,Tulca
+664518,Tulça
 665004,Targu Mures
 665010,Targu Jiu
 665024,Targovişte
@@ -721,7 +721,7 @@ id,name
 684802,Bârlad
 686578,Belgrad-i Erdel
 687196,Jovti Vodi
-687700,Zaporijjia
+687700,Zaporijya
 688105,Evpatorya
 688533,Yalta
 690548,Ujgorod
@@ -735,7 +735,7 @@ id,name
 704147,Kremençug
 705883,Kili
 706448,Herson
-706483,Kharkov
+706483,Harkiv
 706524,Kerç
 707308,İzmail
 709161,Feodosya
@@ -803,7 +803,7 @@ id,name
 735861,Kavala
 736083,Kalamarya
 736229,Florina
-736291,Harmanköj
+736291,Harmanköy
 736364,Drama
 736928,Dedeağaç
 737022,Zonguldak
@@ -886,7 +886,7 @@ id,name
 786565,Radovis
 786712,Prizren
 786714,Priştine
-786735,pirlepe
+786735,Pirlepe
 786827,Pasarofça
 786950,Podujeva
 787157,İpek
@@ -977,7 +977,7 @@ id,name
 934995,Manzini
 936374,Roodepoort
 953781,Soweto
-963241,Rendburg
+963241,Randburg
 964137,Pretoria
 965289,Polokwane
 965301,Pietermaritzburg
@@ -1024,7 +1024,7 @@ id,name
 1120985,Zerenc
 1123004,Talukan
 1125155,Shindand
-1125444,Şibircân
+1125444,Şibirgan
 1125896,Şahrak
 1127110,Sari Pul
 1127768,Aybak
@@ -1035,7 +1035,7 @@ id,name
 1132495,Nahrin
 1133453,Meymene
 1133574,Mehtar Lam
-1133616,Mezirek-i Şerif
+1133616,Mezar-ı Şerif
 1134720,Laskargah
 1135689,Kunduz
 1136469,Houst
@@ -1109,7 +1109,7 @@ id,name
 1178338,Gilgit
 1181065,Çitral
 1181611,Çaman
-1182682,Bhanawa
+1182682,Bhawana
 1182787,Bhalwal
 1185099,Sylhet
 1185106,Jamalpur
@@ -1151,7 +1151,7 @@ id,name
 1241964,Kalutara
 1242833,Jaffna
 1244926,Hambantota
-1246000,Gambpola
+1246000,Gampola
 1246294,Galle
 1248991,Kolombo
 1249145,Chilaw
@@ -1309,7 +1309,7 @@ id,name
 1526384,Almatı
 1527004,Balıkçı
 1527299,Talas
-1527513,Özçent
+1527513,Özkent
 1527534,Oş
 1527592,Narın
 1527903,Koçkor-Ata
@@ -1354,7 +1354,7 @@ id,name
 1581130,Hanoi
 1581298,Haiphong
 1581834,Gia Nghia
-1582436,Gjong Xoai
+1582436,Đồng Xoài
 1582926,Dong Ha
 1583477,Dien Bien Phu
 1583992,Da Nang
@@ -1478,7 +1478,7 @@ id,name
 1734759,Malakka
 1734797,Bangi
 1734810,Seremban
-1735079,Bukit Mertarajam
+1735079,Bukit Mertajam
 1735086,Nibong Tebal
 1735106,George Town
 1735161,Kuala Lumpur
@@ -1642,8 +1642,8 @@ id,name
 2123628,Magadan
 2127202,Anadır
 2143285,Wodonga
-2144528,Warnambool
-2144764,Wangratta
+2144528,Warrnambool
+2144764,Wangaratta
 2146108,Traralgon
 2147381,Taree
 2147497,Tamworth
@@ -2115,7 +2115,7 @@ id,name
 2544571,Kenitre
 2548526,Guelmim
 2548885,Fes
-2549263,Suvayr
+2549263,Suveyre
 2553604,Kazablanka
 2555745,Beni Mellal
 2561668,Agadir
@@ -2175,7 +2175,7 @@ id,name
 2641674,Newcastle-under-Lyme
 2643123,Manchester
 2643743,Londra
-2644120,Llundadno
+2644120,Llandudno
 2644210,Liverpool
 2644386,Litherland
 2644487,Lincoln
@@ -2665,7 +2665,7 @@ id,name
 3432079,La Paz
 3432135,Lanus
 3433360,Ituzaingo
-3433424,Isıdro Casanova
+3433424,Isidro Casanova
 3433522,Hurlingham
 3433658,Gualeguaychu
 3433663,Gualeguay
@@ -2691,7 +2691,7 @@ id,name
 3435644,Carmen de Areco
 3435713,Canuelas
 3435810,Campana
-3435963,Korosel Brandsen
+3435963,Coronel Brandsen
 3436040,Berisso
 3436043,Berazategui
 3436047,Benito Juarez
@@ -2767,7 +2767,7 @@ id,name
 3493146,San Francisco de Macoris
 3493174,San Fernando de Monte Cristi
 3493175,Puerto Plata
-3493240,Salvaleon de Higueey
+3493240,Salvaleón de Higüey
 3493283,Salcedo
 3493383,San Ignacio de Sabaneta
 3495857,Neiba
@@ -3025,7 +3025,7 @@ id,name
 3840092,Puerto Madryn
 3840104,Puerto Deseado
 3840300,Presidencia Roque Saenz Pena
-3841159,Piguee
+3841159,Pigüé
 3841490,Pergamino
 3841679,Pehuajo
 3841956,Paraná
@@ -3238,7 +3238,7 @@ id,name
 4326868,Hammond
 4341727,Slidell
 4346788,Zachary
-4346913,Abardeen
+4346913,Aberdeen
 4347242,Annapolis
 4347778,Baltimore
 4348599,Bethesda
@@ -3608,7 +3608,7 @@ id,name
 5122534,Jamestown
 5123718,Lackawanna
 5124078,Laurelton
-5124276,Lewittown
+5124276,Levittown
 5126180,Maspeth
 5126208,Mastic
 5126555,Melville
@@ -3689,7 +3689,7 @@ id,name
 5245193,Beaver Dam
 5245387,Beloit
 5246835,Brookfield
-5258296,Kaukana
+5258296,Kaukauna
 5261457,Madison
 5261969,Marshfield
 5262634,Menomonie
@@ -3870,7 +3870,7 @@ id,name
 5394136,Seaside
 5394329,Selma
 5394842,Shafter
-5397018,Solebad
+5397018,Soledad
 5397376,South El Monte
 5397664,South Lake Tahoe
 5397717,South Pasadena
@@ -3957,7 +3957,7 @@ id,name
 5780993,Salt Lake City
 5781993,Springville
 5782391,Syracuse
-5785243,Abardeen
+5785243,Aberdeen
 5786485,Battle Ground
 5788516,Burien
 5789683,Centralia
@@ -3986,7 +3986,7 @@ id,name
 5917781,Cartierville
 5920288,Charlottetown
 5927969,Corner Brook
-5935277,Darmouth
+5935277,Dartmouth
 5946768,Edmonton
 5957776,Fredericton
 5989045,Kamloops

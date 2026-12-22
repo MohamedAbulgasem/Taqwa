@@ -5,7 +5,7 @@ id,name
 53654,Mogadiscio
 54225,Marka
 55671,Kismaayo
-56335,Jawahar
+56335,Jowhar
 57289,Hargeisa
 58933,Garowe
 59611,Gaal Kacyo
@@ -181,7 +181,7 @@ id,name
 161980,Magtymguly
 162158,Bäherden
 162183,Achgabat
-162199,Aenew
+162199,Änew
 163345,Tartous
 163808,Palmyre
 166365,Naoua
@@ -234,7 +234,7 @@ id,name
 202217,Gitarama
 202557,Ngororero
 202572,Ndera
-202905,Gosenyi
+202905,Gisenyi
 203104,Byumba
 203112,Butare
 203119,Busogo
@@ -514,7 +514,7 @@ id,name
 350203,Rosette
 351434,Nag Hammadi
 352354,Ménouf
-353229,Ville de 10 Ramadan
+353229,Ville du 10 Ramadan
 353802,Kôm Ombo
 355449,Esna
 355635,Edfou
@@ -643,7 +643,7 @@ id,name
 479933,Tyrnyaouz
 480060,Tver
 480562,Toula
-480685,Tuchcovo
+480685,Toutchkovo
 480716,Touapsé
 481608,Troïtsk
 481985,Torjok
@@ -861,7 +861,7 @@ id,name
 585763,Kyurdarmir
 585915,Khirdalan
 586318,Ismayilli
-586427,Goeycay
+586427,Göyçay
 586429,Hovsan
 586523,Gandja
 586631,Corat
@@ -1083,7 +1083,7 @@ id,name
 689200,Vilnohirsk
 689487,Vychneve
 689558,Vinnytsia
-689584,Villniansk
+689584,Vilniansk
 689916,Verkhnodniprovsk
 690312,Bahatcheve
 690412,Vassylkiv
@@ -1514,7 +1514,7 @@ id,name
 993800,Johannesbourg
 1000501,Makhanda
 1000543,Graaff-Reinet
-1002108,Germinston
+1002108,Germiston
 1002145,George
 1004109,Fochville
 1004866,Evaton
@@ -1615,7 +1615,7 @@ id,name
 1120985,Zarandj
 1123004,Tâloqân
 1125155,Shindand
-1125444,Chibirchan
+1125444,Chéberghân
 1125896,Shahrak
 1127110,Sar-e Poul
 1127768,Aïbak
@@ -2458,7 +2458,7 @@ id,name
 1581130,Hanoï
 1581298,Hải Phòng
 1581834,Gia Nghia
-1582436,Gjong Xoai
+1582436,Đồng Xoài
 1582886,Đồng Hới
 1582926,Dong Ha
 1583477,Dien Bien Phu
@@ -2853,7 +2853,7 @@ id,name
 1853909,Osaka
 1853992,Onomichi
 1854083,Ōmuta
-1854162,Oume
+1854162,Ōme
 1854371,Okegawa
 1854376,Okazaki
 1854383,Okayama
@@ -3349,7 +3349,7 @@ id,name
 2347059,Birnin Kebbi
 2347283,Benin City
 2347470,Bauchi
-2348773,Avka
+2348773,Awka
 2349276,Asaba
 2350841,Akuré
 2352379,Ado-Ekiti
@@ -3519,7 +3519,7 @@ id,name
 2434985,Bokoro
 2435124,Bitkine
 2435508,Bénoye
-2435854,Bebiya
+2435854,Bébédjia
 2436400,Ati
 2437798,Zinder
 2438678,Tillabéri
@@ -3541,7 +3541,7 @@ id,name
 2457163,Gao
 2457763,Fana
 2458589,Djénné
-2458747,Doïla
+2458747,Dioïla
 2460489,Bandiagara
 2460596,Bamako
 2461874,Smara
@@ -3568,7 +3568,7 @@ id,name
 2470173,Zarzis
 2470384,Houmt Souk
 2470656,La Goulette
-2472431,Benguerdene
+2472431,Ben Gardane
 2472479,Ben Arous
 2472706,Bizerte
 2472774,Béja
@@ -4461,7 +4461,7 @@ id,name
 2817220,Villingen-Schwenningen
 2817599,Verden
 2817724,Velbert
-2817927,Vaihingen-sur-lEnz
+2817927,Vaihingen-sur-l'Enz
 2818094,Uslar
 2820256,Ulm
 2820693,Tuttlingen
@@ -4904,7 +4904,7 @@ id,name
 2993458,Monaco
 2993760,Miramas
 2993875,Millau
-2994048,Meyzieux
+2994048,Meyzieu
 2994144,Meudon
 2994160,Metz
 2994393,Mérignac
@@ -4935,7 +4935,7 @@ id,name
 2997626,Lons-le-Saunier
 2997712,Longjumeau
 2998056,Livry-Gargan
-2998127,L'Isle
+2998127,L'Isle-sur-la-Sorgue
 2998150,Lisieux
 2998224,Lingolsheim
 2998286,Limoges
@@ -6216,7 +6216,7 @@ id,name
 3489239,Ocho Rios
 3489460,Montego Bay
 3489854,Kingston
-3492908,Saint Domingue
+3492908,Saint-Domingue
 3492914,Santiago de los Caballeros
 3492984,Santa Cruz de El Seibo
 3492985,Santa Cruz de Barahona
@@ -6254,7 +6254,7 @@ id,name
 3515001,Tuxtla Gutiérrez
 3515064,Tula de Allende
 3515302,Toluca
-3515510,Tixla
+3515510,Tixtla de Guerrero
 3515665,Ticul
 3515715,Texcoco
 3515796,Tequisquiapan
@@ -6334,7 +6334,7 @@ id,name
 3573738,San Fernando
 3573840,Río Claro
 3573890,Port-d'Espagne
-3573899,Point  Fortin
+3573899,Point Fortin
 3574194,Marabella
 3574309,Laventille
 3574636,Diego Martin
@@ -6418,7 +6418,7 @@ id,name
 3632998,Maracay
 3633009,Maracaibo
 3633622,Los Teques
-3635325,Tejerias
+3635325,Las Tejerías
 3637721,La Guaira
 3640226,Guanare
 3642833,El Limón
@@ -6532,7 +6532,7 @@ id,name
 3699088,Cajamarca
 3701117,Santiago de Veraguas
 3703068,Penonomé
-3703443,Panamá
+3703443,Panama
 3707961,La Chorrera
 3711668,David
 3712076,Colón
@@ -6613,7 +6613,7 @@ id,name
 3840092,Puerto Madryn
 3840104,Puerto Deseado
 3840300,Presidencia Roque Saenz Pena
-3841159,Piguee
+3841159,Pigüé
 3841490,Pergamino
 3841679,Pehuajo
 3841956,Paraná

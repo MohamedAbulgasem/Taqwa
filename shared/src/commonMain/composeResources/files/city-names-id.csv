@@ -3,7 +3,7 @@ id,name
 53654,Mogadishu
 54225,Marka
 55671,Kismaayo
-56335,Jawahar
+56335,Jowhar
 57289,Hargeisa
 58933,Garoowe
 59611,Galkayo
@@ -16,7 +16,7 @@ id,name
 64536,Baidoa
 69426,Zinjibar
 70225,Taiz
-71137,Sanaá
+71137,Sana'a
 71334,Sa'dah
 72968,Ma'rib
 73560,Lahij
@@ -122,7 +122,7 @@ id,name
 161616,Balkanabat
 162158,Bäherden
 162183,Ashgabat
-162199,Aenew
+162199,Anau
 163345,Tartus
 169389,Idlib
 169577,Homs
@@ -441,7 +441,7 @@ id,name
 584791,Ujar
 584871,Terter
 584923,Sumgayit
-585152,Shamkhor
+585152,Şəmkir
 585156,Shamakhi
 585170,Sheki
 585187,Sabirabad
@@ -453,14 +453,14 @@ id,name
 585763,Kyurdarmir
 585915,Khirdalan
 586318,Ismayilli
-586427,Goeycay
+586427,Göyçay
 586523,Ganja
 586763,Divichibazar
 587057,Barda
 587084,Baku
 587361,Agsu
 587378,Agdas
-587384,Agdzhabedi
+587384,Aghjabadi
 588409,Tallinn
 593116,Vilnius
 593672,Utena
@@ -499,15 +499,15 @@ id,name
 617076,Edinet
 617180,Ungheni
 617239,Tiraspol
-617302,Strasheni
+617302,Strășeni
 617367,Soroka
 617486,Rîbniţa
 617638,Orhei
-617993,Hincheshti
-618120,Kauseni
-618329,Floreshti
+617993,Hîncești
+618120,Căușeni
+618329,Florești
 618365,Dubăsari
-618370,Drokiya
+618370,Drochia
 618405,Komrat
 618426,Kishinev
 618456,Cahul
@@ -909,7 +909,7 @@ id,name
 1175436,Kahuta
 1175892,Jhang Sadar
 1176106,Jaranwala
-1176948,hazro
+1176948,Hazro
 1176995,Havelian
 1177042,Hasilpur
 1178231,Gojra
@@ -943,7 +943,7 @@ id,name
 1214191,Perbaungan
 1214204,Pematangsiantar
 1214256,Paropo
-1214294,Panguruan
+1214294,Pangururan
 1214302,Pangkalan Brandan
 1214488,Meulaboh
 1214520,Medan
@@ -1033,7 +1033,7 @@ id,name
 1264976,Leh
 1265491,Kurnool
 1266975,Kharagpur
-1267175,खैराबाद
+1267175,Khairabad
 1268159,Kanchipuram
 1268782,Jalandhar
 1269300,Jamshedpur
@@ -1206,7 +1206,7 @@ id,name
 1581130,Hanoi
 1581298,Haiphong
 1581834,Gia Nghia
-1582436,Gjong Xoai
+1582436,Dong Xoai
 1582926,Dong Ha
 1583477,Dien Bien Phu
 1583992,Da Nang
@@ -1493,7 +1493,7 @@ id,name
 1649824,Kota Batu
 1650077,Banyuwangi
 1650095,Banyumas
-1650217,Bandjarbaru
+1650217,Banjarbaru
 1650232,Banjar
 1650234,Banjar
 1650298,Bangkalan
@@ -2312,7 +2312,7 @@ id,name
 2636713,Stratford-upon-Avon
 2637487,Southampton
 2638077,Sheffield
-2638867,Santa Albans
+2638867,St Albans
 2639093,Rotherham
 2639323,Ripon
 2639577,Reading
@@ -2845,7 +2845,7 @@ id,name
 3123709,Eibar
 3128760,Barcelona
 3129136,Avila
-3130616,Alcála de Henares
+3130616,Alcalá de Henares
 3133880,Trondheim
 3133895,Tromsø
 3134331,Tonsberg
@@ -2916,7 +2916,7 @@ id,name
 3183719,Vlore
 3183875,Tirana
 3184081,Shkoder
-3184497,Pekin
+3184497,Peqin
 3184862,Lushnja
 3184935,Lezhe
 3185060,Kuchova
@@ -3032,7 +3032,7 @@ id,name
 3430457,Navarro
 3430545,Moron
 3430598,Monte Caseros
-3430601,Montekarlo
+3430601,Montecarlo
 3430668,Miramar
 3430697,Merlo
 3430708,Mercedes
@@ -3070,9 +3070,9 @@ id,name
 3435261,Concordia
 3435264,Concepción del Uruguay
 3435352,Colón
-3435448,Chaskomus
+3435448,Chascomús
 3435607,Castelar
-3435644,Karmen de Areko
+3435644,Carmen de Areco
 3435713,Canuelas
 3435810,Campana
 3435963,Coronel Brandsen
@@ -3157,7 +3157,7 @@ id,name
 3493146,San Francisco de Macoris
 3493174,San Fernando de Monte Cristi
 3493175,Puerto Plata
-3493240,Salvaleon de Higueey
+3493240,Higüey
 3493283,Salcedo
 3493383,San Ignacio de Sabaneta
 3495857,Neiba
@@ -3433,7 +3433,7 @@ id,name
 3840092,Puerto Madryn
 3840104,Puerto Deseado
 3840300,Presidencia Roque Saenz Pena
-3841159,Piguee
+3841159,Pigüé
 3841490,Pergamino
 3841679,Pehuajo
 3841956,Parana
@@ -3735,7 +3735,7 @@ id,name
 5192726,Harrisburg
 5193011,Hazleton
 5206379,Pittsburgh
-5219488,wilkes-barre
+5219488,Wilkes-Barre
 5221931,East Providence
 5223593,Newport
 5223869,Pawtucket

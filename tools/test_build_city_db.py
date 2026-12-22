@@ -221,7 +221,7 @@ class MalayLabels(unittest.TestCase):
         self.assertEqual(ms["360630"], "Kaherah")
         self.assertEqual(ms["361058"], "Iskandariah")
         self.assertEqual(ms["1880252"], "Singapura")
-        self.assertEqual(len(ms), 11)  # the website's eleven checked names that differ from the English ones
+        self.assertEqual(len(ms), 13)  # the website's eleven checked names that differ from the English ones, and two misspelt
 
     def test_a_snapshot_row_without_an_ms_cell_still_reads(self):
         with tempfile.NamedTemporaryFile("w", suffix=".tsv", delete=False, encoding="utf-8") as fh:
