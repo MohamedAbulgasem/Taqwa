@@ -371,6 +371,36 @@ class NextPrayerSourceTest {
     }
 
     @Test
+    @Config(sdk = [33])
+    fun aWindowAskedAMinuteBeforeItBeginsSaysTheMinutesItBeginsWith() {
+        // As the system asks it for the first minute of a watch with the wrist down: held to the minutes the
+        // entry begins with (CountdownExpressionTest), out of the seconds the source counts. They are the
+        // words the slot has before the system works any out. The first window is under way when the source
+        // is asked, and begins with the 7 minutes left and not with its 10.
+        for (sample in listOf("", "ar-sa")) {
+            val (source, feed) = sourceInAWindow(sample)
+            for (type in types) {
+                val asked = System.currentTimeMillis() / 1000
+                val timeline = source.ask(type)
+                // The last entry is the empty one, which begins at an adhan too.
+                val windows = listOf(asked to timeline.defaultComplicationData) +
+                    timeline.timelineEntries.toList().dropLast(1).map { it.validity.start.epochSecond to it.complicationData }
+                        .filter { (from, _) -> ComplicationFields.iqama(feed, from) != null }
+                assertEquals(10, windows.size, "$type")
+                for ((from, data) in windows) {
+                    val texts = when (data) {
+                        is RangedValueComplicationData -> listOf(data.text, data.contentDescription)
+                        is ShortTextComplicationData -> listOf(data.text, data.contentDescription)
+                        is LongTextComplicationData -> listOf(data.text, data.contentDescription)
+                        else -> error("$data")
+                    }
+                    assertEquals(texts.map { words(it) }, texts.map { shown(it, from - 60) }, "${feed.ui.language}, $type at $from")
+                }
+            }
+        }
+    }
+
+    @Test
     @Config(sdk = [30])
     fun onWearOsThreeThereIsNoWindow() {
         // Its system could not count to an iqama, so the clock form stays at every instant of a day:

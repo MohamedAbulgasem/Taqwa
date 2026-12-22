@@ -69,8 +69,8 @@ import world.taqwa.app.wear.TaqwaWearApp
  * With windows, so from API 33 and only while the phone rings the iqama, the budget is 26 entries
  * and the plan takes 23. A window's words have no hours in them and weigh a third of a period's
  * (`CountdownExpression.iqamaCountdown`), so in Arabic, the heaviest of the ten languages, the long
- * text the system is sent goes from 122 KB to 160 with the longest gap the phone offers, the ring
- * from 77 to 119 and the short text from 13 to 51
+ * text the system is sent goes from 122 KB to 162 with the longest gap the phone offers, the ring
+ * from 77 to 120 and the short text from 13 to 53
  * (`NextPrayerSourceTest.theLongestTimelineIsSmallEnoughToSendInEveryLanguage`).
  */
 class NextPrayerSource : SuspendingTimelineComplicationDataSourceService() {
