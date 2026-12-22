@@ -189,6 +189,7 @@ class VectorsTest {
             "capetown-iqama-ar-sa" to Fixtures.withIqama(Fixtures.capeTown(days = 2, ui = Fixtures.arabicSaudi())),
             "capetown-iqama-odd" to oddIqamas,
             "capetown-iqama-late-isha" to lateIsha,
+            "capetown-iqama-early-fajr" to Fixtures.earlyFajr(),
             "capetown-iqama-combined" to Fixtures.withIqama(Fixtures.combinedMaghribIsha()),
             "capetown-iqama-isha-ahead" to ishaAhead,
             "capetown-iqama-end-of-time" to endOfTime,
@@ -302,6 +303,13 @@ class VectorsTest {
             Case("midnight inside its window: the same prayer, adhan and iqama", "capetown-iqama-late-isha", at(1, 0, 0)),
             Case("the window's last second, on the next date", "capetown-iqama-late-isha", at(1, 0, 4, 59)),
             Case("its iqama, at 00:05", "capetown-iqama-late-isha", at(1, 0, 5)),
+            Case("a second before a Fajr at 23:50, the night before its date", "capetown-iqama-early-fajr", at(0, 23, 49, 59)),
+            Case("that Fajr's adhan", "capetown-iqama-early-fajr", at(0, 23, 50)),
+            Case("the last second of the date before it", "capetown-iqama-early-fajr", at(0, 23, 59, 59)),
+            Case("midnight, the date it belongs to", "capetown-iqama-early-fajr", at(1, 0, 0)),
+            Case("its iqama, at 00:05", "capetown-iqama-early-fajr", at(1, 0, 5)),
+            Case("a Fajr whose iqama too comes before its date", "capetown-iqama-early-fajr", at(1, 23, 40)),
+            Case("that iqama, at 23:50", "capetown-iqama-early-fajr", at(1, 23, 50)),
             Case("a combined Maghrib and Isha: the Isha has begun, and the window is its own", "capetown-iqama-combined", at(1, 19, 7)),
             Case("nothing has begun, and the Isha taken for the last start is still ahead: an iqama before it is none", "capetown-iqama-isha-ahead", at(1, 1, 0)),
             Case("Libya: Arabic words, Western digits", "capetown-iqama-ar-ly", at(0, 16, 13)),
@@ -426,7 +434,8 @@ class VectorsTest {
             "the prayer whose window it is, from (its adhan), at (its iqama), secondsLeft to the iqama, left (the share of the window " +
             "still to come, 1 at the adhan: the Float itself widened to a Double, so exact), and what is written and said then: " +
             "minutes (iqamaMinutes) and spoken (spokenIqama); all null where there is no window. The window is of the prayer that " +
-            "began last, open from its adhan's second to its iqama's, and there is none for an iqama at or past the next start, or at " +
+            "began last, as the rules above have it, or of the next day's Fajr where that has already come " +
+            "(capetown-iqama-early-fajr), open from its adhan's second to its iqama's, and there is none for an iqama at or past the next start, or at " +
             "or before its own adhan (capetown-iqama-odd, capetown-iqama-isha-ahead), nor in a feed without ui.iqama. capetown-iqama-end-of-time has a window " +
             "longer than a Long holds, whose length wraps to a negative number as Kotlin's Long does, so left is 0. " +
             "iqamaCounts are iqamaMinutes and spokenIqama on their own, for Maghrib: whole minutes, floored and never 0, in the " +

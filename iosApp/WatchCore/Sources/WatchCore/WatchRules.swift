@@ -120,12 +120,19 @@ enum WatchRules {
         return filled(spoken.hoursMinutes, counted(feed, spoken.hours, hours), counted(feed, spoken.minutes, minutes))
     }
 
+    /// Tomorrow's Fajr once it has come, or nil. See `begunFajrOfTomorrow` in `WatchRules.kt`.
+    private static func begunFajrOfTomorrow(_ feed: WatchFeed, _ now: Int64) -> WatchStart? {
+        guard let today = todayIndex(feed, now), today + 1 < feed.days.count else { return nil }
+        let fajr = feed.days[today + 1].times.fajr
+        return fajr <= now ? WatchStart(prayer: .FAJR, at: fajr, dayIndex: today + 1) : nil
+    }
+
     /// The window [now] (epoch seconds) is in, from a prayer's adhan to its iqama: of the prayer that
-    /// began last, as `moment` has it, while its day's iqama is ahead of [now], after its own adhan and
+    /// began last, as `moment` has it, or of the next day's Fajr where that has already come, while its day's iqama is ahead of [now], after its own adhan and
     /// before the next start. Nil outside one, in a feed without `ui.iqama`, and wherever `moment` is.
     static func iqama(_ feed: WatchFeed, now: Int64) -> WatchIqamaMoment? {
         guard feed.ui.iqama != nil, let moment = moment(feed, now: now) else { return nil }
-        let adhan = moment.previous
+        let adhan = begunFajrOfTomorrow(feed, now) ?? moment.previous
         guard let at = feed.days[adhan.dayIndex].iqama?.of(adhan.prayer) else { return nil }
         if at <= adhan.at || at <= now || at >= moment.next.at { return nil }
         let left = min(max(Float(at &- now) / Float(at &- adhan.at), 0), 1)

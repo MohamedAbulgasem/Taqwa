@@ -206,8 +206,8 @@ object WatchRules {
     /**
      * The window [now] (epoch seconds) is in, from a prayer's adhan to its iqama, or null when it is in
      * none (the iqama countdown design of 22 December 2026). The prayer is the one that began last, as
-     * [moment] has it, so a window that crosses midnight still belongs to the day it opened on. Its
-     * day's iqama counts only while it is ahead of [now], after its own adhan and before the next
+     * [moment] has it, or the next day's Fajr where that has already come (`begunFajrOfTomorrow`), so
+     * a window that crosses midnight belongs to the same prayer on both sides of it. Its day's iqama counts only while it is ahead of [now], after its own adhan and before the next
      * start: the phone sends no other ([WatchIqama]), and a watch handed one would count past the
      * prayer's own time. The window opens at the adhan's own second and is over at the iqama's.
      *
@@ -219,7 +219,7 @@ object WatchRules {
     fun iqama(feed: WatchFeed, now: Long): WatchIqamaMoment? {
         if (feed.ui.iqama == null) return null
         val moment = moment(feed, now) ?: return null
-        val adhan = moment.previous
+        val adhan = begunFajrOfTomorrow(feed, now) ?: moment.previous
         val at = feed.days[adhan.dayIndex].iqama?.of(adhan.prayer) ?: return null
         if (at <= adhan.at || at <= now || at >= moment.next.at) return null
         val left = ((at - now).toFloat() / (at - adhan.at).toFloat()).coerceIn(0f, 1f)
@@ -443,6 +443,17 @@ object WatchRules {
         if (today == 0) return emptyList()
         val fajr = feed.days[today].times.fajr
         return startsOfDay(feed, today - 1).filter { it.at < fajr }
+    }
+
+    /**
+     * Tomorrow's Fajr once it has come, or null. It can fall before its own date's midnight, as
+     * Tatarstan's does in early May and August. [moment] takes yesterday's Isha for the last start
+     * until the date turns; the phone rings this Fajr's iqama, so [iqama] counts to it.
+     */
+    private fun begunFajrOfTomorrow(feed: WatchFeed, now: Long): WatchStart? {
+        val tomorrow = (todayIndex(feed, now) ?: return null) + 1
+        val fajr = feed.days.getOrNull(tomorrow)?.times?.fajr ?: return null
+        return WatchStart(WatchPrayer.FAJR, fajr, tomorrow).takeIf { fajr <= now }
     }
 
     /**

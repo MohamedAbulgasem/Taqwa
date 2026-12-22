@@ -145,7 +145,7 @@ Every change to the reminder already re-sends the feed. There is no new reason t
 
 ### The rule on the watch
 
-One function in the shared rules, in Kotlin and in Swift, held together by the vectors. At an instant: take the prayer that began last, as today's rules have it; if its day gives it an iqama after its adhan, still ahead of now and before the next start, the watch is in that prayer's window, with the seconds left and the share left. Otherwise there is no window. Nothing else in the rules changes: which prayer is next, the lit row and the period's progress are as they were.
+One function in the shared rules, in Kotlin and in Swift, held together by the vectors. At an instant: take the prayer that began last, as today's rules have it, or the next day's Fajr where that has already come (it can fall before its own date's midnight, as in Tatarstan in early May and August); if its day gives it an iqama after its adhan, still ahead of now and before the next start, the watch is in that prayer's window, with the seconds left and the share left. Otherwise there is no window. Nothing else in the rules changes: which prayer is next, the lit row and the period's progress are as they were.
 
 ### The Galaxy sources
 

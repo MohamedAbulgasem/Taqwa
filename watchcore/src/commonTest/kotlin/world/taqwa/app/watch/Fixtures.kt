@@ -335,6 +335,16 @@ object Fixtures {
     )
 
     /**
+     * Three days with the reminder on in which a Fajr comes before its own date's midnight, as
+     * Tatarstan's can in early May and August: day 1's at 23:50 on day 0, its iqama at 00:05, and
+     * day 2's at 23:35 on day 1, its iqama at 23:50.
+     */
+    fun earlyFajr(): WatchFeed = withIqama(capeTown(days = 3)).let { feed ->
+        fun WatchDay.fajrAt(fajr: Long): WatchDay = copy(times = times.copy(fajr = fajr), iqama = iqama?.copy(fajr = fajr + 15 * 60))
+        feed.copy(days = listOf(feed.days[0], feed.days[1].fajrAt(at(0, 23, 50)), feed.days[2].fajrAt(at(1, 23, 35))))
+    }
+
+    /**
      * [day] moved [seconds] later, its midnight and every time with it. A date after a clock change
      * sits against the one before it this way: an hour later when the clocks went back, which
      * makes the date before 25 hours long, an hour earlier when they went forward (23).

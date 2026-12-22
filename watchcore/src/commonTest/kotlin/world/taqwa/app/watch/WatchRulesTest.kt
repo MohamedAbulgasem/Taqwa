@@ -590,6 +590,20 @@ class WatchRulesTest {
     }
 
     @Test
+    fun aFajrBeforeItsOwnDatesMidnightOpensItsWindowAtItsAdhan() {
+        // The rules still take the Isha for the last start until the date turns (`moment`), and the
+        // phone rings this Fajr's iqama: 15 minutes, across midnight and then wholly before it.
+        val early = Fixtures.earlyFajr()
+        assertNull(WatchRules.iqama(early, at(0, 23, 49, 59)))
+        assertEquals(WatchIqamaMoment(FAJR, at(0, 23, 50), at(1, 0, 5), 900, 1f), WatchRules.iqama(early, at(0, 23, 50)))
+        assertEquals(window(FAJR, at(0, 23, 50), 15, 301), WatchRules.iqama(early, at(0, 23, 59, 59)))
+        assertEquals(window(FAJR, at(0, 23, 50), 15, 300), WatchRules.iqama(early, at(1, 0, 0)))
+        assertNull(WatchRules.iqama(early, at(1, 0, 5)))
+        assertEquals(window(FAJR, at(1, 23, 35), 15, 600), WatchRules.iqama(early, at(1, 23, 40)))
+        assertNull(WatchRules.iqama(early, at(1, 23, 50)))
+    }
+
+    @Test
     fun aCombinedMaghribAndIshaCountsToTheIshasIqama() {
         // R72: one instant for both, and the last of the two is the one that has begun.
         val combined = Fixtures.withIqama(Fixtures.combinedMaghribIsha())
