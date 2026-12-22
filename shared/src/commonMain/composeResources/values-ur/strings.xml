@@ -253,6 +253,8 @@
     <string name="location_privacy_note">آپ کے مقام کا طول و عرض آپ کے فون پر محفوظ رہتا ہے اور صرف اوقات کے حساب کے لیے استعمال ہوتا ہے۔ آپ کا مقام صرف آپ کے اپنے آلات دیکھ سکتے ہیں۔</string>
     <string name="location_denied_note">مقام تک رسائی کی اجازت اس وقت نہیں ہے۔ آپ اسے اپنے آلے کی ترتیبات سے دے سکتے ہیں، یا اس کے بجائے کوئی شہر چن سکتے ہیں۔</string>
     <string name="location_denied_note_ios">مقام تک رسائی کی اجازت اس وقت نہیں ہے۔ آپ اسے اپنے آلے کی ترتیبات سے دے سکتے ہیں، یا اس کے بجائے کوئی شہر چن سکتے ہیں۔</string>
+    <string name="location_looking">آپ کا مقام تلاش کیا جا رہا ہے…</string>
+    <string name="location_not_found">آپ کا مقام نہیں مل سکا۔ دوبارہ کوشش کریں، یا اس کے بجائے کوئی شہر چنیں۔</string>
 
     <!-- City search -->
     <string name="city_search_title">شہر چنیں</string>

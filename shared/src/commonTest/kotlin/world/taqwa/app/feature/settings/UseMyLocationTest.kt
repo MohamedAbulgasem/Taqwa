@@ -1,8 +1,16 @@
 package world.taqwa.app.feature.settings
 
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
 import world.taqwa.app.domain.LocationSource
 import world.taqwa.app.domain.LocationSource.GPS
 import world.taqwa.app.domain.LocationSource.MANUAL
+import world.taqwa.app.location.LocationLook
 import world.taqwa.app.location.LocationPermission
 import world.taqwa.app.location.LocationPermission.DENIED
 import world.taqwa.app.location.LocationPermission.GRANTED
@@ -17,6 +25,7 @@ import kotlin.test.assertEquals
  * and the place frozen while the switch said it was live, with no note, and a tap on it opened the city search, so
  * nothing offered to ask again.
  */
+@OptIn(ExperimentalCoroutinesApi::class)
 class UseMyLocationTest {
 
     private fun state(source: LocationSource, permission: LocationPermission?) = useMyLocation(source, permission)
@@ -186,5 +195,143 @@ class UseMyLocationTest {
         for (permission in listOf(GRANTED, NOT_REQUESTED, null)) {
             assertEquals(false, locationOff(MANUAL, permission).appSettingsLink, "MANUAL $permission")
         }
+    }
+
+    // ── What the app is doing about the position (WP75) ──
+    //
+    // With the grant held, a tap showed nothing for up to 8 s (15 s on the iPhone) while the app looked, and nothing
+    // again where it found none.
+
+    private val looking = LocationLook().begun()
+    private val missed = looking.ended(withPlace = false)
+
+    @Test
+    fun whileItLooksTheLineSaysSo() {
+        assertEquals(
+            UseMyLocation(on = false, tap = UseMyLocationTap.NOTHING, note = LocationNote.NONE, line = LookLine.LOOKING),
+            useMyLocation(MANUAL, GRANTED, look = looking),
+        )
+    }
+
+    @Test
+    fun aSecondTapWhileItLooksDoesNothing() {
+        for (source in LocationSource.entries) {
+            for (permission in LocationPermission.entries + null) {
+                for (servicesOn in listOf(true, false)) {
+                    val state = useMyLocation(source, permission, servicesOn, looking)
+                    assertEquals(UseMyLocationTap.NOTHING, state.tap, "$source $permission $servicesOn")
+                }
+            }
+        }
+    }
+
+    @Test
+    fun whenItIsFoundEverythingIsAsItWas() {
+        val found = looking.ended(withPlace = true)
+        assertEquals(
+            UseMyLocation(on = true, tap = UseMyLocationTap.CHOOSE_CITY, note = LocationNote.NONE, line = LookLine.NONE),
+            useMyLocation(GPS, GRANTED, look = found, missesSeen = 0),
+        )
+    }
+
+    @Test
+    fun whenNoneIsFoundTheLineSaysSoAndATapTriesAgain() {
+        assertEquals(
+            UseMyLocation(on = false, tap = UseMyLocationTap.ASK_FOR_LOCATION, note = LocationNote.NONE, line = LookLine.NOT_FOUND),
+            useMyLocation(MANUAL, GRANTED, look = missed, missesSeen = 0),
+        )
+    }
+
+    @Test
+    fun theNextTapPutsTheLineAway() {
+        // The tap takes every miss so far as seen, so only the look it asks for speaks from then on.
+        val seen = missed.misses
+        assertEquals(LookLine.NONE, useMyLocation(MANUAL, GRANTED, look = missed, missesSeen = seen).line)
+        val again = missed.begun()
+        assertEquals(LookLine.LOOKING, useMyLocation(MANUAL, GRANTED, look = again, missesSeen = seen).line)
+        assertEquals(LookLine.NONE, useMyLocation(GPS, GRANTED, look = again.ended(withPlace = true), missesSeen = seen).line)
+        assertEquals(LookLine.NOT_FOUND, useMyLocation(MANUAL, GRANTED, look = again.ended(withPlace = false), missesSeen = seen).line)
+    }
+
+    @Test
+    fun leftAndReturnedTheScreenSaysWhatIsTrueThen() {
+        // Opened again while the app still looks, it says so, and then what came of it.
+        val seen = looking.misses
+        assertEquals(LookLine.LOOKING, useMyLocation(MANUAL, GRANTED, look = looking, missesSeen = seen).line)
+        assertEquals(LookLine.NOT_FOUND, useMyLocation(MANUAL, GRANTED, look = missed, missesSeen = seen).line)
+        // Opened again after the look has failed, it tells of none: the misses so far are taken as seen.
+        assertEquals(useMyLocation(MANUAL, GRANTED), useMyLocation(MANUAL, GRANTED, look = missed))
+    }
+
+    @Test
+    fun aPermissionLostMeanwhileKeepsItsOwnNoteAndNoSecondLine() {
+        for ((source, permission) in listOf(GPS to NOT_REQUESTED, GPS to DENIED, MANUAL to DENIED)) {
+            // "Try again" would be untrue, and the note says what to do.
+            assertEquals(state(source, permission), useMyLocation(source, permission, look = missed, missesSeen = 0), "$source $permission")
+            assertEquals(LocationNote.DENIED, useMyLocation(source, permission, look = looking).note, "$source $permission")
+        }
+    }
+
+    @Test
+    fun locationTurnedOffMeanwhileEndsInTheLineAndATapOpensTheLocationPage() {
+        assertEquals(
+            UseMyLocation(on = false, tap = UseMyLocationTap.OPEN_LOCATION_SETTINGS, note = LocationNote.NONE, line = LookLine.NOT_FOUND),
+            useMyLocation(MANUAL, GRANTED, servicesOn = false, look = missed, missesSeen = 0),
+        )
+    }
+
+    @Test
+    fun aGrantGivenAgainUnderUseMyLocationCanBeTriedAgainToo() {
+        // The grant had lapsed, so the choice is still GPS and the switch is on; "Try again" is what a tap then does,
+        // where at rest it opens the city search.
+        assertEquals(
+            UseMyLocation(on = true, tap = UseMyLocationTap.ASK_FOR_LOCATION, note = LocationNote.NONE, line = LookLine.NOT_FOUND),
+            useMyLocation(GPS, GRANTED, look = missed, missesSeen = 0),
+        )
+        assertEquals(UseMyLocationTap.CHOOSE_CITY, useMyLocation(GPS, GRANTED, look = missed).tap)
+    }
+
+    /** What the screen shows of [looks], in order, as true while it looks and false once it is over. */
+    private fun TestScope.shown(looks: MutableStateFlow<LocationLook>, inUse: MutableStateFlow<Boolean>): List<Boolean> {
+        val shown = mutableListOf<Boolean>()
+        backgroundScope.launch { shownLooks(looks, inUse).collect { shown += it.looking } }
+        runCurrent()
+        return shown
+    }
+
+    @Test
+    fun aPlaceFoundKeepsTheRingUntilTheSwitchCanSayOn() = runTest {
+        // App.kt stores the place and then the choice, a moment after the look is over, and a switch that said off in
+        // that moment read as a failure.
+        val looks = MutableStateFlow(looking)
+        val inUse = MutableStateFlow(false)
+        val shown = shown(looks, inUse)
+        looks.value = looking.ended(withPlace = true)
+        advanceTimeBy(1_000)
+        assertEquals(listOf(true), shown)
+        inUse.value = true
+        runCurrent()
+        assertEquals(listOf(true, false), shown)
+    }
+
+    @Test
+    fun aPlaceFoundButNeverStoredLeavesNoRingTurning() = runTest {
+        val looks = MutableStateFlow(looking)
+        val shown = shown(looks, inUse = MutableStateFlow(false))
+        looks.value = looking.ended(withPlace = true)
+        advanceTimeBy(5_000)
+        assertEquals(listOf(true, false), shown)
+    }
+
+    @Test
+    fun aMissIsToldAtOnceAndSoIsTheNextLook() = runTest {
+        val looks = MutableStateFlow(looking)
+        val shown = shown(looks, inUse = MutableStateFlow(false))
+        looks.value = missed
+        runCurrent()
+        assertEquals(listOf(true, false), shown)
+        looks.value = missed.begun()
+        runCurrent()
+        assertEquals(listOf(true, false, true), shown)
     }
 }

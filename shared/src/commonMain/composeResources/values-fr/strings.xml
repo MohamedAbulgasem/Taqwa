@@ -265,6 +265,8 @@
     <string name="location_privacy_note">Les coordonnées sont enregistrées sur votre appareil et servent uniquement à calculer les horaires. Seuls vos propres appareils peuvent voir votre position.</string>
     <string name="location_denied_note">L’accès à la position est actuellement refusé. Vous pouvez l’autoriser dans les paramètres de votre appareil, ou choisir plutôt une ville.</string>
     <string name="location_denied_note_ios">L’accès à la position est actuellement refusé. Vous pouvez l’autoriser dans les paramètres de votre appareil, ou choisir plutôt une ville.</string>
+    <string name="location_looking">Recherche de votre position…</string>
+    <string name="location_not_found">Impossible de trouver votre position. Réessayez, ou choisissez plutôt une ville.</string>
 
     <!-- City search -->
     <string name="city_search_title">Choisir une ville</string>
