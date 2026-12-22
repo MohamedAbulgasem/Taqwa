@@ -123,7 +123,7 @@ class AyahSpeechTest {
         assertEquals(5, firstAyahSharing(hud, 5))
     }
 
-    // ── The translation away from its ayah's card: under a search hit ─────────────────────────
+    // ── The translation away from its ayah's card: under a search hit, and on an Adhkar page ─────
 
     @Test
     fun aTranslationByItselfIsSpokenAsItsCardSpeaksIt() {
@@ -139,5 +139,32 @@ class AyahSpeechTest {
         assertNull(spokenTranslation(urduAlifLamMeem, "ur", TextKind.TRANSLATION, surah = 2, ayah = 1))
         assertNull(spokenTranslation(transliteratedOneTwo, "en", TextKind.TRANSLITERATION, surah = 1, ayah = 2))
         assertNull(spokenTranslation(null, "en", TextKind.TRANSLATION, surah = 2, ayah = 255))
+    }
+
+    @Test
+    fun aPassageSpeaksARunsTextOnceAndWithoutTheLetters() {
+        val words = turkishElifLamRa.substringAfter(". ")
+        val spoken = assertNotNull(spokenPassage(hud, 1..4, "tr", TextKind.TRANSLATION, surah = 11))
+        assertEquals("$words $turkishHudFour", spoken.text)
+        assertEquals(LocaleList("tr"), spoken.spanStyles.single().item.localeList)
+        // A passage that begins inside the run shows the run's text with its letters, and speaks it without.
+        assertEquals(words, spokenPassage(hud, listOf(2), "tr", TextKind.TRANSLATION, surah = 11)?.text)
+    }
+
+    @Test
+    fun aPassageLeavesOutTheAyahATafsirQuotes() {
+        val before = "words of the ayah before"
+        val spoken = spokenPassage(mapOf(1 to before, 2 to muyassarOneTwo), 1..2, "ar", TextKind.TAFSIR, surah = 1)
+        assertEquals("$before " + muyassarOneTwo.substringAfter(") "), spoken?.text)
+    }
+
+    @Test
+    fun aPassageOfNothingButTheLettersIsNotSpoken() {
+        assertNull(spokenPassage(mapOf(1 to urduAlifLamMeem), listOf(1), "ur", TextKind.TRANSLATION, surah = 2))
+        // Nor an ayah the translation has no text for.
+        assertNull(spokenPassage(emptyMap(), listOf(255), "en", TextKind.TRANSLATION, surah = 2))
+        // The words that follow the letters' ayah are spoken without a gap where the letters were.
+        val spoken = spokenPassage(mapOf(1 to urduAlifLamMeem, 2 to "words"), 1..2, "ur", TextKind.TRANSLATION, surah = 2)
+        assertEquals("words", spoken?.text)
     }
 }

@@ -44,6 +44,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.v2.runComposeUiTest
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
@@ -59,6 +60,7 @@ import world.taqwa.app.adhkar.QuranRef
 import world.taqwa.app.adhkar.Source
 import world.taqwa.app.design.LightColors
 import world.taqwa.app.design.LocalTaqwaColors
+import world.taqwa.app.feature.quran.hitSpokenReference
 import world.taqwa.app.i18n.EnglishPlatformFormat
 import world.taqwa.app.i18n.LocalPlatformFormat
 import world.taqwa.app.i18n.UiLanguage
@@ -82,6 +84,7 @@ import world.taqwa.app.resources.adhkar_times
 import world.taqwa.app.resources.adhkar_translation
 import world.taqwa.app.resources.adhkar_until_sunrise
 import world.taqwa.app.resources.adhkar_window_evening
+import world.taqwa.app.resources.quran_ayah_n
 import world.taqwa.app.resources.quran_reader_aa
 import world.taqwa.app.resources.quran_sheet_size
 import world.taqwa.app.resources.quran_sheet_transliteration
@@ -155,7 +158,10 @@ class AdhkarScreenTest {
         arabic = null,
         transliteration = null,
         translation = null,
-        quran = QuranPageText(ISTIADHAH, listOf(KURSI to 255), "Allah - there is no deity except Him", "en", surah = 2),
+        quran = QuranPageText(
+            ISTIADHAH, listOf(KURSI to 255), "Allah - there is no deity except Him", "en", surah = 2,
+            spokenTranslation = AnnotatedString("Allah - there is no deity except Him"), surahName = "Al-Baqarah",
+        ),
         count = 0,
         target = 1,
         done = false,
@@ -253,8 +259,10 @@ class AdhkarScreenTest {
 
     /**
      * The owner's hard rule: the Quran is never voiced by a phone voice. A Quran page's block is
-     * one node that says its reference line; not a word of the ayah is in the semantics tree, merged
-     * or not, so no screen reader can reach it.
+     * one node that says which ayah it is, in words as a search result does; not a word of the ayah
+     * is in the semantics tree, merged or not, so no screen reader can reach it. Nor is the drawn
+     * "Quran 2:255", which a voice reads as a clock time. (Every page of both sets:
+     * [AdhkarQuranSpeechTest].)
      */
     @Test
     fun aQuranPageSaysItsReferenceAndNoneOfTheQuran() = runComposeUiTest {
@@ -267,8 +275,11 @@ class AdhkarScreenTest {
                 AdhkarScreen(quranState, {}, {}, {}, {}, null, false, {})
             }
         }
-        val reference = "${getString(Res.string.source_quran)} 2:255"
-        onNodeWithContentDescription(reference).assertExists()
+        val rtl = UiLanguage.of(getString(Res.string.ui_language)).rtl
+        onNodeWithContentDescription(hitSpokenReference("Al-Baqarah", getString(Res.string.quran_ayah_n, "255"), rtl)).assertExists()
+        val drawn = "${getString(Res.string.source_quran)} 2:255"
+        onAllNodesWithText(drawn).assertCountEquals(0)
+        onAllNodesWithContentDescription(drawn).assertCountEquals(0)
         // The merged tree, which is the one a screen reader is given: `clearAndSetSemantics` takes the
         // block's text out of it. (The test-only unmerged tree keeps replaced nodes for inspection,
         // so it would find the text whatever the screen did.)

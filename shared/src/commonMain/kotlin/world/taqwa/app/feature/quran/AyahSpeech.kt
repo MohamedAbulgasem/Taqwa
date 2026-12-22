@@ -5,6 +5,7 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.intl.LocaleList
 import androidx.compose.ui.text.withStyle
+import world.taqwa.app.quran.PassageTranslation
 import world.taqwa.app.quran.TextKind
 import world.taqwa.app.recitation.SpeechText
 
@@ -59,6 +60,26 @@ internal fun spokenTranslation(
     ?.let { SpeechText.withoutQuranText(translationKind, translationLanguage, surah, ayah, it) }
     ?.takeIf { it.isNotBlank() }
     ?.let { spokenIn(translationLanguage, it) }
+
+/**
+ * The translation of [ayahs] of [surah] as one text, for a page that shows a passage whole: each
+ * ayah's as its card speaks it, joined as [PassageTranslation] joins them on the page. [texts] is
+ * the whole surah's, which tells an ayah that shares its text with the ones before it. Null when
+ * nothing is left to say.
+ */
+internal fun spokenPassage(
+    texts: Map<Int, String>,
+    ayahs: Iterable<Int>,
+    translationLanguage: String,
+    translationKind: TextKind,
+    surah: Int,
+): AnnotatedString? {
+    val spoken = ayahs.mapNotNull { ayah ->
+        spokenTranslation(texts[ayah], translationLanguage, translationKind, surah, firstAyahSharing(texts, ayah))
+            ?.let { ayah to it.text }
+    }
+    return PassageTranslation.join(spoken.toMap())?.let { spokenIn(translationLanguage, it) }
+}
 
 /** [text] tagged with [language], for a voice that speaks it. */
 private fun spokenIn(language: String, text: String): AnnotatedString =
