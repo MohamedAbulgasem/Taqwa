@@ -49,6 +49,29 @@ class TimelineShapeTest {
     }
 
     @Test
+    fun aWindowToAnIqamaIsTheDefaultWhileItIsUnderWayAndAnEntryOfItsOwnBefore() {
+        // While the phone rings the iqama: asked before Asr, its window is the first entry; asked
+        // inside it, the default, and the rest of the period is the first entry.
+        val reminded = TestFeeds.withIqama(feed)
+        for ((from, title) in listOf(now to null, at(0, 16, 10) to "ASR IQAMA", at(0, 16, 13) to "ASR IQAMA", at(0, 16, 20) to null)) {
+            val plan = ComplicationTimelines.nextPrayer(reminded, from)
+            val shape = plan.shape(noData = { NO_DATA }, empty = null) { _, fields -> fields.iqama?.title ?: fields.label }
+
+            assertEquals(title ?: plan.first().fields?.label, shape.default, "asked at $from")
+            assertEquals(plan.drop(1).map { it.from to it.until }, shape.entries.map { it.from to it.until })
+            assertEquals(listOf(shape.entries.lastIndex), shape.entries.indices.filter { shape.entries[it].data == NO_DATA })
+            assertTheLibraryTakesIt(shape, "asked at $from")
+        }
+        val before = ComplicationTimelines.nextPrayer(reminded, now)
+            .shape(noData = { NO_DATA }, empty = null) { _, fields -> fields.iqama?.title ?: fields.label }
+        assertEquals("ASR", before.default)
+        assertEquals(
+            listOf("ASR IQAMA" to at(0, 16, 20), "MAGHRIB" to at(0, 19, 4), "MAGHRIB IQAMA" to at(0, 19, 9), "ISHA" to at(0, 20, 24)),
+            before.entries.take(4).map { it.data to it.until },
+        )
+    }
+
+    @Test
     fun everySourceButTheDialEndsInAnEntryThatSaysNoData() {
         for ((what, plan) in listOf(
             "next prayer" to ComplicationTimelines.nextPrayer(feed, now),

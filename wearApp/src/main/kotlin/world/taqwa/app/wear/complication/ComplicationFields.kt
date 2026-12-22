@@ -10,6 +10,7 @@ import kotlin.math.roundToInt
 import kotlin.math.sin
 import kotlin.math.sqrt
 import world.taqwa.app.watch.WatchFeed
+import world.taqwa.app.watch.WatchIqamaWords
 import world.taqwa.app.watch.WatchPrayer
 import world.taqwa.app.watch.WatchRules
 import world.taqwa.app.watch.WatchSix
@@ -99,6 +100,7 @@ data class NextPrayerFields(
  * @property adhanAt When the window opened, in epoch seconds: the prayer's adhan.
  * @property iqamaAt When it closes, in epoch seconds: the instant the phone's reminder rings.
  * @property dhuhrAt The Dhuhr of the date the moment is on, [NextPrayerFields.dhuhrAt] itself.
+ * @property words The phone's words to count to an iqama in, for the parts the system moves on its own.
  */
 data class IqamaFields(
     val label: String,
@@ -111,6 +113,7 @@ data class IqamaFields(
     val adhanAt: Long,
     val iqamaAt: Long,
     val dhuhrAt: Long,
+    val words: WatchIqamaWords,
 ) {
     /**
      * The adhan as minutes from [dhuhrAt], as [NextPrayerFields.dialStart] counts them, raised by
@@ -281,6 +284,7 @@ object ComplicationFields {
             adhanAt = moment.from,
             iqamaAt = moment.at,
             dhuhrAt = feed.days[WatchRules.today(feed, now) ?: return null].times.dhuhr,
+            words = words,
         )
     }
 
