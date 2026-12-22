@@ -22,7 +22,7 @@ import world.taqwa.app.i18n.PlatformFormat
 import world.taqwa.app.i18n.PrayerNaming
 import world.taqwa.app.i18n.UiLanguage
 import world.taqwa.app.i18n.wordsLocaleTag
-import world.taqwa.app.prayer.IqamaTimes
+import world.taqwa.app.notifications.IqamaTimes
 import world.taqwa.app.prayer.TimelineBuilder
 import world.taqwa.app.qibla.QiblaMath
 import world.taqwa.app.qibla.WorldMagneticModel

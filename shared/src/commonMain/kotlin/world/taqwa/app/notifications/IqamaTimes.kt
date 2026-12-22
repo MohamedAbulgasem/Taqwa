@@ -1,4 +1,4 @@
-package world.taqwa.app.prayer
+package world.taqwa.app.notifications
 
 import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
@@ -15,12 +15,15 @@ import kotlin.time.Instant
  * for them itself: it plans the days its slots allow, from now on, and the feed holds a month that
  * begins yesterday.
  *
- * The rules are the planner's own, restated from the lines of
- * [world.taqwa.app.notifications.NotificationPlanner.plan] under "The iqama some minutes after the
- * adhan" (`gap`, `friday`, `next` and `iqamaAt`), and from its first line, which plans nothing while
- * Prayer notifications are off. Its `emptyWindow`, which skips a Maghrib or an Isha at or after the
- * next day's Fajr, needs no line here: such a prayer's iqama is past that Fajr too, so past its end.
- * `IqamaTimesTest` holds the two together; a rule changed in one is changed in both.
+ * The rules are the planner's own, restated from the lines of [NotificationPlanner.plan] under "The
+ * iqama some minutes after the adhan" (`gap`, `friday`, `next` and `iqamaAt`), and from its first
+ * line, which plans nothing while Prayer notifications are off. Its `emptyWindow`, which skips a
+ * Maghrib or an Isha at or after the next day's Fajr, needs no line here: such a prayer's iqama is
+ * past that Fajr too, so past its end. `IqamaTimesTest` holds the two together; a rule changed in one
+ * is changed in both.
+ *
+ * It is here and not in the `prayer` package because the website's generator (`tools/timetables`)
+ * compiles all of that package, and has none of the reminders' settings this one reads.
  */
 object IqamaTimes {
 

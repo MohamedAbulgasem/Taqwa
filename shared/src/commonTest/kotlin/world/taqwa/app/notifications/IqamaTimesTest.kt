@@ -1,4 +1,4 @@
-package world.taqwa.app.prayer
+package world.taqwa.app.notifications
 
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.DayOfWeek
@@ -11,8 +11,7 @@ import world.taqwa.app.domain.NotificationSettings
 import world.taqwa.app.domain.ObligatoryPrayers
 import world.taqwa.app.domain.Prayer
 import world.taqwa.app.domain.PrayerSettings
-import world.taqwa.app.notifications.NotificationKind
-import world.taqwa.app.notifications.NotificationPlanner
+import world.taqwa.app.prayer.PrayerTimesEngine
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
