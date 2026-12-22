@@ -35,16 +35,46 @@ struct Glance: Equatable {
     /// The feed's language tag (`ui.language`): VoiceOver speaks the sentence in it, whatever the
     /// watch's own language (plan 4 erratum p4 #5, `Speech.line`).
     let language: String
+    /// The iqama of the prayer that has begun, while it is still ahead: what is counted to from that
+    /// adhan on, though everything above is still the next prayer's. Nil outside such a window, in every
+    /// feed of a phone whose Iqama reminder is off, and in an entry without its countdown.
+    var iqama: IqamaGlance?
+
+    /// The instant the countdown runs to: the iqama in a window, the next start otherwise.
+    var countedTo: Int64 { iqama?.at ?? nextAt }
+}
+
+/// The iqama a complication counts to from a prayer's adhan (`WatchRules.iqama`, the iqama countdown's
+/// design of 22 December 2026), in the feed's words and digits.
+struct IqamaGlance: Equatable {
+    /// The word alone, for the small slots, in capitals as `Glance.label` is: "IQAMA", "KAMET".
+    let label: String
+    /// The prayer's iqama in one phrase, in the same capitals: "MAGHRIB IQAMA", "AKŞAM KAMETİ".
+    let phrase: String
+    /// The whole minutes left alone, never 0, for the small slots: "7 min".
+    let minutes: String
+    /// The time left in the phrases the next prayer's is in: "in 7 min", "in under a minute".
+    let countdown: String
+    /// The one sentence VoiceOver reads in the window: "Maghrib iqama in 7 minutes", with no clock time.
+    let spoken: String
+    /// The share of the window still to come, draining from 1 at the adhan to 0 at the iqama.
+    let left: Float
+    /// The iqama, in epoch seconds: where the window ends.
+    let at: Int64
 }
 
 /// One entry of the timeline: what holds from [at] until the next entry. [glance] is nil for the
-/// empty form. [relevant] lifts the Smart Stack (the half hour before a start). An entry without
-/// [countdownShown] draws the label and the time alone, and says the row's form.
+/// empty form. [relevant] lifts the Smart Stack (from half an hour before a start until it, or until
+/// its iqama while the phone's Iqama reminder is on). An entry without [countdownShown] draws the
+/// label and the time alone, and says the row's form.
 struct GlanceEntry: Equatable {
     let at: Int64
     let glance: Glance?
     let relevant: Bool
     let countdownShown: Bool
+    /// Where the lift this entry is in ends, or before one, where the coming one will: the iqama, or the
+    /// start with none. Nil for the empty form.
+    var relevantUntil: Int64?
 }
 
 /// How the feed writes, for a form drawn with no glance: the empty form of a spent feed is in the
@@ -70,7 +100,8 @@ struct GlanceTimeline: Equatable {
 
 /// The glances and the timeline (the Lead's call 5, with plan 4 erratum p4 #10).
 enum Glances {
-    /// How long before a start the Smart Stack lifts Taqwa: half an hour (plan 4's question 2).
+    /// How long before a start the Smart Stack lifts Taqwa: half an hour (plan 4's question 2). It is
+    /// held until the start, or until its iqama while the phone's Iqama reminder is on.
     static let relevantBefore: Int64 = 1_800
     /// How far the minute-by-minute entries reach: an hour, the iPhone widget's proven 60 a reload
     /// (at most 62 entries in it while every start is on a whole minute, `timeline`).
@@ -105,7 +136,23 @@ enum Glances {
             nextAt: next.at,
             rtl: feed.ui.rtl,
             latinScript: feed.ui.latinScript,
-            language: feed.ui.language
+            language: feed.ui.language,
+            iqama: iqama(feed, now: now)
+        )
+    }
+
+    /// The iqama counted to at [now], or nil outside a window.
+    private static func iqama(_ feed: WatchFeed, now: Int64) -> IqamaGlance? {
+        guard let words = feed.ui.iqama, let window = WatchRules.iqama(feed, now: now),
+              let spoken = WatchRules.spokenIqama(feed, window.prayer, secondsLeft: window.secondsLeft) else { return nil }
+        return IqamaGlance(
+            label: WatchRules.capitals(words.label, language: feed.ui.language),
+            phrase: WatchRules.capitals(words.of(window.prayer), language: feed.ui.language),
+            minutes: WatchRules.iqamaMinutes(feed, secondsLeft: window.secondsLeft),
+            countdown: WatchRules.countdown(feed, secondsLeft: window.secondsLeft),
+            spoken: spoken,
+            left: window.left,
+            at: window.at
         )
     }
 
@@ -122,8 +169,11 @@ enum Glances {
     ///   second alone (P4.6 review round 1);
     /// - then, inside `(now, now + horizon)`, an entry at each start and at every whole minute
     ///   before a start that falls after the start before it, each the glance that holds for its
-    ///   minute (`make(at + 1)`), so an entry at a start already counts to the start after it;
-    /// - then the entry at `now + horizon`, without the countdown: the label and the time alone;
+    ///   minute (`make(at + 1)`), so an entry at a start already counts to the start after it, or
+    ///   from an adhan first to its iqama, which is stepped to as a start is: an entry at each whole
+    ///   minute before it, and one exactly at it, which counts to the next prayer again;
+    /// - then the entry at `now + horizon`, without the countdown: the label and the time alone, and
+    ///   nothing of an iqama, as in every entry after it;
     /// - then, past the hour, `lateStarts` entries without the countdown, each where the answer
     ///   next changes (erratum p4 #10): at the next start, or where the date turns over before it
     ///   if that changes what is said (Ruling 28, Ruling 64 item 2), as a far-north summer's
@@ -132,9 +182,9 @@ enum Glances {
     ///
     /// Within the hour the minutes already step at every turn of the date, which falls on a whole
     /// minute (each day's midnight, in a zone whose offset is whole minutes). There are at most 62
-    /// entries in the hour when every start is on a whole minute, as the phone's always are (the
-    /// first, the 60 minutes after it, and the hour's end; 61 from a whole-minute [now]), and so at
-    /// most 72 in all.
+    /// entries in the hour when every start and every iqama is on a whole minute, as the phone's
+    /// always are (the first, the 60 minutes after it, and the hour's end; 61 from a whole-minute
+    /// [now]), and so at most 72 in all: an iqama's own entry is one of those minutes.
     ///
     /// A timeline that reaches the feed's end ends in the empty entry. `reloadAt` is the first
     /// start or the hour's end, whichever comes first. No feed, or no glance at [now], is one
@@ -152,32 +202,33 @@ enum Glances {
         // On a whole minute before its start (a reload at a start, or at 14:58:00 for 16:10), the
         // countdown of [now] holds for that instant alone and the next minute's from a second
         // later, so the first entry draws the minute that holds, as every other entry does.
-        let onTheMinute = (instant.nextAt &- now) % 60 == 0
+        let onTheMinute = (instant.countedTo &- now) % 60 == 0
         guard let first = onTheMinute ? make(feed, now: now &+ 1) : instant else { return done([empty(now)], nil) }
 
         let end = now &+ horizon
         let reloadAt = min(first.nextAt, end)
-        var entries = [entry(now, first, countdownShown: true)]
+        var entries = [entry(feed, now, first, countdownShown: true)]
         // The minutes and starts of the hour, period by period: [after] is the instant the period
-        // is looked at from (now, then each start), [current] the glance that holds there.
+        // is looked at from (now, then each start), [current] the glance that holds there. From an
+        // adhan to its iqama is a period of its own, which the iqama ends as a start does.
         var after = now
         var current = first
         while true {
-            let start = current.nextAt
+            let start = current.countedTo
             var minute = start &- 60 * ((start &- after &- 1) / 60) // the first whole minute before it, after `after`
             while minute < start, minute < end {
                 guard let glance = make(feed, now: minute &+ 1) else { return done(entries + [empty(minute)], reloadAt) }
-                entries.append(entry(minute, glance, countdownShown: true))
+                entries.append(entry(feed, minute, glance, countdownShown: true))
                 minute = minute &+ 60
             }
             if start >= end { break }
             guard let glance = make(feed, now: start &+ 1) else { return done(entries + [empty(start)], reloadAt) }
-            entries.append(entry(start, glance, countdownShown: true))
+            entries.append(entry(feed, start, glance, countdownShown: true))
             after = start
             current = glance
         }
         guard var last = make(feed, now: end) else { return done(entries + [empty(end)], reloadAt) }
-        entries.append(entry(end, last, countdownShown: false))
+        entries.append(entry(feed, end, last, countdownShown: false))
 
         // Past the hour, without the countdown, an entry wherever the answer next changes: at each
         // coming start, and where the date turns over first and that changes it (erratum p4 #10,
@@ -186,7 +237,7 @@ enum Glances {
         for _ in 0..<lateStarts {
             let change = nextChange(feed, after: at, last)
             guard let glance = make(feed, now: change &+ 1) else { return done(entries + [empty(change)], reloadAt) }
-            entries.append(entry(change, glance, countdownShown: false))
+            entries.append(entry(feed, change, glance, countdownShown: false))
             at = change
             last = glance
         }
@@ -194,25 +245,34 @@ enum Glances {
     }
 
     /// The windows in which the Smart Stack lifts Taqwa, for watchOS 11's `relevance()`: up to
-    /// [count] of them, from [now], each `relevantBefore` up to a start, in the stretch where that
-    /// start is the one counted to. They step as the late entries do (Ruling 64 item 2): so a
-    /// start that a turn of the date drops before it comes has no window past the turn, and one
-    /// the turn brings in has its window from the turn; a window begins no earlier than [now] or
-    /// the start before; and none overlaps the next. So an instant is in a window exactly when an
+    /// [count] of them, from [now], each from `relevantBefore` up to a start, in the stretch where that
+    /// start is the one counted to, and on to its iqama while the phone's Iqama reminder is on (the
+    /// iqama countdown's design, 22 December 2026). They step as the late entries do (Ruling 64 item
+    /// 2): so a start that a turn of the date drops before it comes has no window past the turn, and
+    /// one the turn brings in has its window from the turn; a window begins no earlier than [now], the
+    /// start before or that start's iqama, so asked between an adhan and its iqama the first runs from
+    /// [now] to the iqama; and none overlaps the next. So an instant is in a window exactly when an
     /// entry drawn for it is `relevant`.
     static func relevanceWindows(_ feed: WatchFeed, now: Int64, count: Int = 10) -> [ClosedRange<Int64>] {
         var windows: [ClosedRange<Int64>] = []
         var from = now
         var glance = make(feed, now: now)
-        while let current = glance, windows.count < count {
+        while let current = glance, windows.count <= count { // one past the last, whose iqama comes after its start
             let until = nextChange(feed, after: from, current)
-            let lower = max(current.nextAt &- relevantBefore, from)
-            let upper = min(current.nextAt, until)
-            if lower < upper { windows.append(lower...upper) }
+            let held = WatchRules.iqama(feed, now: from).map { min($0.at, until) } ?? from // where the last lift ends
+            if held > from {
+                if let last = windows.last, last.upperBound == from {
+                    windows[windows.count - 1] = last.lowerBound...held
+                } else {
+                    windows.append(from...held)
+                }
+            }
+            let lower = max(current.nextAt &- relevantBefore, held)
+            if lower < until { windows.append(lower...until) }
             from = until
             glance = make(feed, now: until &+ 1)
         }
-        return windows
+        return Array(windows.prefix(count))
     }
 
     /// Where what [glance] says next changes, looking on from [at]: its start, or before it, the
@@ -254,9 +314,19 @@ enum Glances {
             && a.name == b.name && a.time == b.time && a.spokenWithoutCountdown == b.spokenWithoutCountdown
     }
 
-    private static func entry(_ at: Int64, _ glance: Glance, countdownShown: Bool) -> GlanceEntry {
-        let relevant = at >= glance.nextAt &- relevantBefore && at < glance.nextAt
-        return GlanceEntry(at: at, glance: glance, relevant: relevant, countdownShown: countdownShown)
+    /// An entry without its countdown says nothing of an iqama, as it may stand for hours after one,
+    /// and the Smart Stack holds it to the iqama all the same.
+    private static func entry(_ feed: WatchFeed, _ at: Int64, _ glance: Glance, countdownShown: Bool) -> GlanceEntry {
+        var glance = glance
+        if !countdownShown { glance.iqama = nil }
+        let iqama = WatchRules.iqama(feed, now: at)?.at
+        return GlanceEntry(
+            at: at,
+            glance: glance,
+            relevant: iqama != nil || (at >= glance.nextAt &- relevantBefore && at < glance.nextAt),
+            countdownShown: countdownShown,
+            relevantUntil: iqama ?? WatchRules.iqama(feed, now: glance.nextAt)?.at ?? glance.nextAt
+        )
     }
 
     private static func empty(_ at: Int64) -> GlanceEntry {
