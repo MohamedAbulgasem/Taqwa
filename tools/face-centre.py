@@ -142,9 +142,10 @@ IQAMA_WINDOW_HERE = "([COMPLICATION.RANGED_VALUE_MIN] >= %d)" % WINDOW_FROM
 # is (16 at the least): one size up those would touch Sun's and Ring's rings in Indonesian, Urdu and
 # Bengali. The fit tools hold every language's forms to both (tools/watchface/date-fit.py, moon-fit.py).
 #
-# Always-on every form keeps today's size, for the design's lit share: one size up, a window's brightest
-# minutes lit more of a wrist-down watch than the day's brightest everyday ones (tools/watchface/
-# README.md has the measures). So always-on a short form is drawn smaller, about its baseline (smaller()).
+# Always-on every form keeps today's size, for the design's lit share: a size up, a window's brightest
+# minutes could light more of a wrist-down watch (on Arch 10 minutes after the adhan, on Ring and Sun
+# with a longer gap) than the day's brightest everyday ones (tools/watchface/README.md has the measures).
+# So always-on a short form is drawn smaller, about its baseline (smaller()).
 # It stays one text: as two, one for each mode, the sizes lay over each other for half a second at every
 # drop and raise of the wrist, while the runtime fades from one mode to the other (seen on the Moon,
 # emulator-5558).

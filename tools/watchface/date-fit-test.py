@@ -629,8 +629,9 @@ class TheWindowsLines(unittest.TestCase):
                     self.assertEqual((count.font()[0], count.font()[1]), (today[0], size))
 
     def test_always_on_the_countdown_keeps_todays_size_so_that_a_window_lights_no_more(self):
-        # A size up, a window's brightest always-on minutes lit more of the screen than the day's
-        # brightest everyday ones (tools/watchface/README.md has the measures).
+        # A size up, a window's brightest minutes could light more of a wrist-down watch (on Arch 10
+        # minutes after the adhan, on Ring and Sun with a longer gap) than the day's brightest everyday
+        # ones (tools/watchface/README.md has the measures).
         for case, ambient in everywhere():
             if not ambient:
                 continue
