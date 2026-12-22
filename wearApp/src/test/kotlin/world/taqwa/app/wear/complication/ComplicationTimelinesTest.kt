@@ -5,6 +5,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import world.taqwa.app.watch.WatchDay
 import world.taqwa.app.watch.WatchFeed
 import world.taqwa.app.wear.TestFeeds
 import world.taqwa.app.wear.TestFeeds.at
@@ -285,6 +286,34 @@ class ComplicationTimelinesTest {
         assertEquals(before.adhanAt to before.iqamaAt, after.adhanAt to after.iqamaAt, "one window")
         assertEquals(at(0, 12, 33) to at(1, 12, 33), before.dhuhrAt to after.dhuhrAt)
         assertNull(steps.last().fields!!.iqama)
+    }
+
+    @Test
+    fun aFajrBeforeItsOwnDatesMidnightHasItsWholeWindow() {
+        // Tatarstan in early May and August: Monday's Fajr at 23:50 on Sunday and its iqama at 00:05,
+        // then Tuesday's at 23:35 on Monday and its iqama at 23:50, before its own date begins.
+        fun WatchDay.fajrAt(fajr: Long) = copy(times = times.copy(fajr = fajr), iqama = iqama?.copy(fajr = fajr + 15 * 60))
+        val early = TestFeeds.withDay(
+            TestFeeds.withDay(reminded, 2) { it.fajrAt(at(0, 23, 50)) },
+            3,
+        ) { it.fajrAt(at(1, 23, 35)) }
+        val plan = ComplicationTimelines.nextPrayer(early, at(0, 22, 0))
+
+        assertRulesHold(plan, at(0, 22, 0), "an early Fajr")
+        assertEquals(
+            listOf(
+                Triple(at(0, 23, 50), at(1, 0, 0), at(1, 0, 5)),
+                Triple(at(1, 0, 0), at(1, 0, 5), at(1, 0, 5)),
+                Triple(at(1, 23, 35), at(1, 23, 50), at(1, 23, 50)),
+            ),
+            plan.dropLast(1).filter { it.fields!!.iqama?.title == "FAJR IQAMA" && it.from < at(2, 0, 0) }
+                .map { Triple(it.from, it.until, it.fields!!.iqama!!.iqamaAt) },
+        )
+        // Every second of both nights says what the rule says, windows and all.
+        for (t in (at(0, 22, 0)..at(1, 1, 0)) + (at(1, 22, 0)..at(2, 1, 0))) {
+            val step = stepAt(plan, t)
+            assertEquals(ComplicationFields.iqama(early, t)?.iqamaAt, step.fields!!.iqama?.iqamaAt, "at $t")
+        }
     }
 
     @Test
