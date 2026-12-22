@@ -571,7 +571,7 @@ final class GlanceTests: XCTestCase {
 
         XCTAssertNil(try entry(10).glance?.iqama, "a minute before the adhan the prayer is still counted to")
         XCTAssertEqual(try entry(11).glance?.iqama, IqamaGlance(
-            label: "IQAMA", phrase: "ASR IQAMA", minutes: "9 min", countdown: "in 9 min", spoken: "Asr iqama in 9 minutes",
+            label: "IQAMA", phrase: "ASR IQAMA", minutes: "9 min", countdown: "in 9 min", bezel: "in 9 min", spoken: "Asr iqama in 9 minutes",
             left: Float(599) / Float(600), at: capeTown(16, 21, day: 7)
         ), "at the adhan, the minute that holds after it, as a prayer's countdown is drawn")
         XCTAssertEqual(
@@ -611,7 +611,7 @@ final class GlanceTests: XCTestCase {
         let glance = try XCTUnwrap(Glances.make(try golden("phone-tripoli-iqama-ar-ly12"), now: capeTown(18, 37)))
 
         XCTAssertEqual(glance.iqama, IqamaGlance(
-            label: "الإقامة", phrase: "إقامة المغرب", minutes: "4 د", countdown: "بعد 4 د", spoken: "إقامة المغرب بعد 4 دقائق",
+            label: "الإقامة", phrase: "إقامة المغرب", minutes: "4 د", countdown: "بعد 4 د", bezel: "بعد 4 د", spoken: "إقامة المغرب بعد 4 دقائق",
             left: Float(240) / Float(300), at: capeTown(18, 41)
         ))
         XCTAssertEqual(

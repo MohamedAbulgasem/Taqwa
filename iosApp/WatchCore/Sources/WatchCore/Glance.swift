@@ -55,6 +55,9 @@ struct IqamaGlance: Equatable {
     let minutes: String
     /// The time left in the phrases the next prayer's is in: "in 7 min", "in under a minute".
     let countdown: String
+    /// The time left as a corner writes it along its bezel after [label]: [countdown] where the two are
+    /// sure to fit, and [minutes] where they are not (`Glances.bezelLength`).
+    let bezel: String
     /// The one sentence VoiceOver reads in the window: "Maghrib iqama in 7 minutes", with no clock time.
     let spoken: String
     /// The share of the window still to come, draining from 1 at the adhan to 0 at the iqama.
@@ -112,6 +115,16 @@ enum Glances {
     /// item 2), so a timeline never holds more than 72 entries.
     static let lateStarts = 10
 
+    /// How long a corner's line to an iqama may be, in characters, with two digits in it, before it is
+    /// written with the bare minutes: fewer in Latin capitals than in the narrower letters of the others.
+    /// A face neither wraps that line nor says how much its bezel holds. Measured in the system's own
+    /// type at Infograph's size on the 46mm, where a corner's line stands 36 degrees from 12 o'clock and
+    /// so has about 70 before it meets the next corner's, a line this long takes 51 at most ("IQAMA in 29
+    /// min"), close to today's longest ("JUMUʿAH 12:36", 47). The 17 and 18 of French, Turkish,
+    /// Indonesian and Malay take 60 to 62, and the last minute's words 60 to 90 in every language; with
+    /// the bare minutes no line takes more than 49.
+    static func bezelLength(latinScript: Bool) -> Int { latinScript ? 16 : 18 }
+
     /// The glance at [now] (epoch seconds); nil when the feed has no honest answer.
     static func make(_ feed: WatchFeed, now: Int64) -> Glance? {
         guard let moment = WatchRules.moment(feed, now: now), feed.days.indices.contains(moment.next.dayIndex) else { return nil }
@@ -145,11 +158,17 @@ enum Glances {
     private static func iqama(_ feed: WatchFeed, now: Int64) -> IqamaGlance? {
         guard let words = feed.ui.iqama, let window = WatchRules.iqama(feed, now: now),
               let spoken = WatchRules.spokenIqama(feed, window.prayer, secondsLeft: window.secondsLeft) else { return nil }
+        let label = WatchRules.capitals(words.label, language: feed.ui.language)
+        let minutes = WatchRules.iqamaMinutes(feed, secondsLeft: window.secondsLeft)
+        let countdown = WatchRules.countdown(feed, secondsLeft: window.secondsLeft)
+        // Judged with two digits whatever the minute, so a window never writes one form and then the other.
+        let bezelHolds = (label + " " + WatchRules.filled(feed.ui.countdown.minutes, "00")).count <= bezelLength(latinScript: feed.ui.latinScript)
         return IqamaGlance(
-            label: WatchRules.capitals(words.label, language: feed.ui.language),
+            label: label,
             phrase: WatchRules.capitals(words.of(window.prayer), language: feed.ui.language),
-            minutes: WatchRules.iqamaMinutes(feed, secondsLeft: window.secondsLeft),
-            countdown: WatchRules.countdown(feed, secondsLeft: window.secondsLeft),
+            minutes: minutes,
+            countdown: countdown,
+            bezel: bezelHolds && window.secondsLeft >= 60 ? countdown : minutes,
             spoken: spoken,
             left: window.left,
             at: window.at
