@@ -143,8 +143,8 @@ class CitySearchBundleTest {
 
     @Test
     fun theOtherLanguagesFoldTheirNamesAsBefore() {
-        // Only Persian and Hindi take the translation search's fold: every name of the six other files folds as it did.
-        for (language in listOf("ar", "id", "ur", "bn", "tr", "fr")) {
+        // Only Persian, Hindi and Urdu take the translation search's fold: every name of these other files folds as it did.
+        for (language in listOf("ar", "id", "bn", "tr", "fr", "ms")) {
             val changed = File(files(), "city-names-$language.csv").readLines().drop(1).filter { it.isNotBlank() }
                 .map { it.substringAfter(',') }
                 .filter { CityText.fold(it, language) != CityText.fold(it) }
@@ -263,6 +263,81 @@ class CitySearchBundleTest {
         assertTrue(offenders.isEmpty(), "$offenders")
     }
 
+    // WP70 (Urdu city names), a delimited block.
+
+    /**
+     * [name] as a person may type its he's: every one the plain he, the do-chashmi he or an Arabic keyboard's, and its last
+     * letter, when it is one, with a hamza, as Urdu's round taa or as Arabic's.
+     */
+    private fun heVariants(name: String): List<String> {
+        fun written(he: Char) = name.map { if (it in HES) he else it }.joinToString("")
+        val throughout = listOf('\u06C1', '\u06BE', '\u0647').map { written(it) }
+        val last = if (name.last() in HES) listOf('\u06C2', '\u06C3', '\u0629').map { name.dropLast(1) + it } else emptyList()
+        return throughout + last
+    }
+
+    @Test
+    fun lahoreIsTheFirstCityFoundForItsNameWhicheverHeIsTyped() = runTest {
+        for (query in listOf("\u0644\u0627\u06C1\u0648\u0631", "\u0644\u0627\u0647\u0648\u0631", "\u0644\u0627\u06BE\u0648\u0631")) {
+            assertEquals(LAHORE, ids("ur-PK", query).firstOrNull(), "U+${query[2].code.toString(16)}")
+        }
+    }
+
+    @Test
+    fun everyUrduNameIsFoundAsWrittenWhicheverHeIsTyped() {
+        // Over the whole list: a name typed with another he folds to what the written name folds to, so it finds the same.
+        val names = File(files(), "city-names-ur.csv").readLines().drop(1).filter { it.isNotBlank() }.map { it.substringAfter(',') }
+        assertTrue(names.count { name -> name.any { it in HES } } > 1_000, "the he's this test is about")
+        val missed = names.filter { name -> heVariants(name).any { CityText.fold(it, "ur") != CityText.fold(name, "ur") } }
+        assertEquals(emptyList(), missed)
+    }
+
+    /**
+     * The 50 largest cities of Pakistan and of India in the list, each by one usual name as an Urdu keyboard types it, not as
+     * the list happens to write it: Multan without its pesh, Hyderabad in one word and without its state. One name each: the
+     * list has a single spelling for a city, so another that people also type finds nothing (چنئی for Chennai, کلکتہ for
+     * Kolkata, دلی for Delhi, لکھنو for Lucknow).
+     */
+    @Test
+    fun theLargestCitiesOfPakistanAndIndiaAreFoundByTheirUsualUrduNames() = runTest {
+        for ((country, typed) in listOf("PK" to PAKISTAN, "IN" to INDIA)) {
+            assertTrue(typed.size > 40, "$country: ${typed.size}")
+            val largest = File(files(), "cities.csv").readLines().drop(1).map { it.split(',') }
+                .filter { it.size > 4 && it[4] == country }.take(50).map { it[0].toInt() }
+            assertEquals(emptyList(), largest.filter { it !in typed && it !in WITHOUT_A_SETTLED_URDU_NAME }, "$country, to be named")
+            val missed = typed.filter { (id, name) -> (heVariants(name) + name).any { id !in ids("ur-PK", it) } }
+            assertEquals(emptyMap(), missed, country)
+        }
+    }
+
+    @Test
+    fun theSpellingsTheListHeldBeforeStillFindTheirCities() = runTest {
+        // As GeoNames had them: with the do-chashmi he for the plain one, on an Arabic keyboard, with a taa marbuta, or with
+        // a zero-width non-joiner.
+        for ((query, id) in listOf(
+            "لاھور" to LAHORE, "خرمشھر" to KHORRAMSHAHR, "جوھر بھرو" to JOHOR_BAHRU, "ابھا" to ABHA, "سوائی مادہوپور" to SAWAI_MADHOPUR,
+            "پتوكى" to PATTOKI, "كندياں" to KUNDIAN, "وهران" to ORAN, "تيزي وزو" to TIZI_OUZOU, "أم البواقي" to OUM_EL_BOUAGHI,
+            "حماة" to HAMA, "الحسكة" to AL_HASAKAH, "جونیا\u200Cؤ" to JUNEAU,
+        )) {
+            assertTrue(id in ids("ur-PK", query), query)
+        }
+    }
+
+    @Test
+    fun theWordForBahawalpurFindsBahawalpurAndNotBahawalnagar() = runTest {
+        // GeoNames gave Bahawalnagar the name of Bahawalpur, 166 km away, and Bahawalpur none.
+        assertEquals(listOf(BAHAWALPUR), ids("ur-PK", "بہاولپور"))
+        assertEquals(listOf(BAHAWALNAGAR), ids("ur-PK", "بہاولنگر"))
+    }
+
+    @Test
+    fun theWordForSahiwalFindsTheCityAndNotItsNamesake() = runTest {
+        // Punjab has a second Sahiwal, 163 km away, which the list puts before the city. Two rows reading ساہیوال, Punjab,
+        // could not be told apart, and the first would give the other place's prayer times: only the city has the name.
+        assertEquals(listOf(SAHIWAL), ids("ur-PK", "ساہیوال"))
+        assertEquals(listOf(SAHIWAL_NAMESAKE, SAHIWAL), ids("en", "sahiwal"))
+    }
+
     private companion object {
         const val NO_MATCH = 4
 
@@ -290,6 +365,138 @@ class CitySearchBundleTest {
         const val KHORRAMABAD = 127349
         const val BAGHDAD = 98182
         const val BENGHAZI = 88319
+        const val LAHORE = 1172451
+        const val KHORRAMSHAHR = 127319
+        const val JOHOR_BAHRU = 1732752
+        const val ABHA = 110690
+        const val SAWAI_MADHOPUR = 1256949
+        const val PATTOKI = 1168226
+        const val KUNDIAN = 1172682
+        const val ORAN = 2485926
+        const val TIZI_OUZOU = 2475744
+        const val OUM_EL_BOUAGHI = 2484620
+        const val HAMA = 170017
+        const val AL_HASAKAH = 173811
+        const val JUNEAU = 5554072
+        const val BAHAWALPUR = 1183880
+        const val BAHAWALNAGAR = 1183883
+        const val SAHIWAL = 1166548
+        const val SAHIWAL_NAMESAKE = 1166547
+
+        /** The plain he, the do-chashmi he, the plain he with a hamza and the round taa: every he an Urdu name holds. */
+        const val HES = "\u06C1\u06BE\u06C2\u06C3"
+
+        /** Pakistan's largest cities in the list, each by the name an Urdu keyboard types for it. */
+        val PAKISTAN = mapOf(
+            1172451 to "لاہور",
+            1174872 to "کراچی",
+            1168197 to "پشاور",
+            1179400 to "فیصل آباد",
+            1166993 to "راولپنڈی",
+            1177662 to "گوجرانوالہ",
+            1169825 to "ملتان",
+            1176734 to "حیدرآباد",
+            1167528 to "کوئٹہ",
+            1183460 to "بنوں",
+            1166000 to "سرگودھا",
+            1164909 to "سیالکوٹ",
+            1183880 to "بہاولپور",
+            1184370 to "عارف والا",
+            1180281 to "ڈیرہ اسماعیل خان",
+            1169607 to "مظفر آباد",
+            1183105 to "بٹگرام",
+            1180942 to "چونیاں",
+            1175892 to "جھنگ",
+            1176615 to "اسلام آباد",
+            1165221 to "شیخوپورہ",
+            1177654 to "گجرات",
+            1164408 to "سکھر",
+            1166548 to "ساہیوال",
+            1168718 to "اوکاڑہ",
+            1167460 to "رحیم یار خان",
+            1174625 to "قصور",
+            1176358 to "جلال پور پیر والا",
+            1180289 to "ڈیرہ غازی خان",
+            1168021 to "پنڈی بھٹیاں",
+            1163964 to "ٹنڈو باگو",
+            1163965 to "ٹنڈو الہ یار",
+            11785389 to "واہ کینٹ",
+            1175748 to "چک جھمرہ",
+            1182682 to "بھوانہ",
+            1172128 to "لاڑکانہ",
+            1169116 to "نواب شاہ",
+            1182092 to "بورے والا",
+            1170395 to "مینگورہ",
+            1164776 to "سنجھورو",
+            1177384 to "حافظ آباد",
+            1181096 to "چنیوٹ",
+            1170880 to "مردان",
+            1175088 to "کامونکی",
+            1185056 to "ایبٹ آباد",
+            1166652 to "صادق آباد",
+            1170295 to "میرپور خاص",
+            1164709 to "سکردو",
+        )
+
+        /** India's, the same way. */
+        val INDIA = mapOf(
+            1275339 to "ممبئی",
+            1273294 to "دہلی",
+            1277333 to "بنگلور",
+            1269843 to "حیدرآباد",
+            1279233 to "احمد آباد",
+            1264527 to "چینائی",
+            1275004 to "کولکاتہ",
+            1255364 to "سورت",
+            1259229 to "پونے",
+            1269515 to "جے پور",
+            1267995 to "کانپور",
+            6619347 to "نوی ممبئی",
+            1264733 to "لکھنؤ",
+            1262180 to "ناگپور",
+            1273865 to "کویمبٹور",
+            1269743 to "اندور",
+            1254661 to "تھانے",
+            1253573 to "وڈودرا",
+            1275841 to "بھوپال",
+            7626690 to "پمپری چنچواڑ",
+            1260086 to "پٹنہ",
+            1264728 to "لدھیانہ",
+            1261731 to "ناسک",
+            1264521 to "مدورائی",
+            1254361 to "ترونلویلی",
+            1279259 to "آگرہ",
+            1271951 to "فرید آباد",
+            1258847 to "راجکوٹ",
+            1262111 to "نجف گڑھ",
+            1269300 to "جمشیدپور",
+            1259652 to "پمپری",
+            1268295 to "کلیان",
+            1272423 to "ڈومبیولی",
+            1263214 to "میرٹھ",
+            1253133 to "ویرار",
+            1255634 to "سری نگر",
+            1271308 to "غازی آباد",
+            1272979 to "دھنباد",
+            1278149 to "اورنگ آباد",
+            1253405 to "وارانسی",
+            1278710 to "امرتسر",
+            1253184 to "وجئے واڑہ",
+            1258526 to "رانچی",
+            1269633 to "جبل پور",
+            1278994 to "الہ آباد",
+            1253102 to "وشاکھاپٹنم",
+            1268865 to "جودھ پور",
+        )
+
+        /** Among the 50 largest, with no Urdu name in the list, each for its reason. */
+        val WITHOUT_A_SETTLED_URDU_NAME = setOf(
+            SAHIWAL_NAMESAKE, // the city has the name: theWordForSahiwalFindsTheCityAndNotItsNamesake
+            1171305, // Malir Cantonment: written both ملیر کینٹ and ملیر چھاؤنی
+            1258393, // Rasapudipalem, 12165956 Kallakurichi, 1261162 Nowrangapur: no Urdu spelling to go by
+            12165956,
+            1261162,
+        )
 
         /** Queries whose matches span the tiers, in the bundle's scripts; "san jo" has more than the default 30. */
         val SPANNING = listOf(
@@ -311,6 +518,9 @@ class CitySearchBundleTest {
             "fa-IR" to "\u0634\u0647\u0631",
             "hi-IN" to "\u0938\u0948\u0928",
             "hi-IN" to "\u0928\u0917\u0930",
+            // Urdu, its he's read as one: «پور» starts Port Said's name and ends Jaipur's, and «شہر» typed with an Arabic he.
+            "ur-PK" to "\u067E\u0648\u0631",
+            "ur-PK" to "\u0634\u0647\u0631",
         )
     }
 }

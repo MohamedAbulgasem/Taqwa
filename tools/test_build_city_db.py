@@ -1,17 +1,22 @@
 """Tests of tools/build-city-db.py's Persian, Hindi and Malay rules (WIKIDATA_LANGS): which Wikidata label becomes a city's
-name, the hand fixes and drops, and the second match by a city's own item, which fills only a gap. The script is
-imported, never run: importing it downloads and writes nothing (its work runs from main()), and the one case that
-builds names points it at a scratch snapshot. Standard library only; scripts/test.sh runs them, and so can anyone:
+name, the hand fixes and drops, and the second match by a city's own item, which fills only a gap; and of its Urdu
+letters. The script is imported: importing it downloads and writes nothing (its work runs from main()), and the cases
+that build names point it at a scratch snapshot, or at a scratch GeoNames of a few cities (UrduRebuild), never at the
+network or the bundle. Standard library only; scripts/test.sh runs them, and so can anyone:
 
     python3 tools/test_build_city_db.py
 """
+import contextlib
 import csv
 import importlib.util
+import io
 import math
 import os
+import pathlib
 import sys
 import tempfile
 import unittest
+import zipfile
 
 TOOLS = os.path.dirname(os.path.abspath(__file__))
 _argv = sys.argv
@@ -333,6 +338,217 @@ class MalayFileAgreesWithTheSite(unittest.TestCase):
         self.assertGreater(len(names), MALAY_FLOOR)
         self.assertTrue(all(r[0] in ids for r in names))
         self.assertTrue(all("," not in r[1] and r[1] == r[1].strip() for r in names))
+
+
+# --- Urdu (WP70): GeoNames' names in Urdu's letters, and the hand-checked names over them ---
+
+# What GeoNames gave for each name the letter rule alone (urdu_name) puts right. A name that needed a decision is in
+# NAME_FIXES["ur"], whose comments say what GeoNames had for it.
+GEONAMES_HAD = {
+    # An Arabic keyboard's kaf, yeh, alef maksura and heh.
+    "52078": "زيلع",  # Saylac
+    "89055": "البيضاء",  # Al Bayda
+    "172408": "السويداء",  # As-Suwayda
+    "237379": "انديلے",  # Ndele
+    "350203": "رشيد",  # Rosetta
+    "616530": "وناديزور",  # Vanadzor
+    "627907": "گوميل",  # Homyel'
+    "1168226": "پتوكى",  # Pattoki
+    "1172682": "كندياں",  # Kundian
+    "1183614": "كريم آباد",  # Karimabad
+    "1262097": "نكودر",  # Nakodar
+    "1605215": "اتراديت",  # Uttaradit
+    "2475744": "تيزي وزو",  # Tizi Ouzou
+    "2475860": "تسمسيلت",  # Tissemsilt
+    "2476403": "تيميمون",  # Timimoun
+    "2476897": "تيارت",  # Tiaret
+    "2481007": "سيدي بلعباس",  # Sidi Bel Abbes
+    "2481700": "سطيف",  # Setif
+    "2483668": "غليزان",  # Relizane
+    "2484620": "أم البواقي",  # Oum el Bouaghi
+    "2485926": "وهران",  # Oran
+    "2492913": "جيجل",  # Jijel
+    "2521420": "بطليوس",  # Badajoz
+    "2743477": "زووله",  # Zwolle
+    "3464975": "كوريتيبا",  # Curitiba
+    "3671519": "پويرٹو کیرینو",  # Puerto Carreno
+    "3992619": "پیئدراس نیگراس، كواہويلا",  # Piedras Negras
+    "4044012": "هاگاتنا",  # Hagatna
+    "5258296": "كاوكاونا، وسکونسن",  # Kaukauna
+    "5381002": "پيراڈائز، کیلیفورنیا",  # Paradise, California
+    "5509952": "پيراڈائز، نیواڈا",  # Paradise, Nevada
+    # A do-chashmi he with no consonant before it to breathe on.
+    "121110": "پیرانشھر",  # Piranshahr
+    "127319": "خرمشھر",  # Khorramshahr
+    "1172451": "لاھور",  # Lahore
+    "1277776": "بیھڑ",  # Baihar
+    "1732752": "جوھر بھرو",  # Johor Bahru
+    "1848445": "یتسھیرو، کمموٹو",  # Yatsushiro
+    "2378736": "کیھیدی",  # Kaedi
+    "2611396": "تورشھاون",  # Torshavn
+    "6822202": "یوریھونجو، اکتا",  # Yurihonjo
+    # An alef with a hamza at a word's start.
+    "2484933": "أولاد جلال",  # Ouled Djellal
+    "2491191": "الأغواط",  # Laghouat
+    "3836846": "سان نکولس ڈے لوس أروئیوس",  # San Nicolas de los Arroyos
+}
+
+
+class UrduLetters(unittest.TestCase):
+    def test_an_arabic_keyboards_letters_become_urdus(self):
+        self.assertEqual(bcd.urdu_name("پتوكى"), "پتوکی")
+        self.assertEqual(bcd.urdu_name("كريم آباد"), "کریم آباد")
+        self.assertEqual(bcd.urdu_name("وهران"), "وہران")
+
+    def test_a_do_chashmi_he_stands_only_after_a_consonant_it_breathes_on(self):
+        self.assertEqual(bcd.urdu_name("لاھور"), "لاہور")
+        self.assertEqual(bcd.urdu_name("خرمشھر"), "خرمشہر")
+        self.assertEqual(bcd.urdu_name("ھالا"), "ہالا")
+        self.assertEqual(bcd.urdu_name("بھوپال ھالا"), "بھوپال ہالا")  # a space is not a consonant
+        for right in ("بھوپال", "پھوکیت", "تھانے", "میرٹھ", "جھنگ", "چھترپور", "سندھ", "ڈھاکہ", "مظفر گڑھ", "کھلنا",
+                      "شنگھائی", "نھا ٹرانگ"):
+            self.assertEqual(bcd.urdu_name(right), right)
+        # A haraka may stand between the two.
+        self.assertEqual(bcd.urdu_name("ب" + chr(0x064F) + "ھج"), "ب" + chr(0x064F) + "ھج")
+
+    def test_an_alef_with_a_hamza_loses_it_at_a_words_start_and_keeps_it_inside_one(self):
+        self.assertEqual(bcd.urdu_name("أم البواقي"), "ام البواقی")
+        self.assertEqual(bcd.urdu_name("الأغواط"), "الاغواط")
+        self.assertEqual(bcd.urdu_name("جرأت"), "جرأت")
+
+    def test_the_spaces_are_plain_and_single(self):
+        self.assertEqual(bcd.urdu_name("سوائی" + chr(0x00A0) + "مادھوپور "), "سوائی مادھوپور")
+
+    def test_the_rule_done_twice_is_the_rule_done_once(self):
+        for had in GEONAMES_HAD.values():
+            once = bcd.urdu_name(had)
+            self.assertNotEqual(once, had)
+            self.assertEqual(bcd.urdu_name(once), once)
+
+    def test_a_letter_the_rule_does_not_settle_stops_the_build(self):
+        # A taa marbuta is a he at the end of حماہ and a round taa in حومۃ السوق: a person decides, in NAME_FIXES.
+        for foreign in ("حماة", "امرڪوٽ", "Bun" + chr(0x012B), "جونیا" + chr(0x200C) + "ؤ"):
+            with self.assertRaises(SystemExit) as stop:
+                bcd.finished_names("ur", {"1": foreign, "2": "کراچی"}, {"1", "2"})
+            self.assertIn("1 (", str(stop.exception))
+            self.assertNotIn("2 (", str(stop.exception))
+        self.assertEqual(bcd.finished_names("ur", {"2": "کراچی"}, {"2"}), {"2": "کراچی"})
+
+    def test_a_hand_fix_must_be_in_urdus_letters_too(self):
+        saved = bcd.NAME_FIXES
+        try:
+            for wrong in ("لاھور", "كراچی", "حماة"):
+                bcd.NAME_FIXES = {"ur": {"1": wrong}}
+                with self.assertRaises(SystemExit, msg=wrong):
+                    bcd.check_name_fixes()
+        finally:
+            bcd.NAME_FIXES = saved
+
+    def test_the_other_languages_keep_their_letters(self):
+        self.assertEqual(bcd.finished_names("ar", {"1": "وهران", "2": "حماة"}, {"1", "2"}), {"1": "وهران", "2": "حماة"})
+
+
+class UrduFileIsWhatTheToolWrites(unittest.TestCase):
+    """GeoNames' files are not in the repository, so a change to the rule or to NAME_FIXES["ur"] reaches the bundled file
+    by --urdu-only, which writes it again from itself. Held together here: a hand edit of the file that the tool would
+    not write, or a rule or a fix the file does not have yet, fails."""
+
+    FILES = os.path.join(os.path.dirname(TOOLS), "shared", "src", "commonMain", "composeResources", "files")
+
+    def setUp(self):
+        with open(os.path.join(self.FILES, "city-names-ur.csv"), encoding="utf-8", newline="") as fh:
+            self.text = fh.read()
+        self.names = dict(line.split(",", 1) for line in self.text.split("\n")[1:] if line)
+        with open(os.path.join(self.FILES, "cities.csv"), encoding="utf-8") as fh:
+            self.cities = {r["id"]: r["name"] for r in csv.DictReader(fh)}
+
+    def test_geonames_own_spellings_come_out_of_the_tool_as_the_file(self):
+        self.assertEqual([i for i, had in GEONAMES_HAD.items() if self.names[i] == had], [])
+        self.assertEqual(bcd.finished_names("ur", {**self.names, **GEONAMES_HAD}, set(self.cities)), self.names)
+
+    def test_the_urdu_only_run_writes_the_file_byte_for_byte(self):
+        with tempfile.TemporaryDirectory() as scratch:
+            for name in ("cities.csv", "city-names-ur.csv"):
+                with open(os.path.join(self.FILES, name), "rb") as src, open(os.path.join(scratch, name), "wb") as dst:
+                    dst.write(src.read())
+            run(scratch, "--urdu-only")
+            with open(os.path.join(scratch, "city-names-ur.csv"), encoding="utf-8", newline="") as fh:
+                self.assertEqual(fh.read(), self.text)
+            self.assertEqual(sorted(os.listdir(scratch)), ["cities.csv", "city-names-ur.csv"])
+
+    def test_every_hand_fix_is_for_a_city_the_app_lists(self):
+        self.assertEqual([i for i in bcd.NAME_FIXES["ur"] if i not in self.cities], [])
+
+    def test_the_named_cases(self):
+        for gid, name in {"1172451": "لاہور", "127319": "خرمشہر", "617638": "اورہیئ", "170017": "حماہ", "110690": "ابہا",
+                          "1572151": "نھا ٹرانگ", "1183880": "بہاولپور", "1183883": "بہاولنگر"}.items():
+            self.assertEqual(self.names[gid], name, self.cities[gid])
+
+
+def run(out_dir, *args):
+    """main() on [args], writing into [out_dir], with what it prints kept off the test's output."""
+    saved = bcd.OUT_DIR, bcd.OUT, sys.argv
+    bcd.OUT_DIR, bcd.OUT, sys.argv = str(out_dir), os.path.join(out_dir, "cities.csv"), ["build-city-db.py", *args]
+    try:
+        with contextlib.redirect_stderr(io.StringIO()):
+            bcd.main()
+    except SystemExit as stop:
+        if stop.code not in (None, 0):
+            raise
+    finally:
+        bcd.OUT_DIR, bcd.OUT, sys.argv = saved
+
+
+class UrduRebuild(unittest.TestCase):
+    """The whole build on a scratch GeoNames of a few cities: what a rebuild from new GeoNames files would write."""
+
+    def build(self, urdu):
+        """[urdu], geonameId -> (the city's name, GeoNames' Urdu names for it), built: the Urdu names written."""
+        with tempfile.TemporaryDirectory() as scratch:
+            scratch = pathlib.Path(scratch)
+            rows = []
+            for n, (gid, (english, _)) in enumerate(urdu.items()):
+                f = [""] * 19
+                f[0], f[1], f[4], f[5], f[8], f[10], f[14], f[17] = gid, english, "31.5", "74.3", "PK", "04", str(900 - n), "Asia/Karachi"
+                rows.append("\t".join(f))
+            with zipfile.ZipFile(scratch / "cities15000.zip", "w") as zf:
+                zf.writestr("cities15000.txt", "\n".join(rows) + "\n")
+            (scratch / "admin1.txt").write_text("PK.04\tPunjab\tPunjab\t1167710\n", encoding="utf-8")
+            (scratch / "country.txt").write_text("# scratch\nPK\tPAK\t586\tPK\tPakistan\n", encoding="utf-8")
+            alternate = [(gid, name) for gid, (_, names) in urdu.items() for name in names]
+            (scratch / "alternate.txt").write_text(
+                "".join(f"{n}\t{gid}\tur\t{name}\t\t\t\t\n" for n, (gid, name) in enumerate(alternate)), encoding="utf-8")
+            (scratch / "wikidata.tsv").write_text("geonameId\tqid\tfa\thi\ten\tlat\tlon\tfetched\n", encoding="utf-8")
+            (scratch / "out").mkdir()
+            fields = ("CITIES_URL", "ADMIN1_URL", "COUNTRY_URL", "ALTNAMES_URL", "WIKIDATA_SNAPSHOT", "WIKIDATA_MS_SNAPSHOT")
+            saved = [getattr(bcd, f) for f in fields]
+            here = [(scratch / f).as_uri() for f in ("cities15000.zip", "admin1.txt", "country.txt")]
+            for field, value in zip(fields, here + ["never:opened", str(scratch / "wikidata.tsv"), str(scratch / "none.tsv")]):
+                setattr(bcd, field, value)
+            try:
+                run(scratch / "out", str(scratch / "alternate.txt"))
+            finally:
+                for field, value in zip(fields, saved):
+                    setattr(bcd, field, value)
+            lines = (scratch / "out" / "city-names-ur.csv").read_text(encoding="utf-8").split("\n")
+        return dict(line.split(",", 1) for line in lines[1:] if line)
+
+    def test_a_rebuild_from_geonames_keeps_every_kind_of_name(self):
+        self.assertEqual(
+            self.build({
+                "1172451": ("Lahore", ["لاھور"]),  # the rule
+                "1168226": ("Pattoki", ["پتوكى"]),  # the rule
+                "170017": ("Hama", ["حماة"]),  # a hand fix over GeoNames' name
+                "1880252": ("Singapore", []),  # a hand fix where GeoNames has none
+                "1174872": ("Karachi", ["کراچی"]),  # neither
+            }),
+            {"170017": "حماہ", "1168226": "پتوکی", "1172451": "لاہور", "1174872": "کراچی", "1880252": "سنگاپور"},
+        )
+
+    def test_a_rebuild_with_a_name_nobody_decided_stops_and_names_it(self):
+        with self.assertRaises(SystemExit) as stop:
+            self.build({"1": ("Somewhere", ["القاهرة"]), "2": ("Karachi", ["کراچی"])})
+        self.assertIn("1 (", str(stop.exception))
 
 
 class ImportDoesNothing(unittest.TestCase):

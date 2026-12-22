@@ -136,7 +136,8 @@ class CityNamesBundleTest {
      * with these names, city then country, and its indexes name other cities by them, so a rebuild that
      * lost the table would title Algiers' Arabic page with the country's name twice. Its Persian and Hindi
      * entries (5 Dec 2026) win over the Wikidata label those two files are built from: the website's names for
-     * its 73 cities, which are the fawiki or hiwiki title or the label less a qualifier, and Dushanbe's.
+     * its 73 cities, which are the fawiki or hiwiki title or the label less a qualifier, and Dushanbe's. Its later Urdu
+     * entries (22 Dec 2026) were decided by how Urdu writes the name, with nothing looked up.
      */
     @Test
     fun theNamesFixedOverGeoNamesStayFixed() {
@@ -334,6 +335,51 @@ class CityNamesBundleTest {
                 4180439 to "اٹلانٹا",
                 4560349 to "فلاڈیلفیا",
                 4990510 to "ڈئربورن",
+                110690 to "ابہا",
+                148942 to "وواوا",
+                170017 to "حماہ",
+                173334 to "القنیطرہ",
+                173811 to "الحسکہ",
+                617638 to "اورہیئ",
+                1162959 to "عمرکوٹ",
+                1163965 to "ٹنڈو الہ یار",
+                1166652 to "صادق آباد",
+                1168718 to "اوکاڑہ",
+                1169116 to "نواب شاہ",
+                1172128 to "لاڑکانہ",
+                1174625 to "قصور",
+                1175088 to "کامونکی",
+                1175748 to "چک جھمرہ",
+                1177384 to "حافظ آباد",
+                1180281 to "ڈیرہ اسماعیل خان",
+                1182092 to "بورے والا",
+                1182122 to "بونی",
+                1183105 to "بٹگرام",
+                1183880 to "بہاولپور",
+                1183883 to "بہاولنگر",
+                1184370 to "عارف والا",
+                1185056 to "ایبٹ آباد",
+                1253133 to "ویرار",
+                1253573 to "وڈودرا",
+                1255364 to "سورت",
+                1256828 to "سیوندھا",
+                1256854 to "سیندھوا",
+                1256949 to "سوائی مادھوپور",
+                1258847 to "راجکوٹ",
+                1264728 to "لدھیانہ",
+                1267995 to "کانپور",
+                1268295 to "کلیان",
+                1271951 to "فرید آباد",
+                1272423 to "ڈومبیولی",
+                1276265 to "بھاینسدیہی",
+                2212775 to "سبہا",
+                2477461 to "تبسہ",
+                2479536 to "سکیکدہ",
+                2485801 to "ورقلہ",
+                2486690 to "المسیلہ",
+                2491889 to "خنشلہ",
+                5554072 to "جونیاؤ",
+                11785389 to "واہ کینٹ",
             ),
         )
         for ((language, names) in expected) {
@@ -639,7 +685,63 @@ class CityNamesBundleTest {
         assertEquals("Kaherah", repo.search("cairo").first().displayName)
     }
 
+    // WP70 (Urdu city names), a delimited block.
+
+    /** Lahore, whose plain he GeoNames had as a do-chashmi one, U+06BE: escapes, as the two look alike in some faces. */
+    @Test
+    fun lahoreIsWrittenWithThePlainHe() {
+        assertEquals("\u0644\u0627\u06C1\u0648\u0631", namePairs("ur").toMap()[1172451])
+    }
+
+    /**
+     * Every Urdu name is in the letters Urdu writes. GeoNames had some typed on an Arabic keyboard (پتوكى, وهران), one in
+     * Sindhi and two half or wholly in another script, which an Urdu reader sees at once and an Urdu keyboard never types;
+     * `tools/build-city-db.py` writes them in Urdu's letters (`urdu_name`, `NAME_FIXES`).
+     */
+    @Test
+    fun urduNamesHoldOnlyLettersUrduWrites() {
+        val foreign = namePairs("ur").mapNotNull { (id, name) ->
+            name.filterNot { it in URDU_LETTERS || it in URDU_MARKS || it in URDU_PUNCTUATION }
+                .map { "U+" + it.code.toString(16).uppercase().padStart(4, '0') }
+                .takeIf { it.isNotEmpty() }?.let { "$id $name $it" }
+        }
+        assertEquals(emptyList(), foreign)
+    }
+
+    /**
+     * The do-chashmi he only breathes on the consonant before it (بھ, تھ, گھ), with at most a haraka between the two. After
+     * anything else, or at a word's start, it was typed for the plain he: «لاھور» is not how Urdu writes Lahore.
+     */
+    @Test
+    fun aDoChashmiHeFollowsAConsonantItBreathesOn() {
+        val misplaced = namePairs("ur").filter { (_, name) ->
+            name.indices.any { i -> name[i] == '\u06BE' && name.take(i).trimEnd { it in URDU_MARKS }.lastOrNull().let { it == null || it !in BREATHED } }
+        }
+        assertEquals(emptyList(), misplaced)
+    }
+
+    /** Urdu writes an Arabic name's first alef without its hamza: ام البواقی, not أم البواقي. */
+    @Test
+    fun noWordOfAnUrduNameStartsWithAnAlefWithAHamza() {
+        val arabic = namePairs("ur").filter { (_, name) ->
+            name.split(' ', '-').any { it.startsWith('\u0623') || it.startsWith("\u0627\u0644\u0623") }
+        }
+        assertEquals(emptyList(), arabic)
+    }
+
     private companion object {
+        /** Urdu's alphabet, with its forms that carry a hamza (أ inside a word, ؤ, ئ, ۂ) and the round taa. */
+        const val URDU_LETTERS = "ءآأؤئابپتٹثجچحخدڈذرڑزژسشصضطظعغفقکگلمنںوہۂۃھیے"
+
+        /** The consonants a do-chashmi he breathes on. */
+        const val BREATHED = "بپتٹجچدڈرڑکگلمن"
+
+        /** The harakat and the superscript alef. */
+        const val URDU_MARKS = "\u064B\u064C\u064D\u064E\u064F\u0650\u0651\u0652\u0670"
+
+        /** What else a name holds: the comma before a state, a hyphen, «10 رمضان شہر»'s digits, an initial's full stop. */
+        const val URDU_PUNCTUATION = " -.،0123456789"
+
         /** About 60 % of the 964 names (the Python test holds the same 600), so that a failed fetch cannot ship an empty file. */
         const val MALAY_FLOOR = 600
     }

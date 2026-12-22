@@ -62,10 +62,13 @@ class CityRepository(
      * Cheap and idempotent: the file itself is read on the next [search] or [nearest].
      */
     suspend fun setLanguage(languageTag: String) {
-        val language = languageTag.substringBefore('-').lowercase()
-            .takeIf { it in SUPPORTED_LANGUAGES } ?: ""
+        val language = bundledLanguage(languageTag)
         cacheLock.withLock { wantedLanguage = language }
     }
+
+    /** The bare code of the bundled names file for [languageTag], or "" when the bundle has none for it. */
+    private fun bundledLanguage(languageTag: String): String =
+        languageTag.substringBefore('-').lowercase().takeIf { it in SUPPORTED_LANGUAGES } ?: ""
 
     /**
      * The city list and the current language's names — display forms and folded forms both —
@@ -170,10 +173,12 @@ class CityRepository(
     /**
      * [displayName] from what is already loaded, without suspending: null until a lookup has read the list in the
      * current language. For a screen's first frame, so that it never shows one name and then another (About's unit
-     * city: by the time About opens, the app has read the list for the location's own name).
+     * city: by the time About opens, the app has read the list for the location's own name). With [languageTag], null
+     * unless the list was read in that language, whichever one it is pointed at now.
      */
-    fun loadedDisplayName(cityId: Int): String? {
-        val loaded = snapshot?.takeIf { it.language == wantedLanguage } ?: return null
+    fun loadedDisplayName(cityId: Int, languageTag: String? = null): String? {
+        val language = languageTag?.let(::bundledLanguage) ?: wantedLanguage
+        val loaded = snapshot?.takeIf { it.language == language } ?: return null
         return loaded.names[cityId] ?: loaded.cities.firstOrNull { it.id == cityId }?.name
     }
 

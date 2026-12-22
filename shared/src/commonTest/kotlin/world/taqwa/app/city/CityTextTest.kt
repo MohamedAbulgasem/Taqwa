@@ -183,8 +183,8 @@ class CityTextTest {
         assertEquals(CityText.fold("\u09A2\u09BC"), CityText.fold("\u09DD"))
     }
 
-    // Persian and Hindi (CityText.fold with the language): the city search folds a Persian or Hindi name as the Quran
-    // translation search does (TranslationSearchFold), and every other language exactly as before.
+    // Persian, Hindi and Urdu (CityText.fold with the language): the city search folds a name in one of them as the Quran
+    // translation search does (TranslationSearchFold), Urdu's he's as one besides, and every other language exactly as before.
 
     @Test
     fun persianFoldReadsAnArabicKeyboardsYehAndKafAsPersians() {
@@ -211,7 +211,7 @@ class CityTextTest {
     @Test
     fun everyOtherLanguageFoldsAsBefore() {
         val names = listOf("İstanbul", "\u0634\u064A\u0631\u0627\u0632", "\u0631\u06CC\u200C\u0634\u0647\u0631", "\u09B0\u200C\u09CD\u09AF", "\u0917\u093C\u093E\u091C\u093C\u093F\u092F\u093E\u092C\u093E\u0926", "Zürich")
-        for (language in listOf("", "en", "ar", "fr", "tr", "id", "ur", "bn", "ms")) {
+        for (language in listOf("", "en", "ar", "fr", "tr", "id", "bn", "ms")) {
             for (name in names) assertEquals(CityText.fold(name), CityText.fold(name, language), "$language $name")
         }
     }
@@ -284,5 +284,66 @@ class CityTextTest {
     fun aQueryOfNothingButBracketsAndSlashesFoldsToNothing() {
         assertEquals("", CityText.fold("()/"))
         assertEquals("", CityText.fold(" ( ) "))
+    }
+
+    // WP70 (Urdu city names), a delimited block. Escapes, as the he's look alike: U+06C1 is Urdu's plain he, U+06BE its
+    // do-chashmi he, U+0647 the Arabic one, U+06C2 the plain he with a hamza, U+06C3 the round taa, U+0629 Arabic's.
+
+    @Test
+    fun urduFoldReadsWhicheverHeIsTypedAsOne() {
+        val lahore = CityText.fold("\u0644\u0627\u06C1\u0648\u0631", "ur")
+        assertEquals(lahore, CityText.fold("\u0644\u0627\u06BE\u0648\u0631", "ur"))
+        assertEquals(lahore, CityText.fold("\u0644\u0627\u0647\u0648\u0631", "ur"))
+        // Bhopal, its breathed b typed with any of the three.
+        val bhopal = CityText.fold("\u0628\u06BE\u0648\u067E\u0627\u0644", "ur")
+        assertEquals(bhopal, CityText.fold("\u0628\u06C1\u0648\u067E\u0627\u0644", "ur"))
+        assertEquals(bhopal, CityText.fold("\u0628\u0647\u0648\u067E\u0627\u0644", "ur"))
+    }
+
+    @Test
+    fun urduFoldReadsAWordsLastHeWithAHamzaOrAsARoundTaaToo() {
+        // Quetta, whose last he a keyboard's own suggestions may write as U+06C2 or U+06C3, or as a he and a hamza mark.
+        val quetta = CityText.fold("\u06A9\u0648\u0626\u0679\u06C1", "ur")
+        for (end in listOf("\u06C2", "\u06C3", "\u0629", "\u06C1\u0654")) {
+            assertEquals(quetta, CityText.fold("\u06A9\u0648\u0626\u0679$end", "ur"), "U+${end.first().code.toString(16)}")
+        }
+    }
+
+    @Test
+    fun urduFoldReadsAnArabicKeyboardsYehAndKafAndDropsTheHarakat() {
+        assertEquals(CityText.fold("\u06A9\u0631\u0627\u0686\u06CC", "ur"), CityText.fold("\u0643\u0631\u0627\u0686\u064A", "ur"))
+        assertEquals(CityText.fold("\u06A9\u0631\u0627\u0686\u06CC", "ur"), CityText.fold("\u0643\u0631\u0627\u0686\u0649", "ur"))
+        assertEquals(CityText.fold("\u0645\u0644\u062A\u0627\u0646", "ur"), CityText.fold("\u0645\u064F\u0644\u062A\u0627\u0646", "ur"))
+    }
+
+    @Test
+    fun urduFoldDropsTheNonJoinerAsPersiansDoes() {
+        // Juneau as GeoNames had it, with a zero-width non-joiner that nobody types, and as the list writes it.
+        assertEquals(CityText.fold("\u062C\u0648\u0646\u06CC\u0627\u0624", "ur"), CityText.fold("\u062C\u0648\u0646\u06CC\u0627\u200C\u0624", "ur"))
+    }
+
+    @Test
+    fun urduFoldLeavesTheOtherLettersApart() {
+        // Only the he's are one: a dental and a retroflex t, a plain and a nasal n, and the two yehs stay two letters.
+        for ((a, b) in listOf("\u062A" to "\u0679", "\u0646" to "\u06BA", "\u06CC" to "\u06D2", "\u062F" to "\u0688")) {
+            assertTrue(CityText.fold(a, "ur") != CityText.fold(b, "ur"), "$a $b")
+        }
+    }
+
+    @Test
+    fun onlyUrduReadsTheHesAsOne() {
+        for (language in listOf("", "en", "ar", "fr", "tr", "id", "bn", "ms", "fa", "hi")) {
+            for (he in listOf("\u06C1", "\u06BE", "\u06C3")) {
+                assertEquals(he, CityText.fold(he, language), "$language U+${he.first().code.toString(16)}")
+            }
+        }
+    }
+
+    @Test
+    fun aLatinQueryFoldsUnderUrduAsTheEnglishNamesDo() {
+        // The English names are folded without a language when the list is parsed, the query with one.
+        for (name in listOf("Zürich", "St. John's", "Al-\u0060Ula", "İstanbul", "Frankfurt (Oder)", "Lahore")) {
+            assertEquals(CityText.fold(name), CityText.fold(name, "ur"), name)
+        }
     }
 }
