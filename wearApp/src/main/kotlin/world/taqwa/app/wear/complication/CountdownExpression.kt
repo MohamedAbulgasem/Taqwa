@@ -8,6 +8,7 @@ import java.time.Instant
 import world.taqwa.app.watch.WatchCount
 import world.taqwa.app.watch.WatchCountdownPhrases
 import world.taqwa.app.watch.WatchIqamaWords
+import world.taqwa.app.watch.WatchRules
 import world.taqwa.app.watch.WatchSpoken
 
 /**
@@ -83,8 +84,9 @@ internal object CountdownExpression {
         zero: Char,
         endAt: Long,
         longestSecondsLeft: Long,
-    ): DynamicString {
-        val left = TimeLeft(endAt, longestSecondsLeft)
+    ): DynamicString = countdown(phrases, zero, TimeLeft(endAt, longestSecondsLeft))
+
+    private fun countdown(phrases: WatchCountdownPhrases, zero: Char, left: TimeLeft): DynamicString {
         val hours = left.hours
         val minutes = left.minutes
         val maxHours = left.maxHours
@@ -133,12 +135,13 @@ internal object CountdownExpression {
      * that follow [zero]: what a small slot has room for (`WatchRules.iqamaMinutes`), counted and
      * bounded as [countdown]'s are. It never writes 0: the last minute says 1, because the slot has no
      * room for "in under a minute", and "0 min" would say that the iqama is here. The minutes are held
-     * below 100 ([MOST]) as the hours are; the longest window the phone offers is 30.
+     * below 100 ([MOST]) as the hours are; the longest window the phone offers is 30. And they are held,
+     * as [iqamaCountdown]'s and [iqamaSpoken]'s are, to those the entry begins with ([TimeLeft]).
      */
     fun minutes(pattern: String, zero: Char, endAt: Long, longestSecondsLeft: Long): DynamicString {
-        val left = TimeLeft(endAt, longestSecondsLeft)
+        val left = TimeLeft(endAt, longestSecondsLeft, window = true)
         val written = DynamicString.onCondition(left.seconds.lt(60)).use((zero + 1).toString())
-            .elseUse(number(left.allMinutes, left.maxMinutes, zero))
+            .elseUse(left.writtenMinutes(zero))
         return fill(pattern, written)
     }
 
@@ -146,14 +149,14 @@ internal object CountdownExpression {
      * The countdown to an iqama at [endAt], `in 7 min` and `in under a minute`: [countdown], less the
      * hours where the window never has one, as none that a phone sends today does. An expression holds
      * every form it could take, and the forms with hours in them are two thirds of it; a timeline has
-     * a window for each of its ten periods, and with those forms the long text's would be 50 KB more.
+     * a window for each of its ten periods, and with those forms the long text's would be 100 KB more.
      * [iqamaSpoken] leaves them out alike.
      */
     fun iqamaCountdown(phrases: WatchCountdownPhrases, zero: Char, endAt: Long, longestSecondsLeft: Long): DynamicString {
-        val left = TimeLeft(endAt, longestSecondsLeft)
-        if (left.reachesAnHour) return countdown(phrases, zero, endAt, longestSecondsLeft)
+        val left = TimeLeft(endAt, longestSecondsLeft, window = true)
+        if (left.reachesAnHour) return countdown(phrases, zero, left)
         return DynamicString.onCondition(left.seconds.lt(60)).use(phrases.underAMinute)
-            .elseUse(fill(phrases.minutes, number(left.allMinutes, left.maxMinutes, zero)))
+            .elseUse(fill(phrases.minutes, left.writtenMinutes(zero)))
     }
 
     /**
@@ -169,9 +172,12 @@ internal object CountdownExpression {
         endAt: Long,
         longestSecondsLeft: Long,
     ): DynamicString {
-        val left = TimeLeft(endAt, longestSecondsLeft)
+        val left = TimeLeft(endAt, longestSecondsLeft, window = true)
         val iqama = DynamicString.constant(name)
-        val duration = if (left.reachesAnHour) duration(spoken, left, zero) else counted(spoken.minutes, left.allMinutes, left.maxMinutes, zero)
+        val duration = when {
+            left.reachesAnHour -> duration(spoken, left, zero)
+            else -> counted(spoken.minutes, left.allMinutes, left.maxMinutes, zero, left.writtenMinutes(zero))
+        }
         return DynamicString.onCondition(left.seconds.lt(60)).use(fill(words.spokenSoon, iqama))
             .elseUse(fill(words.spokenIn, iqama, duration))
     }
@@ -190,10 +196,17 @@ internal object CountdownExpression {
     }
 
     /**
-     * [n], a number from 1 to [max], in the phrase [counts] gives it and written in the digits that
-     * follow [zero]. Only the runs of [counts] that reach from 1 to [max] are asked for.
+     * [n], a number from 1 to [max], in the phrase [counts] gives it and [written] in the digits that
+     * follow [zero]. Only the runs of [counts] that reach from 1 to [max] are asked for, and any number
+     * past [max] takes the phrase of [max].
      */
-    private fun counted(counts: List<WatchCount>, n: DynamicInt32, max: Int, zero: Char): DynamicString {
+    private fun counted(
+        counts: List<WatchCount>,
+        n: DynamicInt32,
+        max: Int,
+        zero: Char,
+        written: DynamicString = number(n, max, zero),
+    ): DynamicString {
         // The phrase for every number that can be asked for, as runs: the last number of each run
         // and its phrase, in order. Past the list's last entry its phrase holds.
         val runs = mutableListOf<Pair<Int, String>>()
@@ -201,7 +214,6 @@ internal object CountdownExpression {
             val phrase = (counts.firstOrNull { k <= it.upTo } ?: counts.last()).phrase
             if (runs.isNotEmpty() && runs.last().second == phrase) runs[runs.lastIndex] = k to phrase else runs += k to phrase
         }
-        val written = number(n, max, zero)
         if (runs.any { it.second.split(FIRST).size != 2 }) {
             return chosen(n, runs.map { (upTo, phrase) -> upTo to fill(phrase, written) })
         }
@@ -231,8 +243,15 @@ internal object CountdownExpression {
     /**
      * The time left to [endAt] (epoch seconds), as dynamic whole seconds, hours and minutes: the
      * arithmetic [countdown] and [spoken] share, which each condition that reads it carries a copy of.
+     *
+     * With the wrist down the system draws a minute with the words of the minute before, or of two
+     * before where it missed an update (seen on the emulator, 22 December 2026). So in an entry's first
+     * minute it shows what the entry said before it began. A period has a minute more to count for that
+     * ([EARLY_SLACK]). A [window], from an adhan to its iqama, is held to the whole minutes its entry
+     * begins with, at least one and however early it is asked: with the iqama set to 10 minutes, a dim
+     * watch at the adhan says 10 and not 11.
      */
-    private class TimeLeft(endAt: Long, longestSecondsLeft: Long) {
+    private class TimeLeft(endAt: Long, longestSecondsLeft: Long, window: Boolean = false) {
         // The time left is read as how long ago the end was, negated. The platform's clock keeps its
         // milliseconds ("seconds precision" is how often it is read, and not that it is rounded),
         // so at 14:58:00.2 the time left to 16:10:00 is 71 min 59.8 s, and a countdown made of its
@@ -243,26 +262,44 @@ internal object CountdownExpression {
             .durationUntil(DynamicInstant.platformTimeWithSecondsPrecision())
         val seconds: DynamicInt32 = sinceEnd.toIntSeconds().times(-1)
 
-        // toIntMinutes divides those whole seconds, truncating toward zero: the floor, once negated.
-        private val totalMinutes = sinceEnd.toIntMinutes().times(-1)
-        private val reach = longestSecondsLeft + EARLY_SLACK
+        /**
+         * All of the time left in minutes, hours and all: toIntMinutes divides those whole seconds,
+         * truncating toward zero, which is the floor once negated.
+         */
+        val allMinutes: DynamicInt32 = sinceEnd.toIntMinutes().times(-1)
+
+        // The most seconds this entry counts: a period's with the early minute, a window's without it.
+        private val reach = if (window) longestSecondsLeft else longestSecondsLeft + EARLY_SLACK
 
         /** The most hours, and the most minutes in all, this entry can be asked to write: at least 1 and below 100. */
         val maxHours: Int = (reach / 3_600L).coerceIn(1L, MOST.toLong()).toInt()
         val maxMinutes: Int = (reach / 60L).coerceIn(1L, MOST.toLong()).toInt()
 
-        /** Whether this entry can be asked for an hour or more, a system that evaluates it early included ([EARLY_SLACK]). */
+        /** Whether this entry can be asked for an hour or more. */
         val reachesAnHour: Boolean = reach >= 3_600L
 
-        val hours: DynamicInt32 = held(totalMinutes.div(60), reach / 3_600L)
-        val minutes: DynamicInt32 = totalMinutes.rem(60)
+        // A window has hours only where it reaches one, which none that a phone sends does. The two numbers
+        // are then held in what they are made of; any other window is held in [writtenMinutes].
+        private val heldMinutes = if (window) atMost(allMinutes, (reach / 60L).toInt()) else allMinutes
+        val hours: DynamicInt32 = held(heldMinutes.div(60), reach / 3_600L)
+        val minutes: DynamicInt32 = heldMinutes.rem(60)
 
-        /** All of the time left in minutes, hours and all. */
-        val allMinutes: DynamicInt32 = held(totalMinutes, reach / 60L)
+        /**
+         * A window's [allMinutes] in the digits that follow [zero], never more of them than [maxMinutes].
+         * One condition about the whole number holds it. [heldMinutes] would do the same in each of the
+         * dozen conditions a number is made of, and the heaviest timeline would be 182 KB and not 163. A
+         * number below ten needs none: its chain ends in the digit of [maxMinutes].
+         */
+        fun writtenMinutes(zero: Char): DynamicString {
+            val number = number(allMinutes, maxMinutes, zero)
+            if (maxMinutes < 10) return number
+            return DynamicString.onCondition(allMinutes.gt(maxMinutes)).use(WatchRules.inDigits("$maxMinutes", zero)).elseUse(number)
+        }
 
         /** [n], which gets no higher than [highest], held to what [number] can write. */
-        private fun held(n: DynamicInt32, highest: Long): DynamicInt32 =
-            if (highest <= MOST) n else DynamicInt32.onCondition(n.gt(MOST)).use(MOST).elseUse(n)
+        private fun held(n: DynamicInt32, highest: Long): DynamicInt32 = if (highest <= MOST) n else atMost(n, MOST)
+
+        private fun atMost(n: DynamicInt32, most: Int): DynamicInt32 = DynamicInt32.onCondition(n.gt(most)).use(most).elseUse(n)
     }
 
     /**

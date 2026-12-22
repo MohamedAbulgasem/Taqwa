@@ -1,10 +1,15 @@
 package world.taqwa.app.wear.complication
 
+import java.io.ByteArrayOutputStream
+import java.security.MessageDigest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import world.taqwa.app.watch.WatchCount
+import world.taqwa.app.watch.WatchCountdownPhrases
 import world.taqwa.app.watch.WatchFeed
 import world.taqwa.app.watch.WatchRules
+import world.taqwa.app.watch.WatchSpoken
 import world.taqwa.app.wear.TestFeeds
 import world.taqwa.app.wear.TestFeeds.at
 import world.taqwa.app.wear.tile.PhoneFeeds
@@ -343,8 +348,8 @@ class CountdownExpressionTest {
             for (gap in listOf(5, 10, 15, 20, 25, 30, 58, 59, 60, 75)) {
                 val iqama = at(0, 12, 0)
                 val countdown = CountdownExpression.iqamaCountdown(feed.ui.countdown, feed.ui.digitZero, iqama, minutes(gap)).toDynamicStringProto()
-                // From a minute before the adhan, for a system that evaluates early, to a minute past the iqama.
-                for (left in -60L..minutes(gap) + 60) {
+                // From the adhan to a minute past the iqama.
+                for (left in -60L..minutes(gap)) {
                     for (millis in listOf(0, 200, 999)) {
                         assertEquals(
                             WatchRules.countdown(feed, left),
@@ -370,21 +375,167 @@ class CountdownExpressionTest {
         }
     }
 
-    @Test
-    fun aClockAMinuteEarlyStillReadsRightAtTheStartOfAWindow() {
-        // As at the start of a period: a system that evaluates the entry a little before the adhan has
-        // up to a minute more to count than the window is long, and must not run out of digits. From
-        // nine minutes that minute is the first of two digits, and from 29 the tens go on to 3.
-        for (feed in reminded) {
-            for (gap in listOf(5, 9, 10, 29, 30)) {
-                val minutes = CountdownExpression.minutes(checkNotNull(feed.ui.iqama).minutes, feed.ui.digitZero, at(0, 12, 0), minutes(gap))
-                    .toDynamicStringProto()
-                for (left in minutes(gap)..minutes(gap) + 60) {
-                    assertEquals(WatchRules.iqamaMinutes(feed, left), DynamicEvaluator(at(0, 12, 0) - left).string(minutes), "$gap minutes, $left s left")
+    /** The sample from phones that ring the iqama, one in each of the ten languages. */
+    private val everyLanguage = PhoneFeeds.ALL.filterNot { it.twelveHour }.map { PhoneFeeds.localised(TestFeeds.withIqama(feed), it) }
+
+    /** [feed] with the Sunday's Asr iqama [gap] seconds after its adhan at 16:10. */
+    private fun asrIqamaAfter(feed: WatchFeed, gap: Long): WatchFeed =
+        TestFeeds.withDay(feed, 1) { day -> day.copy(iqama = day.iqama?.copy(asr = day.times.asr + gap)) }
+
+    /** One of the things an entry of a window says: what the source sends, and the rules' words for the seconds left. */
+    private class Said(val what: String, line: SpokenLine, val rule: (secondsLeft: Long) -> String?) {
+        private val expression = line.expression().toDynamicStringProto()
+        fun at(now: Long, millis: Int = 0): String = DynamicEvaluator(now, millis).string(expression)
+    }
+
+    /** What [step], an entry of a window, says: a small slot's minutes, the long text's countdown and the reader's sentence. */
+    private fun said(feed: WatchFeed, step: Step<NextPrayerFields>): List<Said> {
+        val window = checkNotNull(step.fields?.iqama)
+        val prayer = checkNotNull(WatchRules.iqama(feed, step.from)).prayer
+        val left = window.iqamaAt - step.from
+        return listOf(
+            Said("the minutes", iqamaMinutes(window, feed, left)) { WatchRules.iqamaMinutes(feed, it) },
+            Said("the countdown", iqamaLongText(window, feed, left)) { WatchRules.countdown(feed, it) },
+            Said("the sentence", iqamaSaid(window, feed, left)) { WatchRules.spokenIqama(feed, prayer, it) },
+        )
+    }
+
+    /**
+     * Checks what [step], an entry of a window, says, at every second from a minute before it begins to a
+     * minute after the iqama. From its first second on that is the rules' answer. Before it, the entry
+     * says the whole minutes it begins with, at least one, however early it is asked.
+     */
+    private fun assertHeldToItsFirstNumber(feed: WatchFeed, step: Step<NextPrayerFields>, what: String) {
+        val iqama = checkNotNull(step.fields?.iqama).iqamaAt
+        val longest = iqama - step.from
+        val first = maxOf(longest / 60, 1) * 60
+        for (said in said(feed, step)) {
+            for (left in (longest + 60 downTo -60L) + listOf(longest + 121, longest + 3_600, longest + 86_400)) {
+                for (millis in listOf(0, 999)) {
+                    assertEquals(
+                        said.rule(if (left > longest) minOf(left, first) else left),
+                        said.at(iqama - left, millis),
+                        "${feed.ui.language}, $what, ${said.what}, $left s left of $longest, $millis ms in",
+                    )
                 }
             }
         }
     }
+
+    /** The first entry of a plan asked at [asked], which is in a window or at its adhan. */
+    private fun entryAt(feed: WatchFeed, asked: Long): Step<NextPrayerFields> =
+        ComplicationTimelines.nextPrayer(feed, asked).first().also { assertEquals(asked, it.from) }
+
+    @Test
+    fun aDimWatchAtTheAdhanSaysTheMinutesTheWearerSet() {
+        // With the wrist down the system draws a minute's frame with the words of the minute before (seen
+        // on the emulator, 22 December 2026), so at the adhan it asks the window's entry, which begins
+        // there, what it said a minute earlier. Eleven minutes are left then to an iqama set to 10, and
+        // the wearer set 10. The minute after, the frame has the adhan's own words, so 10 stands for two.
+        val adhan = at(0, 16, 10)
+        fun drawnAt(feed: WatchFeed, minute: Int) = said(feed, entryAt(feed, adhan)).map { it.at(adhan + minutes(minute - 1), millis = 20) }
+
+        val english = reminded[0]
+        assertEquals(listOf("10 min", "in 10 min", "Asr iqama in 10 minutes"), drawnAt(english, 0))
+        assertEquals(listOf("10 min", "in 10 min", "Asr iqama in 10 minutes"), drawnAt(english, 1))
+        assertEquals(listOf("9 min", "in 9 min", "Asr iqama in 9 minutes"), drawnAt(english, 2))
+
+        val arabic = asrIqamaAfter(reminded[1], minutes(5))
+        assertEquals(listOf("٥ د", "بعد ٥ د", "إقامة العصر بعد ٥ دقائق"), drawnAt(arabic, 0))
+        assertEquals(listOf("٥ د", "بعد ٥ د", "إقامة العصر بعد ٥ دقائق"), drawnAt(arabic, 1))
+        assertEquals(listOf("٤ د", "بعد ٤ د", "إقامة العصر بعد ٤ دقائق"), drawnAt(arabic, 2))
+    }
+
+    @Test
+    fun aWindowIsHeldToTheNumberItBeginsWithInEveryLanguage() {
+        for (localised in everyLanguage) {
+            for (gap in listOf(1, 5, 10, 15, 30)) {
+                val feed = asrIqamaAfter(localised, minutes(gap))
+                assertHeldToItsFirstNumber(feed, entryAt(feed, at(0, 16, 10)), "$gap minutes")
+            }
+        }
+    }
+
+    @Test
+    fun anEntryThatBeginsInsideAWindowIsHeldToItsOwnFirstNumber() {
+        for (localised in everyLanguage) {
+            // The source is asked at any second: at 16:13 the entry begins with 7 minutes, a second later
+            // with 6, and in the last minute it is held to one, "in under a minute" as soon as that is so.
+            for (asked in listOf(at(0, 16, 13), at(0, 16, 13, 1), at(0, 16, 18, 59), at(0, 16, 19), at(0, 16, 19, 30))) {
+                assertHeldToItsFirstNumber(localised, entryAt(localised, asked), "asked ${asked - at(0, 16, 10)} s after the adhan")
+            }
+            // Isha at 23:55 and its iqama at 00:15 make two entries, and the second begins at midnight, with 15.
+            val feed = TestFeeds.withDay(localised, 1) { day ->
+                val isha = day.midnight + 23 * 3_600L + 55 * 60L
+                day.copy(times = day.times.copy(isha = isha), iqama = day.iqama?.copy(isha = isha + minutes(20)))
+            }
+            val steps = ComplicationTimelines.nextPrayer(feed, at(0, 22, 0)).filter { it.fields?.iqama?.adhanAt == at(0, 23, 55) }
+            assertEquals(listOf(at(0, 23, 55), at(1, 0, 0)), steps.map { it.from })
+            assertEquals(listOf(WatchRules.iqamaMinutes(feed, minutes(20)), WatchRules.iqamaMinutes(feed, minutes(15))), steps.map { said(feed, it)[0].at(it.from - 60) })
+            for (step in steps) assertHeldToItsFirstNumber(feed, step, "from ${step.from - at(0, 23, 55)} s after a late adhan")
+        }
+    }
+
+    @Test
+    fun aWindowOfNoWholeNumberOfMinutesIsHeldToTheWholeOnesInIt() {
+        // No phone sends one: its gaps are whole minutes. 7 min 17 s begins with "7 min" as the rules have
+        // it, and is held to 7, which the entry never passes: nothing it says from its first second changes.
+        for (localised in reminded) {
+            for (gap in listOf(437L, 599L, 601L, 659L, 1_019L, 119L, 61L, 59L, 1L)) {
+                val feed = asrIqamaAfter(localised, gap)
+                assertHeldToItsFirstNumber(feed, entryAt(feed, at(0, 16, 10)), "$gap seconds")
+            }
+        }
+    }
+
+    @Test
+    fun aWindowOfAnHourOrMoreIsHeldInItsHoursToo() {
+        // Longer than the phone offers. An hour begins with "in 1 h", and not "in 1 h 1 min".
+        for (localised in reminded) {
+            for (gap in listOf(59, 60, 61, 75, 95)) {
+                val feed = asrIqamaAfter(localised, minutes(gap))
+                assertHeldToItsFirstNumber(feed, entryAt(feed, at(0, 16, 10)), "$gap minutes")
+            }
+        }
+    }
+
+    @Test
+    fun theEverydayCountdownIsTheSameBytesAsBeforeAWindowWasHeld() {
+        // Only a window is held to the number it begins with. The countdown to a prayer begins a minute high
+        // on a dim watch in the same way, and whether to hold it too waits for a real watch: until then what
+        // it sends is, byte for byte, what 83faad5e built, before a window was held. The phrases are written
+        // out here, so that a language's corrections are no change; a new version of the library that writes
+        // an expression another way is one, and the sums are then taken again from the code as it stands.
+        val phrases = WatchCountdownPhrases("in %1\$s h %2\$s min", "in %1\$s h", "in %1\$s min", "in under a minute")
+        val everyNumberWritten = WatchSpoken(
+            countdown = "%1\$s in %2\$s, at %3\$s",
+            countdownSoon = "%1\$s in under a minute, at %2\$s",
+            hoursMinutes = "%1\$s %2\$s",
+            hours = listOf(WatchCount(0, "%1\$s hours"), WatchCount(1, "%1\$s hour"), WatchCount(99, "%1\$s hours")),
+            minutes = listOf(WatchCount(0, "%1\$s minutes"), WatchCount(1, "%1\$s minute"), WatchCount(99, "%1\$s minutes")),
+        )
+        // A language whose word for one or two has no number in it.
+        val someInWords = everyNumberWritten.copy(
+            hours = listOf(WatchCount(1, "an hour"), WatchCount(2, "two hours"), WatchCount(99, "%1\$s hours")),
+            minutes = listOf(WatchCount(1, "a minute"), WatchCount(2, "two minutes"), WatchCount(99, "%1\$s minutes")),
+        )
+        val countdowns = ByteArrayOutputStream()
+        val sentences = ByteArrayOutputStream()
+        for (zero in listOf('0', '٠', '۰', '০')) {
+            for (longest in listOf(30L, 437L, minutes(9), minutes(30), minutes(59), minutes(80), minutes(489), minutes(787), minutes(9_000))) {
+                val endAt = at(0, 16, 10)
+                countdowns.write(CountdownExpression.countdown(phrases, zero, endAt, longest).toDynamicStringProto().toByteArray())
+                for (spoken in listOf(everyNumberWritten, someInWords)) {
+                    sentences.write(CountdownExpression.spoken(spoken, zero, "Asr", "16:10", endAt, longest).toDynamicStringProto().toByteArray())
+                }
+            }
+        }
+        assertEquals("160096 bytes, 30d1fd43616d7b8d9334f421a58bc5da05bd78bfef87aef4b3831b0a03e39e90", sum(countdowns))
+        assertEquals("350544 bytes, fa511b9b245965d18e2a663310bd47fe1b3ac3e4ce7cafa700d16c0db5df2d4d", sum(sentences))
+    }
+
+    private fun sum(bytes: ByteArrayOutputStream): String =
+        "${bytes.size()} bytes, " + MessageDigest.getInstance("SHA-256").digest(bytes.toByteArray()).joinToString("") { "%02x".format(it) }
 
     @Test
     fun aWindowOfAHundredMinutesOrMoreIsHeldToNinetyNine() {
@@ -439,7 +590,7 @@ class CountdownExpressionTest {
                 val countdown = CountdownExpression.iqamaCountdown(ui.countdown, ui.digitZero, at(0, 12, 0), minutes(gap)).toDynamicStringProto().serializedSize
                 val said = CountdownExpression.iqamaSpoken(words, spoken, ui.digitZero, words.maghrib, at(0, 12, 0), minutes(gap)).toDynamicStringProto().serializedSize
                 val small = CountdownExpression.minutes(words.minutes, ui.digitZero, at(0, 12, 0), minutes(gap)).toDynamicStringProto().serializedSize
-                assertTrue(countdown < 1_300, "${ui.language}: the countdown to an iqama $gap minutes on is $countdown bytes")
+                assertTrue(countdown < 1_400, "${ui.language}: the countdown to an iqama $gap minutes on is $countdown bytes")
                 assertTrue(said < 1_900, "${ui.language}: the spoken one is $said bytes")
                 assertTrue(small < 1_300, "${ui.language}: the minutes alone are $small bytes")
             }
