@@ -480,6 +480,213 @@ class WatchRulesTest {
         assertEquals("১২", WatchRules.digits(bengali, 12))
     }
 
+    // ---- From the adhan to the iqama (the iqama countdown, 22 December 2026)
+
+    /** [feed] from a phone with the Iqama reminder on: Asr's iqama at 16:20, ten minutes after its adhan. */
+    private val withIqama = Fixtures.withIqama(feed)
+
+    /** The window [day]'s [prayer] is in, [secondsLeft] before an iqama [minutes] after the adhan. */
+    private fun window(prayer: WatchPrayer, from: Long, minutes: Int, secondsLeft: Long) =
+        WatchIqamaMoment(prayer, from, from + minutes * 60, secondsLeft, secondsLeft / (minutes * 60f))
+
+    /** This feed with day [index]'s iqamas (and, for a moved adhan, its times) as [change] leaves them. */
+    private fun WatchFeed.changing(index: Int, change: (WatchDay) -> WatchDay): WatchFeed =
+        copy(days = days.mapIndexed { i, day -> if (i == index) change(day) else day })
+
+    private fun WatchDay.withAsrIqama(at: Long?): WatchDay = copy(iqama = assertNotNull(iqama).copy(asr = at))
+
+    @Test
+    fun theWindowRunsFromTheAdhanToTheIqama() {
+        assertNull(WatchRules.iqama(withIqama, at(0, 16, 9, 59)), "a second before the adhan")
+        assertEquals(
+            WatchIqamaMoment(ASR, from = at(0, 16, 10), at = at(0, 16, 20), secondsLeft = 600, left = 1f),
+            WatchRules.iqama(withIqama, at(0, 16, 10)),
+        )
+        // Seven tenths of the ten minutes are still to come.
+        assertEquals(
+            WatchIqamaMoment(ASR, from = at(0, 16, 10), at = at(0, 16, 20), secondsLeft = 420, left = 0.7f),
+            WatchRules.iqama(withIqama, at(0, 16, 13)),
+        )
+        val last = assertNotNull(WatchRules.iqama(withIqama, at(0, 16, 19, 59)))
+        assertEquals(1L, last.secondsLeft)
+        assertEquals(1f / 600, last.left)
+        assertNull(WatchRules.iqama(withIqama, at(0, 16, 20)), "the iqama itself")
+        assertNull(WatchRules.iqama(withIqama, at(0, 18, 0)), "long after it")
+    }
+
+    @Test
+    fun eachPrayerHasItsOwnWindow() {
+        // A minute before each: Fajr's is 15 minutes, Dhuhr's, Asr's and Isha's 10 and Maghrib's 5.
+        assertEquals(window(FAJR, at(0, 4, 33), 15, 60), WatchRules.iqama(withIqama, at(0, 4, 47)))
+        assertEquals(window(DHUHR, at(0, 12, 33), 10, 60), WatchRules.iqama(withIqama, at(0, 12, 42)))
+        assertEquals(window(ASR, at(0, 16, 10), 10, 60), WatchRules.iqama(withIqama, at(0, 16, 19)))
+        assertEquals(window(MAGHRIB, at(0, 19, 4), 5, 60), WatchRules.iqama(withIqama, at(0, 19, 8)))
+        assertEquals(window(ISHA, at(0, 20, 24), 10, 60), WatchRules.iqama(withIqama, at(0, 20, 33)))
+        // And between two of them there is none.
+        for (now in listOf(at(0, 4, 48), at(0, 12, 43), at(0, 19, 9), at(0, 20, 34), at(1, 4, 32))) {
+            assertNull(WatchRules.iqama(withIqama, now), "at $now")
+        }
+        // The sample's day 0 is a Saturday, so the day found is not always the first.
+        assertEquals(window(ASR, at(3, 16, 10), 10, 300), WatchRules.iqama(withIqama, at(3, 16, 15)))
+    }
+
+    @Test
+    fun aPrayerWithNoIqamaHasNoWindow() {
+        // Day 5 is Friday: Jumuʿah has none, and Asr keeps its own.
+        assertNull(WatchRules.iqama(withIqama, at(5, 12, 33)))
+        assertNull(WatchRules.iqama(withIqama, at(5, 12, 38)))
+        assertEquals(window(ASR, at(5, 16, 10), 10, 300), WatchRules.iqama(withIqama, at(5, 16, 15)))
+
+        // The reminder off: no key on any day, and no words. This is every feed there was before.
+        assertNull(WatchRules.iqama(feed, at(0, 16, 13)))
+        // A day of its own with none, and a prayer whose minutes are Off.
+        assertNull(WatchRules.iqama(withIqama.changing(0) { it.copy(iqama = null) }, at(0, 16, 13)))
+        assertNull(WatchRules.iqama(withIqama.changing(0) { it.withAsrIqama(null) }, at(0, 16, 13)))
+        // The instants without the words to count to them in, which no phone sends.
+        assertNull(WatchRules.iqama(withIqama.copy(ui = feed.ui), at(0, 16, 13)))
+    }
+
+    @Test
+    fun anIqamaThatReachesTheNextStartHasNoWindow() {
+        // The phone sends none (`IqamaTimes`), and a watch handed one shows none: the prayer's time
+        // would be over before its iqama. Maghrib is at 19:04.
+        fun windowWithAsrsAt(iqama: Long) = WatchRules.iqama(withIqama.changing(0) { it.withAsrIqama(iqama) }, at(0, 16, 13))
+        assertNull(windowWithAsrsAt(at(0, 19, 4)))
+        assertNull(windowWithAsrsAt(at(0, 19, 30)))
+        assertEquals(at(0, 19, 3, 59), windowWithAsrsAt(at(0, 19, 3, 59))?.at)
+    }
+
+    @Test
+    fun anIqamaAtItsAdhanOrBeforeItHasNoWindow() {
+        val atAdhan = withIqama.changing(0) { it.withAsrIqama(at(0, 16, 10)) }
+        assertNull(WatchRules.iqama(atAdhan, at(0, 16, 10)))
+        assertNull(WatchRules.iqama(atAdhan, at(0, 16, 9, 30)))
+        val before = withIqama.changing(0) { it.withAsrIqama(at(0, 16, 5)) }
+        assertNull(WatchRules.iqama(before, at(0, 16, 4)), "Dhuhr began last")
+        assertNull(WatchRules.iqama(before, at(0, 16, 10)))
+        // The night no engine makes, in which nothing has begun and `moment` falls back to an Isha
+        // two days ahead (its own test, above): an iqama before that Isha, or past the next Fajr.
+        val two = Fixtures.withIqama(Fixtures.capeTown(days = 2))
+        val later = Fixtures.shifted(two.days[0], 2 * 86_400L).copy(midnight = two.days[0].midnight)
+        for (iqama in listOf(at(1, 1, 30), at(2, 20, 34))) {
+            val odd = two.copy(days = listOf(later.copy(iqama = WatchIqama(isha = iqama)), two.days[1]))
+            assertEquals(WatchStart(ISHA, at(2, 20, 24), 0), WatchRules.moment(odd, at(1, 1, 0))?.previous)
+            assertNull(WatchRules.iqama(odd, at(1, 1, 0)), "at $iqama")
+        }
+    }
+
+    @Test
+    fun aWindowAcrossMidnightIsTheSamePrayersStill() {
+        // Isha at 23:55 and its iqama at 00:05, on the next date.
+        val late = withIqama.changing(0) { day ->
+            day.copy(times = day.times.copy(isha = at(0, 23, 55)), iqama = day.iqama?.copy(isha = at(1, 0, 5)))
+        }
+        val before = assertNotNull(WatchRules.iqama(late, at(0, 23, 59, 59)))
+        assertEquals(window(ISHA, at(0, 23, 55), 10, 301), before)
+        assertEquals(before.copy(secondsLeft = 300, left = 0.5f), WatchRules.iqama(late, at(1, 0, 0)))
+        // The date did turn between the two.
+        assertEquals(listOf<Int?>(0, 1), listOf(at(0, 23, 59, 59), at(1, 0, 0)).map { WatchRules.today(late, it) })
+        assertNull(WatchRules.iqama(late, at(1, 0, 5)))
+    }
+
+    @Test
+    fun aCombinedMaghribAndIshaCountsToTheIshasIqama() {
+        // R72: one instant for both, and the last of the two is the one that has begun.
+        val combined = Fixtures.withIqama(Fixtures.combinedMaghribIsha())
+        assertEquals(window(ISHA, at(1, 19, 4), 10, 420), WatchRules.iqama(combined, at(1, 19, 7)))
+    }
+
+    @Test
+    fun theFeedsLastStartHasNoWindow() {
+        // Past it there is no next prayer to go back to at the iqama, and every surface shows its empty
+        // form: the window begins no countdown the feed cannot finish.
+        val twoDays = Fixtures.withIqama(Fixtures.capeTown(days = 2))
+        assertEquals(ISHA, WatchRules.iqama(twoDays, at(0, 20, 24))?.prayer)
+        assertNull(WatchRules.moment(twoDays, at(1, 20, 24)))
+        assertNull(WatchRules.iqama(twoDays, at(1, 20, 24)))
+    }
+
+    @Test
+    fun theIqamaChangesNoOtherRule() {
+        // Which prayer is next, how far the period has got, what is lit and when to ask the phone: the
+        // same with the keys as without, before, in and after every window of a week.
+        for (plain in listOf(Fixtures.capeTown(days = 7), Fixtures.capeTown(days = 7, ui = Fixtures.arabicSaudi()), Fixtures.tromsoMay())) {
+            val counted = Fixtures.withIqama(plain)
+            var now = plain.days.first().midnight - 3_600
+            val end = plain.days.last().midnight + 2 * 86_400
+            while (now <= end) {
+                assertEquals(WatchRules.moment(plain, now), WatchRules.moment(counted, now), "moment at $now")
+                assertEquals(WatchRules.litOnList(plain, now), WatchRules.litOnList(counted, now), "litOnList at $now")
+                assertEquals(WatchRules.litOnGlance(plain, now), WatchRules.litOnGlance(counted, now), "litOnGlance at $now")
+                assertEquals(WatchRules.needsRefresh(plain, now), WatchRules.needsRefresh(counted, now), "needsRefresh at $now")
+                now += 217
+            }
+            assertEquals(WatchRules.starts(plain), WatchRules.starts(counted))
+        }
+    }
+
+    @Test
+    fun theMinutesToAnIqamaAreFlooredAndNeverNought() {
+        assertEquals("7 min", WatchRules.iqamaMinutes(withIqama, 420))
+        assertEquals("7 min", WatchRules.iqamaMinutes(withIqama, 479))
+        assertEquals("10 min", WatchRules.iqamaMinutes(withIqama, 600))
+        // Under a minute is still a minute in the small slots, which have no room for the words.
+        assertEquals("1 min", WatchRules.iqamaMinutes(withIqama, 60))
+        assertEquals("1 min", WatchRules.iqamaMinutes(withIqama, 59))
+        assertEquals("1 min", WatchRules.iqamaMinutes(withIqama, 0))
+        assertEquals("1 min", WatchRules.iqamaMinutes(withIqama, -30))
+        // In the feed's digits.
+        assertEquals("٧ د", WatchRules.iqamaMinutes(Fixtures.withIqama(Fixtures.capeTown(ui = Fixtures.arabicSaudi())), 420))
+        assertEquals("7 د", WatchRules.iqamaMinutes(Fixtures.withIqama(Fixtures.capeTown(ui = Fixtures.arabicLibya())), 420))
+        assertEquals("১০ min", WatchRules.iqamaMinutes(Fixtures.withIqama(Fixtures.capeTown(ui = Fixtures.bengali())), 600))
+        // A feed with no words for an iqama never asks: the number alone, rather than a crash.
+        assertEquals("7", WatchRules.iqamaMinutes(feed, 420))
+    }
+
+    @Test
+    fun theSpokenIqamaIsThePhonesSentenceWithNoClockTime() {
+        fun said(secondsLeft: Long) = WatchRules.spokenIqama(withIqama, MAGHRIB, secondsLeft)
+        assertEquals("Maghrib iqama in 4 minutes", said(299))
+        assertEquals("Maghrib iqama in 4 minutes", said(240))
+        assertEquals("Maghrib iqama in 1 minute", said(119))
+        assertEquals("Maghrib iqama in 1 minute", said(60))
+        assertEquals("Maghrib iqama in under a minute", said(59))
+        assertEquals("Maghrib iqama in under a minute", said(0))
+        assertEquals(
+            listOf("Fajr iqama in 7 minutes", "Dhuhr iqama in 7 minutes", "Asr iqama in 7 minutes", "Maghrib iqama in 7 minutes", "Isha iqama in 7 minutes"),
+            WatchPrayer.entries.map { WatchRules.spokenIqama(withIqama, it, 420) },
+        )
+    }
+
+    @Test
+    fun theSpokenIqamaInArabicTakesTheCountedForms() {
+        val libya = Fixtures.withIqama(Fixtures.capeTown(ui = Fixtures.arabicLibya()))
+        fun said(secondsLeft: Long) = WatchRules.spokenIqama(libya, MAGHRIB, secondsLeft)
+        assertEquals("إقامة المغرب بعد 1 دقيقة", said(60))
+        assertEquals("إقامة المغرب بعد 2 دقيقتين", said(120))
+        assertEquals("إقامة المغرب بعد 3 دقائق", said(180))
+        assertEquals("إقامة المغرب بعد 11 دقيقة", said(660))
+        assertEquals("إقامة المغرب بعد أقل من دقيقة", said(59))
+        val saudi = Fixtures.withIqama(Fixtures.capeTown(ui = Fixtures.arabicSaudi()))
+        assertEquals("إقامة الفجر بعد ١٥ دقيقة", WatchRules.spokenIqama(saudi, FAJR, 900))
+    }
+
+    @Test
+    fun theSpokenIqamaWithoutSpokenWordsIsTheScreens() {
+        // No iqama's words: nothing to say, and no window to say it in.
+        assertNull(WatchRules.spokenIqama(feed, MAGHRIB, 240))
+        // No spoken words, or a list of phrases that is empty: the phrase and the screen's countdown,
+        // joined as the watch joins a spoken line of its own, with the Arabic comma right to left.
+        val spoken = assertNotNull(withIqama.ui.spoken)
+        for (words in listOf(null, spoken.copy(minutes = emptyList()), spoken.copy(hours = emptyList()))) {
+            val before = withIqama.copy(ui = withIqama.ui.copy(spoken = words))
+            assertEquals("Maghrib iqama, in 4 min", WatchRules.spokenIqama(before, MAGHRIB, 240))
+            assertEquals("Maghrib iqama, in under a minute", WatchRules.spokenIqama(before, MAGHRIB, 59))
+        }
+        val saudi = Fixtures.withIqama(Fixtures.capeTown(ui = Fixtures.arabicSaudi().copy(spoken = null)))
+        assertEquals("إقامة المغرب، بعد ٤ د", WatchRules.spokenIqama(saudi, MAGHRIB, 240))
+    }
+
     // ---- The clock as the app writes it, and the helpers the screens write their words with
 
     @Test

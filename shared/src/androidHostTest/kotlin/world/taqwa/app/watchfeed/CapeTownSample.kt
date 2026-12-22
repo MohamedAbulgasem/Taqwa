@@ -3,6 +3,7 @@ package world.taqwa.app.watchfeed
 import kotlinx.datetime.LocalDate
 import world.taqwa.app.domain.DayPrayerTimes
 import world.taqwa.app.domain.GeoLocation
+import world.taqwa.app.domain.NotificationSettings
 import world.taqwa.app.domain.Prayer
 import world.taqwa.app.domain.PrayerTime
 import world.taqwa.app.i18n.AndroidPlatformFormat
@@ -47,14 +48,15 @@ internal object CapeTownSample {
     /**
      * The largest feed an Android phone in [tag] builds with a hundred phrases of [kind]: the tag's
      * own format in 12-hour time and its interface language, with that language's spoken and
-     * screens' words, on the sample's days ([WorstFeeds.largestFeed]).
+     * screens' words, on the sample's days, the Iqama reminder off unless [notifications] says
+     * otherwise ([WorstFeeds.largestFeed]).
      */
-    fun largestFeed(tag: String, kind: PhraseKind): WatchFeed {
+    fun largestFeed(tag: String, kind: PhraseKind, notifications: NotificationSettings = NotificationSettings()): WatchFeed {
         val language = UiLanguage.of(tag)
         val format = AndroidPlatformFormat(Locale.forLanguageTag(tag), ClockFormat.TWELVE_HOUR)
         val spoken = BundledSpoken.of(language)
         val screens = BundledScreenStrings.words(language)
-        return assertNotNull(WorstFeeds.largestFeed(LOCATION, format, language, spoken, screens, kind, now, times), "$tag $kind")
+        return assertNotNull(WorstFeeds.largestFeed(LOCATION, format, language, spoken, screens, kind, now, times, notifications), "$tag $kind")
     }
 
     /** [feed]'s instants as the engine's days, by date; a date it does not hold is one the engine cannot give. */

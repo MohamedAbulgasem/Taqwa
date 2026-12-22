@@ -16,9 +16,9 @@ A time such as `14:58` is that time on the mock day the sample feed and the mock
 | `activate.sh` | Makes the Taqwa face the watch's face, with no taps |
 | `choose.sh` | Chooses a style (`arch`, `ring`, `sun`, `moon`) or a colour (`amber`, `pearl`, `sage`, `night`) in the face editor, or fills a wearer's slot (`left`, `right`: `battery`, `steps`, `daydate`, `timedate`, `sunrise` and the other sources `editor.py` names, or `empty`) from the system's chooser, by the editor's accessibility text (`editor.py`; `editor.py outlines <png>` prints the slots the editor outlines and saves its slot page) |
 | `clock.sh` | Sets the clock to a time on the mock day, or `auto`; `WATCH=emulator-5566` or `WATCH=emulator-5568` sets the Wear OS 4 or Wear OS 3 emulator's instead, and there it also turns off the watch's own time sync (`clockwork_auto_time 2`), which would move a set clock within three minutes; `auto` puts that and `auto_time` back as it found them; `clock-test.sh` is its test, with a fake adb and no device |
-| `feed.sh` | Stores the sample feed for the day of a time |
+| `feed.sh` | Stores the sample feed for the day of a time (`SAMPLE=` and `IQAMA=` as for `shoot.sh`); `feed-test.sh` is the test of what the two send, with a fake adb and no device |
 | `app.sh` | Opens the watch app afresh on a page (`today`, `tasbeeh`, `qibla`: the `world.taqwa.app.wear.PAGE` extra) and shoots it, `WAIT` seconds later (3); what the page says is its accessibility tree (`uiautomator dump`) |
-| `shoot.sh` | Screenshots the face at a minute, awake and always-on (`KEEP_FEED=1` keeps the stored feed; `SAMPLE=en12`, `ar-ly12` or `ar-sa` stores the debug build's other samples: English on twelve hours, Arabic in Libya on twelve hours, Arabic in Saudi Arabia) |
+| `shoot.sh` | Screenshots the face at a minute, awake and always-on (`KEEP_FEED=1` keeps the stored feed; `SAMPLE=en12`, `ar-ly12` or `ar-sa` stores the debug build's other samples: English on twelve hours, Arabic in Libya on twelve hours, Arabic in Saudi Arabia; `IQAMA=10` gives the sample an iqama 10 minutes after each adhan, below) |
 | `hijri.sh` | Stores the sample with a Hijri date of your choosing on every day, and has the face bind again, to see a long month or another language's form on the arch |
 | `arabic.sh` | Stores the sample rewritten in Arabic (the names, the countdown's phrases, the dates, the rtl flag), in Libya's digits or Saudi Arabia's (`sa`), and has the face bind again; `SAMPLE=ar-ly12` or `ar-sa` is the committed way to the same |
 | `bengali.sh` | Stores the sample rewritten in Bengali (the phone's names, plan 2's drafted countdown phrases, the dates), in Bengali digits or Western ones (`latn`), and has the face bind again: the Moon's যোহর and the other left-to-right curves in the Bengali UI font |
@@ -29,7 +29,7 @@ A time such as `14:58` is that time on the mock day the sample feed and the mock
 | `window-fit-test.py` | `window-fit.py`'s tests: the face's own scale expressions, read from `watchface.xml` as the runtime reads them, give every weekday beside every day the scale `window-fit.py` works out; Bengali's, Hindi's and Persian's weekdays and Bengali's figures are estimated by name or by their own advance (`face-moon.py` `WD_SYSTEM`, `WD_ARABIC`, `DAY_BENGALI`); every Hindi weekday keeps its full size; and, with the pinned fonts, the tables are the fonts' and each Bengali, Hindi and Persian weekday takes the room its day leaves it, within 3 percent |
 | `date-fit.py` | Checks the centre's lines in the phone's own words on Arch, Ring and Sun (`phone-forms.json`, or another with `forms=`): every Gregorian date (each weekday, day and month, in each digit set of each tag) and every countdown (each phrase with every hour to 99 and minute) drawn whole in the line box (`face-centre.py` `CENTRE_LINE_FONT`, `LINE_BOX`), the iqama's window's phrase and minutes too (`PHRASE_STEPS`; no farther from the centre than the language's everyday countdown, and clear of each other), and on Arch each date 7 px or more from the lit stroke (`hijri-fit.py`'s curve), the right-to-left date in the step the face picks by its length and its month (`ARCH_GREGORIAN_STEPS`, Ruling 51a: 19 characters or more 11.25 units, else August as أغسطس 13, else 14), which it checks `watchface.xml` draws by reading each step's Group and its expression; needs the watch's Bengali font and `hb-shape` |
 | `date-fit-test.py` | `date-fit.py`'s tests: its rule for Arch's right-to-left date, its reading of the face's expressions, and its check of the face's steps on the face as committed and on faces made wrong on purpose; what every style shows from an adhan to its iqama, `watchface.xml` read as the runtime reads it; and `date-fit.py` and `moon-fit.py` on that window's words, right and made wrong on purpose; no emulator and none of the watch's fonts, but `hb-shape` |
-| `phone-forms.json` | The phone's forms the fit tools read: for each tag the face is measured for, its interface language and direction, the digit sets it can send, CLDR's weekdays and months as the feed writes them, and the countdown's phrases. Written by shared's `FaceFormsTest` from the phone's own code: `./gradlew :shared:testAndroidHostTest --tests '*FaceFormsTest*' -Ptaqwa.updateVectors`, then the fit tools on it |
+| `phone-forms.json` | The phone's forms the fit tools read: for each tag the face is measured for, its interface language and direction, the digit sets it can send, CLDR's weekdays and months as the feed writes them, the countdown's phrases, and the iqama's label, five phrases and minutes. Written by shared's `FaceFormsTest` from the phone's own code: `./gradlew :shared:testAndroidHostTest --tests '*FaceFormsTest*' -Ptaqwa.updateVectors`, then the fit tools on it |
 | `moon-fit.py` | Checks the Moon's curved lines against every form the phone can send: each Hijri day and month in each language whose own months the face is sent (as `hijri-fit.py`) inside its 104-degree path (and with a wearer's slot filled its 120-degree one, clear of the slots' boxes), each countdown (`phone-forms.json`'s phrases in every language and digit set, or another file's with `forms=`) inside its 124-degree path, each prayer's name (in the same languages) beside its clock's widest time clear of the date window, the iqama's window's phrase and the minutes under it the same way and clear of each other, and every curved run, either way, within its `PAD` of glyphs past its characters, none for a run without (`face-moon.py` `PADDED`, Ruling 37; needs `hb-shape`); widths in the face's fonts turned into degrees by radii measured on the emulator (its `CALIBRATION`) |
 | `slot-fit.py` | Checks the wearer's slots against the values the watch's sources write (counts, per cents, times, dates, temperatures), each scaled to its room as the face scales it (`face-centre.py`, and on the Moon's curved bottom `face-moon.py`'s rooms); fails if one comes out wider than its room or would end in an ellipsis, and says how far a scaled Moon value's end lies off the baseline |
 | `qibla-ink.py` | The Qibla page's glyph ink in the watch's own Arabic and Bengali fonts, for the Wear app's host tests (`QiblaFitTest`, through `HostInk`; Ruling 66 item 4, Ruling 67): the digits and marks the phone writes and each font's own no-break space (held to the font's cmap by `hb-info`, as minikin reads coverage), the dial's unit and letters (`WatchWords.kt`'s short forms, the phone's `qibla_cardinal_*`) and the captions drawn over a detail, shaped by `hb-shape` in Android Studio's layoutlib copies of Noto Naskh Arabic Bold (compact and elegant) and Noto Sans Bengali (both, at 600 and 800), into `wearApp/src/test/resources/world/taqwa/app/wear/qibla/fallback-ink.json`. When a short form, a dial letter or a caption changes in Arabic, Urdu or Bengali (a native reviewer's form, say), run `python3 -I tools/watchface/qibla-ink.py`, commit the model with the words, and run `./gradlew :wearApp:testDebugUnitTest`; `--check` fails while the committed model is not what the fonts give |
@@ -160,10 +160,25 @@ tools/watchface/talkback.sh walk 7      # the time, the prayer and its countdown
 tools/watchface/talkback.sh off
 ```
 
+The face between an adhan and its iqama (the iqama countdown, December 2026). `IQAMA=<minutes>` gives
+every prayer of the sample an iqama that long after its adhan, a Friday's Dhuhr apart, in the words of
+the sample's language, as a phone sends them while its Iqama reminder is on. Without it the sample has
+no iqama and the face is the everyday one:
+
+```sh
+IQAMA=10 tools/watchface/shoot.sh /tmp/shots window 16:13          # seven minutes to Asr's iqama
+IQAMA=10 SAMPLE=ar-ly12 tools/watchface/shoot.sh /tmp/shots window-ar 16:13
+IQAMA=10 tools/watchface/feed.sh 16:13                             # the feed alone
+```
+
+It is the broadcast's `--ei iqama 10`, whose line then ends in `an iqama 10 min after each adhan`.
+`arabic.sh` and `bengali.sh` rewrite the English sample and know no iqama words, so under them a
+window's stay English: for an Arabic window use `SAMPLE=ar-ly12` or `ar-sa`.
+
 ## The watch app's screens (plan 3)
 
 The debug build's receiver (`DebugFeedReceiver`) shows the app's states without a usable feed, with
-three extras beside `epoch` and `sample`:
+three extras beside `epoch`, `sample` and `iqama`:
 
 | Extra | What it does | Its line |
 |---|---|---|

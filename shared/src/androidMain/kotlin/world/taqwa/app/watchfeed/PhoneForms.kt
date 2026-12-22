@@ -10,7 +10,7 @@ import java.util.Locale
 /**
  * The forms the feed writes that the watch face draws unmeasured otherwise, for every tag the face
  * is measured for ([PhoneTags.TAGS] and [PhoneTags.FALLBACK_TAGS]): the Gregorian date line's
- * words, the countdown's phrases and the digit sets. The face's fit tools read them
+ * words, the countdown's phrases, the iqama's words and the digit sets. The face's fit tools read them
  * (`tools/watchface/phone-forms.json`: `date-fit.py`, `window-fit.py` and `moon-fit.py`), so that
  * every line they measure is one the phone can send.
  *
@@ -57,6 +57,16 @@ internal object PhoneForms {
             "minutes" to countdown.minutes,
             "underAMinute" to countdown.underAMinute,
         )
+        val iqama = WatchWords.iqama(words)
+        val iqamaWords = listOf(
+            "label" to iqama.label,
+            "fajr" to iqama.fajr,
+            "dhuhr" to iqama.dhuhr,
+            "asr" to iqama.asr,
+            "maghrib" to iqama.maghrib,
+            "isha" to iqama.isha,
+            "minutes" to iqama.minutes,
+        )
         val inner = "            "
         return "{\n" +
             "$inner\"language\": ${quoted(language.code)},\n" +
@@ -64,7 +74,8 @@ internal object PhoneForms {
             "$inner\"digitSets\": ${list(digitSets)},\n" +
             "$inner\"weekdays\": ${list(weekdays)},\n" +
             "$inner\"months\": ${list(months)},\n" +
-            "$inner\"countdown\": {${phrases.joinToString(", ") { (key, phrase) -> "${quoted(key)}: ${quoted(phrase)}" }}}\n" +
+            "$inner\"countdown\": {${phrases.joinToString(", ") { (key, phrase) -> "${quoted(key)}: ${quoted(phrase)}" }}},\n" +
+            "$inner\"iqama\": {${iqamaWords.joinToString(", ") { (key, word) -> "${quoted(key)}: ${quoted(word)}" }}}\n" +
             "        }"
     }
 

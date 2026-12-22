@@ -1,6 +1,11 @@
 package world.taqwa.app.watchfeed
 
 import kotlinx.coroutines.runBlocking
+import kotlinx.datetime.DateTimeUnit
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.plus
+import world.taqwa.app.domain.DayPrayerTimes
+import world.taqwa.app.domain.NotificationSettings
 import world.taqwa.app.domain.PrayerSettings
 import world.taqwa.app.i18n.AndroidPlatformFormat
 import world.taqwa.app.i18n.ClockFormat
@@ -25,6 +30,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 import kotlin.test.fail
+import kotlin.time.Duration.Companion.days
 
 /**
  * The feed the phone builds on the real Android formats, against the samples `:watchcore` commits
@@ -55,6 +61,8 @@ class WatchFeedSampleTest {
         spoken: WatchSpoken? = BundledSpoken.of(language),
         screens: WatchScreenWords = BundledScreenStrings.words(language),
         phrases: List<TasbeehPreset> = emptyList(),
+        notifications: NotificationSettings = NotificationSettings(),
+        timesFor: (LocalDate) -> DayPrayerTimes = CapeTownSample.times,
         budgetBytes: Int = WatchLinkContract.FEED_BUDGET_BYTES,
     ): WatchFeed = assertNotNull(
         WatchFeedBuilder.build(
@@ -66,11 +74,12 @@ class WatchFeedSampleTest {
                 screens = screens,
                 // The samples are a phone with Show sunrise on, as the mockups draw the day's six rows.
                 prayerSettings = PrayerSettings(showSunrise = true),
+                notifications = notifications,
                 format = format,
                 clockFormat = clock,
                 phrases = phrases,
                 now = CapeTownSample.now,
-                timesFor = CapeTownSample.times,
+                timesFor = timesFor,
             ),
             budgetBytes,
         ),
@@ -344,6 +353,67 @@ class WatchFeedSampleTest {
         println("[measure] largest times-alone feed: ${largest.second}/12, ${largest.first} UTF-8 bytes of ${WatchFeedBuilder.TIMES_ALONE_MAX_BYTES}")
     }
 
+    /**
+     * The iqamas and their words, which a phone with the Iqama reminder on sends beside the times (the
+     * iqama countdown's design of 22 December 2026), go into the same margin: in every language, digit
+     * set and clock, with an iqama for every prayer that has one on all of the feed's days. The last
+     * day's need the Fajr after it, which the sample does not hold: here it is the last day's, 24 hours on.
+     */
+    @Test
+    fun theTimesAndTheirIqamasAloneLeaveRoomForThePhrases() {
+        val last = CapeTownSample.times(LocalDate.parse(english.days.last().date))
+        val dayAfter = last.copy(date = last.date.plus(1, DateTimeUnit.DAY), times = last.times.map { it.copy(instant = it.instant + 1.days) })
+        val times = { date: LocalDate -> if (date == dayAfter.date) dayAfter else CapeTownSample.times(date) }
+        val largest = mutableMapOf<UiLanguage, Pair<Int, String>>()
+        for (tag in PhoneTags.TAGS) {
+            val language = UiLanguage.of(tag)
+            for (clock in listOf(ClockFormat.TWENTY_FOUR_HOUR, ClockFormat.TWELVE_HOUR)) {
+                for (set in PhoneTags.digitSets(tag) { format(it, clock) }) {
+                    val phone = "${set.formatTag}/${if (clock == ClockFormat.TWELVE_HOUR) 12 else 24}"
+                    val feed = build(
+                        format(set.formatTag, clock), language, clock, city = WorstFeeds.CITY,
+                        notifications = NotificationSettings(iqama = true), timesFor = times,
+                    )
+                    assertTrue(feed.days.all { it.iqama?.isha != null }, "$phone: a day without its iqamas")
+                    val size = WatchFeedBuilder.sizeOf(WatchFeedJson.encode(feed))
+                    assertTrue(size <= WatchFeedBuilder.TIMES_ALONE_MAX_BYTES, "$phone: $size bytes")
+                    if (size > (largest[language]?.first ?: 0)) largest[language] = size to phone
+                }
+            }
+        }
+        assertEquals(UiLanguage.entries.toSet(), largest.keys)
+        val (size, phone) = largest.values.maxBy { it.first }
+        println("[measure] largest times-alone feed with its iqamas: $phone, $size UTF-8 bytes of ${WatchFeedBuilder.TIMES_ALONE_MAX_BYTES}")
+        println("[measure] by language: ${largest.values.sortedByDescending { it.first }.joinToString { "${it.second} ${it.first}" }}")
+    }
+
+    /**
+     * The iqamas take their room from the phrases, as the times do: with the Iqama reminder on the
+     * largest feeds are still within the budget and every day is whole. A hundred phrases in Arabic
+     * letters, each as long as one may be, still all go; of a hundred that are nothing but emoji, or
+     * characters that JSON escapes, the last few that went before no longer fit.
+     */
+    @Test
+    fun theLargestFeedWithItsIqamasStaysWithinItsBudget() {
+        for (tag in listOf("ar-SA", "bn-BD", "ur-PK-u-nu-arabext")) {
+            for (kind in PhraseKind.entries) {
+                val off = CapeTownSample.largestFeed(tag, kind)
+                val on = CapeTownSample.largestFeed(tag, kind, NotificationSettings(iqama = true))
+                val size = WatchFeedBuilder.sizeOf(WatchFeedJson.encode(on))
+                println("[measure] largest feed with its iqamas $tag/12 ${kind.name}: ${on.tasbeeh.size} phrases, ${off.tasbeeh.size} without them, $size UTF-8 bytes")
+                assertTrue(size <= WatchLinkContract.FEED_BUDGET_BYTES, "$tag $kind: $size bytes")
+                assertEquals(30, on.days.count { it.iqama != null }, "$tag $kind")
+                assertEquals(off.days, on.days.map { it.copy(iqama = null) }, "$tag $kind")
+                assertEquals(off.tasbeeh.take(on.tasbeeh.size), on.tasbeeh, "$tag $kind")
+                if (kind == PhraseKind.ARABIC) assertEquals(WatchFeedBuilder.MAX_PHRASES, on.tasbeeh.size, tag)
+                if (on.tasbeeh.size < WatchFeedBuilder.MAX_PHRASES) {
+                    val oneMore = on.copy(tasbeeh = phrasesOf(WorstFeeds.presets(kind).take(on.tasbeeh.size + 1)))
+                    assertTrue(WatchFeedBuilder.sizeOf(WatchFeedJson.encode(oneMore)) > WatchLinkContract.FEED_BUDGET_BYTES, "$tag $kind: one more phrase would have fitted")
+                }
+            }
+        }
+    }
+
     @Test
     fun theWorstCityIsLongerThanAnyTheBundleNames() {
         val worst = WatchFeedBuilder.sizeOf(WorstFeeds.CITY)
@@ -411,6 +481,7 @@ class WatchFeedSampleTest {
         "gregorianSpoken" to (want.gregorianSpoken to got.gregorianSpoken),
         "midnight" to (want.midnight to got.midnight),
         "clockTime" to (want.clockTime to got.clockTime),
+        "iqama" to (want.iqama to got.iqama),
     )
 
     private fun uiDifferences(want: WatchUi, got: WatchUi): List<Pair<String, Pair<Any?, Any?>>> = listOf(
@@ -428,6 +499,7 @@ class WatchFeedSampleTest {
         "latinScript" to (want.latinScript to got.latinScript),
         "face" to (want.face to got.face),
         "showSunrise" to (want.showSunrise to got.showSunrise),
+        "iqama" to (want.iqama to got.iqama),
     )
 
     private companion object {

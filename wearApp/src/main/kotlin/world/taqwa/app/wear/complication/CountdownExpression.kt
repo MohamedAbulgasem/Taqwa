@@ -7,6 +7,7 @@ import androidx.wear.protolayout.expression.DynamicBuilders.DynamicString
 import java.time.Instant
 import world.taqwa.app.watch.WatchCount
 import world.taqwa.app.watch.WatchCountdownPhrases
+import world.taqwa.app.watch.WatchIqamaWords
 import world.taqwa.app.watch.WatchSpoken
 
 /**
@@ -33,21 +34,39 @@ internal object CountdownExpression {
      * `NextPrayerFields.dialEnd` adds the period's, so that the value at the end is the range's end
      * to the bit.
      */
-    fun ring(startAt: Long, endAt: Long, dhuhrAt: Long): DynamicFloat {
-        val total = (endAt - startAt).coerceIn(1L, Int.MAX_VALUE.toLong()).toInt()
+    fun ring(startAt: Long, endAt: Long, dhuhrAt: Long): DynamicFloat =
+        elapsed(startAt, endAt).asFloat().div(60f).plus((startAt - dhuhrAt).toFloat() / 60f)
+
+    /**
+     * The ring from a prayer's adhan to its iqama: [ring] run backwards. Its range is the adhan to the
+     * iqama in minutes from [dhuhrAt], each raised by `ComplicationFields.WINDOW_MARK`
+     * (`IqamaFields.rangeStart` to `rangeEnd`), and its value where the light has drained to: the
+     * range's end at the adhan, to the bit, and its start at the iqama. The share any face draws is
+     * then the share of the window that is left. Held to the window on either side as [ring] is to its
+     * period, so an evaluation that is a little late draws an empty ring.
+     */
+    fun drain(adhanAt: Long, iqamaAt: Long, dhuhrAt: Long): DynamicFloat {
+        val left = DynamicInt32.constant(length(adhanAt, iqamaAt)).minus(elapsed(adhanAt, iqamaAt))
+        return left.asFloat().div(60f).plus(ComplicationFields.WINDOW_MARK + (adhanAt - dhuhrAt).toFloat() / 60f)
+    }
+
+    /** The whole seconds the platform's clock has got from [startAt] towards [endAt], held to the stretch between them. */
+    private fun elapsed(startAt: Long, endAt: Long): DynamicInt32 {
+        val total = length(startAt, endAt)
         val elapsed = DynamicInstant.withSecondsPrecision(Instant.ofEpochSecond(startAt))
             .durationUntil(DynamicInstant.platformTimeWithSecondsPrecision())
             .toIntSeconds()
-        val held = DynamicInt32.onCondition(elapsed.gt(total)).use(total)
+        return DynamicInt32.onCondition(elapsed.gt(total)).use(total)
             .elseUse(DynamicInt32.onCondition(elapsed.lt(0)).use(0).elseUse(elapsed))
-        return held.asFloat().div(60f).plus((startAt - dhuhrAt).toFloat() / 60f)
     }
+
+    private fun length(startAt: Long, endAt: Long): Int = (endAt - startAt).coerceIn(1L, Int.MAX_VALUE.toLong()).toInt()
 
     /**
      * The time left to [endAt] (epoch seconds) in the feed's [phrases] and in the digits that follow
      * [zero], the feed's `digitZero`. [longestSecondsLeft] is the most it will ever have to count
      * from, the seconds left when its entry begins, and bounds the hours it can be asked to write.
-     * The hours are also held below 100 ([MAX_HOURS]), as [number] needs: no period between two
+     * The hours are also held below 100 ([MOST]), as [number] needs: no period between two
      * starts is a day long, so only a broken feed could ask for more, and it is then told 99.
      *
      * The digits are mapped here and not left to `DynamicInt32.format()`, which writes the digits of
@@ -103,19 +122,71 @@ internal object CountdownExpression {
         longestSecondsLeft: Long,
     ): DynamicString {
         val left = TimeLeft(endAt, longestSecondsLeft)
+        val prayer = DynamicString.constant(name)
+        val time = DynamicString.constant(clock)
+        return DynamicString.onCondition(left.seconds.lt(60)).use(fill(spoken.countdownSoon, prayer, time))
+            .elseUse(fill(spoken.countdown, prayer, duration(spoken, left, zero), time))
+    }
+
+    /**
+     * The whole minutes left to an iqama at [endAt] alone, in [pattern] (`%1$s min`) and in the digits
+     * that follow [zero]: what a small slot has room for (`WatchRules.iqamaMinutes`), counted and
+     * bounded as [countdown]'s are. It never writes 0: the last minute says 1, because the slot has no
+     * room for "in under a minute", and "0 min" would say that the iqama is here. The minutes are held
+     * below 100 ([MOST]) as the hours are; the longest window the phone offers is 30.
+     */
+    fun minutes(pattern: String, zero: Char, endAt: Long, longestSecondsLeft: Long): DynamicString {
+        val left = TimeLeft(endAt, longestSecondsLeft)
+        val written = DynamicString.onCondition(left.seconds.lt(60)).use((zero + 1).toString())
+            .elseUse(number(left.allMinutes, left.maxMinutes, zero))
+        return fill(pattern, written)
+    }
+
+    /**
+     * The countdown to an iqama at [endAt], `in 7 min` and `in under a minute`: [countdown], less the
+     * hours where the window never has one, as none that a phone sends today does. An expression holds
+     * every form it could take, and the forms with hours in them are two thirds of it; a timeline has
+     * a window for each of its ten periods, and with those forms the long text's would be 50 KB more.
+     * [iqamaSpoken] leaves them out alike.
+     */
+    fun iqamaCountdown(phrases: WatchCountdownPhrases, zero: Char, endAt: Long, longestSecondsLeft: Long): DynamicString {
+        val left = TimeLeft(endAt, longestSecondsLeft)
+        if (left.reachesAnHour) return countdown(phrases, zero, endAt, longestSecondsLeft)
+        return DynamicString.onCondition(left.seconds.lt(60)).use(phrases.underAMinute)
+            .elseUse(fill(phrases.minutes, number(left.allMinutes, left.maxMinutes, zero)))
+    }
+
+    /**
+     * The countdown to [name], a prayer's iqama at [endAt], as a screen reader is told it in the feed's
+     * [words]: `Maghrib iqama in 7 minutes`, and `Maghrib iqama in under a minute` below one
+     * (`WatchRules.spokenIqama`), the time left moving and put as [spoken] puts it.
+     */
+    fun iqamaSpoken(
+        words: WatchIqamaWords,
+        spoken: WatchSpoken,
+        zero: Char,
+        name: String,
+        endAt: Long,
+        longestSecondsLeft: Long,
+    ): DynamicString {
+        val left = TimeLeft(endAt, longestSecondsLeft)
+        val iqama = DynamicString.constant(name)
+        val duration = if (left.reachesAnHour) duration(spoken, left, zero) else counted(spoken.minutes, left.allMinutes, left.maxMinutes, zero)
+        return DynamicString.onCondition(left.seconds.lt(60)).use(fill(words.spokenSoon, iqama))
+            .elseUse(fill(words.spokenIn, iqama, duration))
+    }
+
+    /** [left], a minute or more of it, as [spoken] says it: hours and minutes, whole hours or minutes alone. */
+    private fun duration(spoken: WatchSpoken, left: TimeLeft, zero: Char): DynamicString {
         // Past the first minute the hours and the minutes that are said are at least 1 where they
         // are said at all: the minutes alone below an hour, the hours alone on the hour.
         fun hours() = counted(spoken.hours, left.hours, left.maxHours, zero)
         fun minutes() = counted(spoken.minutes, left.minutes, 59, zero)
-        val duration = DynamicString.onCondition(left.hours.eq(0)).use(minutes())
+        return DynamicString.onCondition(left.hours.eq(0)).use(minutes())
             .elseUse(
                 DynamicString.onCondition(left.minutes.eq(0)).use(hours())
                     .elseUse(fill(spoken.hoursMinutes, hours(), minutes())),
             )
-        val prayer = DynamicString.constant(name)
-        val time = DynamicString.constant(clock)
-        return DynamicString.onCondition(left.seconds.lt(60)).use(fill(spoken.countdownSoon, prayer, time))
-            .elseUse(fill(spoken.countdown, prayer, duration, time))
     }
 
     /**
@@ -174,17 +245,24 @@ internal object CountdownExpression {
 
         // toIntMinutes divides those whole seconds, truncating toward zero: the floor, once negated.
         private val totalMinutes = sinceEnd.toIntMinutes().times(-1)
-        private val reach = (longestSecondsLeft + EARLY_SLACK) / 3_600L
+        private val reach = longestSecondsLeft + EARLY_SLACK
 
-        /** The most hours this entry can be asked to write, at least 1 and below 100. */
-        val maxHours: Int = reach.coerceIn(1L, MAX_HOURS.toLong()).toInt()
-        private val anyHours = totalMinutes.div(60)
-        val hours: DynamicInt32 = if (reach <= MAX_HOURS) {
-            anyHours
-        } else {
-            DynamicInt32.onCondition(anyHours.gt(MAX_HOURS)).use(MAX_HOURS).elseUse(anyHours)
-        }
+        /** The most hours, and the most minutes in all, this entry can be asked to write: at least 1 and below 100. */
+        val maxHours: Int = (reach / 3_600L).coerceIn(1L, MOST.toLong()).toInt()
+        val maxMinutes: Int = (reach / 60L).coerceIn(1L, MOST.toLong()).toInt()
+
+        /** Whether this entry can be asked for an hour or more, a system that evaluates it early included ([EARLY_SLACK]). */
+        val reachesAnHour: Boolean = reach >= 3_600L
+
+        val hours: DynamicInt32 = held(totalMinutes.div(60), reach / 3_600L)
         val minutes: DynamicInt32 = totalMinutes.rem(60)
+
+        /** All of the time left in minutes, hours and all. */
+        val allMinutes: DynamicInt32 = held(totalMinutes, reach / 60L)
+
+        /** [n], which gets no higher than [highest], held to what [number] can write. */
+        private fun held(n: DynamicInt32, highest: Long): DynamicInt32 =
+            if (highest <= MOST) n else DynamicInt32.onCondition(n.gt(MOST)).use(MOST).elseUse(n)
     }
 
     /**
@@ -241,8 +319,8 @@ internal object CountdownExpression {
      */
     private const val EARLY_SLACK = 60L
 
-    /** The most hours a countdown writes: two digits, all [number] can make. */
-    private const val MAX_HOURS = 99
+    /** The most hours, or minutes to an iqama, that are written: two digits, all [number] can make. */
+    private const val MOST = 99
 
     private const val FIRST = "%1\$s"
     private const val SECOND = "%2\$s"

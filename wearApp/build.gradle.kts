@@ -320,9 +320,11 @@ val otherSamples = rootProject.fileTree("watchcore/vectors") { include("sample-f
 // The Tile's far-north nights (TilePlanTest, TileLayoutTest) read one of the phone's golden feeds,
 // Tromsø in May, beside the samples (TestFeeds.phone), its lines the phone's Urdu, and its Cape Town
 // days in every language (TileLayoutTest, PhoneFeedsTest) the phone's English, and a Hindi phone's
-// on 12 hours, in Hindi throughout (TodayModelTest).
+// on 12 hours, in Hindi throughout (TodayModelTest). The two of a phone that rings the iqama give
+// every test that needs them its words, English and Arabic (TestFeeds.withIqama).
 val phoneFeeds = rootProject.fileTree("watchcore/vectors/phone") {
     include("phone-tromso-may-en.json", "phone-capetown-ur24.json", "phone-capetown-en.json", "phone-capetown-hi12.json")
+    include("phone-capetown-iqama-en.json", "phone-tripoli-iqama-ar-ly12.json")
 }
 // The longest city the phone can send (LongestCity, read by Today's and the Tile's tests): its
 // bundle's cities and their translations.

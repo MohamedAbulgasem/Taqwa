@@ -20,7 +20,10 @@ import kotlinx.datetime.LocalDate
 import okio.Path.Companion.toPath
 import world.taqwa.app.adhkar.AdhkarSet
 import world.taqwa.app.domain.GeoLocation
+import world.taqwa.app.domain.NotificationSettings
+import world.taqwa.app.domain.Prayer
 import world.taqwa.app.domain.PrayerSettings
+import world.taqwa.app.domain.PrayerSound
 import world.taqwa.app.i18n.ClockFormat
 import world.taqwa.app.i18n.EnglishPlatformFormat
 import world.taqwa.app.i18n.UiLanguage
@@ -295,7 +298,7 @@ class NotificationCoordinatorTest {
             val link = FakeWatchLink(confirmsDelivery)
             val watchScope = CoroutineScope(Dispatchers.Default + Job())
             val sync = WatchFeedSync(
-                feedFor = { planned -> watchFeedAt(planned ?: london, r.prayerSettings.first()) },
+                feedFor = { planned -> watchFeedAt(planned ?: london, r.prayerSettings.first(), r.notificationSettings.first()) },
                 link = link,
                 memory = FakeWatchFeedMemory(),
                 scope = watchScope,
@@ -324,8 +327,51 @@ class NotificationCoordinatorTest {
         }
     }
 
-    /** The feed the phone sends from [location] with [settings], in English, as `AppContainer.watchFeedFor` builds it. */
-    private fun watchFeedAt(location: GeoLocation, settings: PrayerSettings): WatchFeed? = WatchFeedBuilder.build(
+    /**
+     * The Iqama reminder's settings reach the watch by the reschedule each of them ends in, as Show
+     * sunrise does (the iqama countdown's design of 22 December 2026: "There is no new reason to
+     * send"): turned on, a prayer's minutes changed, Prayer notifications off altogether, and the
+     * reminder off again, each sends the feed once; a setting that moves no iqama sends nothing.
+     */
+    @Test
+    fun aChangeToTheIqamaReminderSendsTheWatchTheFeedAgain() = runTest {
+        val r = repo("watch-iqama")
+        r.setNotificationSettings(NotificationSettings())
+        val link = FakeWatchLink(confirmsDelivery = false)
+        val watchScope = CoroutineScope(Dispatchers.Default + Job())
+        val sync = WatchFeedSync(
+            feedFor = { planned -> watchFeedAt(planned ?: london, r.prayerSettings.first(), r.notificationSettings.first()) },
+            link = link,
+            memory = FakeWatchFeedMemory(),
+            scope = watchScope,
+        )
+        val coordinator = NotificationCoordinator(
+            engine = engine, settingsRepository = r,
+            locationOf = { london }, scheduler = FakeScheduler(), now = { now },
+            afterPlan = { sync.request(WatchSyncReason.RESCHEDULED, it) },
+        )
+        // Sunday 6 September's Fajr iqama in each feed sent so far, in minutes after its adhan.
+        suspend fun sent(change: NotificationSettings.() -> NotificationSettings): List<Long?> {
+            r.setNotificationSettings(r.notificationSettings.first().change())
+            coordinator.reschedule(RescheduleTrigger.SETTINGS_CHANGED)
+            withContext(Dispatchers.Default) { assertTrue(sync.settle(), "the ask is served") }
+            return link.sent.map { delivery ->
+                val day = delivery.feed.days.single { it.date == "2026-09-06" }
+                day.iqama?.fajr?.let { (it - day.times.fajr) / 60 }
+            }
+        }
+        assertEquals(listOf<Long?>(null), sent { this })
+        assertEquals(listOf(null, 15L), sent { copy(iqama = true) }, "turned on")
+        assertEquals(listOf(null, 15L), sent { copy(iqamaSound = PrayerSound.SILENT) }, "its sound is the phone's own")
+        assertEquals(listOf(null, 15L, 20L), sent { copy(iqamaMinutes = iqamaMinutes + (Prayer.FAJR to 20)) }, "its minutes")
+        assertEquals(listOf(null, 15L, 20L, null), sent { copy(enabled = false) }, "Prayer notifications off")
+        assertEquals(listOf(null, 15L, 20L, null, 20L), sent { copy(enabled = true) }, "on again")
+        assertEquals(listOf(null, 15L, 20L, null, 20L, null), sent { copy(iqama = false) }, "turned off")
+        watchScope.cancel()
+    }
+
+    /** The feed the phone sends from [location] with these settings, in English, as `AppContainer.watchFeedFor` builds it. */
+    private fun watchFeedAt(location: GeoLocation, settings: PrayerSettings, notifications: NotificationSettings): WatchFeed? = WatchFeedBuilder.build(
         WatchFeedInputs(
             location = location,
             city = location.cityName.orEmpty(),
@@ -333,6 +379,7 @@ class NotificationCoordinatorTest {
             spoken = null,
             screens = WatchScreenWords.ENGLISH,
             prayerSettings = settings,
+            notifications = notifications,
             format = EnglishPlatformFormat,
             clockFormat = ClockFormat.TWENTY_FOUR_HOUR,
             phrases = emptyList(),

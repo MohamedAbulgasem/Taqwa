@@ -5,6 +5,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 import world.taqwa.app.watch.WatchFeed
+import world.taqwa.app.watch.WatchPrayer
 import world.taqwa.app.watch.WatchRules
 import world.taqwa.app.wear.TestFeeds
 import world.taqwa.app.wear.TestFeeds.at
@@ -183,6 +184,87 @@ class SpokenTest {
             assertTrue(said < countdown * 3 / 2, "${feed.ui.language}: the spoken sentence is $said bytes beside the countdown's $countdown")
             assertTrue(said < 8_000, "${feed.ui.language}: the spoken sentence is $said bytes")
         }
+    }
+
+    // ---- From an adhan to its iqama: the phone's spoken sentence
+
+    /** What the ring and both texts say in the window [now] is in, as the system works it out [later] seconds on. */
+    private fun iqamaSays(feed: WatchFeed, now: Long, later: Long = 0): String {
+        val window = assertNotNull(ComplicationFields.iqama(feed, now))
+        return DynamicEvaluator(now + later).string(iqamaSaid(window, feed, window.iqamaAt - now).expression().toDynamicStringProto())
+    }
+
+    @Test
+    fun theIqamaAndTheTimeLeftInEnglishWords() {
+        // Asr's window on the Sunday, ten minutes from 16:10. The name is the phone's and never the
+        // title's capitals, the minutes take their plural, and there is no clock time.
+        val reminded = TestFeeds.withIqama(english)
+        assertEquals("Asr iqama in 10 minutes", iqamaSays(reminded, at(0, 16, 10)))
+        assertEquals("Asr iqama in 7 minutes", iqamaSays(reminded, at(0, 16, 10), later = 3 * 60))
+        assertEquals("Asr iqama in 6 minutes", iqamaSays(reminded, at(0, 16, 10), later = 3 * 60 + 1))
+        assertEquals("Asr iqama in 1 minute", iqamaSays(reminded, at(0, 16, 10), later = 9 * 60))
+        assertEquals("Asr iqama in under a minute", iqamaSays(reminded, at(0, 16, 10), later = 9 * 60 + 1))
+        // Before the system has worked the minutes out, the reader is given the same words.
+        val window = assertNotNull(ComplicationFields.iqama(reminded, at(0, 16, 13)))
+        assertEquals("Asr iqama in 7 minutes", iqamaSaid(window, reminded, window.iqamaAt - at(0, 16, 13)).fallback())
+    }
+
+    @Test
+    fun theIqamaInArabicTakesTheFormEachNumberDoes() {
+        val reminded = TestFeeds.withIqama(saudi)
+        assertEquals("إقامة العصر بعد ١٠ دقائق", iqamaSays(reminded, at(0, 16, 10)))
+        assertEquals("إقامة العصر بعد ٢ دقيقتين", iqamaSays(reminded, at(0, 16, 10), later = 8 * 60))
+        assertEquals("إقامة العصر بعد أقل من دقيقة", iqamaSays(reminded, at(0, 16, 10), later = 9 * 60 + 30))
+        // Fajr's quarter of an hour begins in the form for eleven and more.
+        assertEquals("إقامة الفجر بعد ١٥ دقيقة", iqamaSays(reminded, at(0, 4, 33)))
+    }
+
+    @Test
+    fun theIqamaIsSaidAsTheRulesSayItAtEverySecondInEveryLanguage() {
+        // Turkish, Urdu and Bengali put the time left before the name. In every language the words are
+        // the rules' own, second by second in every window of a day, and so are the screen's words of
+        // a feed without the spoken ones.
+        for (phone in PhoneFeeds.ALL.filterNot { it.twelveHour }) {
+            val localised = PhoneFeeds.localised(TestFeeds.withIqama(english), phone)
+            for (feed in listOf(localised, beforeSpoken(localised))) {
+                val windows = ComplicationTimelines.nextPrayer(feed, at(0, 0, 30)).mapNotNull { it.fields?.iqama }.take(5)
+                assertEquals(5, windows.size, "$phone")
+                for (window in windows) {
+                    val prayer = assertNotNull(WatchRules.iqama(feed, window.adhanAt)).prayer
+                    val said = iqamaSaid(window, feed, window.iqamaAt - window.adhanAt).expression().toDynamicStringProto()
+                    for (left in 1L..window.iqamaAt - window.adhanAt) {
+                        assertEquals(WatchRules.spokenIqama(feed, prayer, left), DynamicEvaluator(window.iqamaAt - left).string(said), "$phone, $left s left")
+                    }
+                }
+            }
+        }
+    }
+
+    @Test
+    fun aWindowLongerThanThePhoneOffersIsSaidInHoursToo() {
+        // The phone offers half an hour at the most today. One that some day offers more is still said
+        // right by the watch it finds: the sentence has the hours where the window has them.
+        for (sample in listOf(english, saudi, libya)) {
+            for (minutes in listOf(59, 60, 61, 95, 130)) {
+                val feed = TestFeeds.withIqama(sample, everyPrayer = minutes)
+                val window = assertNotNull(ComplicationFields.iqama(feed, at(0, 16, 10)))
+                val said = iqamaSaid(window, feed, minutes * 60L).expression().toDynamicStringProto()
+                for (left in minutes * 60L downTo 1L step 20) {
+                    assertEquals(
+                        WatchRules.spokenIqama(feed, WatchPrayer.ASR, left),
+                        DynamicEvaluator(window.iqamaAt - left).string(said),
+                        "${feed.ui.language}, $minutes minutes, $left s left",
+                    )
+                }
+            }
+        }
+    }
+
+    @Test
+    fun withNoSpokenWordsTheIqamaSaysTheScreensCountdown() {
+        assertEquals("Asr iqama, in 7 min", iqamaSays(TestFeeds.withIqama(beforeSpoken(english)), at(0, 16, 13)))
+        assertEquals("Asr iqama, in under a minute", iqamaSays(TestFeeds.withIqama(beforeSpoken(english)), at(0, 16, 19, 30)))
+        assertEquals("إقامة العصر، بعد ٧ د", iqamaSays(TestFeeds.withIqama(beforeSpoken(saudi)), at(0, 16, 13)))
     }
 
     // ---- The dates

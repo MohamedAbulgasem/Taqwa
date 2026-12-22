@@ -39,10 +39,12 @@ internal data class Step<out F : Any>(val from: Long, val until: Long, val field
  *   the longest period) that the system is sent whole. A period the date turns over in is two
  *   steps in the next-prayer plan, with the period's ring and countdown in both ([nextPrayer],
  *   ledger Ruling 28), so its plan is [PERIODS] periods and a step more for each such turn (two,
- *   over the plan's two days). The sources are asked again every few hours (their update period)
- *   and whenever the feed is written, and each answer reaches [PERIODS] periods on from where it
- *   was asked: the empty step at the end is what a watch that has been away from its phone for
- *   two days runs into, which is a face that says so and not one that says what is no longer true.
+ *   over the plan's two days). While the phone's Iqama reminder is on there is a step more for each
+ *   window from an adhan to its iqama too: 23 steps at most over two ordinary days, the empty one
+ *   counted, in place of 13. The sources are asked again every few hours (their update period) and
+ *   whenever the feed is written, and each answer reaches [PERIODS] periods on from where it was
+ *   asked: the empty step at the end is what a watch that has been away from its phone for two days
+ *   runs into, which is a face that says so and not one that says what is no longer true.
  *
  * What a step says is `ComplicationFields` at the step's first second: a step is as long as that
  * stays so, apart from what the system moves on its own, the ring and the countdown.
@@ -67,21 +69,35 @@ internal object ComplicationTimelines {
      * a period of its own: the ring and the countdown run on across it unchanged. The text types
      * take the same plan, where the night's two steps say the same: one plan for all three, at two
      * entries more a plan (ledger Ruling 28).
+     *
+     * While the phone rings the iqama, a period is split at its iqama too: from the adhan to it is a
+     * step that carries the iqama ([NextPrayerFields.iqama]), with values of its own, and the step
+     * after it is the one the period would have there without it, its ring still measured from the
+     * adhan. A window is no period either, so the plan reaches as far, with up to ten entries more;
+     * where the date turns inside one, it is two steps to the same iqama. With [iqama] false there
+     * are no windows and the plan is what it is for a phone whose reminder is off: the source asks
+     * for that where the system could not count to an iqama (`NextPrayerSource`).
      */
-    fun nextPrayer(feed: WatchFeed, now: Long): List<Step<NextPrayerFields>> {
+    fun nextPrayer(feed: WatchFeed, now: Long, iqama: Boolean = true): List<Step<NextPrayerFields>> {
         val steps = ArrayList<Step<NextPrayerFields>>()
         var at = now
         var periods = 0
         while (periods < PERIODS) {
-            val fields = ComplicationFields.nextPrayer(feed, at) ?: break
-            val turn = nextDayChange(feed, at)
-            val end = if (turn != null && turn < fields.endAt && answerChangesAt(feed, turn, fields)) turn else fields.endAt
+            val fields = nextPrayerAt(feed, at, iqama) ?: break
+            val turn = nextDayChange(feed, at)?.takeIf { it < fields.endAt && answerChangesAt(feed, it, fields) }
+            val end = listOfNotNull(turn, fields.iqama?.iqamaAt, fields.endAt).min()
             steps += Step(at, end, fields)
             if (end == fields.endAt) periods++
             at = end
         }
         steps += Step(at, at + EMPTY_FOR, null)
         return steps
+    }
+
+    /** What the next-prayer source says at [at], with the iqama it counts to first where there is one and [iqama] asks for it. */
+    private fun nextPrayerAt(feed: WatchFeed, at: Long, iqama: Boolean): NextPrayerFields? {
+        val fields = ComplicationFields.nextPrayer(feed, at) ?: return null
+        return if (iqama) fields.copy(iqama = ComplicationFields.iqama(feed, at)) else fields
     }
 
     /**
@@ -114,7 +130,7 @@ internal object ComplicationTimelines {
      * last start if that comes first. Every source stops there, so that a face never shows a
      * countdown beside a date that is gone, or the other way about.
      */
-    private fun horizon(feed: WatchFeed, now: Long): Long = nextPrayer(feed, now).last().from
+    private fun horizon(feed: WatchFeed, now: Long): Long = nextPrayer(feed, now, iqama = false).last().from
 
     /**
      * Steps from [now] to [horizon], each as long as [changeAfter] says the answer lasts, cut off at

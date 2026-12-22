@@ -1,10 +1,14 @@
 package world.taqwa.app.wear
 
 import java.io.File
+import java.time.DayOfWeek
+import java.time.LocalDate
 import world.taqwa.app.watch.WatchCountdownPhrases
 import world.taqwa.app.watch.WatchDay
 import world.taqwa.app.watch.WatchFeed
 import world.taqwa.app.watch.WatchFeedJson
+import world.taqwa.app.watch.WatchIqama
+import world.taqwa.app.watch.WatchIqamaWords
 import world.taqwa.app.watch.WatchSix
 import world.taqwa.app.watch.WatchUi
 
@@ -104,6 +108,39 @@ internal object TestFeeds {
         feed.copy(days = feed.days.mapIndexed { i, day -> if (i == index) change(day) else day })
 
     /**
+     * [feed] with every instant in it [seconds] later: the times and their ends, each day's midnight,
+     * the iqamas, and when it was written. The words stay, the clock times among them.
+     */
+    fun moved(feed: WatchFeed, seconds: Long): WatchFeed = feed.copy(
+        writtenAt = feed.writtenAt + seconds,
+        days = feed.days.map { day ->
+            val times = day.times
+            day.copy(
+                times = times.copy(
+                    fajr = times.fajr + seconds,
+                    sunrise = times.sunrise + seconds,
+                    dhuhr = times.dhuhr + seconds,
+                    asr = times.asr + seconds,
+                    maghrib = times.maghrib + seconds,
+                    isha = times.isha + seconds,
+                    fajrEnd = times.fajrEnd?.plus(seconds),
+                    asrEnd = times.asrEnd?.plus(seconds),
+                ),
+                midnight = day.midnight + seconds,
+                iqama = day.iqama?.let { iqama ->
+                    WatchIqama(
+                        fajr = iqama.fajr?.plus(seconds),
+                        dhuhr = iqama.dhuhr?.plus(seconds),
+                        asr = iqama.asr?.plus(seconds),
+                        maghrib = iqama.maghrib?.plus(seconds),
+                        isha = iqama.isha?.plus(seconds),
+                    )
+                },
+            )
+        },
+    )
+
+    /**
      * The sample with one night the way a high-latitude summer gives the engine one
      * (`Fixtures.lateMaghribNight` in `:watchcore`): Tuesday 20 October's Maghrib (00:45) and Isha
      * (00:52) fall on Wednesday the 21st, whose own Fajr is at 00:38. The phone counts to that
@@ -117,6 +154,35 @@ internal object TestFeeds {
             },
             4,
         ) { d -> d.copy(times = d.times.copy(fajr = d.midnight + 38 * 60L)) }
+
+    /**
+     * [feed] as a phone with the Iqama reminder on sends it (`Fixtures.withIqama` in `:watchcore`), at
+     * the reminder's default minutes: the iqama of Fajr 15 minutes after its adhan, of Dhuhr, Asr and
+     * Isha 10 and of Maghrib 5; or every one of them [everyPrayer] minutes after, 30 being the most the
+     * phone offers. A Friday's Dhuhr has none. The words are the phone's own, out of its golden feeds
+     * ([phone]): Arabic for an Arabic feed and English for any other. Where the minutes reach the next
+     * start the phone sends no iqama; this gives them all the same, and the rule must drop them
+     * (`WatchRules.iqama`).
+     */
+    fun withIqama(feed: WatchFeed, everyPrayer: Int? = null): WatchFeed = feed.copy(
+        ui = feed.ui.copy(iqama = if (feed.ui.language.startsWith("ar")) arabicIqama else englishIqama),
+        days = feed.days.map { day ->
+            val friday = LocalDate.parse(day.date).dayOfWeek == DayOfWeek.FRIDAY
+            fun after(adhan: Long, minutes: Int) = adhan + (everyPrayer ?: minutes) * 60L
+            day.copy(
+                iqama = WatchIqama(
+                    fajr = after(day.times.fajr, 15),
+                    dhuhr = if (friday) null else after(day.times.dhuhr, 10),
+                    asr = after(day.times.asr, 10),
+                    maghrib = after(day.times.maghrib, 5),
+                    isha = after(day.times.isha, 10),
+                ),
+            )
+        },
+    )
+
+    private val englishIqama: WatchIqamaWords by lazy { checkNotNull(phone("capetown-iqama-en").ui.iqama) }
+    private val arabicIqama: WatchIqamaWords by lazy { checkNotNull(phone("tripoli-iqama-ar-ly12").ui.iqama) }
 
     /**
      * One of the debug build's other samples beside the sample (`sample-feed-capetown-<name>.json`):

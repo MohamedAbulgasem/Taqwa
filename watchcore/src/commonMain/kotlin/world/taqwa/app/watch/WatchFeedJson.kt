@@ -25,9 +25,11 @@ object WatchFeedJson {
      * `ignoreUnknownKeys` on purpose: a field a later phone adds must not stop a watch that has
      * not been updated yet from reading the rest. `encodeDefaults` so that every key is on the
      * wire whatever the model's defaults are, `tasbeeh` and the two ends included, and the Swift
-     * reader never has to guess which keys a given phone leaves out. The one exception is the
-     * Tile's three compact countdown forms, which are left out when empty
-     * ([WatchCountdownPhrases.compactHoursMinutes]) and read as empty when absent.
+     * reader never has to guess which keys a given phone leaves out. Two things are left out
+     * instead, and their absence says the same: the Tile's three compact countdown forms when
+     * empty ([WatchCountdownPhrases.compactHoursMinutes]), and the iqamas and their words when
+     * there are none ([WatchDay.iqama], [WatchUi.iqama]), so that a phone with the Iqama reminder
+     * off sends the bytes it always sent.
      */
     private val format = Json {
         ignoreUnknownKeys = true

@@ -8,6 +8,7 @@ import kotlinx.datetime.plus
 import kotlinx.datetime.toLocalDateTime
 import world.taqwa.app.domain.DayPrayerTimes
 import world.taqwa.app.domain.GeoLocation
+import world.taqwa.app.domain.NotificationSettings
 import world.taqwa.app.domain.Prayer
 import world.taqwa.app.domain.PrayerSettings
 import world.taqwa.app.feature.qibla.localizedGroupedKm
@@ -21,6 +22,7 @@ import world.taqwa.app.i18n.PlatformFormat
 import world.taqwa.app.i18n.PrayerNaming
 import world.taqwa.app.i18n.UiLanguage
 import world.taqwa.app.i18n.wordsLocaleTag
+import world.taqwa.app.notifications.IqamaTimes
 import world.taqwa.app.prayer.TimelineBuilder
 import world.taqwa.app.qibla.QiblaMath
 import world.taqwa.app.qibla.WorldMagneticModel
@@ -28,6 +30,7 @@ import world.taqwa.app.tasbeeh.TasbeehPreset
 import world.taqwa.app.watch.WatchDay
 import world.taqwa.app.watch.WatchFeed
 import world.taqwa.app.watch.WatchFeedJson
+import world.taqwa.app.watch.WatchIqama
 import world.taqwa.app.watch.WatchLinkContract
 import world.taqwa.app.watch.WatchPhrase
 import world.taqwa.app.watch.WatchPlace
@@ -53,6 +56,8 @@ import kotlin.time.Instant
  * - [city] is the city's name as the Prayer screen shows it (`watchCityName`);
  * - [prayerSettings] are the stored prayer settings, of which the feed reads the Hijri offset and
  *   Show sunrise ([timesFor] has already applied the rest);
+ * - [notifications] are the stored notification settings, of which the feed reads the Iqama
+ *   reminder: whether it rings, and each prayer's minutes ([IqamaTimes]);
  * - [format] writes the clock, the dates and the digits, and [clockFormat] says 12 or 24 hours, as
  *   the format it was built with does;
  * - [phrases] are the user's own tasbeeh phrases (`TasbeehStore.customPresets`), in order;
@@ -65,6 +70,7 @@ internal data class WatchFeedInputs(
     val spoken: WatchSpoken?,
     val screens: WatchScreenWords,
     val prayerSettings: PrayerSettings,
+    val notifications: NotificationSettings,
     val format: PlatformFormat,
     val clockFormat: ClockFormat,
     val phrases: List<TasbeehPreset>,
@@ -100,6 +106,8 @@ internal object WatchFeedBuilder {
      * times leave the phrases in [WatchLinkContract.FEED_BUDGET_BYTES]. The screens' words go into
      * this margin: plan 3's are in it (Task 10: 33,756 bytes at the largest, a Bengali phone on 12
      * hours with the worst city), and plan 4 adds its own and runs the size tests that hold it again.
+     * So do the iqamas and their words, while the phone's Iqama reminder is on: 38,116 bytes at the
+     * largest, on the same phone, where it is 34,560 with the reminder off.
      */
     const val TIMES_ALONE_MAX_BYTES = 40_000
 
@@ -136,6 +144,9 @@ internal object WatchFeedBuilder {
      *   coordinate.
      * - **Sunrise:** shown or not as the phone's Show sunrise has it (`PrayerSettings.showSunrise`,
      *   [WatchUi.showSunrise]); every day keeps its Sunrise either way.
+     * - **Iqamas:** while the phone's Iqama reminder is on, each day's, and the words the watch counts
+     *   to them in ([withIqamas]). While it is off there are none, and the feed is the same text as one
+     *   from a phone that never had them.
      * - **Digits:** every string that can hold one goes through [WatchDigits], and the distance's
      *   thousands mark follows its digits ([distance]). The phrase templates hold none of the
      *   phone's, and their places stay as they are.
@@ -150,9 +161,11 @@ internal object WatchFeedBuilder {
         val digits = WatchDigits.of(inputs.format, inputs.language)
 
         val days = mutableListOf<WatchDay>()
+        val engineDays = mutableListOf<DayPrayerTimes>()
         for (offset in -1 until DAYS - 1) {
             val date = today.plus(offset, DateTimeUnit.DAY)
             val times = timesOrNull(inputs, date) ?: break
+            engineDays += times
             days += day(date, times, inputs, zone, digits)
         }
         // Yesterday and today, at the least: the night before today's Fajr needs its previous start.
@@ -168,7 +181,7 @@ internal object WatchFeedBuilder {
         val phrases = inputs.phrases.take(MAX_PHRASES).mapNotNull { preset ->
             preset.parts.firstOrNull()?.let { WatchPhrase(preset.id, it.dhikr.arabic, preset.total) }
         }
-        return withThePhrasesThatFit(feed, phrases, budgetBytes)
+        return withThePhrasesThatFit(withIqamas(feed, engineDays, inputs), phrases, budgetBytes)
     }
 
     /** The engine's day, or null for a date it cannot give. A cancellation is never swallowed. */
@@ -256,6 +269,42 @@ internal object WatchFeedBuilder {
                 isha = clockTime(Prayer.ISHA),
             ),
         )
+    }
+
+    /**
+     * [feed] with the iqamas the watch counts to, while the phone's Iqama reminder is on (the iqama
+     * countdown's design of 22 December 2026), and [feed] itself while it is off. They are the instants
+     * the reminder rings at ([IqamaTimes]), from [engineDays], the engine's own days behind the feed's.
+     * Every one comes before the next date's Fajr, so for the last day the engine is asked for one date
+     * more, and that day has none where the engine cannot give it.
+     *
+     * A day with no iqama has no key, and a feed with no such day has no words. The label, the phrases
+     * and the minutes are words the face draws, in [FaceScript]'s language; the two spoken patterns are
+     * the interface's, as [WatchUi.spoken] is, which writes the time in them.
+     */
+    private fun withIqamas(feed: WatchFeed, engineDays: List<DayPrayerTimes>, inputs: WatchFeedInputs): WatchFeed {
+        if (!IqamaTimes.rings(inputs.notifications)) return feed
+        val dayAfter = timesOrNull(inputs, engineDays.last().date.plus(1, DateTimeUnit.DAY))
+        val days = feed.days.mapIndexed { index, day ->
+            val times = engineDays[index]
+            val nextFajr = (engineDays.getOrNull(index + 1) ?: dayAfter)?.time(Prayer.FAJR) ?: return@mapIndexed day
+            val iqamas = IqamaTimes.of(times, times.date, nextFajr, inputs.notifications)
+            if (iqamas.isEmpty()) return@mapIndexed day
+            day.copy(
+                iqama = WatchIqama(
+                    fajr = iqamas[Prayer.FAJR]?.epochSeconds,
+                    dhuhr = iqamas[Prayer.DHUHR]?.epochSeconds,
+                    asr = iqamas[Prayer.ASR]?.epochSeconds,
+                    maghrib = iqamas[Prayer.MAGHRIB]?.epochSeconds,
+                    isha = iqamas[Prayer.ISHA]?.epochSeconds,
+                ),
+            )
+        }
+        if (days.all { it.iqama == null }) return feed
+        val spoken = WatchWords.iqama(inputs.language)
+        val words = WatchWords.iqama(FaceScript.wordsLanguage(inputs.language))
+            .copy(spokenIn = spoken.spokenIn, spokenSoon = spoken.spokenSoon)
+        return feed.copy(days = days, ui = feed.ui.copy(iqama = words))
     }
 
     /**

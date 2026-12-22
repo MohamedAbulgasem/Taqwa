@@ -23,6 +23,17 @@ struct WatchMoment: Equatable {
     let progress: Float
 }
 
+/// A moment between a prayer's adhan and its iqama: [prayer] began at [from] and its iqama is [at].
+/// [secondsLeft] is the time to the iqama, and [left] the share of the window still to come, 1 at the
+/// adhan and draining to 0 at the iqama.
+struct WatchIqamaMoment: Equatable {
+    let prayer: WatchPrayer
+    let from: Int64
+    let at: Int64
+    let secondsLeft: Int64
+    let left: Float
+}
+
 /// The rules every watch surface applies to the feed (spec 1.4): `watchcore`'s `WatchRules.kt`,
 /// line for line, its private helpers included, and held to it by the vectors
 /// (`watch-rules-vectors.json`, `feed-vectors.json`). Read the Kotlin for why each rule is as it
@@ -95,18 +106,52 @@ enum WatchRules {
     static func spokenCountdown(_ feed: WatchFeed, name: String, clock: String, secondsLeft: Int64) -> String? {
         guard let spoken = feed.ui.spoken, !spoken.hours.isEmpty, !spoken.minutes.isEmpty else { return nil }
         if secondsLeft < 60 { return filled(spoken.countdownSoon, name, clock) }
+        return filled(spoken.countdown, name, spokenDuration(feed, spoken, secondsLeft), clock)
+    }
+
+    /// [secondsLeft], a minute or more, in whole minutes, floored, as [spoken] says them: hours and
+    /// minutes, whole hours or minutes alone.
+    private static func spokenDuration(_ feed: WatchFeed, _ spoken: WatchSpoken, _ secondsLeft: Int64) -> String {
         let totalMinutes = secondsLeft / 60
         let hours = totalMinutes / 60
         let minutes = totalMinutes % 60
-        let duration: String
-        if hours == 0 {
-            duration = counted(feed, spoken.minutes, minutes)
-        } else if minutes == 0 {
-            duration = counted(feed, spoken.hours, hours)
-        } else {
-            duration = filled(spoken.hoursMinutes, counted(feed, spoken.hours, hours), counted(feed, spoken.minutes, minutes))
+        if hours == 0 { return counted(feed, spoken.minutes, minutes) }
+        if minutes == 0 { return counted(feed, spoken.hours, hours) }
+        return filled(spoken.hoursMinutes, counted(feed, spoken.hours, hours), counted(feed, spoken.minutes, minutes))
+    }
+
+    /// The window [now] (epoch seconds) is in, from a prayer's adhan to its iqama: of the prayer that
+    /// began last, as `moment` has it, while its day's iqama is ahead of [now], after its own adhan and
+    /// before the next start. Nil outside one, in a feed without `ui.iqama`, and wherever `moment` is.
+    static func iqama(_ feed: WatchFeed, now: Int64) -> WatchIqamaMoment? {
+        guard feed.ui.iqama != nil, let moment = moment(feed, now: now) else { return nil }
+        let adhan = moment.previous
+        guard let at = feed.days[adhan.dayIndex].iqama?.of(adhan.prayer) else { return nil }
+        if at <= adhan.at || at <= now || at >= moment.next.at { return nil }
+        let left = min(max(Float(at &- now) / Float(at &- adhan.at), 0), 1)
+        return WatchIqamaMoment(prayer: adhan.prayer, from: adhan.at, at: at, secondsLeft: at &- now, left: left)
+    }
+
+    /// The time left to an iqama as a small slot writes it, the minutes alone: `countdown`'s whole
+    /// minutes, floored, and never 0, in the feed's digits. The number alone in a feed without
+    /// `ui.iqama`, which has no window to ask from.
+    static func iqamaMinutes(_ feed: WatchFeed, secondsLeft: Int64) -> String {
+        let minutes = digits(feed, max(secondsLeft / 60, 1))
+        guard let words = feed.ui.iqama else { return minutes }
+        return filled(words.minutes, minutes)
+    }
+
+    /// The countdown to [prayer]'s iqama as a screen reader is told it, with no clock time: "Maghrib
+    /// iqama in 7 minutes". Without spoken words, or with a list of phrases that is empty, the phrase
+    /// and the screen's countdown, joined as `Glances.make` joins them. Nil in a feed without `ui.iqama`.
+    static func spokenIqama(_ feed: WatchFeed, _ prayer: WatchPrayer, secondsLeft: Int64) -> String? {
+        guard let words = feed.ui.iqama else { return nil }
+        let phrase = words.of(prayer)
+        guard let spoken = feed.ui.spoken, !spoken.hours.isEmpty, !spoken.minutes.isEmpty else {
+            return phrase + Glances.separator(feed.ui.rtl) + countdown(feed, secondsLeft: secondsLeft)
         }
-        return filled(spoken.countdown, name, duration, clock)
+        if secondsLeft < 60 { return filled(words.spokenSoon, phrase) }
+        return filled(words.spokenIn, phrase, spokenDuration(feed, spoken, secondsLeft))
     }
 
     /// [n] in the phrase [counts] gives it (the first whose `upTo` is [n] or more, and the last for

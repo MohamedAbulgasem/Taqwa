@@ -7,6 +7,7 @@ import kotlinx.datetime.atStartOfDayIn
 import kotlinx.datetime.plus
 import kotlinx.datetime.toLocalDateTime
 import world.taqwa.app.domain.GeoLocation
+import world.taqwa.app.domain.NotificationSettings
 import world.taqwa.app.domain.Prayer
 import world.taqwa.app.domain.PrayerSettings
 import world.taqwa.app.domain.PrayerStatus
@@ -14,6 +15,8 @@ import world.taqwa.app.domain.TodayState
 import world.taqwa.app.i18n.AndroidPlatformFormat
 import world.taqwa.app.i18n.ClockFormat
 import world.taqwa.app.i18n.UiLanguage
+import world.taqwa.app.notifications.NotificationKind
+import world.taqwa.app.notifications.NotificationPlanner
 import world.taqwa.app.prayer.PrayerTimesEngine
 import world.taqwa.app.prayer.TimelineBuilder
 import world.taqwa.app.watch.WatchFeed
@@ -45,7 +48,7 @@ class WatchFeedAgreesTest {
         Place("Makkah", GeoLocation(21.4225, 39.8262, "Asia/Riyadh"), Instant.parse("2026-10-18T06:00:00Z"), "ar-SA-u-nu-latn", UiLanguage.ARABIC),
     )
 
-    private fun feedFor(place: Place): WatchFeed = assertNotNull(
+    private fun feedFor(place: Place, notifications: NotificationSettings = NotificationSettings()): WatchFeed = assertNotNull(
         WatchFeedBuilder.build(
             WatchFeedInputs(
                 location = place.location,
@@ -54,6 +57,7 @@ class WatchFeedAgreesTest {
                 spoken = null,
                 screens = BundledScreenStrings.words(place.language),
                 prayerSettings = prefs,
+                notifications = notifications,
                 format = AndroidPlatformFormat(Locale.forLanguageTag(place.tag), ClockFormat.TWENTY_FOUR_HOUR),
                 clockFormat = ClockFormat.TWENTY_FOUR_HOUR,
                 phrases = emptyList(),
@@ -118,6 +122,44 @@ class WatchFeedAgreesTest {
             }
             // A month of samples: the feed's 30 days from today, less the evening after the last Isha.
             check(samples > 29 * 144) { "${place.name}: only $samples samples" }
+        }
+    }
+
+    /**
+     * The iqama countdown (its design of 22 December 2026), end to end: from each adhan to the moment
+     * the phone's Iqama reminder rings for it, and at no other minute of the month, the watch counts
+     * to it. The plan is the phone's own ([NotificationPlanner.plan]), with room for every day the
+     * feed holds; the feed and the watch's rule are the ones above. Only the feed's last Isha has no
+     * window, since the watch has no next prayer to go back to after it.
+     */
+    @Test
+    fun theWatchCountsToEveryIqamaThePhoneRingsAndToNoOther() {
+        val reminderOn = NotificationSettings(iqama = true)
+        for (place in places) {
+            val feed = feedFor(place, reminderOn)
+            val zone = TimeZone.of(place.location.timeZoneId)
+            val first = LocalDate.parse(feed.days.first().date)
+            val end = feed.days.last().times.isha
+            // The reminders the phone rings in the feed's days: the prayer, its adhan and its iqama.
+            val windows = NotificationPlanner.plan(
+                place.location, prefs, reminderOn, engine,
+                from = first.atStartOfDayIn(zone), windowDays = feed.days.size, capacity = Int.MAX_VALUE,
+            ).filter { it.kind == NotificationKind.IQAMA }.mapNotNull { rung ->
+                val date = LocalDate.parse(rung.id.substringAfter("-IQAMA-"))
+                val adhan = engine.timesFor(place.location, date, prefs).time(rung.prayer).epochSeconds
+                Triple(rung.prayer.name, adhan, rung.instant.epochSeconds).takeIf { date >= first && adhan < end }
+            }
+            check(windows.size > 30 * 4) { "${place.name}: the phone rings only ${windows.size} times" }
+
+            var t = first.atStartOfDayIn(zone).epochSeconds
+            while (t < end) {
+                val rung = windows.singleOrNull { (_, adhan, iqama) -> t in adhan until iqama }
+                val counted = WatchRules.iqama(feed, t)
+                val label = "${place.name} at ${Instant.fromEpochSeconds(t)}"
+                assertEquals(rung, counted?.let { Triple(it.prayer.name, it.from, it.at) }, label)
+                if (counted != null) assertEquals(counted.at - t, counted.secondsLeft, label)
+                t += 60
+            }
         }
     }
 
