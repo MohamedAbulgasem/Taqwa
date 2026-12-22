@@ -20,11 +20,11 @@ ARCH_GREGORIAN_STEPS and the boxes' tops):
   in each digit set, drawn whole in its box on Arch, Ring and Sun;
 - the two lines of the iqama's window, which the face draws from a prayer's adhan to its iqama
   (face-centre.py IQAMA_WINDOW), in each language: the five phrases in capitals, each at the size
-  its length picks (PHRASE_STEPS), over the minutes left, a size up. Each is drawn whole in its box
-  and min= px or more from Arch's lit stroke, and comes no farther from the face's centre than the
-  same language's everyday countdown does there, under a day, so that Sun's ring and Ring's track
-  stay as clear as they are; and no phrase touches what is under it. A file without the words for
-  one of its languages fails.
+  its length picks (PHRASE_STEPS), over the minutes left, a size up as they are awake (always-on they
+  are smaller, on the same baseline). Each is drawn whole in its box and min= px or more from Arch's
+  lit stroke, and comes no farther from the face's centre than the same language's everyday countdown
+  does there, under a day, so that Sun's ring and Ring's track stay as clear as they are; and no
+  phrase touches what is under it. A file without the words for one of its languages fails.
 
 Drawn whole is hijri-fit.py's rule: the line's width, its letter spacing included, at least 2 px
 under its box's, so that the box's ellipsis, a guard, never cuts it. The box is the same 360 px on

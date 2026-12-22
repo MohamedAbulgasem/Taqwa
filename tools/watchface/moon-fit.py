@@ -17,10 +17,10 @@ below), and the run fails if one does not fit:
   of each clock in each digit set, centred on twelve as the runtime centres it (one TextCircular of
   runs), min= px clear of the date window at three (nine is a plain index since option (d));
 - the iqama's window (face-centre.py IQAMA_WINDOW), in each language: its phrase, one run centred on
-  twelve where the prayer line is, min= px clear of the date window; the minutes left, a size up, and
-  the last minute's words at today's size, on their own circle inside the same 124 degrees by min= px
-  at each end; and the phrase and what is under it 2 px apart, ink to ink. A file without the words
-  for one of its languages fails;
+  twelve where the prayer line is, min= px clear of the date window; the minutes left, a size up as
+  they are awake (always-on they are smaller, on the same baseline), and the last minute's words at
+  today's size, on their own circle inside the same 124 degrees by min= px at each end; and the phrase
+  and what is under it 2 px apart, ink to ink. A file without the words for one of its languages fails;
 - with a slot filled, the Hijri date's ink stays out of the wearer's slots' boxes (face-centre.py
   SLOT_BOX), where a tap opens a slot, to within a pixel: its deepest descender is counted as if it
   stood at six, the curve's lowest point, so the bound is the most it could reach;

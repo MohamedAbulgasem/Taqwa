@@ -175,6 +175,22 @@ It is the broadcast's `--ei iqama 10`, whose line then ends in `an iqama 10 min 
 `arabic.sh` and `bengali.sh` rewrite the English sample and know no iqama words, so under them a
 window's stay English: for an Arabic window use `SAMPLE=ar-ly12` or `ar-sa`.
 
+Awake, the minutes left are a size up. Always-on they keep today's size, so that a window lights no
+more of a wrist-down watch than the everyday face does (the design's lit share). The brightest
+always-on minutes of the mock day, in English on the emulator (`lit.py undither`), in per cent of the
+round screen:
+
+| Style | The everyday face | In a window of 10 minutes | The same, were the minutes a size up |
+|---|---|---|---|
+| Arch | 12.87 (18:58) | 12.85 (19:06) | 12.99 |
+| Ring | 15.13 (18:58) | 14.93 (19:05) | 15.07 |
+| Sun | 13.99 (18:08) | 13.81 (19:08) | 13.94 |
+| Moon | 11.84 (20:25) | 9.94 (16:10) | 10.08 |
+
+The phrase lights more than the prayer and its time do, so where an iqama is long after its adhan a
+window can still be a little the brighter: 30 minutes after Maghrib, the longest the phone offers,
+Arch lights 13.11 (19:08) and Ring 15.26 (19:06).
+
 ## The watch app's screens (plan 3)
 
 The debug build's receiver (`DebugFeedReceiver`) shows the app's states without a usable feed, with

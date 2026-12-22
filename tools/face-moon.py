@@ -27,7 +27,7 @@ the ring and the arc turn clockwise in every language. Its pieces sit where thei
   counts on the minute hand's scale, 6 degrees a minute, from the minute hand to the iqama's minute,
   where the pointer sits, so the hand walks into it; the faint arc, on the hour's scale, rests. The
   prayer line is then one phrase, ASR IQAMA, slot 6's title, so the scene draws it, and the countdown
-  under it is in ink and a size up;
+  under it is in ink and, awake, a size up;
 - the Hijri date is in slot 2 (the dates' LONG_TEXT); the countdown is drawn by the scene from slot
   6 (the next prayer's LONG_TEXT), and the date window and the moon by the scene from slot 3 (the
   dates' SHORT_TEXT: the weekday in its title, the day in its text, the moon's lit part as its
@@ -146,8 +146,8 @@ R_PRAYER, R_COUNT, R_HIJRI = 64.5 * K, 52.5 * K, 71 * K
 # The countdown's path over the top and the Hijri date's along the bottom (from, to), degrees: the
 # runtime cuts a curved text where its path ends (tools/watchface/moon-fit.py measures both).
 COUNT_ARC, HIJRI_ARC = (-62, 62), (232, 128)
-# The countdown's size, by the line's direction (True: right to left), and one size up, as it is in the
-# iqama's window while it is short (face_centre.WINDOW_COUNTS).
+# The countdown's size, by the line's direction (True: right to left), and one size up, as it is awake in
+# the iqama's window while it is short (face_centre.WINDOW_COUNTS).
 COUNT_SIZE = {False: 11 * K, True: 12 * K}
 COUNT_LARGER = {False: 12.5 * K, True: 13.5 * K}
 # In a window the countdown's circle is further in, both its sizes on one, by the line's direction: its
@@ -382,17 +382,18 @@ def font(family, size, colour, template, ind, spacing=None, words="%s"):
 
 
 def circular(origin, r, size, start, end, align, fnt, ind, aod, direction="CLOCKWISE", start_t=None, end_t=None,
-             ellipsis=False):
+             ellipsis=False, alpha=None):
     """A PartText the size of the face, its text along a circle about the face's centre, placed in
     the coordinates of the slot whose corner is origin, with its baseline r out. The runtime lays a
     TextCircular's line box with its middle on the circle (as a PartText's on its box's middle), so
     the circle is LIFT of the size further out than the baseline for a text read clockwise over the
     top, whose letters stand outwards, and further in for one read anticlockwise along the bottom,
-    whose letters stand inwards."""
+    whose letters stand inwards. alpha is its own awake, 0 for a text that is only always-on."""
     ox, oy = origin
     r = r + LIFT * size if direction == "CLOCKWISE" else r - LIFT * size
     i1, i2 = ind + "    ", ind + "        "
-    out = '%s<PartText x="%d" y="%d" width="450" height="450">\n' % (ind, -ox, -oy)
+    own = '' if alpha is None else ' alpha="%d"' % alpha
+    out = '%s<PartText x="%d" y="%d" width="450" height="450"%s>\n' % (ind, -ox, -oy, own)
     out += variant(aod, i1) if aod is not None else ""
     out += ('%s<TextCircular centerX="225" centerY="225" width="%s" height="%s" startAngle="%s" endAngle="%s" '
             'direction="%s" align="%s"%s>\n' % (i1, f(2 * r), f(2 * r), f(start), f(end), direction, align,
@@ -519,20 +520,20 @@ def slot0(ind):
 def slot6(ind):
     window = face_centre.IQAMA_WINDOW
 
-    def countdown(rtl, r, size, colour, aod):
+    def countdown(rtl, r, size, colour, aod, alpha=None):
         family = "noto_sans_arabic_subset_v2_semibold" if rtl else "manrope_semibold"
         spacing = None if rtl else track(r, size, 0, TRACK_COUNT)
         return lambda i: circular(SLOT6, r, size, COUNT_ARC[0], COUNT_ARC[1], "CENTER",
                                   lambda j: font(family, size, colour, "[COMPLICATION.6.TEXT]", j, spacing=spacing,
-                                                 words=padded("countdown", rtl)), i, aod)
+                                                 words=padded("countdown", rtl)), i, aod, alpha=alpha)
 
     out = "%s<!-- the Moon's countdown, curved over the top 52.5 units out, in mist; 85%% always-on -->\n" % ind
     out += languages("moon_countdown", *(countdown(rtl, R_COUNT, COUNT_SIZE[rtl], "#FF" + MIST, A_85) for rtl in (False, True)),
                      ind=ind, when="!%s" % window)
 
     out += ("%s<!-- in the iqama's window: its phrase where the prayer's line is, in the accent and the name's own\n"
-            "%s     font, 70%% always-on; and the countdown to it in ink, a size up while it is short and a little\n"
-            "%s     further in (50 units out, right to left 46.5), at mist's level always-on -->\n" % (ind, ind, ind))
+            "%s     font, 70%% always-on; and the countdown to it a little further in (50 units out, right to left\n"
+            "%s     46.5), in ink and a size up while it is short, always-on at mist's level and today's size -->\n" % (ind, ind, ind))
 
     def phrase(rtl):
         family, size, spacing = label_font(rtl)
@@ -540,12 +541,15 @@ def slot6(ind):
         return lambda i: curved_runs(R_PRAYER + RUN_LIFT[(rtl, "phrase")] * size, [run], i, A_70)
 
     def iqama(rtl):
+        def minutes(size, aod, alpha=None):
+            return countdown(rtl, R_COUNT_IQAMA[rtl], size, "#FF" + INK, aod, alpha=alpha)
+
         def draw(i):
-            sizes = {"larger": COUNT_LARGER[rtl], "today": COUNT_SIZE[rtl]}
-            return phrase(rtl)(i) + "".join(
-                group("moon_iqama_count_%s_%s" % ("rtl" if rtl else "ltr", name),
-                      countdown(rtl, R_COUNT_IQAMA[rtl], sizes[name], "#FF" + INK, INK_TO_MIST)(i + "    "), i, show=show)
-                for name, show in face_centre.WINDOW_COUNTS)
+            j = i + "    "
+            drawn = {"larger": minutes(COUNT_LARGER[rtl], 0)(j) + minutes(COUNT_SIZE[rtl], INK_TO_MIST, alpha=0)(j),
+                     "today": minutes(COUNT_SIZE[rtl], INK_TO_MIST)(j)}
+            return phrase(rtl)(i) + "".join(group("moon_iqama_count_%s_%s" % ("rtl" if rtl else "ltr", name), drawn[name], i, show=show)
+                                            for name, show in face_centre.WINDOW_COUNTS)
         return draw
 
     out += languages("moon_iqama", iqama(False), iqama(True), ind, when=window)

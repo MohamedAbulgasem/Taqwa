@@ -577,8 +577,8 @@ class TheWindowsMark(unittest.TestCase):
 
 class TheWindowsLines(unittest.TestCase):
     """From the adhan to the iqama the prayer line is one phrase in the accent, and the countdown goes
-    from mist to ink, one size up while it has fewer than 14 characters; and in every other minute the
-    face is what it was."""
+    from mist to ink, awake one size up while it has fewer than 14 characters; and in every other minute
+    the face is what it was."""
 
     def test_outside_a_window_the_prayer_and_its_time_show_once_over_the_countdown_in_mist(self):
         for case, ambient in everywhere():
@@ -610,16 +610,29 @@ class TheWindowsLines(unittest.TestCase):
                     self.assertEqual(count.font()[2], INK)
                     self.assertAlmostEqual(count.alpha, 151 / 255 if ambient else 1)
 
-    def test_the_countdown_is_one_size_up_under_fourteen_characters_and_at_todays_size_from_there(self):
-        larger = {"moon": (12.5, 13.5)}
+    def test_awake_the_countdown_is_one_size_up_under_fourteen_characters_and_at_todays_size_from_there(self):
         for case, ambient in everywhere():
-            today = reading(drawn(moment(**case), ambient), COUNT)[0].font()
+            if ambient:
+                continue
+            today = reading(drawn(moment(**case)), COUNT)[0].font()
             self.assertEqual(today[1], round(((11, 12) if case["style"] == "moon" else (12, 12.5))[case["rtl"]] * K, 2))
-            for words, size in (("in 30 min", larger.get(case["style"], (13.5, 14))[case["rtl"]] * K), ("x" * 13, larger.get(case["style"], (13.5, 14))[case["rtl"]] * K),
-                                ("x" * 14, today[1]), (SOON, today[1])):
-                with self.subTest(ambient=ambient, words=words, **case):
+            larger = round(((12.5, 13.5) if case["style"] == "moon" else (13.5, 14))[case["rtl"]] * K, 2)
+            for words, size in (("in 30 min", larger), ("x" * 13, larger), ("x" * 14, today[1]), (SOON, today[1])):
+                with self.subTest(words=words, **case):
+                    (count,) = reading(drawn(moment(iqama=10, count=words, **case)), COUNT)
+                    self.assertEqual((count.font()[0], count.font()[1]), (today[0], size))
+
+    def test_always_on_the_countdown_keeps_todays_size_so_that_a_window_lights_no_more(self):
+        # A size up, a window's brightest always-on minutes lit more of the screen than the day's
+        # brightest everyday ones (tools/watchface/README.md has the measures).
+        for case, ambient in everywhere():
+            if not ambient:
+                continue
+            today = reading(drawn(moment(**case), ambient), COUNT)[0].font()
+            for words in ("in 6 min", "in 30 min", SOON):
+                with self.subTest(words=words, **case):
                     (count,) = reading(drawn(moment(iqama=10, count=words, **case), ambient), COUNT)
-                    self.assertEqual((count.font()[0], count.font()[1]), (today[0], round(size, 2)))
+                    self.assertEqual((count.font()[0], count.font()[1]), today[:2])
 
     def test_on_the_centre_the_phrase_is_the_labels_font_on_the_prayer_lines_own_baseline(self):
         for case, ambient in everywhere(CENTRE):
@@ -673,8 +686,10 @@ class TheWindowsLines(unittest.TestCase):
         # "بعد 6 د" lost it in boxes of 64, 66 ... 86 px, and in none of 65, 67 ... 87 (seen on
         # emulator-5558).
         for case, ambient in everywhere(CENTRE):
-            with self.subTest(ambient=ambient, **case):
-                (count,) = reading(drawn(moment(iqama=10, count="in 6 min", **case), ambient), COUNT)
+            if ambient:   # there it is the everyday countdown's size, in its box, which loses nothing
+                continue
+            with self.subTest(**case):
+                (count,) = reading(drawn(moment(iqama=10, count="in 6 min", **case)), COUNT)
                 self.assertGreaterEqual(count.written() % 1, 0.5)
 
     def test_a_slot_with_no_data_or_a_step_behind_shows_no_window(self):
@@ -770,16 +785,16 @@ class TheMoonsBezel(unittest.TestCase):
                 self.assertEqual(template.text, MF.M.PAD + "%s" if rtl else "%s" + MF.M.PAD)
 
     def test_the_windows_countdown_is_further_in_than_the_everyday_one_on_one_baseline_at_both_sizes(self):
-        def baseline(rtl, digits, **more):
-            (count,) = reading(drawn(moment("moon", rtl, digits, **more)), COUNT)
+        def baseline(rtl, digits, ambient, **more):
+            (count,) = reading(drawn(moment("moon", rtl, digits, **more), ambient), COUNT)
             (curve,) = count.part.iter("TextCircular")
             return round(float(curve.get("width")) / 2 - MF.M.LIFT * count.font()[1], 2)
 
-        for rtl, digits in WRITING:
-            with self.subTest(rtl=rtl, digits=digits):
-                window = {baseline(rtl, digits, iqama=10, count=words) for words in ("in 6 min", SOON)}
+        for (rtl, digits), ambient in itertools.product(WRITING, (False, True)):
+            with self.subTest(rtl=rtl, digits=digits, ambient=ambient):
+                window = {baseline(rtl, digits, ambient, iqama=10, count=words) for words in ("in 6 min", SOON)}
                 self.assertEqual(window, {round((46.5 if rtl else 50) * K, 2)})
-                self.assertEqual(baseline(rtl, digits), round(52.5 * K, 2))
+                self.assertEqual(baseline(rtl, digits, ambient), round(52.5 * K, 2))
 
 
 class TheSunsRing(unittest.TestCase):

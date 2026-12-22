@@ -55,7 +55,7 @@
   so Ring's arc and Arch's light drain with no change here; its three numbers are 10,000 up, which
   no period reaches, so a range that starts at 5,000 or more is the window (face-centre.py's
   IQAMA_WINDOW). By it the prayer's line and its countdown give way to slot 6's phrase in the accent
-  and the countdown to the iqama in ink, a size up; the Moon's arc counts on its minute hand's
+  and the countdown to the iqama in ink, awake a size up; the Moon's arc counts on its minute hand's
   scale (face-moon.py), and a ring round the Sun's marker drains (face-sun.py). The clock, the dates
   and the wearer's slots do not move, and outside a window the face is as it was.
 
@@ -1968,7 +1968,7 @@
                      title ("ASR IQAMA"), in the accent on the prayer line's baseline, 70% always-on (left to right
                      scaled to its size, three quarters of a unit less from 16 characters: face-centre.py PHRASE_STEPS);
                      and the minutes left in ink, one size up under 14 characters and at today's size from there
-                     ("in under a minute"), at mist's level always-on -->
+                     ("in under a minute"); always-on at mist's level and at today's size, whatever their length -->
                 <Group name="iqama_ltr" x="0" y="0" width="450" height="450">
                     <PartText x="45" y="310" width="360" height="41" pivotX="0.5" pivotY="0.7312">
                         <Transform target="y" value='([CONFIGURATION.style] == "arch") ? (([COMPLICATION.4.TYPE] == "SHORT_TEXT" || [COMPLICATION.4.TYPE] == "RANGED_VALUE" || [COMPLICATION.4.TYPE] == "GOAL_PROGRESS" || [COMPLICATION.4.TYPE] == "MONOCHROMATIC_IMAGE" || [COMPLICATION.4.TYPE] == "SMALL_IMAGE" || [COMPLICATION.5.TYPE] == "SHORT_TEXT" || [COMPLICATION.5.TYPE] == "RANGED_VALUE" || [COMPLICATION.5.TYPE] == "GOAL_PROGRESS" || [COMPLICATION.5.TYPE] == "MONOCHROMATIC_IMAGE" || [COMPLICATION.5.TYPE] == "SMALL_IMAGE") ? 294 : 310) : (([COMPLICATION.4.TYPE] == "SHORT_TEXT" || [COMPLICATION.4.TYPE] == "RANGED_VALUE" || [COMPLICATION.4.TYPE] == "GOAL_PROGRESS" || [COMPLICATION.4.TYPE] == "MONOCHROMATIC_IMAGE" || [COMPLICATION.4.TYPE] == "SMALL_IMAGE" || [COMPLICATION.5.TYPE] == "SHORT_TEXT" || [COMPLICATION.5.TYPE] == "RANGED_VALUE" || [COMPLICATION.5.TYPE] == "GOAL_PROGRESS" || [COMPLICATION.5.TYPE] == "MONOCHROMATIC_IMAGE" || [COMPLICATION.5.TYPE] == "SMALL_IMAGE") ? 292 : 310)' />
@@ -1982,9 +1982,16 @@
                     <Group name="iqama_count_ltr_larger" x="0" y="0" width="450" height="450">
                         <PartText x="45" y="341" width="360" height="46">
                             <Transform target="y" value='([CONFIGURATION.style] == "arch") ? (([COMPLICATION.4.TYPE] == "SHORT_TEXT" || [COMPLICATION.4.TYPE] == "RANGED_VALUE" || [COMPLICATION.4.TYPE] == "GOAL_PROGRESS" || [COMPLICATION.4.TYPE] == "MONOCHROMATIC_IMAGE" || [COMPLICATION.4.TYPE] == "SMALL_IMAGE" || [COMPLICATION.5.TYPE] == "SHORT_TEXT" || [COMPLICATION.5.TYPE] == "RANGED_VALUE" || [COMPLICATION.5.TYPE] == "GOAL_PROGRESS" || [COMPLICATION.5.TYPE] == "MONOCHROMATIC_IMAGE" || [COMPLICATION.5.TYPE] == "SMALL_IMAGE") ? 323 : 341) : (([COMPLICATION.4.TYPE] == "SHORT_TEXT" || [COMPLICATION.4.TYPE] == "RANGED_VALUE" || [COMPLICATION.4.TYPE] == "GOAL_PROGRESS" || [COMPLICATION.4.TYPE] == "MONOCHROMATIC_IMAGE" || [COMPLICATION.4.TYPE] == "SMALL_IMAGE" || [COMPLICATION.5.TYPE] == "SHORT_TEXT" || [COMPLICATION.5.TYPE] == "RANGED_VALUE" || [COMPLICATION.5.TYPE] == "GOAL_PROGRESS" || [COMPLICATION.5.TYPE] == "MONOCHROMATIC_IMAGE" || [COMPLICATION.5.TYPE] == "SMALL_IMAGE") ? 321 : 341)' />
-                            <Variant mode="AMBIENT" target="alpha" value="151" />
+                            <Variant mode="AMBIENT" target="alpha" value="0" />
                             <Text align="CENTER" ellipsis="TRUE">
                                 <Font family="manrope_semibold" size="30.375" color="#FFF1F3F1"><Template><![CDATA[%s]]><Parameter expression="[COMPLICATION.6.TEXT]" /></Template></Font>
+                            </Text>
+                        </PartText>
+                        <PartText x="45" y="346" width="360" height="40" alpha="0">
+                            <Transform target="y" value='([CONFIGURATION.style] == "arch") ? (([COMPLICATION.4.TYPE] == "SHORT_TEXT" || [COMPLICATION.4.TYPE] == "RANGED_VALUE" || [COMPLICATION.4.TYPE] == "GOAL_PROGRESS" || [COMPLICATION.4.TYPE] == "MONOCHROMATIC_IMAGE" || [COMPLICATION.4.TYPE] == "SMALL_IMAGE" || [COMPLICATION.5.TYPE] == "SHORT_TEXT" || [COMPLICATION.5.TYPE] == "RANGED_VALUE" || [COMPLICATION.5.TYPE] == "GOAL_PROGRESS" || [COMPLICATION.5.TYPE] == "MONOCHROMATIC_IMAGE" || [COMPLICATION.5.TYPE] == "SMALL_IMAGE") ? 328 : 346) : (([COMPLICATION.4.TYPE] == "SHORT_TEXT" || [COMPLICATION.4.TYPE] == "RANGED_VALUE" || [COMPLICATION.4.TYPE] == "GOAL_PROGRESS" || [COMPLICATION.4.TYPE] == "MONOCHROMATIC_IMAGE" || [COMPLICATION.4.TYPE] == "SMALL_IMAGE" || [COMPLICATION.5.TYPE] == "SHORT_TEXT" || [COMPLICATION.5.TYPE] == "RANGED_VALUE" || [COMPLICATION.5.TYPE] == "GOAL_PROGRESS" || [COMPLICATION.5.TYPE] == "MONOCHROMATIC_IMAGE" || [COMPLICATION.5.TYPE] == "SMALL_IMAGE") ? 326 : 346)' />
+                            <Variant mode="AMBIENT" target="alpha" value="151" />
+                            <Text align="CENTER" ellipsis="TRUE">
+                                <Font family="manrope_semibold" size="27" color="#FFF1F3F1"><Template><![CDATA[%s]]><Parameter expression="[COMPLICATION.6.TEXT]" /></Template></Font>
                             </Text>
                         </PartText>
                         <Transform target="alpha" value="(textLength([COMPLICATION.6.TEXT]) &lt; 14) ? 255 : 0" />
@@ -2012,9 +2019,16 @@
                     <Group name="iqama_count_rtl_larger" x="0" y="0" width="450" height="450">
                         <PartText x="45" y="329" width="360" height="73">
                             <Transform target="y" value='([CONFIGURATION.style] == "arch") ? (([COMPLICATION.4.TYPE] == "SHORT_TEXT" || [COMPLICATION.4.TYPE] == "RANGED_VALUE" || [COMPLICATION.4.TYPE] == "GOAL_PROGRESS" || [COMPLICATION.4.TYPE] == "MONOCHROMATIC_IMAGE" || [COMPLICATION.4.TYPE] == "SMALL_IMAGE" || [COMPLICATION.5.TYPE] == "SHORT_TEXT" || [COMPLICATION.5.TYPE] == "RANGED_VALUE" || [COMPLICATION.5.TYPE] == "GOAL_PROGRESS" || [COMPLICATION.5.TYPE] == "MONOCHROMATIC_IMAGE" || [COMPLICATION.5.TYPE] == "SMALL_IMAGE") ? 311 : 329) : (([COMPLICATION.4.TYPE] == "SHORT_TEXT" || [COMPLICATION.4.TYPE] == "RANGED_VALUE" || [COMPLICATION.4.TYPE] == "GOAL_PROGRESS" || [COMPLICATION.4.TYPE] == "MONOCHROMATIC_IMAGE" || [COMPLICATION.4.TYPE] == "SMALL_IMAGE" || [COMPLICATION.5.TYPE] == "SHORT_TEXT" || [COMPLICATION.5.TYPE] == "RANGED_VALUE" || [COMPLICATION.5.TYPE] == "GOAL_PROGRESS" || [COMPLICATION.5.TYPE] == "MONOCHROMATIC_IMAGE" || [COMPLICATION.5.TYPE] == "SMALL_IMAGE") ? 309 : 329)' />
-                            <Variant mode="AMBIENT" target="alpha" value="151" />
+                            <Variant mode="AMBIENT" target="alpha" value="0" />
                             <Text align="CENTER" ellipsis="TRUE">
                                 <Font family="noto_sans_arabic_subset_v2_semibold" size="31.5" color="#FFF1F3F1"><Template><![CDATA[%s]]><Parameter expression="[COMPLICATION.6.TEXT]" /></Template></Font>
+                            </Text>
+                        </PartText>
+                        <PartText x="45" y="335" width="360" height="64" alpha="0">
+                            <Transform target="y" value='([CONFIGURATION.style] == "arch") ? (([COMPLICATION.4.TYPE] == "SHORT_TEXT" || [COMPLICATION.4.TYPE] == "RANGED_VALUE" || [COMPLICATION.4.TYPE] == "GOAL_PROGRESS" || [COMPLICATION.4.TYPE] == "MONOCHROMATIC_IMAGE" || [COMPLICATION.4.TYPE] == "SMALL_IMAGE" || [COMPLICATION.5.TYPE] == "SHORT_TEXT" || [COMPLICATION.5.TYPE] == "RANGED_VALUE" || [COMPLICATION.5.TYPE] == "GOAL_PROGRESS" || [COMPLICATION.5.TYPE] == "MONOCHROMATIC_IMAGE" || [COMPLICATION.5.TYPE] == "SMALL_IMAGE") ? 317 : 335) : (([COMPLICATION.4.TYPE] == "SHORT_TEXT" || [COMPLICATION.4.TYPE] == "RANGED_VALUE" || [COMPLICATION.4.TYPE] == "GOAL_PROGRESS" || [COMPLICATION.4.TYPE] == "MONOCHROMATIC_IMAGE" || [COMPLICATION.4.TYPE] == "SMALL_IMAGE" || [COMPLICATION.5.TYPE] == "SHORT_TEXT" || [COMPLICATION.5.TYPE] == "RANGED_VALUE" || [COMPLICATION.5.TYPE] == "GOAL_PROGRESS" || [COMPLICATION.5.TYPE] == "MONOCHROMATIC_IMAGE" || [COMPLICATION.5.TYPE] == "SMALL_IMAGE") ? 315 : 335)' />
+                            <Variant mode="AMBIENT" target="alpha" value="151" />
+                            <Text align="CENTER" ellipsis="TRUE">
+                                <Font family="noto_sans_arabic_subset_v2_semibold" size="28.125" color="#FFF1F3F1"><Template><![CDATA[%s]]><Parameter expression="[COMPLICATION.6.TEXT]" /></Template></Font>
                             </Text>
                         </PartText>
                         <Transform target="alpha" value="(textLength([COMPLICATION.6.TEXT]) &lt; 14) ? 255 : 0" />
@@ -2064,8 +2078,8 @@
                         <Transform target="alpha" value='(([COMPLICATION.7.TYPE] == "RANGED_VALUE" &amp;&amp; subText([COMPLICATION.7.TITLE], 0, 1) == "R") &amp;&amp; !([COMPLICATION.0.TYPE] == "RANGED_VALUE" &amp;&amp; [COMPLICATION.0.RANGED_VALUE_MIN] &gt;= 5000)) ? 255 : 0' />
                     </Group>
                     <!-- in the iqama's window: its phrase where the prayer's line is, in the accent and the name's own
-                         font, 70% always-on; and the countdown to it in ink, a size up while it is short and a little
-                         further in (50 units out, right to left 46.5), at mist's level always-on -->
+                         font, 70% always-on; and the countdown to it a little further in (50 units out, right to left
+                         46.5), in ink and a size up while it is short, always-on at mist's level and today's size -->
                     <Group name="moon_iqama_ltr" x="0" y="0" width="450" height="450">
                         <PartText x="0" y="0" width="450" height="450">
                             <Variant mode="AMBIENT" target="alpha" value="179" />
@@ -2075,9 +2089,17 @@
                         </PartText>
                         <Group name="moon_iqama_count_ltr_larger" x="0" y="0" width="450" height="450">
                             <PartText x="0" y="0" width="450" height="450">
-                                <Variant mode="AMBIENT" target="alpha" value="151" />
+                                <Variant mode="AMBIENT" target="alpha" value="0" />
                                 <TextCircular centerX="225" centerY="225" width="245.5312" height="245.5312" startAngle="-62" endAngle="62" direction="CLOCKWISE" align="CENTER">
                                     <Font family="manrope_semibold" size="28.125" color="#FFF1F3F1" letterSpacing="0.0602">
+                                        <Template><![CDATA[%s]]><Parameter expression="[COMPLICATION.6.TEXT]" /></Template>
+                                    </Font>
+                                </TextCircular>
+                            </PartText>
+                            <PartText x="0" y="0" width="450" height="450" alpha="0">
+                                <Variant mode="AMBIENT" target="alpha" value="151" />
+                                <TextCircular centerX="225" centerY="225" width="243.0675" height="243.0675" startAngle="-62" endAngle="62" direction="CLOCKWISE" align="CENTER">
+                                    <Font family="manrope_semibold" size="24.75" color="#FFF1F3F1" letterSpacing="0.053">
                                         <Template><![CDATA[%s]]><Parameter expression="[COMPLICATION.6.TEXT]" /></Template>
                                     </Font>
                                 </TextCircular>
@@ -2106,9 +2128,17 @@
                         </PartText>
                         <Group name="moon_iqama_count_rtl_larger" x="0" y="0" width="450" height="450">
                             <PartText x="0" y="0" width="450" height="450">
-                                <Variant mode="AMBIENT" target="alpha" value="151" />
+                                <Variant mode="AMBIENT" target="alpha" value="0" />
                                 <TextCircular centerX="225" centerY="225" width="231.4237" height="231.4237" startAngle="-62" endAngle="62" direction="CLOCKWISE" align="CENTER">
                                     <Font family="noto_sans_arabic_subset_v2_semibold" size="30.375" color="#FFF1F3F1">
+                                        <Template><![CDATA[͏͏͏͏͏͏͏͏͏͏͏͏%s]]><Parameter expression="[COMPLICATION.6.TEXT]" /></Template>
+                                    </Font>
+                                </TextCircular>
+                            </PartText>
+                            <PartText x="0" y="0" width="450" height="450" alpha="0">
+                                <Variant mode="AMBIENT" target="alpha" value="151" />
+                                <TextCircular centerX="225" centerY="225" width="228.96" height="228.96" startAngle="-62" endAngle="62" direction="CLOCKWISE" align="CENTER">
+                                    <Font family="noto_sans_arabic_subset_v2_semibold" size="27" color="#FFF1F3F1">
                                         <Template><![CDATA[͏͏͏͏͏͏͏͏͏͏͏͏%s]]><Parameter expression="[COMPLICATION.6.TEXT]" /></Template>
                                     </Font>
                                 </TextCircular>
