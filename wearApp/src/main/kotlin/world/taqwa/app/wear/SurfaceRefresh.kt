@@ -38,9 +38,10 @@ internal data class SurfaceStamp(val inputs: SurfaceInputs, val at: Long)
 /**
  * The owner's decision of 9 November: opening the watch app asks the complications and the Tile to
  * be requested again only when something they show could have changed since the app last asked
- * for both. Each request pushes their whole timelines into the system again, about 200 KB of
- * complications on Wear OS 6 and up to 200 KB of Tile, and the app is opened again and again
- * (every return from the face's screen, every wake), where nothing has changed.
+ * for both. Each request pushes their whole timelines into the system again, up to 200 KB of Tile
+ * and, on Wear OS 6, about 200 KB of complications while the phone's Iqama reminder is off and 240
+ * to 280 KB while it is on (the Taqwa face's ring and long text), and the app is opened again and
+ * again (every return from the face's screen, every wake), where nothing has changed.
  *
  * What it keeps of Ruling 22's net at app start: a reinstall finds no stamp, an update a new
  * version, a new feed a new [SurfaceInputs.feed] (the store asks for each feed itself, and a feed
