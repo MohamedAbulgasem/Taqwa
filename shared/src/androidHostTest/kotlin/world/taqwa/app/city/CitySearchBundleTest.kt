@@ -386,6 +386,16 @@ class CitySearchBundleTest {
     }
 
     @Test
+    fun theWordForRaniganjFindsTheTownInWestBengalToo() = runTest {
+        // India has two, 1,132 km apart: the coal town in West Bengal, which people mean, and a quarter of Secunderabad, which
+        // the list puts first. While the quarter alone had the name, the word led only there, where Dhuhr is 35 minutes later.
+        // Both rows come, as under the English name, each with its state beside it.
+        assertEquals(listOf(RANIGANJ_TELANGANA, RANIGANJ_WEST_BENGAL), ids("en", "raniganj"))
+        assertEquals(listOf(RANIGANJ_TELANGANA, RANIGANJ_WEST_BENGAL), ids("ur-PK", "رانی گنج"))
+        assertEquals(listOf("Telangana", "West Bengal"), repo.search("رانی گنج").map { it.region })
+    }
+
+    @Test
     fun aTownOfPakistanIsFoundByItsOwnName() = runTest {
         // Below the hundredth: the last of the list among them (Sarai Sidhu), and the towns of Azad Kashmir and Gilgit-Baltistan.
         for ((id, name) in listOf(
@@ -452,6 +462,8 @@ class CitySearchBundleTest {
         const val MARIB = 72968
         const val MOUNT_ISA = 2065594
         const val SAINT_AVERTIN = 2981512
+        const val RANIGANJ_TELANGANA = 10524295
+        const val RANIGANJ_WEST_BENGAL = 1258470
 
         /** The plain he, the do-chashmi he, the plain he with a hamza and the round taa: every he an Urdu name holds. */
         const val HES = "\u06C1\u06BE\u06C2\u06C3"

@@ -1141,6 +1141,9 @@ NAME_FIXES = {
         "1269910": "ہگلی",  # Hugli
         "1278708": "امروہہ",  # Amroha
         "1274304": "چھندواڑہ",  # Chhindwāra
+        # Smaller than those 300. 10524295 above, a quarter of Secunderabad, is called the same, and while it alone had its name
+        # the word led only there, 1,132 km from the town that people mean.
+        "1258470": "رانی گنج",  # Rānīganj, West Bengal
         # The Arab lands, Iran, Turkey and their neighbours, read from the English: another letter of the same sound (ترطوس for
         # طرطوس), none where the city's name has an ain (اجمان for عجمان), or a vowel it does not have.
         "611717": "تبلیسی",  # Tbilisi: GeoNames had طفلس
