@@ -24,12 +24,15 @@ import kotlin.time.Instant
  */
 object IqamaTimes {
 
+    /** Whether the phone rings iqamas at all: its Iqama reminder is on, and so are Prayer notifications. */
+    fun rings(notifications: NotificationSettings): Boolean = notifications.enabled && notifications.iqama
+
     /**
      * Each prayer's iqama on [date], for the prayers that have one; empty when the reminder is off.
      * [times] are the date's own, and [nextFajr] the Fajr of the date after it.
      */
     fun of(times: DayPrayerTimes, date: LocalDate, nextFajr: Instant, notifications: NotificationSettings): Map<Prayer, Instant> {
-        if (!notifications.enabled || !notifications.iqama) return emptyMap()
+        if (!rings(notifications)) return emptyMap()
         val iqamas = mutableMapOf<Prayer, Instant>()
         ObligatoryPrayers.forEachIndexed { index, prayer ->
             val gap = notifications.iqamaMinutesFor(prayer)

@@ -1,6 +1,7 @@
 package world.taqwa.app.watchfeed
 
 import kotlinx.coroutines.runBlocking
+import world.taqwa.app.domain.NotificationSettings
 import world.taqwa.app.domain.PrayerSettings
 import world.taqwa.app.i18n.AndroidPlatformFormat
 import world.taqwa.app.i18n.ClockFormat
@@ -55,6 +56,7 @@ class WatchFeedSampleTest {
         spoken: WatchSpoken? = BundledSpoken.of(language),
         screens: WatchScreenWords = BundledScreenStrings.words(language),
         phrases: List<TasbeehPreset> = emptyList(),
+        notifications: NotificationSettings = NotificationSettings(),
         budgetBytes: Int = WatchLinkContract.FEED_BUDGET_BYTES,
     ): WatchFeed = assertNotNull(
         WatchFeedBuilder.build(
@@ -66,6 +68,7 @@ class WatchFeedSampleTest {
                 screens = screens,
                 // The samples are a phone with Show sunrise on, as the mockups draw the day's six rows.
                 prayerSettings = PrayerSettings(showSunrise = true),
+                notifications = notifications,
                 format = format,
                 clockFormat = clock,
                 phrases = phrases,
@@ -411,6 +414,7 @@ class WatchFeedSampleTest {
         "gregorianSpoken" to (want.gregorianSpoken to got.gregorianSpoken),
         "midnight" to (want.midnight to got.midnight),
         "clockTime" to (want.clockTime to got.clockTime),
+        "iqama" to (want.iqama to got.iqama),
     )
 
     private fun uiDifferences(want: WatchUi, got: WatchUi): List<Pair<String, Pair<Any?, Any?>>> = listOf(
@@ -428,6 +432,7 @@ class WatchFeedSampleTest {
         "latinScript" to (want.latinScript to got.latinScript),
         "face" to (want.face to got.face),
         "showSunrise" to (want.showSunrise to got.showSunrise),
+        "iqama" to (want.iqama to got.iqama),
     )
 
     private companion object {

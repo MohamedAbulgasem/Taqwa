@@ -2,6 +2,7 @@ package world.taqwa.app.watchfeed
 
 import kotlinx.datetime.LocalDate
 import world.taqwa.app.domain.GeoLocation
+import world.taqwa.app.domain.NotificationSettings
 import world.taqwa.app.domain.PrayerSettings
 import world.taqwa.app.i18n.AndroidPlatformFormat
 import world.taqwa.app.i18n.ClockFormat
@@ -51,6 +52,7 @@ class WatchFeedGoldenTest {
         val clock: ClockFormat,
         val now: Instant,
         val showSunrise: Boolean = true,
+        val notifications: NotificationSettings = NotificationSettings(),
     )
 
     private val capeTown = GeoLocation(-33.9249, 18.4241, "Africa/Johannesburg", cityName = "Cape Town")
@@ -90,6 +92,7 @@ class WatchFeedGoldenTest {
                         spoken = BundledSpoken.of(language),
                         screens = BundledScreenStrings.words(language),
                         prayerSettings = PrayerSettings(showSunrise = golden.showSunrise),
+                        notifications = golden.notifications,
                         format = AndroidPlatformFormat(Locale.forLanguageTag(golden.tag), golden.clock),
                         clockFormat = golden.clock,
                         phrases = emptyList(),

@@ -8,6 +8,7 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import world.taqwa.app.domain.DayPrayerTimes
 import world.taqwa.app.domain.GeoLocation
+import world.taqwa.app.domain.NotificationSettings
 import world.taqwa.app.domain.PrayerSettings
 import world.taqwa.app.i18n.ClockFormat
 import world.taqwa.app.i18n.PlatformFormat
@@ -108,6 +109,7 @@ internal object WorstFeeds {
             spoken = spoken,
             screens = screens,
             prayerSettings = PrayerSettings(),
+            notifications = NotificationSettings(),
             format = format,
             clockFormat = ClockFormat.TWELVE_HOUR,
             phrases = presets(kind),
