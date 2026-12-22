@@ -363,7 +363,7 @@ class CitySearchBundleTest {
             Triple("پھینک", PHEK, "فیک"),
             Triple("معراج", EL_MIRAGE, "ایل میراج"),
             Triple("معرب", MARIB, "مأرب"),
-            Triple("عیسیٰ", MOUNT_ISA, "ماؤنٹ ایسا"),
+            Triple("عیسیٰ", MOUNT_ISA, "ماؤنٹ اسا"),
             Triple("عورتیں", SAINT_AVERTIN, "سینٹ-اویرتیں"),
         )) {
             assertTrue(wrong !in ids("ur-PK", word), word)

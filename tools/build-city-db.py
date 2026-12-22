@@ -693,8 +693,8 @@ NAME_FIXES = {
         "1061912": "ماینتیرانو",  # Maintirano: GeoNames had میں ٹرانو, "in", with the rest of its name
         "5397664": "ساؤتھ لیک تاہو",  # South Lake Tahoe: GeoNames had ساوتھ شور لیک تاہو, South Shore Lake Tahoe
         "2634617": "ویڈنسبری",  # Wednesbury: GeoNames had چرچ ہل، ویسٹ مڈلینڈز, Church Hill, in it
-        "2065594": "ماؤنٹ ایسا",  # Mount Isa: GeoNames had ماؤنٹ عیسیٰ, the Prophet Jesus's name
-        "3029706": "بری-سر-مارنی",  # Bry-sur-Marne: GeoNames had برے-سر-مرنے, "bad", "head" and "dying"
+        "2065594": "ماؤنٹ اسا",  # Mount Isa: GeoNames had ماؤنٹ عیسیٰ, the Prophet Jesus's name
+        "3029706": "بری-سور-مارن",  # Bry-sur-Marne: GeoNames had برے-سر-مرنے, "bad", "head" and "dying"
         "2981512": "سینٹ-اویرتیں",  # Saint-Avertin: GeoNames had سینٹ-عورتیں, "women"
         "6156102": "سٹائن باک، مانیٹوبا",  # Steinbach: GeoNames had سٹین بیچ، مانیٹوبا, a "beach"
         "4574989": "کلیمسن، جنوبی کیرولائنا",  # Clemson: GeoNames had کالہون، جنوبی کیرولائنا, Calhoun, in it
@@ -1228,7 +1228,7 @@ NAME_FIXES = {
         "3522790": "ناوکالپان",  # Naucalpan de Juárez: GeoNames had کاوکالپان
         "1735158": "پیتالینگ جایا",  # Petaling Jaya: GeoNames had پیتالنیگ جایا
         "3081368": "وروتسواو",  # Wrocław: GeoNames had وروسلاف
-        "1736376": "کوتا بہارو",  # Kota Bharu: GeoNames had کوٹا بھارو
+        "1736376": "کوتا بھارو",  # Kota Bharu: GeoNames had کوٹا بھارو
         "5350937": "فریسنو، کیلیفورنیا",  # Fresno: GeoNames had فرنسو، کیلیفورنیا
         "1813171": "ژانگجیاجیے",  # Zhangjiajie: GeoNames had ژانگجیانیے
         "2319480": "اویو",  # Uyo: GeoNames had یوو
@@ -1249,6 +1249,7 @@ NAME_FIXES = {
         "1295765": "سیتوے",  # Sittwe: GeoNames had ویتوی
         "763166": "اولشتن",  # Olsztyn: GeoNames had اولسزٹن
         "1680932": "توگوئگاراؤ",  # Tuguegarao: GeoNames had تجیگاراؤ
+        "3518723": "سان خوان باوتیستا توکستیپیک",  # San Juan Bautista Tuxtepec: GeoNames had سان خوان ناوتیتستا توکستیپیک
         "2033413": "ییچون، ہیلونگجیانگ",  # Yichun: GeoNames had یکھن، ہیلونگجیانگ
         "2537406": "سطات",  # Settat: GeoNames had سلطات
         "3137115": "ستاوانگیر",  # Stavanger: GeoNames had سٹاونجر
@@ -1274,6 +1275,7 @@ NAME_FIXES = {
         "2636940": "اسٹیوینیج",  # Stevenage: GeoNames had اسٹیوینڈیج
         "3074967": "ہرادیتس کرالوے",  # Hradec Králové: GeoNames had ہاردک کارلوف
         "1684553": "تاگایتے",  # Tagaytay: GeoNames had تاجایتے
+        "3075921": "ہاویروف",  # Havířov: GeoNames had ہاوہروف
         "616530": "وانادزور",  # Vanadzor: GeoNames had ونادیزور
         "371712": "کواجوک",  # Kuacjok: GeoNames had کوئچ جوک
         "1734098": "کینینگاو",  # Keningau: GeoNames had کینینجاو

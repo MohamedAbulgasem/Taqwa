@@ -775,9 +775,10 @@ class CityNamesBundleTest {
             72968 to "مأرب", // Marib: "Arabicised"
             147105 to "شوشا", // Shusha: Susa
             1061912 to "ماینتیرانو", // Maintirano: "in Trano"
-            2065594 to "ماؤنٹ ایسا", // Mount Isa: the Prophet Jesus's
+            2065594 to "ماؤنٹ اسا", // Mount Isa: the Prophet Jesus's
             2977921 to "سینٹ-نازیر", // Saint-Nazaire: "views"
             2981512 to "سینٹ-اویرتیں", // Saint-Avertin: "women"
+            3029706 to "بری-سور-مارن", // Bry-sur-Marne: "dying" for its river
             3840300 to "پریسیڈینسیا روکے سانس پینیا", // Presidencia Roque Saenz Pena: "presidency"
         )
         assertEquals(expected, expected.mapValues { (id, _) -> file[id] })
@@ -825,11 +826,14 @@ class CityNamesBundleTest {
             3194828 to "موستار", // Mostar
             3193044 to "پودگوریتسا", // Podgorica
             1735158 to "پیتالینگ جایا", // Petaling Jaya
+            1736376 to "کوتا بھارو", // Kota Bharu, whose b breathes
             1790630 to "شیان", // Xi'an
             3161732 to "برگن", // Bergen
             3133895 to "ترومسو", // Tromso
             2188164 to "لوئر ہٹ", // Lower Hutt
             6185377 to "یلو نائف", // Yellowknife
+            3075921 to "ہاویروف", // Havirov
+            3518723 to "سان خوان باوتیستا توکستیپیک", // Tuxtepec, San Juan Bautista
         )
         assertEquals(expected, expected.mapValues { (id, _) -> file[id] })
     }
