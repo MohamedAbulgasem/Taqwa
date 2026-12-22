@@ -35,6 +35,11 @@ The Persian, Hindi and Malay files alone can be rewritten from the bundled citie
 with nothing downloaded:
 
     tools/build-city-db.py --wikidata-only
+
+The Urdu file alone can be written again from itself, after a change to the Urdu letters' rule (urdu_name) or to
+NAME_FIXES["ur"], also with nothing downloaded:
+
+    tools/build-city-db.py --urdu-only
 """
 import csv, io, math, os, re, string, sys, tempfile, unicodedata, urllib.request, zipfile
 
@@ -585,6 +590,34 @@ NAME_FIXES = {
         # label spells it فلاڈلفیا).
         "4560349": "فلاڈیلفیا",
         "4990510": "ڈئربورن",  # Dearborn: GeoNames had ", Michigan" after it
+        # From here on: decided on 22 December 2026 by how Urdu writes the name, with nothing fetched, so no Wikidata label
+        # or Wikipedia title was read. They rest on Urdu's own spelling, on the city's Arabic or Hindi name in the
+        # app's files and on common usage, and wait for a native reader. The letter rule (urdu_name) has already put right
+        # every name that one letter decides; these are the ones it cannot.
+        # Arabic names that end in a taa marbuta, which Urdu writes as a he: قسطنطینہ, عنابہ, جیزہ.
+        "170017": "حماہ",  # Hama: GeoNames had حماة
+        "173334": "القنیطرہ",  # Quneitra: GeoNames had القنيطرة
+        "173811": "الحسکہ",  # Al Hasakah: GeoNames had الحسكة
+        "2477461": "تبسہ",  # Tebessa: GeoNames had تبسة
+        "2479536": "سکیکدہ",  # Skikda: GeoNames had سكيكدة
+        "2485801": "ورقلہ",  # Ouargla: GeoNames had ورقلة
+        "2486690": "المسیلہ",  # M'Sila: GeoNames had المسيلة
+        "2491889": "خنشلہ",  # Khenchela: GeoNames had خنشلة
+        # The wrong one of Urdu's two he's, after a consonant that can stand before either. In Orhei the r and the h are
+        # two sounds, as in its Hindi name ओरहेई; Abha and Sabha are Arabic, أبها and سبها, whose he is always the plain
+        # one; and the four Indian names have a breathed consonant in Hindi: माधोपुर, सेंधवा, सेवढ़ा, भैंसदेही.
+        "110690": "ابہا",  # Abha: GeoNames had ابھا
+        "617638": "اورہیئ",  # Orhei: GeoNames had اورھیئ
+        "1256828": "سیوندھا",  # Seondha: GeoNames had سیوندہا
+        "1256854": "سیندھوا",  # Sendhwa: GeoNames had سیندہوا
+        "1256949": "سوائی مادھوپور",  # Sawai Madhopur: GeoNames had مادہوپور
+        "1276265": "بھاینسدیہی",  # Bhainsdehi: GeoNames had بہاینسدیہی
+        "2212775": "سبہا",  # Sabha: GeoNames had سبھا
+        # Another alphabet's letters, which no one letter of Urdu's stands for.
+        "148942": "وواوا",  # Vwawa: GeoNames had it half in Devanagari, ووावا
+        "1162959": "عمرکوٹ",  # Umarkot: GeoNames had the Sindhi امرڪوٽ, the town's older name
+        "1182122": "بونی",  # Buni: GeoNames had Bunī
+        "5554072": "جونیاؤ",  # Juneau: GeoNames had a zero-width non-joiner in it, which nobody types
     },
     # Malay: the eleven names the website's 73 cities carry in site/cities.tsv that are not the English name, each
     # checked on 4 December 2026 against the city's Wikidata label and Wikipedia title (Kaherah, Iskandariah and Singapura
@@ -1041,6 +1074,66 @@ def write_wikidata_names(cities: dict) -> None:
               file=sys.stderr)
 
 
+# --- Urdu's letters ---
+# GeoNames' Urdu names are kept by many hands. Some were typed on an Arabic keyboard (پتوكى, with Arabic's kaf and alef
+# maksura), some are the Arabic name as Arabic spells it (وهران), and some have the do-chashmi he ھ where the plain he ہ
+# belongs: Lahore was لاھور, which nobody types. urdu_name puts right each letter that one letter of Urdu's stands for.
+# A letter that needs a decision is not guessed at: finished_names stops the build and names the city, and a person writes
+# its name in NAME_FIXES["ur"]. A taa marbuta is one: it is a he at the end of حماہ and a round taa in حومۃ السوق.
+URDU_FOLD = {chr(0x064A): chr(0x06CC), chr(0x0649): chr(0x06CC), chr(0x0643): chr(0x06A9), chr(0x0647): chr(0x06C1)}
+# What a name may hold: the alphabet, with hamza on its own and on alef, waw, yeh and he, and the round taa; the harakat and
+# the superscript alef; a space, a hyphen, a full stop, a digit, and the comma before a state or a country.
+URDU_ALLOWED = {chr(c) for c in list(range(0x0621, 0x063B)) + list(range(0x0641, 0x0649))}
+URDU_ALLOWED -= {chr(c) for c in (0x0625, 0x0629, 0x0643, 0x0647)}
+URDU_ALLOWED |= {chr(c) for c in (0x0679, 0x067E, 0x0686, 0x0688, 0x0691, 0x0698, 0x06A9, 0x06AF, 0x06BA, 0x06BE, 0x06C1,
+                                  0x06C2, 0x06C3, 0x06CC, 0x06D2)}
+URDU_ALLOWED |= {chr(c) for c in range(0x064B, 0x0653)} | {chr(0x0670), chr(0x060C), " ", "-", "."} | set(string.digits)
+# The do-chashmi he only ever breathes on the consonant before it (بھ پھ تھ ٹھ جھ چھ دھ ڈھ رھ ڑھ کھ گھ لھ مھ نھ), with at
+# most a haraka between the two. After anything else, and at a word's start, it was typed for the plain he.
+URDU_BREATHED = "بپتٹجچدڈرڑکگلمن"
+URDU_LONE_HE = re.compile(f"(?<![{URDU_BREATHED}])(?<![{URDU_BREATHED}][\u064B-\u0652])\u06BE")
+# Alef with a hamza at a word's start, or after the article: Arabic writes أم البواقي, Urdu ام البواقی. Inside a word (جرأت)
+# Urdu writes it too.
+URDU_FIRST_ALEF = re.compile("(?<![^ -])(\u0627\u0644)?\u0623")
+
+
+def urdu_name(name: str) -> str:
+    """[name] in Urdu's letters, where another alphabet's letter stands for exactly one of them, with plain spaces."""
+    s = unicodedata.normalize("NFC", name).translate(str.maketrans(URDU_FOLD))
+    s = URDU_LONE_HE.sub(chr(0x06C1), s)
+    s = URDU_FIRST_ALEF.sub(lambda m: (m[1] or "") + chr(0x0627), s)
+    return unicodedata.normalize("NFC", " ".join(s.split()))
+
+
+def finished_names(lang: str, names: dict, bundled) -> dict:
+    """[names], geonameId -> the name GeoNames gave, as [lang]'s file holds them: Urdu's in Urdu's letters, then the
+    hand-checked names of NAME_FIXES over them, which win over whatever GeoNames offered."""
+    out = {gid: urdu_name(name) for gid, name in names.items()} if lang == "ur" else dict(names)
+    for gid, name in NAME_FIXES.get(lang, {}).items():
+        if gid in bundled:
+            out[gid] = name
+        else:
+            print(f"name fix {lang} {gid} ({name}) not applied: the city is not in the bundle", file=sys.stderr)
+    if lang == "ur":
+        foreign = [f"{gid} ({out[gid]})" for gid in sorted(out, key=int) if not URDU_ALLOWED.issuperset(out[gid])]
+        if foreign:
+            sys.exit("a letter Urdu does not write is in these names; decide each in NAME_FIXES[\"ur\"]: " + ", ".join(foreign))
+    return out
+
+
+def write_names(lang: str, names: dict) -> None:
+    """Writes [names], geonameId -> name, as the bundle's name file of [lang], a GeoNames language."""
+    path = f"{OUT_DIR}/city-names-{lang}.csv"
+    with open(path, "w", newline="", encoding="utf-8") as fh:
+        w = writer(fh)
+        w.writerow(["id", "name"])
+        for gid in sorted(names, key=int):
+            # In Unicode's composed form (NFC): GeoNames writes some Bengali nukta letters precomposed and
+            # some Arabic marks out of their canonical order, and a name in two forms is two strings.
+            w.writerow([gid, unicodedata.normalize("NFC", names[gid])])
+    print(f"wrote {len(names)} {lang} names to {path}", file=sys.stderr)
+
+
 # A name fix goes into its file as it stands, not through clean(), so it must already be what clean()
 # would write: csv.writer would put a name with a comma in quotes, and the app, which takes everything
 # after the id's comma as the name, would show them.
@@ -1053,6 +1146,8 @@ def check_name_fixes() -> None:
                 sys.exit(f"name fix {lang} {gid} ({name!r}) is not in Unicode's composed form (NFC)")
             if lang in WIKIDATA_LANGS and wikidata_label(lang, name, "")[0] != name:
                 sys.exit(f"name fix {lang} {gid} ({name!r}) is not written as WIKIDATA_LANGS' names are")
+            if lang == "ur" and (urdu_name(name) != name or not URDU_ALLOWED.issuperset(name)):
+                sys.exit(f"name fix {lang} {gid} ({name!r}) is not written in Urdu's letters")
     for lang, drops in NAME_DROPS.items():
         for gid in drops:
             if gid in NAME_FIXES.get(lang, {}):
@@ -1074,16 +1169,22 @@ def is_marked(name: str) -> bool:
 def main() -> None:
     check_name_fixes()
 
-    # Nothing is downloaded or written on an argument this script does not know: a flag that is not --wikidata-only, or
-    # more than one argument, or an alternate-names file that is not there.
-    if len(sys.argv) > 2 or (len(sys.argv) == 2 and sys.argv[1] != "--wikidata-only"
+    # Nothing is downloaded or written on an argument this script does not know: a flag that is not --wikidata-only or
+    # --urdu-only, or more than one argument, or an alternate-names file that is not there.
+    offline = sys.argv[1:] in (["--wikidata-only"], ["--urdu-only"])
+    if len(sys.argv) > 2 or (len(sys.argv) == 2 and not offline
                              and (sys.argv[1].startswith("-") or not os.path.isfile(sys.argv[1]))):
         sys.exit(__doc__)
 
-    if sys.argv[1:] == ["--wikidata-only"]:
+    if offline:
         with open(OUT, encoding="utf-8") as fh:
             bundled_rows = list(csv.DictReader(fh))
-        write_wikidata_names({r["id"]: (r["name"], float(r["lat"]), float(r["lon"])) for r in bundled_rows})
+        if sys.argv[1] == "--wikidata-only":
+            write_wikidata_names({r["id"]: (r["name"], float(r["lat"]), float(r["lon"])) for r in bundled_rows})
+        else:
+            with open(f"{OUT_DIR}/city-names-ur.csv", encoding="utf-8") as fh:
+                names = {r["id"]: r["name"] for r in csv.DictReader(fh)}
+            write_names("ur", finished_names("ur", names, {r["id"] for r in bundled_rows}))
         sys.exit(0)
 
     # --- admin1 code -> readable region name, e.g. "GB.ENG" -> "England" ---
@@ -1181,28 +1282,11 @@ def main() -> None:
         ):
             picked[f[2]][f[1]] = (name, preferred, marked)
 
-    # The hand-checked names win over whatever GeoNames offered (NAME_FIXES above); Persian's and Hindi's are
-    # applied to the Wikidata names below.
-    for lang, fixes in NAME_FIXES.items():
-        if lang not in LANGS:
-            continue
-        for gid, name in fixes.items():
-            if gid not in bundled:
-                print(f"name fix {lang} {gid} ({name}) not applied: the city is not in the bundle", file=sys.stderr)
-                continue
-            picked[lang][gid] = (name, True, is_marked(name))
-
+    # Every language's names first, then the files: an Urdu name nobody has decided stops the build before any is written.
+    # Persian's, Hindi's and Malay's fixes are applied to the Wikidata names below.
+    finished = {lang: finished_names(lang, {gid: seen[0] for gid, seen in picked[lang].items()}, bundled) for lang in LANGS}
     for lang in LANGS:
-        path = f"{OUT_DIR}/city-names-{lang}.csv"
-        names = picked[lang]
-        with open(path, "w", newline="", encoding="utf-8") as fh:
-            w = writer(fh)
-            w.writerow(["id", "name"])
-            for gid in sorted(names, key=int):
-                # In Unicode's composed form (NFC): GeoNames writes some Bengali nukta letters precomposed and
-                # some Arabic marks out of their canonical order, and a name in two forms is two strings.
-                w.writerow([gid, unicodedata.normalize("NFC", names[gid][0])])
-        print(f"wrote {len(names)} {lang} names to {path}", file=sys.stderr)
+        write_names(lang, finished[lang])
 
     # --- Persian, Hindi and Malay, from the Wikidata snapshots (WIKIDATA_LANGS above) ---
     write_wikidata_names({r[0]: (r[1], float(r[5]), float(r[6])) for r in rows})
