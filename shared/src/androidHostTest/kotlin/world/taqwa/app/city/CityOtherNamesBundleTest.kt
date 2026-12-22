@@ -809,6 +809,8 @@ class CityOtherNamesBundleTest {
             ("ar-LY" to "فالنسيا") to listOf("Valencia, ES", "Valenciennes, FR", "Valencia, VE"),
             // Afghanistan's is listed so; India's is written both ways.
             ("bn-BD" to "ফয়জাবাদ") to listOf("Fayzabad, AF", "Fyzābād, IN"),
+            // One Arabic spelling for the Korean city and for Guangzhou, which is also written «غوانزو».
+            ("ar-LY" to "غوانغجو") to listOf("Gwangju, KR", "Guangzhou, CN"),
         )
     }
 }
