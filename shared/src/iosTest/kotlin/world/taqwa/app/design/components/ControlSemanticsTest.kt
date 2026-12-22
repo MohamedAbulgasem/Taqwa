@@ -6,6 +6,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -14,6 +15,7 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHasClickAction
+import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
@@ -40,6 +42,7 @@ import world.taqwa.app.resources.Res
 import world.taqwa.app.resources.nav_a11y_back
 import world.taqwa.app.resources.sheet_a11y_drag_handle
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
@@ -120,6 +123,36 @@ class ControlSemanticsTest {
         waitForIdle()
         assertTrue(checked)
         row.assertIsOn()
+    }
+
+    /** WP75: what was asked of the switch takes a while, so a ring turns where it is and the row says it is busy. */
+    @Test
+    fun aBusySwitchRowSaysItIsBusyAndTakesNoTap() = runComposeUiTest {
+        var asked = 0
+        setContent { TaqwaRow("Use my location", toggle = RowToggle(false, busy = "Looking for your location…") { asked += 1 }) }
+        val row = onNodeWithText("Use my location")
+        row.assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Switch))
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.ProgressBarRangeInfo, ProgressBarRangeInfo.Indeterminate))
+            // The iPhone's value; Android says "In progress" itself, from the range above.
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Looking for your location…"))
+            // Neither on nor off until the answer, and nothing to double-tap.
+            .assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.ToggleableState))
+            .assertHasNoClickAction()
+        row.performTouchInput { click(Offset(width - (16 + 24).dp.toPx(), centerY)) }
+        waitForIdle()
+        assertEquals(0, asked)
+    }
+
+    @Test
+    fun aBusySwitchRowIsAsTallAsTheSwitchRow() = runComposeUiTest {
+        var busy by mutableStateOf<String?>(null)
+        setContent { TaqwaRow("Use my location", toggle = RowToggle(false, busy) {}) }
+        val row = onNodeWithText("Use my location")
+        val atRest = row.fetchSemanticsNode().size
+        busy = "Looking for your location…"
+        waitForIdle()
+        row.assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.ProgressBarRangeInfo))
+        assertEquals(atRest, row.fetchSemanticsNode().size)
     }
 
     @Test
