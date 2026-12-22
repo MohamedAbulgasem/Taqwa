@@ -19,6 +19,9 @@ enum DebugPage: String {
 /// - `-taqwaStartIn <minutes>` stores the `capetown` sample moved so that its next start is that
 ///   many minutes away (Task 6 Step 7, `DebugSample.startingIn`); it takes the place of
 ///   `-taqwaSampleFeed`;
+/// - `-taqwaIqama <minutes>` gives the sample stored by either of those an iqama that long after each
+///   adhan, 1 to 30 minutes, as a phone whose Iqama reminder is on writes it: with `-taqwaAt 16:13`
+///   the gallery counts to Asr's, and with `-taqwaStartIn 1` a face does from a minute later;
 /// - `-taqwaNoFeed 1` empties the store at launch: no feed, no delivery and no notice;
 /// - `-taqwaNewerSeen 1` leaves the newer-version notice, as a version-2 feed would;
 /// - `-taqwaPhrase <text>` adds a phrase of his own form to the stored sample's;
@@ -43,6 +46,8 @@ struct DebugArguments: Equatable {
     var phrase: String?
     /// `-taqwaStartIn`'s minutes, as written; `DebugSample.startingIn` says which it takes.
     var startIn: Int?
+    /// `-taqwaIqama`'s minutes from each adhan to its iqama, or nil for a phone without the reminder.
+    var iqama: Int?
     /// The complication gallery's part, in the plan's order: 1, the four families; 2, the Smart
     /// Stack card; 3, each family without its countdown.
     var galleryPart = 1
@@ -69,6 +74,7 @@ struct DebugArguments: Equatable {
         newerSeen = value("-taqwaNewerSeen") == "1"
         phrase = value("-taqwaPhrase")
         startIn = value("-taqwaStartIn").flatMap { Int($0) }
+        iqama = value("-taqwaIqama").flatMap { Int($0) }.flatMap { DebugSample.iqamaMinutes.contains($0) ? $0 : nil }
         galleryPart = value("-taqwaGalleryPart").flatMap { Int($0) }.flatMap { (1...3).contains($0) ? $0 : nil } ?? 1
         fresh = value("-taqwaFresh") == "1"
         tasbeehCount = value("-taqwaTasbeehCount").flatMap { Int($0) }.flatMap { $0 >= 0 ? $0 : nil }
@@ -166,12 +172,15 @@ enum DebugSample {
     /// is 3 h 37 min long, stays the next start.
     static let startInMinutes = 1...180
 
+    /// The minutes `-taqwaIqama` takes: the longest the phone's reminder has is half an hour.
+    static let iqamaMinutes = 1...30
+
     /// `sample` moved so that its 18 October's Asr is the next start after `now`, at the first whole
-    /// minute `minutes` or more away, with `phrase` as `redated` adds it (`-taqwaStartIn`, plan 4
-    /// Task 6 Step 7). Every instant and midnight moves by one whole number of minutes, and the
-    /// words, the clock strings among them, stay as written: the face shows the sample's "16:10"
-    /// at another hour, so only the timeline's observation uses it.
-    static func startingIn(_ sample: Data, minutes: Int, now: Int64, phrase: String?) throws -> Data {
+    /// minute `minutes` or more away, with `phrase` and `iqama` as `redated` adds them
+    /// (`-taqwaStartIn`, plan 4 Task 6 Step 7). Every instant and midnight moves by one whole number
+    /// of minutes, and the words, the clock strings among them, stay as written: the face shows the
+    /// sample's "16:10" at another hour, so only the timeline's observation uses it.
+    static func startingIn(_ sample: Data, minutes: Int, now: Int64, phrase: String?, iqama: Int? = nil) throws -> Data {
         guard startInMinutes.contains(minutes) else {
             throw SampleError("-taqwaStartIn takes \(startInMinutes.lowerBound) to \(startInMinutes.upperBound) minutes, not \(minutes)")
         }
@@ -182,23 +191,26 @@ enum DebugSample {
         else { throw SampleError("the sample has no Asr dated \(mockDate)") }
         let soonest = now + Int64(minutes) * 60
         let start = (soonest + 59) / 60 * 60
-        return try shifted(sample, by: start - asr, phrase: phrase)
+        return try shifted(sample, by: start - asr, phrase: phrase, iqama: iqama)
     }
 
     /// `sample` moved by whole days so that its 18 October is the day of `now`, with `phrase`, when
-    /// given, after the sample's own phrases as `WatchPhrase(id: "debug-phrase", phrase:, target: 33)`.
+    /// given, after the sample's own phrases as `WatchPhrase(id: "debug-phrase", phrase:, target: 33)`,
+    /// and with an iqama `iqama` minutes, when given, after each adhan where it was moved to.
     /// Every instant moves by the same number of days: each day's six times, its two ends, its
     /// midnight (0, which says the phone could not tell, stays 0), and when the feed was written.
     /// The words stay as they are, the date strings among them: they are display text, and a
     /// sample may name a Sunday on a Friday. Everything else in the text, keys this build does not
     /// read among it, is kept.
-    static func redated(_ sample: Data, now: Int64, phrase: String?) throws -> Data {
-        try shifted(sample, by: midnight(of: now) - mockMidnight, phrase: phrase)
+    static func redated(_ sample: Data, now: Int64, phrase: String?, iqama: Int? = nil) throws -> Data {
+        try shifted(sample, by: midnight(of: now) - mockMidnight, phrase: phrase, iqama: iqama)
     }
 
     /// `sample` with every instant moved by `seconds` (`redated`'s and `startingIn`'s move), and
-    /// `phrase`, when given, after its own phrases.
-    private static func shifted(_ sample: Data, by seconds: Int64, phrase: String?) throws -> Data {
+    /// `phrase` and `iqama`, when given, added. As the phone gives them, the Dhuhr of a Friday, whose
+    /// name is Jumuʿah, has no iqama, by the sample's own calendar, which its names follow; and the
+    /// words of an iqama are in the sample's language.
+    private static func shifted(_ sample: Data, by seconds: Int64, phrase: String?, iqama: Int?) throws -> Data {
         guard var root = try JSONSerialization.jsonObject(with: sample) as? [String: Any],
               var days = root["days"] as? [[String: Any]],
               days.contains(where: { $0["date"] as? String == mockDate })
@@ -210,16 +222,26 @@ enum DebugSample {
         root["writtenAt"] = moved(root["writtenAt"])
         for index in days.indices {
             if var times = days[index]["times"] as? [String: Any] {
+                let friday = (times["dhuhr"] as? NSNumber).map { isFriday($0.int64Value) } ?? false
                 for key in ["fajr", "sunrise", "dhuhr", "asr", "maghrib", "isha", "fajrEnd", "asrEnd"] where times[key] is NSNumber {
                     times[key] = moved(times[key])
                 }
                 days[index]["times"] = times
+                if let iqama {
+                    let rings = ["fajr", "dhuhr", "asr", "maghrib", "isha"].filter { !(friday && $0 == "dhuhr") }
+                    days[index]["iqama"] = times.filter { rings.contains($0.key) }
+                        .compactMapValues { ($0 as? NSNumber).map { $0.int64Value + Int64(iqama) * 60 } }
+                }
             }
             if let midnight = days[index]["midnight"] as? NSNumber, midnight.int64Value != 0 {
                 days[index]["midnight"] = moved(midnight)
             }
         }
         root["days"] = days
+        if iqama != nil, var ui = root["ui"] as? [String: Any] {
+            ui["iqama"] = (ui["language"] as? String)?.hasPrefix("ar") == true ? arabicIqama : englishIqama
+            root["ui"] = ui
+        }
         if let phrase {
             var phrases = root["tasbeeh"] as? [[String: Any]] ?? []
             phrases.append(["id": "debug-phrase", "phrase": phrase, "target": 33])
@@ -227,6 +249,19 @@ enum DebugSample {
         }
         return try JSONSerialization.data(withJSONObject: root, options: [.withoutEscapingSlashes])
     }
+
+    /// Whether an instant is on a Friday in Cape Town: 1 January 1970 was a Thursday.
+    private static func isFriday(_ instant: Int64) -> Bool { (instant + offset) / day % 7 == 1 }
+
+    /// The words the phone writes for an iqama, in the samples' two languages.
+    private static let englishIqama = [
+        "label": "Iqama", "fajr": "Fajr iqama", "dhuhr": "Dhuhr iqama", "asr": "Asr iqama", "maghrib": "Maghrib iqama", "isha": "Isha iqama",
+        "minutes": "%1$s min", "spokenIn": "%1$s in %2$s", "spokenSoon": "%1$s in under a minute",
+    ]
+    private static let arabicIqama = [
+        "label": "الإقامة", "fajr": "إقامة الفجر", "dhuhr": "إقامة الظهر", "asr": "إقامة العصر", "maghrib": "إقامة المغرب", "isha": "إقامة العشاء",
+        "minutes": "%1$s د", "spokenIn": "%1$s بعد %2$s", "spokenSoon": "%1$s بعد أقل من دقيقة",
+    ]
 
     struct SampleError: Error, CustomStringConvertible {
         let description: String

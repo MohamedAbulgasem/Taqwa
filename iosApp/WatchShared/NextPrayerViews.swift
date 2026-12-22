@@ -108,8 +108,9 @@ struct CircularWords: View {
 }
 
 /// `aAnalog`'s corner: a gauge holding the Taqwa arch, with the label and the time along the bezel, or
-/// to an iqama the label and the minutes left. The gauge is `appRing` drawn to the corner's own small box (`RingGauge`): the system's circular
-/// gauge keeps the circular family's size, and would spill out of a corner.
+/// to an iqama the label and the minutes left. The gauge is `appRing` drawn to the corner's own small
+/// box (`RingGauge`): the system's circular gauge keeps the circular family's size, and would spill
+/// out of a corner.
 private struct CornerGlance: View {
     let line: String
     let fill: Float

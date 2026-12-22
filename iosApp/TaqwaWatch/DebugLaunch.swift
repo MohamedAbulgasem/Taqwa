@@ -7,6 +7,7 @@ import Foundation
 /// `-taqwaNewerSeen 1` then leaves the newer-version notice by offering the store a version-2
 /// feed, as a newer phone would. `-taqwaStartIn <minutes>` (plan 4 Task 6) stores the `capetown`
 /// sample in `-taqwaSampleFeed`'s place, moved so that its next start is that many minutes away.
+/// `-taqwaIqama <minutes>` gives either an iqama that long after each adhan.
 /// `-taqwaAt` and `-taqwaFrozen` make the app's clock (`AppModel.launchClock`). A run whose
 /// arguments set the store takes in no context and shakes no hands (`DebugArguments.holdsState`,
 /// plan 4 erratum p4 #8), and reloads the complications' timelines once the state is set.
@@ -34,8 +35,8 @@ enum DebugLaunch {
             storeStartingIn(minutes, into: store)
         } else if let name = arguments.sample {
             storeSample(name, into: store)
-        } else if arguments.phrase != nil {
-            log("TaqwaWatch debug phrase ignored: no -taqwaSampleFeed")
+        } else if arguments.phrase != nil || arguments.iqama != nil {
+            log("TaqwaWatch debug phrase or iqama ignored: no -taqwaSampleFeed")
         }
         if arguments.newerSeen {
             do {
@@ -82,7 +83,7 @@ enum DebugLaunch {
             return
         }
         do {
-            let text = try DebugSample.startingIn(Data(contentsOf: url), minutes: minutes, now: launchedAt, phrase: arguments.phrase)
+            let text = try DebugSample.startingIn(Data(contentsOf: url), minutes: minutes, now: launchedAt, phrase: arguments.phrase, iqama: arguments.iqama)
             let result = try store.write(text, delivery: nil)
             let next = store.read().flatMap { Glances.make($0, now: launchedAt)?.nextAt }.map { String($0) } ?? "none"
             log("TaqwaWatch debug start in \(minutes) min: \(result), next start at \(next), launched at \(launchedAt)")
@@ -112,7 +113,7 @@ enum DebugLaunch {
             return
         }
         do {
-            let text = try DebugSample.redated(Data(contentsOf: url), now: launchedAt, phrase: arguments.phrase)
+            let text = try DebugSample.redated(Data(contentsOf: url), now: launchedAt, phrase: arguments.phrase, iqama: arguments.iqama)
             let result = try store.write(text, delivery: nil)
             log("TaqwaWatch debug sample \(name) \(result) \(store.read()?.days.count ?? 0) days")
         } catch {

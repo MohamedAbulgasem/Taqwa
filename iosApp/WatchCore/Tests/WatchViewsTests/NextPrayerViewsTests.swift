@@ -129,6 +129,48 @@ final class NextPrayerViewsTests: XCTestCase {
         }
     }
 
+    // MARK: - The gallery
+
+    /// The DEBUG gallery (`ComplicationGallery`) in English and in Arabic, on the screen of a 40mm watch
+    /// and on a 49mm one's, as `-taqwaIqama 10` and `-taqwaAt` open it with seven minutes left to Asr's
+    /// iqama and in the last one: each family and the card count to it, and without its countdown each
+    /// draws the next prayer, as with no reminder. The 49mm's own boxes have not been read: these are the
+    /// 46mm's as the widget logged them, the largest known, whose screen is 3 points narrower. With
+    /// `TAQWA_GALLERY=<folder>` in the environment the drawings are written there, to be looked at; the
+    /// Mac's circular gauge is drawn at its one size.
+    @MainActor func testTheGalleryCountsToAnIqama() throws {
+        let watches = [
+            ("40mm", CGSize(width: 162, height: 197), ComplicationGallery.Boxes()),
+            ("49mm", CGSize(width: 211, height: 257), ComplicationGallery.Boxes(
+                circular: CGSize(width: 51, height: 51), corner: CGSize(width: 34, height: 34), rectangular: CGSize(width: 196, height: 80)
+            )),
+        ]
+        for sample in ["capetown", "ar-sa"] {
+            let file = Self.repository.appendingPathComponent("watchcore/vectors/\(try XCTUnwrap(DebugSample.resourceName(sample))).json")
+            for at in ["16:13:00", "16:19:30"] {
+                let now = try XCTUnwrap(DebugSample.clockStart(at, now: DebugSample.mockMidnight))
+                func gallery(iqama: Int?, part: Int, on screen: CGSize, _ boxes: ComplicationGallery.Boxes) throws -> Drawing {
+                    let text = try DebugSample.redated(Data(contentsOf: file), now: now, phrase: nil, iqama: iqama)
+                    guard case let .feed(feed) = FeedDecoder.decode(text) else { throw NotAFeed() }
+                    let model = AppModel(feed: feed, clock: ScriptedClock(start: now, frozen: true))
+                    // Under the bar a watch draws its clock in.
+                    return try draw(ComplicationGallery(model: model, part: part, boxes: boxes).padding(.top, 28), in: screen, scale: 4)
+                }
+                for (watch, screen, boxes) in watches {
+                    for part in 1...3 {
+                        let ringing = try gallery(iqama: 10, part: part, on: screen, boxes)
+                        let same = try ringing.pixels == gallery(iqama: nil, part: part, on: screen, boxes).pixels
+                        XCTAssertEqual(same, part == 3, "\(sample), \(at), \(watch), part \(part)")
+                        if let folder = ProcessInfo.processInfo.environment["TAQWA_GALLERY"] {
+                            let name = "gallery-\(sample)-\(at.filter { $0 != ":" })-iqama-\(watch)-part\(part).png"
+                            try ringing.png.write(to: URL(fileURLWithPath: folder).appendingPathComponent(name))
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     // MARK: - The feeds
 
     private enum Prayer: String, CaseIterable {
@@ -208,23 +250,25 @@ final class NextPrayerViewsTests: XCTestCase {
         NSHostingView(rootView: view.fixedSize()).fittingSize
     }
 
-    /// [view] drawn on black in [box], as a watch is always dark, eight pixels to a point.
-    @MainActor private func draw(_ view: some View, in box: CGSize) throws -> Drawing {
+    /// [view] drawn on black in [box], as a watch is always dark, [scale] pixels to a point.
+    @MainActor private func draw(_ view: some View, in box: CGSize, scale: CGFloat = 8) throws -> Drawing {
         let slot = view.frame(width: box.width, height: box.height).background(Color.black)
         let renderer = ImageRenderer(content: slot.environment(\.colorScheme, .dark))
-        renderer.scale = 8
+        renderer.scale = scale
         let drawing = try Drawing(XCTUnwrap(renderer.cgImage, "it is drawn"))
         XCTAssertTrue(drawing.pixels.contains { $0 > 0 && $0 < 255 }, "and it is not blank")
         return drawing
     }
 
     private struct Drawing {
+        let image: CGImage
         let width: Int
         let height: Int
         /// Red, green, blue and alpha of every pixel, from the top left.
         let pixels: [UInt8]
 
         init(_ image: CGImage) throws {
+            self.image = image
             width = image.width
             height = image.height
             var bytes = [UInt8](repeating: 0, count: width * height * 4)
@@ -234,6 +278,10 @@ final class NextPrayerViewsTests: XCTestCase {
             ))
             context.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
             pixels = bytes
+        }
+
+        var png: Data {
+            get throws { try XCTUnwrap(NSBitmapImageRep(cgImage: image).representation(using: .png, properties: [:])) }
         }
 
         /// Whether a pixel is the accent, F0B429, and not a gauge's own track, a darker amber.
