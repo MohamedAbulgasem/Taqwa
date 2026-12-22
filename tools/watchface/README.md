@@ -16,9 +16,9 @@ A time such as `14:58` is that time on the mock day the sample feed and the mock
 | `activate.sh` | Makes the Taqwa face the watch's face, with no taps |
 | `choose.sh` | Chooses a style (`arch`, `ring`, `sun`, `moon`) or a colour (`amber`, `pearl`, `sage`, `night`) in the face editor, or fills a wearer's slot (`left`, `right`: `battery`, `steps`, `daydate`, `timedate`, `sunrise` and the other sources `editor.py` names, or `empty`) from the system's chooser, by the editor's accessibility text (`editor.py`; `editor.py outlines <png>` prints the slots the editor outlines and saves its slot page) |
 | `clock.sh` | Sets the clock to a time on the mock day, or `auto`; `WATCH=emulator-5566` or `WATCH=emulator-5568` sets the Wear OS 4 or Wear OS 3 emulator's instead, and there it also turns off the watch's own time sync (`clockwork_auto_time 2`), which would move a set clock within three minutes; `auto` puts that and `auto_time` back as it found them; `clock-test.sh` is its test, with a fake adb and no device |
-| `feed.sh` | Stores the sample feed for the day of a time |
+| `feed.sh` | Stores the sample feed for the day of a time (`SAMPLE=` and `IQAMA=` as for `shoot.sh`); `feed-test.sh` is the test of what the two send, with a fake adb and no device |
 | `app.sh` | Opens the watch app afresh on a page (`today`, `tasbeeh`, `qibla`: the `world.taqwa.app.wear.PAGE` extra) and shoots it, `WAIT` seconds later (3); what the page says is its accessibility tree (`uiautomator dump`) |
-| `shoot.sh` | Screenshots the face at a minute, awake and always-on (`KEEP_FEED=1` keeps the stored feed; `SAMPLE=en12`, `ar-ly12` or `ar-sa` stores the debug build's other samples: English on twelve hours, Arabic in Libya on twelve hours, Arabic in Saudi Arabia) |
+| `shoot.sh` | Screenshots the face at a minute, awake and always-on (`KEEP_FEED=1` keeps the stored feed; `SAMPLE=en12`, `ar-ly12` or `ar-sa` stores the debug build's other samples: English on twelve hours, Arabic in Libya on twelve hours, Arabic in Saudi Arabia; `IQAMA=10` gives the sample an iqama 10 minutes after each adhan, below) |
 | `hijri.sh` | Stores the sample with a Hijri date of your choosing on every day, and has the face bind again, to see a long month or another language's form on the arch |
 | `arabic.sh` | Stores the sample rewritten in Arabic (the names, the countdown's phrases, the dates, the rtl flag), in Libya's digits or Saudi Arabia's (`sa`), and has the face bind again; `SAMPLE=ar-ly12` or `ar-sa` is the committed way to the same |
 | `bengali.sh` | Stores the sample rewritten in Bengali (the phone's names, plan 2's drafted countdown phrases, the dates), in Bengali digits or Western ones (`latn`), and has the face bind again: the Moon's যোহর and the other left-to-right curves in the Bengali UI font |
@@ -160,10 +160,25 @@ tools/watchface/talkback.sh walk 7      # the time, the prayer and its countdown
 tools/watchface/talkback.sh off
 ```
 
+The face between an adhan and its iqama (the iqama countdown, December 2026). `IQAMA=<minutes>` gives
+every prayer of the sample an iqama that long after its adhan, a Friday's Dhuhr apart, in the words of
+the sample's language, as a phone sends them while its Iqama reminder is on. Without it the sample has
+no iqama and the face is the everyday one:
+
+```sh
+IQAMA=10 tools/watchface/shoot.sh /tmp/shots window 16:13          # seven minutes to Asr's iqama
+IQAMA=10 SAMPLE=ar-ly12 tools/watchface/shoot.sh /tmp/shots window-ar 16:13
+IQAMA=10 tools/watchface/feed.sh 16:13                             # the feed alone
+```
+
+It is the broadcast's `--ei iqama 10`, whose line then ends in `an iqama 10 min after each adhan`.
+`arabic.sh` and `bengali.sh` rewrite the English sample and know no iqama words, so under them a
+window's stay English: for an Arabic window use `SAMPLE=ar-ly12` or `ar-sa`.
+
 ## The watch app's screens (plan 3)
 
 The debug build's receiver (`DebugFeedReceiver`) shows the app's states without a usable feed, with
-three extras beside `epoch` and `sample`:
+three extras beside `epoch`, `sample` and `iqama`:
 
 | Extra | What it does | Its line |
 |---|---|---|

@@ -23,6 +23,7 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.long
 import world.taqwa.app.watch.WatchFeed
 import world.taqwa.app.watch.WatchFeedJson
+import world.taqwa.app.watch.WatchIqama
 import world.taqwa.app.watch.WatchPrayer
 import world.taqwa.app.watch.WatchRules
 
@@ -280,6 +281,87 @@ class SampleFeedTest {
         assertEquals(name, installed.place.city)
         assertEquals(SampleFeed.redate(sample, 1_793_883_480L).copy(place = sample.place.copy(city = name)), installed)
     }
+
+    // ---- A window to an iqama (DebugFeedReceiver's `--ei iqama <minutes>`)
+
+    @Test
+    fun withNoIqamaAskedForEverySampleIsStoredByteForByteAsItWas() {
+        for (name in listOf("") + SampleFeed.NAMES) {
+            val was = WatchFeedJson.encode(SampleFeed.redate(sampleCalled(name), 1_793_883_480L))
+
+            assertEquals(was, stored(name), "the sample '$name'")
+
+            assertFalse("iqama" in was, "the sample '$name' is a phone's whose Iqama reminder is off")
+        }
+    }
+
+    @Test
+    fun anIqamaAskedForIsThatLongAfterEveryAdhanOnTheDateOfTheEpoch() {
+        val installed = assertNotNull(WatchFeedJson.decode(stored("", iqama = 10)))
+
+        // Thursday 5 November 2026, where the mock day lands: Asr 16:10 and its iqama 16:20.
+        assertEquals(1_793_887_800L, installed.days[1].times.asr)
+        assertEquals(
+            WatchIqama(
+                fajr = 1_793_845_980L + 600,
+                dhuhr = 1_793_874_780L + 600,
+                asr = 1_793_887_800L + 600,
+                maghrib = 1_793_898_240L + 600,
+                isha = 1_793_903_040L + 600,
+            ),
+            installed.days[1].iqama,
+        )
+        // The sample's Friday, whose Dhuhr is Jumu'ah: no iqama for it, and the other four as on any day.
+        assertEquals("2026-10-23", installed.days[6].date)
+        assertNull(assertNotNull(installed.days[6].iqama).dhuhr)
+        assertEquals(installed.days[6].times.asr + 600, installed.days[6].iqama?.asr)
+    }
+
+    @Test
+    fun anIqamaIsInTheSamplesOwnLanguageInThePhonesWords() {
+        for ((name, label) in mapOf("" to "Iqama", "en12" to "Iqama", "ar-ly12" to "الإقامة", "ar-sa" to "الإقامة")) {
+            val installed = assertNotNull(WatchFeedJson.decode(stored(name, iqama = 25)))
+
+            assertEquals(label, installed.ui.iqama?.label, "the sample '$name'")
+            // The whole feed is what the other tests' helper makes, whose words are the phone's own
+            // golden feeds': nothing but the iqamas and their words is new in it.
+            val redated = SampleFeed.redate(sampleCalled(name), 1_793_883_480L)
+            assertEquals(TestFeeds.withIqama(redated, everyPrayer = 25), installed, "the sample '$name'")
+        }
+    }
+
+    @Test
+    fun atThirteenMinutesPastFourAsrsIqamaIsSevenMinutesAway() {
+        // What `IQAMA=10 tools/watchface/shoot.sh <dir> <name> 16:13` looks at, on the mock day and on
+        // the date of any other epoch.
+        for (midnight in listOf(1_792_274_400L, 1_793_829_600L)) {
+            val now = midnight + 16 * 3_600L + 13 * 60L
+            val plain = SampleFeed.redate(sample, now)
+
+            val window = assertNotNull(WatchRules.iqama(SampleFeed.withIqama(plain, 10), now))
+
+            assertEquals(WatchPrayer.ASR, window.prayer)
+            assertEquals(420L, window.secondsLeft)
+            assertNull(WatchRules.iqama(plain, now), "without it there is no window")
+        }
+    }
+
+    /**
+     * The bytes the store holds once the sample called [name] is installed for 5 November 2026: with
+     * [iqama] minutes, or, with none, by the call that says nothing of an iqama.
+     */
+    private fun stored(name: String, iqama: Int? = null): String {
+        val store = FeedStore(File(directory, "feed.json"))
+        val json = if (name.isEmpty()) TestFeeds.sampleJson else TestFeeds.json(TestFeeds.other(name))
+        val result = when (iqama) {
+            null -> SampleFeed.install(directory, store, 1_793_883_480L, json)
+            else -> SampleFeed.install(directory, store, 1_793_883_480L, json, iqama = iqama)
+        }
+        assertEquals(FeedWriteResult.ACCEPTED, result)
+        return File(directory, "feed.json").readText()
+    }
+
+    private fun sampleCalled(name: String): WatchFeed = if (name.isEmpty()) sample else TestFeeds.other(name)
 
     @Test
     fun theOtherSamplesAreTheSameDaysAsOtherPhonesWriteThem() {
