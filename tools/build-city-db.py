@@ -1306,6 +1306,7 @@ NAME_FIXES = {
         "1257551": "ساماستیپور",  # Samāstipur: had ساماسیپور (text)
         "1257751": "ساینتیا",  # Sainthia: had سنتینا (files)
         "1258843": "راجمحل",  # Rājmahal: had رجامه (text)
+        "1258875": "راجگر",  # Rājgarh: had راجیگر (text)
         "1259395": "پوربندر",  # Porbandar: had بندر پور (title)
         "1260482": "پانی‌هاتی",  # Pānihāti: had پانی هاتید (text)
         "1260707": "پالیتانا",  # Pālitāna: had پیلاتی (text)
@@ -1544,6 +1545,7 @@ NAME_FIXES = {
         "298333": "Şanlıurfa",  # Şanlıurfa: had Édesse, its ancient name, Edessa (title)
         "304531": "Mersin",  # Mersin: had Myrte, a translation: "myrtle" (title)
         "321426": "Bergama",  # Bergama: had Pergame, its ancient name, Pergamon (title)
+        "349653": "San el-Hagar",  # Şān al Ḩajar al Qiblīyah: had Tanis, the ancient city (text)
         "692975": "Kadiïvka",  # Kadiyivka: had Stakhanov, its former name (title)
         "705797": "Khrestivka",  # Khrestivka: had Kirovske, its former name (title)
         "745026": "İznik",  # İznik: had Nicée, its ancient name, Nicaea (title)
@@ -2438,7 +2440,9 @@ NAME_DROPS = {
         "10630003": "Xuzhou: the label (Suzhou) is neither city's name",
         # WP73 (22 December 2026).
         "197335": "Upper Gilgil: the label is Gilgil, a town 33 km away",
+        "284572": "Atarut: the label is Qalandia, a village 1 km away",
         "334227": "Inda Silase: the label is the Hindi word for a poet",
+        "349653": "San al-Hajar: the label is Tanis, the ancient city",
         "625625": "Maladziechna: the label reads Maladijiechna",
         "1274468": "Chetwayi: the label is Chavakkad, the municipality beside it",
         "1279945": "Jiuquan: the label reads the pinyin q as k",

@@ -993,6 +993,8 @@ class CityNamesBundleTest {
             ),
             "hi" to listOf(
                 197335, // Upper Gilgil: had Gilgil's
+                284572, // ‘Aţārūt: had Qalandia's
+                349653, // Şān al Ḩajar al Qiblīyah: had that of Tanis, the ancient city beside it
                 1274468, // Chetwayi: had Chavakkad's
                 1514883, // Qayroqqum: had Guliston's
                 1786778, // Yezhou: had Ezhou's
