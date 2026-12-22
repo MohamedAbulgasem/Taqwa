@@ -2,8 +2,10 @@ package world.taqwa.app.wear.complication
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import world.taqwa.app.watch.WatchFeed
 import world.taqwa.app.wear.TestFeeds
 import world.taqwa.app.wear.TestFeeds.at
 
@@ -185,6 +187,163 @@ class ComplicationTimelinesTest {
         assertEquals(at(1, 12, 33), after.fields.dhuhrAt)
     }
 
+    // ---- From an adhan to its iqama
+
+    /** The sample from a phone whose Iqama reminder is on: Fajr's 15 minutes, Maghrib's 5, the others' 10. */
+    private val reminded = TestFeeds.withIqama(feed)
+
+    /** The sample with Sunday's Isha at 23:55, so that its iqama, ten minutes on, is Monday's. */
+    private val lateIsha = TestFeeds.withIqama(
+        TestFeeds.withDay(feed, 1) { it.copy(times = it.times.copy(isha = it.midnight + 23 * 3_600L + 55 * 60L)) },
+    )
+
+    /** Where plans are asked from here: before Fajr, at an adhan, inside a window, at an iqama and a second after it, and the night. */
+    private val asked = listOf(
+        at(0, 0, 30), at(0, 4, 33), now, at(0, 16, 10), at(0, 16, 13), at(0, 16, 20), at(0, 16, 20, 1),
+        at(0, 20, 30), at(1, 0, 0), at(3, 20, 24), at(4, 19, 6), at(28, 22, 0),
+    )
+
+    @Test
+    fun aWindowIsAStepOfItsOwnFromTheAdhanToTheIqama() {
+        val plan = ComplicationTimelines.nextPrayer(reminded, now)
+
+        assertRulesHold(plan, now, "with iqamas")
+        assertEquals(
+            listOf(now to at(0, 16, 10), at(0, 16, 10) to at(0, 16, 20), at(0, 16, 20) to at(0, 19, 4), at(0, 19, 4) to at(0, 19, 9)),
+            plan.take(4).map { it.from to it.until },
+        )
+        val (dhuhr, asrsIqama, asr, maghribsIqama) = plan.take(4).map { it.fields!! }
+        // Every step still says which prayer is next; a window's says its iqama too.
+        assertEquals(listOf("ASR", "MAGHRIB", "MAGHRIB", "ISHA"), listOf(dhuhr, asrsIqama, asr, maghribsIqama).map { it.label })
+        assertEquals(listOf(null, "ASR IQAMA", null, "MAGHRIB IQAMA"), listOf(dhuhr, asrsIqama, asr, maghribsIqama).map { it.iqama?.title })
+        assertEquals(ComplicationFields.iqama(reminded, at(0, 16, 10)), asrsIqama.iqama)
+        assertEquals(at(0, 16, 20), asrsIqama.iqama?.iqamaAt)
+    }
+
+    @Test
+    fun theStepAfterAnIqamaIsTheOneItWouldBeWithoutIt() {
+        // The ring lights again where the period has really got to, measured from the adhan and not
+        // from the iqama: ten of the 174 minutes from Asr to Maghrib have gone at 16:20.
+        val plan = ComplicationTimelines.nextPrayer(reminded, now)
+        val after = assertNotNull(plan.single { it.from == at(0, 16, 20) }.fields)
+
+        assertEquals(ComplicationFields.nextPrayer(feed, at(0, 16, 20)), after)
+        assertEquals(at(0, 16, 10), after.startAt)
+        assertEquals(10f / 174f, after.progress, 1e-6f)
+    }
+
+    @Test
+    fun aWindowIsNotAPeriodSoAPlanStillReachesTen() {
+        for ((what, plain) in listOf("the sample" to feed, "a late Maghrib" to TestFeeds.lateMaghribNight())) {
+            for (from in asked) {
+                val today = ComplicationTimelines.nextPrayer(plain, from)
+                val plan = ComplicationTimelines.nextPrayer(TestFeeds.withIqama(plain), from)
+
+                assertRulesHold(plan, from, "$what from $from")
+                assertEquals(today.last(), plan.last(), "$what from $from: it reaches as far")
+                assertEquals(
+                    today.dropLast(1).count { it.fields!!.endAt == it.until },
+                    plan.dropLast(1).count { it.fields!!.endAt == it.until },
+                    "$what from $from: and holds as many periods",
+                )
+                // It is today's plan with its steps split: every one of them still begins and ends a step.
+                assertTrue(plan.map { it.from }.containsAll(today.map { it.from }), "$what from $from")
+            }
+        }
+    }
+
+    @Test
+    fun aFridaysDhuhrHasNoWindow() {
+        // The khutbah comes first. Jumuʿah to Asr is the one step it always was; Saturday's Dhuhr has
+        // its window.
+        val plan = ComplicationTimelines.nextPrayer(reminded, at(5, 10, 0))
+        val jumuah = plan.single { it.from == at(5, 12, 33) }
+        val saturday = plan.single { it.from == at(6, 12, 33) }
+
+        assertNull(jumuah.fields!!.iqama)
+        assertEquals(at(5, 16, 10), jumuah.until)
+        assertEquals("DHUHR IQAMA", saturday.fields!!.iqama?.title)
+        assertEquals(at(6, 12, 43), saturday.until)
+    }
+
+    @Test
+    fun aDateTurningInsideAWindowIsTwoStepsWithOneIqama() {
+        // Isha at 23:55 and its iqama at 00:05, as in a London June (Review Focus 1). The window ends
+        // at its iqama and not at midnight, where only the dial's Dhuhr turns to the new date's, as it
+        // does for the night.
+        val plan = ComplicationTimelines.nextPrayer(lateIsha, at(0, 22, 0))
+        val steps = plan.filter { it.from in at(0, 23, 55)..at(1, 0, 5) }
+
+        assertRulesHold(plan, at(0, 22, 0), "a late Isha")
+        assertEquals(
+            listOf(at(0, 23, 55) to at(1, 0, 0), at(1, 0, 0) to at(1, 0, 5), at(1, 0, 5) to at(1, 4, 33)),
+            steps.map { it.from to it.until },
+        )
+        val (before, after) = steps.take(2).map { assertNotNull(it.fields!!.iqama) }
+        assertEquals(listOf("ISHA IQAMA", "ISHA IQAMA"), listOf(before.title, after.title))
+        assertEquals(at(0, 23, 55) to at(1, 0, 5), before.adhanAt to before.iqamaAt)
+        assertEquals(before.adhanAt to before.iqamaAt, after.adhanAt to after.iqamaAt, "one window")
+        assertEquals(at(0, 12, 33) to at(1, 12, 33), before.dhuhrAt to after.dhuhrAt)
+        assertNull(steps.last().fields!!.iqama)
+    }
+
+    @Test
+    fun askedInTheMiddleOfAWindowThePlanBeginsWithIt() {
+        val from = at(0, 16, 13)
+        val plan = ComplicationTimelines.nextPrayer(reminded, from)
+
+        assertRulesHold(plan, from, "inside a window")
+        assertEquals(at(0, 16, 20), plan.first().until)
+        assertEquals("7 min", plan.first().fields!!.iqama?.minutes)
+        assertEquals(ComplicationFields.iqama(reminded, from), plan.first().fields!!.iqama)
+    }
+
+    @Test
+    fun aPlanWithoutTheIqamaIsTodaysStepForStep() {
+        // Below Wear OS 4 the source asks for one: its words could not count, so it has no window.
+        for (plain in listOf(feed, TestFeeds.lateMaghribNight())) {
+            for (from in asked) {
+                assertEquals(
+                    ComplicationTimelines.nextPrayer(plain, from),
+                    ComplicationTimelines.nextPrayer(TestFeeds.withIqama(plain), from, iqama = false),
+                    "from $from",
+                )
+            }
+        }
+    }
+
+    @Test
+    fun aPlanWithIqamasSaysWhatTheRulesSayAtEveryInstant() {
+        val tromso = TestFeeds.phone("tromso-may-en")
+        for ((what, feed, from) in listOf(
+            Triple("the sample", reminded, now),
+            Triple("a late Isha", lateIsha, at(0, 12, 0)),
+            Triple("a late Maghrib", TestFeeds.withIqama(TestFeeds.lateMaghribNight()), at(2, 12, 0)),
+            Triple("Tromsø in May", TestFeeds.withIqama(tromso), tromso.days[1].midnight),
+            // Half an hour after every prayer, the most the phone offers, does not fit Tromsø's nights.
+            Triple("Tromsø in May, half an hour", TestFeeds.withIqama(tromso, everyPrayer = 30), tromso.days[1].midnight),
+        )) {
+            val plan = ComplicationTimelines.nextPrayer(feed, from)
+            assertRulesHold(plan, from, what)
+            val moments = (from until plan.last().from step 29) + plan.dropLast(1).flatMap { listOf(it.from, it.until - 1) }
+            for (moment in moments) {
+                val said = stepAt(plan, moment).fields
+                assertEquals(ComplicationFields.nextPrayer(feed, moment)?.stable(), said?.stable(), "$what at $moment")
+                assertEquals(ComplicationFields.iqama(feed, moment)?.stable(), said?.iqama?.stable(), "$what, its iqama at $moment")
+            }
+            assertTrue(plan.count { it.fields?.iqama != null } >= 6, "$what has windows")
+        }
+    }
+
+    @Test
+    fun theOtherSourcesPlansKnowNothingOfTheIqama() {
+        for (from in asked) {
+            assertEquals(ComplicationTimelines.day(feed, from), ComplicationTimelines.day(reminded, from), "day from $from")
+            assertEquals(ComplicationTimelines.dial(feed, from), ComplicationTimelines.dial(reminded, from), "dial from $from")
+            assertEquals(ComplicationTimelines.dates(feed, from), ComplicationTimelines.dates(reminded, from), "dates from $from")
+        }
+    }
+
     // ---- The day
 
     @Test
@@ -319,8 +478,19 @@ class ComplicationTimelinesTest {
         )) {
             assertTrue(plan.size in 2..16, "${plan.size} entries")
         }
+        // While the phone rings the iqama, the next prayer's plan has an entry more for each window:
+        // 23 where a window opens every one of its ten periods, and 26 at the most.
+        val tromso = TestFeeds.withIqama(TestFeeds.phone("tromso-may-en"))
+        val sizes = listOf(reminded, lateIsha, TestFeeds.withIqama(TestFeeds.lateMaghribNight())).flatMap { feed ->
+            (at(0, 0, 0)..at(4, 0, 0) step 780).map { ComplicationTimelines.nextPrayer(feed, it).size }
+        } + (tromso.days[1].midnight..tromso.days[2].midnight step 780).map { ComplicationTimelines.nextPrayer(tromso, it).size }
+        assertTrue(sizes.all { it in 2..26 }, "${sizes.max()} entries")
+        assertEquals(23, ComplicationTimelines.nextPrayer(reminded, at(0, 16, 13)).size)
     }
 
-    /** The parts of a period's fields that the system moves on its own: the ring and the countdown. */
-    private fun NextPrayerFields.stable(): NextPrayerFields = copy(countdown = "", progress = 0f)
+    /** The parts of a period's fields that the system moves on its own, the ring and the countdown; and no iqama, which is held apart. */
+    private fun NextPrayerFields.stable(): NextPrayerFields = copy(countdown = "", progress = 0f, iqama = null)
+
+    /** The same parts of a window's: the drain, and the time left in its three forms. */
+    private fun IqamaFields.stable(): IqamaFields = copy(minutes = "", countdown = "", spoken = "", left = 0f)
 }

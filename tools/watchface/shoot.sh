@@ -13,7 +13,8 @@
 # Each picture's line says the emulator's time when it was taken. The clock stays where it was left
 # (automatic time off): tools/watchface/clock.sh auto gives it back to the network. With KEEP_FEED=1
 # the feed already stored is kept (tools/watchface/hijri.sh stores one with a Hijri text of your
-# choosing) rather than replaced by the sample.
+# choosing) rather than replaced by the sample. IQAMA=10 gives the sample an iqama 10 minutes after
+# each adhan (lib.sh store_feed), so that at 16:13 the face counts the seven minutes to Asr's.
 source "$(dirname "$0")/lib.sh"
 need_emulator
 if [ "$#" -lt 3 ]; then

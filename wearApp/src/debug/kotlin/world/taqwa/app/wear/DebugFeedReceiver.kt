@@ -30,6 +30,11 @@ import world.taqwa.app.wear.tile.TileUpdates
  * same days as a Libyan phone on a twelve-hour clock writes them, `ar-sa` a Saudi phone's, and
  * `en12` an English one on twelve hours.
  *
+ * An `iqama` extra opens a window to the iqama after every adhan (the iqama countdown design of 22
+ * December 2026): `--ei iqama 10` stores the sample as a phone sends it whose Iqama reminder rings ten
+ * minutes after each adhan, a Friday's Dhuhr apart, in the sample's own language. At 16:13 the watch
+ * then counts the seven minutes to Asr's iqama. The next broadcast without it takes the iqamas away.
+ *
  * Three more extras show the watch app's states without a usable feed (plan 3 Task 4):
  *
  * - `--ez clear true` forgets everything the store holds (`FeedStore.clear`), holds the sample so
@@ -88,10 +93,18 @@ class DebugFeedReceiver : BroadcastReceiver() {
             return
         }
 
+        // A value of another type reads as 0 here, and is refused with the numbers that are no gap.
+        val iqama = if (intent.hasExtra(EXTRA_IQAMA)) intent.getIntExtra(EXTRA_IQAMA, 0) else null
+        if (iqama != null && iqama < 1) {
+            Log.e(TAG, "$EXTRA_IQAMA must be a whole number of minutes, 1 or more")
+            if (isOrderedBroadcast) setResult(Activity.RESULT_CANCELED, "$EXTRA_IQAMA is not a number of minutes, 1 or more", null)
+            return
+        }
+
         val version = if (intent.hasExtra(EXTRA_VERSION)) intent.getIntExtra(EXTRA_VERSION, 0) else null
         val city = intent.getStringExtra(EXTRA_CITY)
         val store = (context.applicationContext as TaqwaWearApp).feedStore
-        val result = SampleFeed.install(context, store, epoch, name, version, city)
+        val result = SampleFeed.install(context, store, epoch, name, version, city, iqama)
         // The city is not logged: in a debug build it is the developer's own, but no line names a place.
         Log.i(TAG, "The sample feed '$name' for the date of $epoch${version?.let { ", version $it" }.orEmpty()}: $result")
         if (isOrderedBroadcast) {
@@ -99,6 +112,7 @@ class DebugFeedReceiver : BroadcastReceiver() {
                 name.takeIf { it.isNotEmpty() }?.let { "sample $it" },
                 version?.let { "version $it" },
                 city?.let { "a city of ${it.length} characters" },
+                iqama?.let { "an iqama $it min after each adhan" },
             )
             setResult(Activity.RESULT_OK, "$result for epoch $epoch${details.joinToString("") { ", $it" }}", null)
         }
@@ -112,6 +126,7 @@ class DebugFeedReceiver : BroadcastReceiver() {
         const val EXTRA_CLEAR = "clear"
         const val EXTRA_VERSION = "version"
         const val EXTRA_CITY = "city"
+        const val EXTRA_IQAMA = "iqama"
         private const val TAG = "TaqwaDebugFeed"
     }
 }

@@ -78,10 +78,19 @@ wait_until() {
 # Stores the sample feed for the date of epoch seconds $1 through the watch app's debug receiver
 # (named with -n, so the app need not be running, and --include-stopped-packages, so that it also
 # reaches an app just installed or stopped). SAMPLE=<name> stores another of the debug build's
-# samples (SampleFeed.NAMES: en12, ar-ly12, ar-sa) in place of the English 24-hour one.
+# samples (SampleFeed.NAMES: en12, ar-ly12, ar-sa) in place of the English 24-hour one, and
+# IQAMA=<minutes> gives the sample an iqama that long after every adhan, a Friday's Dhuhr apart, so
+# that the face counts to it from the adhan. feed-test.sh is its test.
 store_feed() {
     local extra=()
     if [ -n "${SAMPLE:-}" ]; then extra=(--es sample "$SAMPLE"); fi
+    if [ -n "${IQAMA:-}" ]; then
+        if ! [[ "$IQAMA" =~ ^[1-9][0-9]*$ ]]; then
+            echo "IQAMA='$IQAMA' is not a whole number of minutes, 1 or more" >&2
+            exit 2
+        fi
+        extra+=(--ei iqama "$IQAMA")
+    fi
     wadb shell am broadcast --include-stopped-packages -n "$APP_PACKAGE/$APP_PACKAGE.wear.DebugFeedReceiver" \
         -a "$APP_PACKAGE.wear.DEBUG_FEED" --el epoch "$1" ${extra[@]+"${extra[@]}"} > /dev/null
 }
