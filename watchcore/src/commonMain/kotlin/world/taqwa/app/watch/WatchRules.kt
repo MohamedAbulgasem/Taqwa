@@ -207,9 +207,10 @@ object WatchRules {
      * The window [now] (epoch seconds) is in, from a prayer's adhan to its iqama, or null when it is in
      * none (the iqama countdown design of 22 December 2026). The prayer is the one that began last, as
      * [moment] has it, or the next day's Fajr where that has already come (`begunFajrOfTomorrow`), so
-     * a window that crosses midnight belongs to the same prayer on both sides of it. Its day's iqama counts only while it is ahead of [now], after its own adhan and before the next
-     * start: the phone sends no other ([WatchIqama]), and a watch handed one would count past the
-     * prayer's own time. The window opens at the adhan's own second and is over at the iqama's.
+     * a window that crosses midnight belongs to the same prayer on both sides of it. Its day's iqama
+     * counts only while it is ahead of [now], after its own adhan and before the next start: the
+     * phone sends no other ([WatchIqama]), and a watch handed one would count past the prayer's own
+     * time. The window opens at the adhan's own second and is over at the iqama's.
      *
      * Null in a feed without the words to count in ([WatchUi.iqama]), as every phone's is while its
      * Iqama reminder is off; and wherever [moment] is, so the feed's last start opens no window, since

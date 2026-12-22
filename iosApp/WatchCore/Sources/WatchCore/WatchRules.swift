@@ -128,8 +128,9 @@ enum WatchRules {
     }
 
     /// The window [now] (epoch seconds) is in, from a prayer's adhan to its iqama: of the prayer that
-    /// began last, as `moment` has it, or of the next day's Fajr where that has already come, while its day's iqama is ahead of [now], after its own adhan and
-    /// before the next start. Nil outside one, in a feed without `ui.iqama`, and wherever `moment` is.
+    /// began last, as `moment` has it, or of the next day's Fajr where that has already come, while its
+    /// day's iqama is ahead of [now], after its own adhan and before the next start. Nil outside one,
+    /// in a feed without `ui.iqama`, and wherever `moment` is.
     static func iqama(_ feed: WatchFeed, now: Int64) -> WatchIqamaMoment? {
         guard feed.ui.iqama != nil, let moment = moment(feed, now: now) else { return nil }
         let adhan = begunFajrOfTomorrow(feed, now) ?? moment.previous
