@@ -19,9 +19,10 @@ the face as committed and on faces made wrong on purpose:
   window (docs/superpowers/specs/2026-12-22-iqama-countdown-design.md): drawn() reads watchface.xml
   as the runtime does at a moment (moment(), the mock day's), in every style, direction and digit
   set, awake and always-on, with the wearer's slots empty and filled, and the tests hold what shows;
-- date-fit.py and moon-fit.py find that window's lines to fit in the design's words for English and
+- date-fit.py and moon-fit.py find that window's lines to fit in the phone's words for English and
   Arabic, and fail on words made wrong on purpose: a phrase too long for its box, for the rings or
-  for the Moon's date window, a letter the face lacks, minutes too long to be drawn a size up.
+  for the Moon's date window, a letter the face lacks, minutes too long to be drawn a size up; and
+  on a language with no words for it.
 
 The window's words are drawn in the face's own fonts, so no fonts= is needed, but hb-shape is; the
 glyph counts of the watch's own fonts read the pinned cache (TAQWA_SYSTEM_FONTS,
@@ -847,17 +848,17 @@ class TheSunsRing(unittest.TestCase):
 
 
 class TheWindowsFit(unittest.TestCase):
-    """date-fit.py and moon-fit.py on the iqama's window, in the design's own words for English and Arabic,
+    """date-fit.py and moon-fit.py on the iqama's window, in the phone's own words for English and Arabic,
     which the face's own fonts draw, and in words made wrong on purpose."""
-    WORDS = {"en": dict(label="Iqama", fajr="Fajr iqama", dhuhr="Dhuhr iqama", asr="Asr iqama", maghrib="Maghrib iqama",
-                        isha="Isha iqama"),
-             "ar-LY": dict(label="الإقامة", fajr="إقامة الفجر", dhuhr="إقامة الظهر", asr="إقامة العصر", maghrib="إقامة المغرب",
-                           isha="إقامة العشاء")}
 
     def forms(self, tag, iqama=(), countdown=()):
-        """phone-forms.json's tag with the design's iqama words, some of them or of the countdown's changed."""
-        loc = dict(LOCALES[tag], iqama=dict(self.WORDS[tag], **dict(iqama)))
-        return dict(loc, countdown=dict(loc["countdown"], **dict(countdown)))
+        """phone-forms.json's tag with some of its iqama's words, or of its countdown's, changed."""
+        loc = LOCALES[tag]
+        return dict(loc, iqama=dict(loc["iqama"], **dict(iqama)), countdown=dict(loc["countdown"], **dict(countdown)))
+
+    def without(self, tag):
+        """phone-forms.json's tag as a phone that knows no window writes it."""
+        return {k: v for k, v in LOCALES[tag].items() if k != "iqama"}
 
     def centre(self, **locales):
         return D.iqama_check({tag.replace("_", "-"): loc for tag, loc in locales.items()}, HERE, 7)[0]
@@ -868,7 +869,7 @@ class TheWindowsFit(unittest.TestCase):
     def fails(self, failures, *words):
         self.assertTrue(any(all(w in f for w in words) for f in failures), (words, failures))
 
-    def test_the_designs_words_fit_every_style_awake_to_the_last_minute(self):
+    def test_the_phones_words_fit_every_style_awake_to_the_last_minute(self):
         both = dict(en=self.forms("en"), ar_LY=self.forms("ar-LY"))
         self.assertEqual(self.centre(**both), [])
         self.assertEqual(self.moon(**both), [])
@@ -918,18 +919,13 @@ class TheWindowsFit(unittest.TestCase):
 
     def test_the_moons_phrase_is_counted_with_the_runs_its_joiners_are_for(self):
         runs = MF.curved_runs(MF.font_files(HERE), [], {"en": self.forms("en"), "ar-LY": self.forms("ar-LY")})
-        self.assertIn("MAGHRIB IQAMA", runs[("label", False, "manrope_extrabold")])
-        self.assertIn("إقامة المغرب", runs[("label", True, "noto_bold")])
+        self.assertIn(H.capitals(LOCALES["en"]["iqama"]["maghrib"]), runs[("label", False, "manrope_extrabold")])
+        self.assertIn(LOCALES["ar-LY"]["iqama"]["maghrib"], runs[("label", True, "noto_bold")])
 
-    def test_words_in_some_languages_and_not_in_others_fail(self):
+    def test_a_language_without_the_words_of_a_window_fails(self):
         for check in (self.centre, self.moon):
-            self.fails(check(en=self.forms("en"), ar_LY=LOCALES["ar-LY"]), "ar-LY", "no iqama words")
-
-    def test_forms_of_phones_that_know_no_window_are_not_measured_and_the_run_says_so(self):
-        plain = {tag: {k: v for k, v in LOCALES[tag].items() if k != "iqama"} for tag in ("en", "ar-LY")}
-        for failures, said in (D.iqama_check(plain, HERE, 7), MF.iqama_check(plain, MF.font_files(HERE), 3)):
-            self.assertEqual(failures, [])
-            self.assertIn("no iqama words", " ".join(said))
+            self.fails(check(en=self.forms("en"), ar_LY=self.without("ar-LY")), "ar-LY", "no iqama words")
+            self.fails(check(en=self.without("en"), ar_LY=self.without("ar-LY")), "en", "ar-LY", "no iqama words")
 
 
 if __name__ == "__main__":

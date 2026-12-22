@@ -19,13 +19,12 @@ ARCH_GREGORIAN_STEPS and the boxes' tops):
 - the countdown: each of its four phrases with every hour (1 to 99, the cap) and minute (1 to 59)
   in each digit set, drawn whole in its box on Arch, Ring and Sun;
 - the two lines of the iqama's window, which the face draws from a prayer's adhan to its iqama
-  (face-centre.py IQAMA_WINDOW), in each language whose words for it the file holds: the five
-  phrases in capitals, each at the size its length picks (PHRASE_STEPS), over the minutes left, a
-  size up. Each is drawn whole in its box and min= px or more from Arch's lit stroke, and comes no
-  farther from the face's centre than the same language's everyday countdown does there, under a
-  day, so that Sun's ring and Ring's track stay as clear as they are; and no phrase touches what is
-  under it. A file with the words for some of its languages and not for all fails; one without any
-  has no window to measure, and the run says so.
+  (face-centre.py IQAMA_WINDOW), in each language: the five phrases in capitals, each at the size
+  its length picks (PHRASE_STEPS), over the minutes left, a size up. Each is drawn whole in its box
+  and min= px or more from Arch's lit stroke, and comes no farther from the face's centre than the
+  same language's everyday countdown does there, under a day, so that Sun's ring and Ring's track
+  stay as clear as they are; and no phrase touches what is under it. A file without the words for
+  one of its languages fails.
 
 Drawn whole is hijri-fit.py's rule: the line's width, its letter spacing included, at least 2 px
 under its box's, so that the box's ellipsis, a guard, never cuts it. The box is the same 360 px on
@@ -537,9 +536,7 @@ def iqama_check(locales, sysdir, least):
     phrase and the last minute's words at today's size, keep APART px between their inks. (Of a day's
     1,440 everyday forms the 40 whose boxes come farthest are drawn, so that limit is never too high.)"""
     windows, without = H.iqama_windows(locales)
-    if not windows:
-        return [], ["no iqama words in these forms, so the lines of an iqama's window are not measured"]
-    failures = [H.missing_iqama_words(without)] if without else []
+    failures = H.missing_iqama_words(without)
     said = ["The iqama's window on Arch, Ring and Sun (face-centre.py IQAMA_WINDOW), each language's five phrases and"
             " 59 minutes forms:"]
     everyday, minutes = ({rtl: Line(name, rtl, sysdir) for rtl in (False, True)} for name in ("count", "minutes"))

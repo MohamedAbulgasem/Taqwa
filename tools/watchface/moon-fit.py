@@ -16,12 +16,11 @@ below), and the run fails if one does not fit:
   sent, beside the widest time
   of each clock in each digit set, centred on twelve as the runtime centres it (one TextCircular of
   runs), min= px clear of the date window at three (nine is a plain index since option (d));
-- the iqama's window (face-centre.py IQAMA_WINDOW), in each language whose words for it the forms
-  file holds: its phrase, one run centred on twelve where the prayer line is, min= px clear of the
-  date window; the minutes left, a size up, and the last minute's words at today's size, on their own
-  circle inside the same 124 degrees by min= px at each end; and the phrase and what is under it 2 px
-  apart, ink to ink. A file with the words for some of its languages and not for all fails; one
-  without any has no window to measure, and the run says so;
+- the iqama's window (face-centre.py IQAMA_WINDOW), in each language: its phrase, one run centred on
+  twelve where the prayer line is, min= px clear of the date window; the minutes left, a size up, and
+  the last minute's words at today's size, on their own circle inside the same 124 degrees by min= px
+  at each end; and the phrase and what is under it 2 px apart, ink to ink. A file without the words
+  for one of its languages fails;
 - with a slot filled, the Hijri date's ink stays out of the wearer's slots' boxes (face-centre.py
   SLOT_BOX), where a tap opens a slot, to within a pixel: its deepest descender is counted as if it
   stood at six, the curve's lowest point, so the bound is the most it could reach;
@@ -554,9 +553,9 @@ def iqama_check(locales, fonts, least):
     inside the countdown's path by least px at each end; and the phrase and what is under it at least
     APART px apart, ink to ink."""
     windows, without = H.iqama_windows(locales)
-    if not windows:
-        return [], ["no iqama words in these forms, so the Moon's curves in an iqama's window are not measured"]
-    failures = [H.missing_iqama_words(without)] if without else []
+    if not locales:   # no forms file: the countdowns are the committed samples', which hold no iqama words
+        return [], ["no forms file, so the Moon's curves in an iqama's window are not measured"]
+    failures = H.missing_iqama_words(without)
     said = ["the iqama's window on the Moon (face-centre.py IQAMA_WINDOW), each language's five phrases and 59 minutes forms:"]
     path = COUNT_PATH[1] - COUNT_PATH[0]
     for w in windows:

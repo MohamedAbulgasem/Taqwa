@@ -221,8 +221,9 @@ def iqama_windows(locales):
 
 
 def missing_iqama_words(without):
-    """What a fit tool says of forms that hold the window's words for some languages and not for all."""
-    return "%s: no iqama words, and other languages have them" % ", ".join(without)
+    """What is wrong with forms that lack the window's words for the tags of without: every phone has them
+    (shared's FaceFormsTest), and what is not measured might not fit."""
+    return ["%s: no iqama words, so an iqama's window is not measured" % ", ".join(without)] if without else []
 
 
 def window_lengths(window, long):
