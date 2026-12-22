@@ -1019,12 +1019,22 @@ class CityNamesBundleTest {
             "fa" to mapOf(
                 1279134 to "اکبرپور امبدکار نگار", // Akbarpur, Ambedkar Nagar
                 1279135 to "اکبرپور کانپور دیهات", // Akbarpur, Kanpur Dehat
+                2867838 to "مولهایم آن در رور", // Mülheim an der Ruhr
+                8593865 to "مولهایم", // Mülheim, a part of Cologne
             ),
             "hi" to mapOf(
                 1275701 to "विजयपुरा", // Vijayapura, once Bijapur
                 1462711 to "विजयपुरा देवनहल्ली", // Vijayapura, by Bangalore, in the taluk of Devanahalli
                 1258599 to "रामपुर", // Rampur
                 1258598 to "रामपुर मनिहारान", // Rampur Maniharan
+                1258868 to "राजगढ़ चूरू", // Rajgarh, Churu
+                1258869 to "राजगढ़", // Rajgarh, Alwar
+                1256705 to "शाहपुरा जयपुर", // Shahpura, Jaipur
+                1256706 to "शाहपुरा", // Shahpura, Bhilwara
+                1258674 to "रामगढ़ शेखावाटी", // Ramgarh Shekhawati; the smaller had this name
+                1258677 to "दांता रामगढ़", // Danta Ramgarh
+                2647261 to "हेज़ हिलिंगडन", // Hayes, Hillingdon
+                2647262 to "हेज़", // Hayes, Bromley
             ),
         )
 
