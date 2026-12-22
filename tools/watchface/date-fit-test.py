@@ -14,17 +14,26 @@ the face as committed and on faces made wrong on purpose:
   face words go in English (FaceScript.IN_ENGLISH) is measured as English's; and, where the pinned
   fonts are in the cache, Devanagari's prayer names and months shape into as many glyphs as their
   characters or fewer, as Ruling 37 asks of a run on the Moon's curves, where Bengali's o-kar does
-  not.
+  not;
+- from a prayer's adhan to its iqama, for a phone whose Iqama reminder is on, the face shows the
+  window (docs/superpowers/specs/2026-12-22-iqama-countdown-design.md): drawn() reads watchface.xml
+  as the runtime does at a moment (moment(), the mock day's), in every style, direction and digit
+  set, awake and always-on, with the wearer's slots empty and filled, and the tests hold what shows.
 
 No font is drawn here, so no fonts= is needed; the glyph counts read the pinned cache
 (TAQWA_SYSTEM_FONTS, tools/watchface/get-system-fonts.sh) and hb-shape, and are skipped without them.
 """
+import collections
 import importlib.util
+import itertools
 import json
+import math
 import os
+import re
 import shutil
 import tempfile
 import unittest
+import xml.etree.ElementTree as ET
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 _spec = importlib.util.spec_from_file_location("date_fit", os.path.join(HERE, "date-fit.py"))
@@ -260,6 +269,433 @@ class TheWatchsOwnFonts(unittest.TestCase):
         self.assertEqual(MF.shaped_glyphs(fonts["devanagari_extrabold"], [fajr]), [2])
         dhuhr = MF.names("BENGALI")[1]
         self.assertGreater(MF.shaped_glyphs(fonts["bengali_extrabold"], [dhuhr])[0], len(dhuhr))
+
+
+# ---- The face at a moment, as the runtime draws it
+
+_FACE_TOKEN = re.compile(r'\s*("[^"]*"|\[[A-Za-z0-9_.]+\]|\d+(?:\.\d+)?|[A-Za-z]+|<=|>=|==|!=|&&|\|\||[-+*/%<>!?:(),])')
+_FACE_LEVELS = (("||",), ("&&",), ("==", "!="), ("<", "<=", ">", ">="), ("+", "-"), ("*", "/", "%"))
+
+
+def _same_kind(a, b):
+    if isinstance(a, str) != isinstance(b, str):
+        raise ValueError("compares %r with %r" % (a, b))
+    return a == b
+
+
+_FACE_OPS = {"||": lambda a, b: bool(a() or b()), "&&": lambda a, b: bool(a() and b()),
+             "==": lambda a, b: _same_kind(a(), b()), "!=": lambda a, b: not _same_kind(a(), b()),
+             "<": lambda a, b: a() < b(), "<=": lambda a, b: a() <= b(), ">": lambda a, b: a() > b(), ">=": lambda a, b: a() >= b(),
+             "+": lambda a, b: a() + b(), "-": lambda a, b: a() - b(), "*": lambda a, b: a() * b(), "/": lambda a, b: a() / b(),
+             "%": lambda a, b: math.fmod(a(), b())}
+_FACE_CALLS = {"textLength": lambda s: float(len(s)), "subText": lambda s, a, b: s[int(a):int(b)], "floor": lambda n: float(math.floor(n)),
+               "abs": abs, "clamp": lambda v, low, high: min(max(v, low), high)}
+
+
+def value(expression, sources):
+    """What one of the face's expressions gives with sources for its data ({"[MINUTE]": 13.0, ...}): a
+    number, a truth or a text. The whole of the language the face uses; a source it is not given, and
+    a text compared with a number, raise."""
+    toks, i = [], 0
+    while expression[i:].strip():
+        m = _FACE_TOKEN.match(expression, i)
+        if not m:
+            raise ValueError("cannot read %r" % expression[i:i + 40])
+        toks.append(m.group(1))
+        i = m.end()
+    toks.append(None)
+    at = [0]
+
+    def take(want=None):
+        tok = toks[at[0]]
+        if want is not None and tok != want:
+            raise ValueError("%r: wanted %s, found %s" % (expression, want, tok))
+        at[0] += 1
+        return tok
+
+    def primary():
+        tok = take()
+        if tok in ("-", "!"):
+            inner = primary()
+            return (lambda: -inner()) if tok == "-" else (lambda: not inner())
+        if tok == "(":
+            inner = ternary()
+            take(")")
+            return inner
+        if tok in _FACE_CALLS:
+            take("(")
+            args = [ternary()]
+            while toks[at[0]] == ",":
+                take()
+                args.append(ternary())
+            take(")")
+            return lambda: _FACE_CALLS[tok](*(a() for a in args))
+        if tok[0] == '"':
+            return lambda: tok[1:-1]
+        if tok[0] == "[":
+            return lambda: sources[tok]
+        return lambda n=float(tok): n
+
+    def level(n=0):
+        if n == len(_FACE_LEVELS):
+            return primary()
+        left = level(n + 1)
+        while toks[at[0]] in _FACE_LEVELS[n]:
+            left = (lambda op, a, b: lambda: _FACE_OPS[op](a, b))(take(), left, level(n + 1))
+        return left
+
+    def ternary():
+        test = level()
+        if toks[at[0]] != "?":
+            return test
+        take()
+        yes = ternary()
+        take(":")
+        no = ternary()
+        return lambda: yes() if test() else no()
+
+    out = ternary()
+    if toks[at[0]] is not None:
+        raise ValueError("%r goes on after %s" % (expression, toks[at[0]]))
+    return out()
+
+
+class Drawn(collections.namedtuple("Drawn", "part alpha angle groups sources")):
+    """One part of the face that shows at a moment: its element, how lit it is (its alpha times its
+    Groups', 0 to 1), how far its Groups turn it together and which they are, each by its name with
+    its own turn (degrees), and what its expressions read."""
+
+    def get(self, target, element=None):
+        """target of the part (or of an element inside it) at this moment: its Transform's value where it has one."""
+        element = self.part if element is None else element
+        moved = [t for t in element.findall("Transform") if t.get("target") == target]
+        return float(value(moved[0].get("value"), self.sources)) if moved else float(element.get(target))
+
+    def reads(self):
+        """The data the part's words are."""
+        return [p.get("expression") for p in self.part.iter("Parameter")]
+
+    def words(self):
+        return [value(p, self.sources) for p in self.reads()]
+
+    def font(self):
+        """The part's one Font (family, size, colour, letterSpacing), for a part of one voice."""
+        (font,) = self.part.iter("Font")
+        return font.get("family"), float(font.get("size")), font.get("color"), font.get("letterSpacing")
+
+    def baseline(self):
+        """The line of a straight PartText of one Font: its box's middle and what the font's metrics add."""
+        family, size, _, _ = self.font()
+        return self.get("y") + float(self.part.get("height")) / 2 + D.FC.baseline_below_middle([(family, size)])[0]
+
+
+def drawn(sources, ambient=False, path=D.FC.FACE_XML):
+    """Every part the face at path shows with sources, awake or always-on, in the order it draws them: a
+    Condition takes its first Compare that holds or its Default, a slot its data's Complication, a
+    Group's and a part's alpha its Transform's value, or always-on its AMBIENT Variant's (never both
+    on one element: Ruling 25)."""
+    out = []
+
+    def alpha_of(el, names):
+        moved = [t.get("value") for t in el.findall("Transform") if t.get("target") == "alpha"]
+        aod = [v.get("value") for v in el.findall("Variant") if v.get("target") == "alpha"]
+        if moved and aod:
+            raise ValueError("%s: a Transform and a Variant both set the alpha of one element" % (el.get("name") or el.tag))
+        if ambient and aod:
+            return float(aod[0]) / 255
+        return float(value(moved[0], names)) / 255 if moved else float(el.get("alpha", 255)) / 255
+
+    def walk(el, alpha, angle, groups, names):
+        for child in el:
+            if child.tag == "Condition":
+                said = {e.get("name"): e.text for e in child.find("Expressions")}
+                taken = [c for c in child.findall("Compare") if value(said[c.get("expression")], names)] or child.findall("Default")
+                if taken:
+                    walk(taken[0], alpha, angle, groups, names)
+            elif child.tag == "ComplicationSlot":
+                slot = "[COMPLICATION.%s." % child.get("slotId")
+                own = dict(names, **{k.replace(slot, "[COMPLICATION."): v for k, v in names.items() if k.startswith(slot)})
+                for body in child.findall("Complication"):
+                    if body.get("type") == own["[COMPLICATION.TYPE]"]:
+                        walk(body, alpha, angle, groups, own)
+            elif child.tag == "Group" or child.tag.startswith("Part"):
+                lit = alpha * alpha_of(child, names)
+                if lit <= 0:
+                    continue
+                if child.tag == "Group":
+                    turns = [float(value(t.get("value"), names)) for t in child.findall("Transform") if t.get("target") == "angle"]
+                    walk(child, lit, angle + sum(turns), dict(groups, **{child.get("name"): sum(turns)}), names)
+                else:
+                    out.append(Drawn(child, lit, angle, groups, names))
+
+    walk(ET.parse(path).getroot().find("Scene"), 1.0, 0.0, {}, sources)
+    return out
+
+
+# The mock day, minutes from its Dhuhr (12:33), and the iqama ten minutes after Asr's adhan.
+FAJR, SUNRISE, ASR, MAGHRIB, ISHA, MIDNIGHT = -480, -392, 217, 391, 471, -753
+WESTERN, ARABIC_INDIC = "0123456789", "٠١٢٣٤٥٦٧٨٩"
+STYLES = ("arch", "ring", "sun", "moon")
+CENTRE = ("arch", "ring", "sun")
+# (right to left, the phone's digits)
+WRITING = ((False, WESTERN), (True, WESTERN), (True, ARABIC_INDIC))
+
+
+def moment(style="ring", rtl=False, digits=WESTERN, slots=False, at=16 * 3600 + 13 * 60 + 30, start=ASR, end=MAGHRIB, iqama=None,
+           count=None, late=0.0, **more):
+    """What the face reads at the second at of the mock day, in the period from start to end (minutes from
+    Dhuhr); with iqama, the minutes from the adhan to its iqama, inside its window, as :wearApp's
+    next-prayer source sends it: slot 0's three numbers 10,000 up, its value running back from the
+    iqama to the adhan, titled IQAMA, and the phrase over the minutes in slot 6. late: how many
+    minutes behind the ranged value is, as always-on it is one."""
+    now = at / 60.0 - (12 * 60 + 33)
+    said = {"title": "MAGHRIB", "text": "19:04", "label": "MAGHRIB", "count": "in 2 h 50 min"}
+    low, high, here = start, end, now - late
+    if iqama is not None:
+        low, high = start + 10000, start + iqama + 10000
+        here = low + high - (now - late + 10000)
+        said = {"title": "IQAMA", "text": "6 min", "label": "ASR IQAMA", "count": "in 6 min"}
+    if count is not None:
+        said["count"] = count
+    pack = lambda a, b, step: float((a + 1440 + step) * 4096 + b + 1440)
+    out = {
+        "[CONFIGURATION.style]": style, "[SECONDS_IN_DAY]": float(at), "[MINUTE]": float(at // 60 % 60),
+        "[HOUR_0_23]": float(at // 3600), "[HOUR_0_11]": float(at // 3600 % 12), "[HOUR_1_12]": float((at // 3600 + 11) % 12 + 1),
+        "[IS_24_HOUR_MODE]": 1.0, "[AMPM_STATE]": float(at >= 43200), "[AMPM_STRING]": "PM",
+        "[COMPLICATION.0.TYPE]": "RANGED_VALUE", "[COMPLICATION.0.TITLE]": said["title"], "[COMPLICATION.0.TEXT]": said["text"],
+        "[COMPLICATION.0.RANGED_VALUE_MIN]": float(low), "[COMPLICATION.0.RANGED_VALUE_MAX]": float(high),
+        "[COMPLICATION.0.RANGED_VALUE_VALUE]": float(min(max(here, low), high)),
+        "[COMPLICATION.1.TYPE]": "WEIGHTED_ELEMENTS",
+        "[COMPLICATION.2.TYPE]": "LONG_TEXT", "[COMPLICATION.2.TITLE]": "6 Jumada al-Ula", "[COMPLICATION.2.TEXT]": "SUN 18 OCT",
+        "[COMPLICATION.3.TYPE]": "SHORT_TEXT", "[COMPLICATION.3.TITLE]": "SUN", "[COMPLICATION.3.TEXT]": "18",
+        "[COMPLICATION.4.TYPE]": "SHORT_TEXT" if slots else "EMPTY", "[COMPLICATION.4.TEXT]": "72%",
+        "[COMPLICATION.5.TYPE]": "SHORT_TEXT" if slots else "EMPTY", "[COMPLICATION.5.TEXT]": "4,210",
+        "[COMPLICATION.6.TYPE]": "LONG_TEXT", "[COMPLICATION.6.TITLE]": said["label"], "[COMPLICATION.6.TEXT]": said["count"],
+        "[COMPLICATION.7.TYPE]": "RANGED_VALUE",
+        "[COMPLICATION.7.TITLE]": ("R" if rtl else "L") + "2" + ("A" if digits == ARABIC_INDIC else "L") + "AM", "[COMPLICATION.7.TEXT]": digits + "PM",
+        "[COMPLICATION.7.RANGED_VALUE_MIN]": pack(MIDNIGHT, FAJR, 0), "[COMPLICATION.7.RANGED_VALUE_VALUE]": pack(SUNRISE, MAGHRIB, 1),
+        "[COMPLICATION.7.RANGED_VALUE_MAX]": pack(ASR, ISHA, 2),
+    }
+    out.update(more)
+    return out
+
+
+ACCENT, INK, MIST = "[CONFIGURATION.accent.0]", "#FF" + D.FC.INK, "#FF" + D.FC.MIST
+# What the face's lines read: the everyday prayer line slot 0's title and text, inside slot 0, and the
+# window's phrase slot 6's title; the countdown slot 6's text in both.
+LABEL, TIME = "[COMPLICATION.TITLE]", "[COMPLICATION.TEXT]"
+PHRASE, COUNT = "[COMPLICATION.6.TITLE]", "[COMPLICATION.6.TEXT]"
+SOON = "in under a minute"
+
+
+def reading(parts, source, slot=None):
+    """The texts among parts whose words read source (inside slot, for a source read without its number)."""
+    return [p for p in parts if source in p.reads()
+            and (slot is None or p.sources.get("[COMPLICATION.TYPE]") == p.sources["[COMPLICATION.%d.TYPE]" % slot]
+                 and p.sources.get("[COMPLICATION.TITLE]") == p.sources["[COMPLICATION.%d.TITLE]" % slot])]
+
+
+def everywhere(styles=STYLES):
+    for style, (rtl, digits), slots, ambient in itertools.product(styles, WRITING, (False, True), (False, True)):
+        yield dict(style=style, rtl=rtl, digits=digits, slots=slots), ambient
+
+
+class TheReaderOfTheFace(unittest.TestCase):
+    """value() and drawn(): the face's expressions and its tree, as the runtime reads them."""
+
+    def test_the_language_the_face_uses(self):
+        names = {"[MINUTE]": 13.0, "[CONFIGURATION.style]": "ring", TEXT: "in 6 min"}
+        self.assertEqual(value("(([MINUTE] * 60 + 30) % 3600) / 10", names), 81.0)
+        self.assertEqual(value('[CONFIGURATION.style] == "ring" ? 1 + 2 * 3 : 0', names), 7.0)
+        self.assertEqual(value("(textLength(%s) < 14 && !([MINUTE] >= 14)) ? 255 : 0" % TEXT, names), 255.0)
+        self.assertEqual(value("clamp(floor(9000 / 4096) - 5, 0, 9) + abs(0 - 2)", names), 2.0)
+
+    def test_what_it_cannot_read_fails(self):
+        for expression in ("[HOUR]", "%s == 5" % TEXT, "1 +", "clamp(1, 2", "1 2"):
+            with self.subTest(expression=expression):
+                with self.assertRaises((ValueError, KeyError, TypeError)):
+                    value(expression, {TEXT: "18"})
+
+    def test_a_condition_of_the_face_never_reads_data(self):
+        for said in ET.parse(D.FC.FACE_XML).getroot().iter("Expression"):
+            self.assertNotIn("COMPLICATION", said.text)
+
+    def test_a_transform_and_a_variant_never_set_one_alpha(self):
+        for el in ET.parse(D.FC.FACE_XML).getroot().iter():
+            set_by = [tag for tag in ("Transform", "Variant") if any(e.get("target") == "alpha" for e in el.findall(tag))]
+            self.assertLess(len(set_by), 2, el.get("name") or el.tag)
+
+
+class TheWindowsLines(unittest.TestCase):
+    """From the adhan to the iqama the prayer line is one phrase in the accent, and the countdown goes
+    from mist to ink, one size up while it has fewer than 14 characters; and in every other minute the
+    face is what it was."""
+
+    def test_outside_a_window_the_prayer_and_its_time_show_once_over_the_countdown_in_mist(self):
+        for case, ambient in everywhere():
+            with self.subTest(ambient=ambient, **case):
+                parts = drawn(moment(**case), ambient)
+                line = reading(parts, LABEL, 0)
+                self.assertEqual([p.words() for p in line], [["19:04", "MAGHRIB"] if case["rtl"] else ["MAGHRIB", "19:04"]] * 2)
+                self.assertEqual(len({tuple(p.groups) for p in line}), 1, "the two copies of one line")
+                self.assertEqual(reading(parts, PHRASE), [])
+                (count,) = reading(parts, COUNT)
+                self.assertEqual(count.font()[2], MIST)
+
+    def test_in_a_window_the_phrase_shows_once_in_the_accent_and_the_everyday_line_not_at_all(self):
+        for case, ambient in everywhere():
+            with self.subTest(ambient=ambient, **case):
+                parts = drawn(moment(iqama=10, **case), ambient)
+                self.assertEqual(reading(parts, LABEL, 0) + reading(parts, TIME, 0), [])
+                (phrase,) = reading(parts, PHRASE)
+                self.assertEqual(phrase.words(), ["ASR IQAMA"])
+                self.assertEqual(phrase.font()[2], ACCENT)
+                self.assertAlmostEqual(phrase.alpha, 179 / 255 if ambient else 1)
+
+    def test_in_a_window_the_countdown_shows_once_in_ink_always_on_at_mists_level(self):
+        for case, ambient in everywhere():
+            for words in ("in 6 min", SOON):
+                with self.subTest(ambient=ambient, words=words, **case):
+                    (count,) = reading(drawn(moment(iqama=10, count=words, **case), ambient), COUNT)
+                    self.assertEqual(count.words(), [words])
+                    self.assertEqual(count.font()[2], INK)
+                    self.assertAlmostEqual(count.alpha, 151 / 255 if ambient else 1)
+
+    def test_the_countdown_is_one_size_up_under_fourteen_characters_and_at_todays_size_from_there(self):
+        larger = {"moon": (12.5, 13.5)}
+        for case, ambient in everywhere():
+            today = reading(drawn(moment(**case), ambient), COUNT)[0].font()
+            self.assertEqual(today[1], ((11, 12) if case["style"] == "moon" else (12, 12.5))[case["rtl"]] * K)
+            for words, size in (("in 30 min", larger.get(case["style"], (13.5, 14))[case["rtl"]] * K), ("x" * 13, larger.get(case["style"], (13.5, 14))[case["rtl"]] * K),
+                                ("x" * 14, today[1]), (SOON, today[1])):
+                with self.subTest(ambient=ambient, words=words, **case):
+                    (count,) = reading(drawn(moment(iqama=10, count=words, **case), ambient), COUNT)
+                    self.assertEqual((count.font()[0], count.font()[1]), (today[0], size))
+
+    def test_on_the_centre_the_phrase_is_the_labels_font_on_the_prayer_lines_own_baseline(self):
+        for case, ambient in everywhere(CENTRE):
+            with self.subTest(ambient=ambient, **case):
+                (phrase,) = reading(drawn(moment(iqama=10, **case), ambient), PHRASE)
+                label = next(f for f in reading(drawn(moment(**case), ambient), LABEL, 0)[0].part.iter("Font") if f.get("color") == ACCENT)
+                self.assertEqual(phrase.font(), (label.get("family"), float(label.get("size")), ACCENT, label.get("letterSpacing")))
+                everyday = reading(drawn(moment(**case), ambient), LABEL, 0)[0]
+                below = D.FC.baseline_below_middle([(label.get("family"), float(label.get("size")))])[0]
+                self.assertAlmostEqual(phrase.baseline(), everyday.get("y") + float(everyday.part.get("height")) / 2 + below)
+
+    def test_on_the_centre_the_countdown_keeps_its_baseline_in_a_box_as_tall_as_its_letters(self):
+        for case, ambient in everywhere(CENTRE):
+            today = reading(drawn(moment(**case), ambient), COUNT)[0]
+            for words in ("in 6 min", SOON):
+                with self.subTest(ambient=ambient, words=words, **case):
+                    (count,) = reading(drawn(moment(iqama=10, count=words, **case), ambient), COUNT)
+                    self.assertLess(abs(count.baseline() - today.baseline()), 0.5)
+                    family, size, _, _ = count.font()
+                    self.assertGreaterEqual(float(count.part.get("height")), D.FC.baseline_below_middle([(family, size)])[1])
+                    self.assertEqual((count.part.get("x"), count.part.get("width")), (today.part.get("x"), today.part.get("width")))
+
+    def test_a_slot_with_no_data_or_a_step_behind_shows_no_window(self):
+        for style in STYLES:
+            with self.subTest(style=style, slot="0 is empty"):
+                parts = drawn(moment(style, iqama=10, **{"[COMPLICATION.0.TYPE]": "EMPTY"}))
+                self.assertEqual(reading(parts, PHRASE) + reading(parts, LABEL, 0), [])
+                self.assertEqual(reading(parts, COUNT)[0].font()[2], MIST)
+            with self.subTest(style=style, slot="6 is empty"):
+                parts = drawn(moment(style, iqama=10, **{"[COMPLICATION.6.TYPE]": "EMPTY"}))
+                self.assertEqual(reading(parts, PHRASE) + reading(parts, COUNT) + reading(parts, LABEL, 0), [])
+            with self.subTest(style=style, slot="0 is still the prayer's"):
+                parts = drawn(moment(style, **{PHRASE: "ASR IQAMA", COUNT: "in 6 min"}))
+                self.assertEqual(reading(parts, PHRASE), [])
+                self.assertEqual(reading(parts, LABEL, 0)[0].words(), ["MAGHRIB", "19:04"])
+                self.assertEqual(reading(parts, COUNT)[0].font()[2], MIST)
+
+    def test_no_period_of_the_day_reads_as_a_window(self):
+        for start, end in ((-2880, -1500), (ISHA - 1440, FAJR), (FAJR, SUNRISE), (ISHA, FAJR + 1440), (1500, 2880), (4999, 5009)):
+            with self.subTest(start=start):
+                self.assertEqual(reading(drawn(moment(start=start, end=end)), PHRASE), [])
+
+
+class TheMoonsBezel(unittest.TestCase):
+    """In a window the Moon's chapter arc counts on the minute hand's scale, 6 degrees a minute, from the
+    minute hand to the iqama's minute, where its pointer sits: so the hand walks into the pointer. The
+    faint arc behind the hour hand, which belongs to the hour's scale, rests."""
+    IQAMA = 120.0   # 16:20, at the 20th minute
+
+    def arcs(self, sources, ambient=False):
+        """The chapter ring's arcs that show, as (from, to, thickness in units, alpha), degrees from twelve."""
+        out = []
+        for part in drawn(sources, ambient):
+            for arc in part.part.iter("Arc"):
+                if float(arc.get("width")) == 2 * 96.6 * K:
+                    out.append((part.get("startAngle", arc), part.get("endAngle", arc),
+                                round(float(arc.find("Stroke").get("thickness")) / K, 2), round(part.alpha, 2)))
+        return out
+
+    def pointer(self, sources, ambient=False):
+        (part,) = [p for p in drawn(sources, ambient) if any(i.get("resource") == "moon_pointer" for i in p.part.iter("Image"))]
+        return part.angle
+
+    def test_outside_a_window_the_arc_runs_from_the_hour_hand_to_the_prayer_and_the_faint_one_behind_it(self):
+        now = moment("moon", at=14 * 3600 + 58 * 60, start=0, end=ASR)   # Dhuhr 12:33 to Asr 16:10
+        self.assertEqual(self.arcs(now), [(16.5, 89.0, 1.4, 0.3), (89.0, 125.0, 2.8, 1.0)])
+        self.assertEqual(self.arcs(now, ambient=True), [(16.5, 89.0, 1.0, 0.22), (89.0, 125.0, 1.6, 0.6)])
+        self.assertEqual(self.pointer(now), 125.0)
+
+    def test_in_a_window_the_arc_runs_from_the_minute_hand_to_the_iqamas_minute(self):
+        for at, hand in ((16 * 3600 + 600, 60.0), (16 * 3600 + 13 * 60 + 30, 81.0), (16 * 3600 + 19 * 60 + 59, 119.9)):
+            for ambient, (thick, alpha) in ((False, (2.8, 1.0)), (True, (1.6, 0.6))):
+                with self.subTest(at=at, ambient=ambient):
+                    now = moment("moon", at=at, iqama=10)
+                    ((start, end, thickness, lit),) = self.arcs(now, ambient)   # and no faint arc
+                    self.assertAlmostEqual(start, hand)
+                    self.assertAlmostEqual(end, self.IQAMA)
+                    self.assertEqual((thickness, lit), (thick, alpha))
+                    self.assertAlmostEqual(self.pointer(now, ambient), self.IQAMA)
+
+    def test_at_the_iqama_the_arc_is_gone_and_not_a_full_ring(self):
+        # a clockwise arc whose end is a hair behind its start is drawn as a turn: the two are one number
+        for at in (16 * 3600 + 20 * 60, 16 * 3600 + 20 * 60 + 2):   # and for a switch two seconds late
+            ((start, end, _, _),) = self.arcs(moment("moon", at=at, iqama=10))
+            self.assertEqual(start, end)
+
+    def test_it_is_never_more_than_a_turn(self):
+        ((start, end, _, _),) = self.arcs(moment("moon", at=16 * 3600 + 600, iqama=90))
+        self.assertAlmostEqual(end - start, 359)
+
+    def test_always_on_a_minute_behind_it_points_past_the_iqama_and_never_before_it(self):
+        now = moment("moon", at=16 * 3600 + 14 * 60, iqama=10, late=1.0)
+        self.assertAlmostEqual(self.pointer(now, ambient=True), self.IQAMA + 6)
+
+    def test_it_leaves_the_watchs_own_minute_hand_wherever_its_zone_puts_it(self):
+        now = moment("moon", at=16 * 3600 + 13 * 60 + 30, iqama=10)
+        now["[SECONDS_IN_DAY]"] += 5400 + 3600 * 2   # a watch three hours and a half ahead
+        ((start, end, _, _),) = self.arcs(now)
+        self.assertAlmostEqual(start, (81.0 + 180) % 360)
+        self.assertAlmostEqual(end - start, 39.0)
+
+    def test_the_phrase_is_curved_in_the_names_font_on_its_baseline_centred_on_twelve_with_its_joiners(self):
+        for rtl, digits in WRITING:
+            with self.subTest(rtl=rtl, digits=digits):
+                (phrase,) = reading(drawn(moment("moon", rtl, digits, iqama=10)), PHRASE)
+                label = next(f for f in reading(drawn(moment("moon", rtl, digits)), LABEL, 0)[0].part.iter("Font") if f.get("color") == ACCENT)
+                self.assertEqual(phrase.font(), (label.get("family"), float(label.get("size")), ACCENT, label.get("letterSpacing")))
+                (curve,) = phrase.part.iter("TextCircular")
+                self.assertAlmostEqual(float(curve.get("width")) / 2,
+                                       MF.M.R_PRAYER + MF.M.RUN_LIFT[(rtl, "phrase")] * float(label.get("size")), 3)
+                self.assertEqual((curve.get("startAngle"), curve.get("endAngle"), curve.get("align")), ("-90", "90", "CENTER"))
+                (template,) = curve.iter("Template")
+                self.assertEqual(template.text, MF.M.PAD + "%s" if rtl else "%s" + MF.M.PAD)
+
+    def test_the_windows_countdown_is_further_in_than_the_everyday_one_on_one_baseline_at_both_sizes(self):
+        def baseline(rtl, digits, **more):
+            (count,) = reading(drawn(moment("moon", rtl, digits, **more)), COUNT)
+            (curve,) = count.part.iter("TextCircular")
+            return round(float(curve.get("width")) / 2 - MF.M.LIFT * count.font()[1], 2)
+
+        for rtl, digits in WRITING:
+            with self.subTest(rtl=rtl, digits=digits):
+                window = {baseline(rtl, digits, iqama=10, count=words) for words in ("in 6 min", SOON)}
+                self.assertEqual(window, {round((46.5 if rtl else 50) * K, 2)})
+                self.assertEqual(baseline(rtl, digits), round(52.5 * K, 2))
 
 
 if __name__ == "__main__":

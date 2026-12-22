@@ -29,6 +29,13 @@ carry (ComplicationFields.faceSettings in :wearApp; the expressions below read t
 With no feed stored, slot 7 has no data: the face then writes its clock as the watch does (its own
 12 or 24 hours and markers, Western digits), left to right.
 
+From a prayer's adhan to its iqama, for a phone whose Iqama reminder is on, the face counts to the
+iqama (docs/superpowers/specs/2026-12-22-iqama-countdown-design.md; IQAMA_WINDOW below): the prayer
+line gives way to one phrase in the accent, "ASR IQAMA", and the countdown under it, now to the
+iqama, goes from mist to ink and one size up (its last minute's longer words at today's size). Both
+are slot 6's, its title and its text, and are drawn beside the countdown. Nothing else of the centre
+moves, and in every other minute it is what it was.
+
 The wearer's slots (spec 3.2) are two along the bottom on every style: on Arch, Ring and Sun at
 faces.js's userComps places, and on the Moon curved along its bottom between the five and seven
 o'clock indices (option (d), Mohamed's choice of 23 October; tools/face-moon.py moon_slot() draws
@@ -102,6 +109,28 @@ def digit(n):
 
 
 ARCH = '[CONFIGURATION.style] == "arch"'
+
+# ---- The iqama's window, from slot 0
+#
+# Inside a window :wearApp's next-prayer source sends slot 0 the range from the adhan to the iqama and
+# a value that runs back from the iqama to the adhan, so that every share the face draws drains,
+# titled IQAMA. It raises the three numbers by WINDOW_MARK (its ComplicationFields.WINDOW_MARK), and
+# that is how the face knows a window: any other range is a prayer's period in minutes from the
+# date's Dhuhr, within a day or so of 0, so none starts at WINDOW_FROM or above. It is one slot and one
+# comparison of numbers: slot 0's title against slot 6's would also differ while one of the two is
+# empty or a step behind, and show a window to someone who asked for none. It switches an alpha or a
+# value, never a Condition (the face header). tools/face-moon.py and tools/face-sun.py read it too.
+WINDOW_MARK, WINDOW_FROM = 10000, 5000
+IQAMA_WINDOW = '([COMPLICATION.0.TYPE] == "RANGED_VALUE" && [COMPLICATION.0.RANGED_VALUE_MIN] >= %d)' % WINDOW_FROM
+# The same in slot 0's own Complication, where its data has no slot number.
+IQAMA_WINDOW_HERE = "([COMPLICATION.RANGED_VALUE_MIN] >= %d)" % WINDOW_FROM
+# The window's countdown is one size up while it has fewer characters than this, as every minutes form
+# the phones write has (12 at the most), and at today's size from there, as every under-a-minute form
+# is (16 at the least): one size up those would touch Sun's and Ring's rings in Indonesian, Urdu and
+# Bengali. The fit tools hold every language's forms to both (tools/watchface/date-fit.py, moon-fit.py).
+WINDOW_LONG = 14
+WINDOW_COUNTS = (("larger", "textLength([COMPLICATION.6.TEXT]) < %d" % WINDOW_LONG),
+                 ("today", "textLength([COMPLICATION.6.TEXT]) >= %d" % WINDOW_LONG))
 
 # A wearer's slot is filled when it has data of a type it draws.
 USER_TYPES = ["SHORT_TEXT", "RANGED_VALUE", "GOAL_PROGRESS", "MONOCHROMATIC_IMAGE", "SMALL_IMAGE"]
@@ -342,9 +371,7 @@ def prayer(ind):
     out = ""
     for rtl in (False, True):
         for arab in (False, True):
-            label_family = "noto_sans_arabic_subset_v2_bold" if rtl else "manrope_extrabold"
-            label_size = (13 if rtl else 11.5) * K
-            label_ls = None if rtl else 1.3 / 11.5
+            label_family, label_size, label_ls = CENTRE_LINE_FONT["phrase"][rtl]
             time_family = "noto_sans_arabic_subset_v2_semibold" if arab else "manrope_semibold"
             time_size = 13.5 * K
 
@@ -365,12 +392,13 @@ def prayer(ind):
                         lay = LAYOUT_COMPS if comps else LAYOUT
                         tops[(style, comps)], h = box_for(lay[style]["p"] * K, line, which=which)
                 body += part_text((0, tops[("ring", False)], 450, h), runs(*colours), i3, aod=aod, y=follow(tops))
-            show = "%s%s && %s%s" % ("" if rtl else "!", RTL, "" if arab else "!", ARAB_NUMS)
+            show = "%s%s && %s%s && !%s" % ("" if rtl else "!", RTL, "" if arab else "!", ARAB_NUMS, IQAMA_WINDOW_HERE)
             out += group("prayer_%s_%s" % ("rtl" if rtl else "ltr", "arab" if arab else "latn"), body, i2, show=show)
     head = ("%s<!-- the prayer line: the label in the accent (tracked capitals in Latin), then the time, one Text of\n"
             "%s     runs the runtime centres as a whole, drawn twice (the label's copy and the time's), each copy\n"
             "%s     put where its own run sits on the line and dimmed to its own level always-on; right to left\n"
-            "%s     the time is on the left. One of the four shows, by the phone's direction and digits. -->\n" % ((i2,) * 4))
+            "%s     the time is on the left. One of the four shows, by the phone's direction and digits, and none\n"
+            "%s     from an adhan to its iqama, when slot 6's phrase takes the line (the countdown's block). -->\n" % ((i2,) * 5))
     return condition("hasCentre", HAS_CENTRE, head + out, ind)
 
 
@@ -380,13 +408,23 @@ HAS_CENTRE = '[CONFIGURATION.style] == "ring" || [CONFIGURATION.style] == "arch"
 # ---- Slot 2: the Hijri and Gregorian lines
 
 # The centre's two lines in the phone's own words on Arch, Ring and Sun: the Gregorian date (slot 2's
-# text, "SUN 18 OCT") in ink and the countdown (slot 6's text, "in 1 h 12 min") in mist. Their fonts,
-# as (family, size px, letterSpacing em or None) by direction, and their box's x and width, the same
-# on every style; tools/watchface/date-fit.py measures every form the phone writes in them.
+# text, "SUN 18 OCT") in ink and the countdown (slot 6's text, "in 1 h 12 min") in mist; and the two an
+# iqama's window has (IQAMA_WINDOW): the phrase (slot 6's title, "ASR IQAMA") in the accent, in the
+# prayer's label's own font, and the minutes left (slot 6's text, "in 7 min") in ink, one size up on the
+# countdown. Their fonts, as (family, size px, letterSpacing em or None) by direction, and their box's
+# x and width, the same on every style; tools/watchface/date-fit.py measures every form the phone
+# writes in them.
 CENTRE_LINE_FONT = {
     "greg": {False: ("manrope_extrabold", 13 * K, 1.3 / 13), True: ("noto_sans_arabic_subset_v2_bold", 14 * K, None)},
     "count": {False: ("manrope_semibold", 12 * K, None), True: ("noto_sans_arabic_subset_v2_semibold", 12.5 * K, None)},
+    "phrase": {False: ("manrope_extrabold", 11.5 * K, 1.3 / 11.5), True: ("noto_sans_arabic_subset_v2_bold", 13 * K, None)},
+    "minutes": {False: ("manrope_semibold", 13.5 * K, None), True: ("noto_sans_arabic_subset_v2_semibold", 14 * K, None)},
 }
+# The phrase's size by its length, as Arch's Hijri steps are: (most characters, or None for the rest; px),
+# by direction. A phrase of 16 characters or more is half a unit smaller: at the label's own size
+# French's IQAMA DU MAGHRIB would reach 1.5 px farther from the face's centre than French's everyday
+# countdown, and the window's lines leave Sun's and Ring's rings as clear as they are (date-fit.py).
+PHRASE_STEPS = {False: [(15, 11.5 * K), (None, 11 * K)], True: [(None, 13 * K)]}
 LINE_BOX = (45, 360)
 
 # Arch's Gregorian line right to left takes its size by its length and its month (Ruling 51a, the
@@ -432,18 +470,27 @@ def gregorian_step_tests(least, month):
     return own, flipped[0] if len(own) == 1 else "!(%s)" % " && ".join(own)
 
 
-def centre_line(name, rtl, size=None):
-    """The Gregorian line ("greg") or the countdown ("count") right to left or not: its run, its
-    box's tops by (style, comps) as tops_for() gives them, and the box's height (the Latin boxes'
-    as measured in Task 6). size: another size than CENTRE_LINE_FONT's, the baseline kept (one of
-    ARCH_GREGORIAN_STEPS')."""
+def centre_line(name, rtl, size=None, colour=None):
+    """The Gregorian line ("greg"), the countdown ("count"), or a window's phrase or minutes left
+    ("phrase", "minutes") right to left or not: its run, its box's tops by (style, comps) as
+    tops_for() gives them, and the box's height (the Latin boxes' as measured in Task 6, a window's
+    as its font needs). The phrase sits on the prayer line's baseline, and the minutes on the
+    countdown's, where that was measured. size: another size than CENTRE_LINE_FONT's, the baseline
+    kept (one of ARCH_GREGORIAN_STEPS' or PHRASE_STEPS'); colour: another colour than the line's own."""
     family, own, spacing = CENTRE_LINE_FONT[name][rtl]
     size = own if size is None else size
-    colour, param, line, latin_h = {"greg": (INK, "[COMPLICATION.TEXT]", "g", 42),
-                                    "count": (MIST, "[COMPLICATION.6.TEXT]", "c", 40)}[name]
-    r = run(family, size, "#FF" + colour, template="%s", params=[param], spacing=spacing)
+    said, param, line, latin_h = {"greg": ("#FF" + INK, "[COMPLICATION.TEXT]", "g", 42),
+                                  "count": ("#FF" + MIST, "[COMPLICATION.6.TEXT]", "c", 40),
+                                  "phrase": (ACCENT, "[COMPLICATION.6.TITLE]", "p", None),
+                                  "minutes": ("#FF" + INK, "[COMPLICATION.6.TEXT]", "c", None)}[name]
+    r = run(family, size, colour or said, template="%s", params=[param], spacing=spacing)
+    if name == "minutes":
+        count, count_tops, count_h = centre_line("count", rtl)
+        line_at = count_h / 2 + baseline_below_middle([count])[0]
+        placed = {key: box_for(top + line_at, [r]) for key, top in count_tops.items()}
+        return r, {key: top for key, (top, _) in placed.items()}, placed[("ring", False)][1]
     tops, h = tops_for(name, [r], line)
-    return r, tops, (h if rtl else latin_h)
+    return r, tops, (h if rtl or latin_h is None else latin_h)
 
 
 def dates(ind):
@@ -519,12 +566,35 @@ def dates(ind):
 # ---- The countdown, from slot 6 (drawn by the scene, just before the slot)
 
 def countdown(ind):
-    i1, i2 = ind + "    ", ind + "        "
+    i1, i2, i3 = ind + "    ", ind + "        ", ind + "            "
+
+    def line(name, rtl, j, aod, **own):
+        r, tops, h = centre_line(name, rtl, **own)
+        return part_text((LINE_BOX[0], tops[("ring", False)], LINE_BOX[1], h), [r], j, aod=aod, y=follow(tops), ellipsis=True)
+
     out = "%s<!-- the countdown, \"in 1 h 12 min\", in mist; 85%% always-on -->\n" % i1
     for rtl in (False, True):
-        r, tops, h = centre_line("count", rtl)
-        part = part_text((LINE_BOX[0], tops[("ring", False)], LINE_BOX[1], h), [r], i2, aod=A_COUNT, y=follow(tops), ellipsis=True)
-        out += group("count_" + ("rtl" if rtl else "ltr"), part, i1, show=RTL if rtl else "!" + RTL)
+        way = "rtl" if rtl else "ltr"
+        out += group("count_" + way, line("count", rtl, i2, A_COUNT), i1, show="%s && !%s" % (RTL if rtl else "!" + RTL, IQAMA_WINDOW))
+    out += ("%s<!-- from an adhan to its iqama (IQAMA_WINDOW), in its and the prayer line's places: the phrase, slot 6's\n"
+            "%s     title (\"ASR IQAMA\"), in the accent on the prayer line's baseline, half a unit smaller from 16\n"
+            "%s     characters, 70%% always-on; and the minutes left in ink, one size up under %d characters and at\n"
+            "%s     today's size from there (\"in under a minute\"), at mist's level always-on -->\n" % (i1, i1, i1, WINDOW_LONG, i1))
+    for rtl in (False, True):
+        way = "rtl" if rtl else "ltr"
+        body = ""
+        if len(PHRASE_STEPS[rtl]) == 1:
+            body += line("phrase", rtl, i2, A_LABEL)
+        else:
+            (most, size), (_, smaller) = PHRASE_STEPS[rtl]
+            for name, test, own in (("own", "<= %d" % most, size), ("long", "> %d" % most, smaller)):
+                body += group("iqama_phrase_%s_%s" % (way, name), line("phrase", rtl, i3, A_LABEL, size=own), i2,
+                              show="textLength([COMPLICATION.6.TITLE]) %s" % test)
+        for name, test in WINDOW_COUNTS:
+            part = (line("minutes", rtl, i3, INK_TO_MIST) if name == "larger" else
+                    line("count", rtl, i3, INK_TO_MIST, colour="#FF" + INK))
+            body += group("iqama_count_%s_%s" % (way, name), part, i2, show=test)
+        out += group("iqama_" + way, body, i1, show="%s && %s" % (RTL if rtl else "!" + RTL, IQAMA_WINDOW))
     return condition("hasCentre", HAS_CENTRE, out, ind)
 
 
