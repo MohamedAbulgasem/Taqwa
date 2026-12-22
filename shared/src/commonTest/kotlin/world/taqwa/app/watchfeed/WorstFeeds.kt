@@ -90,7 +90,9 @@ internal object WorstFeeds {
      * (Ruling 54 item 5), so that plan 2 Task 3's `theLargestFeedStaysWithinItsBudget`, Task 5's
      * `aFeedAtTheBudgetIsWithinTheMessageLimit` and Task 8's `theLargestContextFitsTheSmallestLimit`
      * build the same worst case. Each platform hands it its own format, spoken words, screens' words
-     * (the language's own on the host, [SCREENS] on the simulator) and day.
+     * (the language's own on the host, [SCREENS] on the simulator) and day. The Iqama reminder is off,
+     * as it is until it is turned on, unless [notifications] says otherwise: on, the iqamas take their
+     * room from the phrases.
      */
     fun largestFeed(
         location: GeoLocation,
@@ -101,6 +103,7 @@ internal object WorstFeeds {
         kind: PhraseKind,
         now: Instant,
         timesFor: (LocalDate) -> DayPrayerTimes,
+        notifications: NotificationSettings = NotificationSettings(),
     ): WatchFeed? = WatchFeedBuilder.build(
         WatchFeedInputs(
             location = location,
@@ -109,7 +112,7 @@ internal object WorstFeeds {
             spoken = spoken,
             screens = screens,
             prayerSettings = PrayerSettings(),
-            notifications = NotificationSettings(),
+            notifications = notifications,
             format = format,
             clockFormat = ClockFormat.TWELVE_HOUR,
             phrases = presets(kind),

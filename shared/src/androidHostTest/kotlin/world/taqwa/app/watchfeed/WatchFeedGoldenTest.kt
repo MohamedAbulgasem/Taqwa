@@ -26,8 +26,12 @@ import kotlin.time.Instant
  * digits a Hindi phone writes.
  * The engine gives Fajr's and Asr's ends on every one of those days, so no golden carries a null
  * end; the rules' vectors (`capetown-no-ends`) do. The Friday's phone has Show sunrise off, as a
- * phone has it until the user turns it on; the other four have it on, so that the Galaxy watch's
+ * phone has it until the user turns it on; the other five have it on, so that the Galaxy watch's
  * tests that weigh and lay out the Tile on them meet its six rows, the heavier case.
+ *
+ * Two of the phones are there again with the Iqama reminder on at its own minutes (the iqama
+ * countdown's design of 22 December 2026), the Friday's and Tripoli's, and nothing else changed. Their
+ * last day has no iqamas: the table's times end with it, and an iqama needs the next day's Fajr.
  *
  * Every instant is frozen in `vectors/phone/times/` ([FrozenTimes]), never the engine's today, so
  * the files are byte-stable: no engine change or new timetable row moves a byte of them. The cities
@@ -52,7 +56,7 @@ class WatchFeedGoldenTest {
         val clock: ClockFormat,
         val now: Instant,
         val showSunrise: Boolean = true,
-        val notifications: NotificationSettings = NotificationSettings(),
+        val iqama: Boolean = false,
     )
 
     private val capeTown = GeoLocation(-33.9249, 18.4241, "Africa/Johannesburg", cityName = "Cape Town")
@@ -72,6 +76,8 @@ class WatchFeedGoldenTest {
         Golden("phone-tromso-may-en", "tromso-may", tromso, "Tromsø", "en", ClockFormat.TWENTY_FOUR_HOUR, Instant.parse("2026-05-15T10:00:00Z")),
         Golden("phone-capetown-hi12", "capetown", capeTown, "केपटाउन", "hi-IN", ClockFormat.TWELVE_HOUR, Instant.parse("2026-10-18T06:00:00Z")),
         Golden("phone-tripoli-ar-ly12", "tripoli", tripoli, "طرابلس", "ar-LY", ClockFormat.TWELVE_HOUR, Instant.parse("2026-10-18T06:00:00Z")),
+        Golden("phone-capetown-iqama-en", "capetown", capeTown, "Cape Town", "en", ClockFormat.TWENTY_FOUR_HOUR, Instant.parse("2026-10-23T06:00:00Z"), showSunrise = false, iqama = true),
+        Golden("phone-tripoli-iqama-ar-ly12", "tripoli", tripoli, "طرابلس", "ar-LY", ClockFormat.TWELVE_HOUR, Instant.parse("2026-10-18T06:00:00Z"), iqama = true),
     )
 
     @Test
@@ -92,7 +98,7 @@ class WatchFeedGoldenTest {
                         spoken = BundledSpoken.of(language),
                         screens = BundledScreenStrings.words(language),
                         prayerSettings = PrayerSettings(showSunrise = golden.showSunrise),
-                        notifications = golden.notifications,
+                        notifications = NotificationSettings(iqama = golden.iqama),
                         format = AndroidPlatformFormat(Locale.forLanguageTag(golden.tag), golden.clock),
                         clockFormat = golden.clock,
                         phrases = emptyList(),

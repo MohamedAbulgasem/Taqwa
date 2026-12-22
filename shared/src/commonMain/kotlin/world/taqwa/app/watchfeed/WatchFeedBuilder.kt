@@ -106,6 +106,8 @@ internal object WatchFeedBuilder {
      * times leave the phrases in [WatchLinkContract.FEED_BUDGET_BYTES]. The screens' words go into
      * this margin: plan 3's are in it (Task 10: 33,756 bytes at the largest, a Bengali phone on 12
      * hours with the worst city), and plan 4 adds its own and runs the size tests that hold it again.
+     * So do the iqamas and their words, while the phone's Iqama reminder is on: 38,116 bytes at the
+     * largest, on the same phone, where it is 34,560 with the reminder off.
      */
     const val TIMES_ALONE_MAX_BYTES = 40_000
 
