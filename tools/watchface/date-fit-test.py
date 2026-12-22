@@ -756,16 +756,24 @@ class TheSpacedLetters(unittest.TestCase):
             with self.subTest(size=font.get("size"), height=part.get("height"), written=round(written, 3)):
                 self.assertGreaterEqual(self.room(font), written - math.floor(written + 0.5))
 
+    def glows_of(self, font):
+        """The run's glows, each held to be clear, the Font's only child, and round all of its words: one
+        Template, or the word itself where the run's word is fixed (run(literal=...))."""
+        glows = [child for child in font if child.tag != "Template"]
+        for glow in glows:
+            self.assertEqual((glow.tag, glow.get("color")), ("OutGlow", D.FC.CLEAR))
+            self.assertEqual([c.tag for c in font], ["OutGlow"])
+            self.assertEqual([c.tag for c in glow], [] if (glow.text or "").strip() else ["Template"])
+            self.assertEqual((font.text or "").strip() + (glow.tail or "").strip(), "")
+        return len(glows)
+
     def test_a_glow_is_clear_and_holds_its_runs_words(self):
-        glows = 0
-        for font in ET.parse(D.FC.FACE_XML).getroot().iter("Font"):
-            for child in font:
-                if child.tag != "Template":
-                    self.assertEqual((child.tag, child.get("color")), ("OutGlow", D.FC.CLEAR))
-                    self.assertEqual(([c.tag for c in font], [c.tag for c in child]), (["OutGlow"], ["Template"]))
-                    self.assertEqual((font.text or "").strip() + (child.text or "").strip() + (child.tail or "").strip(), "")
-                    glows += 1
-        self.assertGreater(glows, 0)
+        self.assertGreater(sum(self.glows_of(f) for f in ET.parse(D.FC.FACE_XML).getroot().iter("Font")), 0)
+
+    def test_a_fixed_words_glow_holds_the_word(self):
+        """The face spaces no fixed word today; one written with run() has its glow all the same."""
+        _, _, font = D.FC.run("manrope_semibold", 20, D.FC.ACCENT, literal="IFTAR", spacing=0.12)
+        self.assertEqual(self.glows_of(ET.fromstring(font)), 1)
 
 
 class TheMoonsBezel(unittest.TestCase):
