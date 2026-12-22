@@ -244,11 +244,12 @@ internal object CountdownExpression {
      * The time left to [endAt] (epoch seconds), as dynamic whole seconds, hours and minutes: the
      * arithmetic [countdown] and [spoken] share, which each condition that reads it carries a copy of.
      *
-     * With the wrist down the system draws a minute with the words of the minute before (seen on the
-     * emulator, 22 December 2026), so for an entry's first minute it asks the entry what it says a
-     * minute before it begins. A period has that minute more to count ([EARLY_SLACK]). A [window], from
-     * an adhan to its iqama, is held to the whole minutes its entry begins with, at least one: with the
-     * iqama set to 10 minutes, a dim watch at the adhan says 10 and not 11.
+     * With the wrist down the system draws a minute with the words of the minute before, or of two
+     * before where it missed an update (seen on the emulator, 22 December 2026). So in an entry's first
+     * minute it shows what the entry said before it began. A period has a minute more to count for that
+     * ([EARLY_SLACK]). A [window], from an adhan to its iqama, is held to the whole minutes its entry
+     * begins with, at least one and however early it is asked: with the iqama set to 10 minutes, a dim
+     * watch at the adhan says 10 and not 11.
      */
     private class TimeLeft(endAt: Long, longestSecondsLeft: Long, window: Boolean = false) {
         // The time left is read as how long ago the end was, negated. The platform's clock keeps its
