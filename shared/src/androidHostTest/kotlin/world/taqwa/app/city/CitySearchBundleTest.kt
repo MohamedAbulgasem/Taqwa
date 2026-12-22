@@ -293,17 +293,17 @@ class CitySearchBundleTest {
     }
 
     /**
-     * The 50 largest cities of Pakistan and of India in the list, each by one usual name as an Urdu keyboard types it, not as
-     * the list happens to write it: Multan without its pesh, Hyderabad in one word and without its state. One name each: the
-     * list has a single spelling for a city, so another that people also type finds nothing (چنئی for Chennai, کلکتہ for
-     * Kolkata, دلی for Delhi, لکھنو for Lucknow).
+     * The 100 largest cities of Pakistan in the list and the 50 largest of India, each by one usual name as an Urdu keyboard
+     * types it, not as the list happens to write it: Multan without its pesh, Hyderabad in one word and without its state.
+     * One name each: the list has a single spelling for a city, so another that people also type finds nothing (چنئی for
+     * Chennai, کلکتہ for Kolkata, دلی for Delhi, لکھنو for Lucknow).
      */
     @Test
     fun theLargestCitiesOfPakistanAndIndiaAreFoundByTheirUsualUrduNames() = runTest {
-        for ((country, typed) in listOf("PK" to PAKISTAN, "IN" to INDIA)) {
-            assertTrue(typed.size > 40, "$country: ${typed.size}")
+        for ((country, size, typed) in listOf(Triple("PK", 100, PAKISTAN), Triple("IN", 50, INDIA))) {
+            assertTrue(typed.size > size * 4 / 5, "$country: ${typed.size}")
             val largest = File(files(), "cities.csv").readLines().drop(1).map { it.split(',') }
-                .filter { it.size > 4 && it[4] == country }.take(50).map { it[0].toInt() }
+                .filter { it.size > 4 && it[4] == country }.take(size).map { it[0].toInt() }
             assertEquals(emptyList(), largest.filter { it !in typed && it !in WITHOUT_A_SETTLED_URDU_NAME }, "$country, to be named")
             val missed = typed.filter { (id, name) -> (heVariants(name) + name).any { id !in ids("ur-PK", it) } }
             assertEquals(emptyMap(), missed, country)
@@ -336,6 +336,75 @@ class CitySearchBundleTest {
         // could not be told apart, and the first would give the other place's prayer times: only the city has the name.
         assertEquals(listOf(SAHIWAL), ids("ur-PK", "ساہیوال"))
         assertEquals(listOf(SAHIWAL_NAMESAKE, SAHIWAL), ids("en", "sahiwal"))
+    }
+
+    // WP72 (Urdu city names: the older faults, and Pakistan's own cities), a delimited block.
+
+    @Test
+    fun theWordForMirpurFindsMirpurInKashmirBeforeMirpurKhasInSindh() = runTest {
+        // Mirpur, the home town of many of Britain's Pakistani families, was «نیا میرپر شہر»: the word found Sindh's alone, 964
+        // km away.
+        val found = ids("ur-PK", "میرپور")
+        assertEquals(MIRPUR_KASHMIR, found.firstOrNull(), "$found")
+        assertTrue(MIRPUR_KHAS in found, "$found")
+        assertEquals(MIRPUR_KHAS, ids("ur-PK", "میرپور خاص").firstOrNull())
+    }
+
+    @Test
+    fun aWordThatIsAnotherPlacesNameNoLongerFindsTheseCities() = runTest {
+        // Bhuj had Bhojpur's name; Constantine and Constanta both had Constantinople's; Jaora read as "a pair", Phek as
+        // "throw", El Mirage as the Prophet's Ascension, Marib as "Arabicised", Mount Isa as the Prophet Jesus's and
+        // Saint-Avertin as "women".
+        for ((word, wrong, right) in listOf(
+            Triple("بھوجپور", BHUJ, "بھج"),
+            Triple("قسطنطینہ", CONSTANTINE, "قسنطینہ"),
+            Triple("قسطنطینہ", CONSTANTA, "کونستانتسا"),
+            Triple("جوڑا", JAORA, "جاورہ"),
+            Triple("پھینک", PHEK, "فیک"),
+            Triple("معراج", EL_MIRAGE, "ایل میراج"),
+            Triple("معرب", MARIB, "مأرب"),
+            Triple("عیسیٰ", MOUNT_ISA, "ماؤنٹ اسا"),
+            Triple("عورتیں", SAINT_AVERTIN, "سینٹ-اویرتیں"),
+        )) {
+            assertTrue(wrong !in ids("ur-PK", word), word)
+            assertTrue(wrong in ids("ur-PK", right), right)
+        }
+    }
+
+    @Test
+    fun aCityWithAnArabicOrPersianNameIsFoundByItsOwnLetters() = runTest {
+        // Each was written from the English, with another letter of the same sound, so the name on the city's own signs found
+        // nothing: Ajman, Hawalli, Tartus, Al Bahah, Kenitra, Termez, Mehtarlam, Hisar.
+        for ((id, name) in listOf(
+            292932 to "عجمان", 285629 to "حولی", 163345 to "طرطوس", 109953 to "الباحہ", 2544571 to "قنیطرہ", 1215957 to "ترمذ",
+            1133574 to "مہترلام", 1270022 to "حصار",
+        )) {
+            assertTrue(id in ids("ur-PK", name), name)
+        }
+        // And from an Arabic keyboard, with its yeh and its heh.
+        assertTrue(285629 in ids("ur-PK", "حولي"))
+    }
+
+    @Test
+    fun theWordForRaniganjFindsTheTownInWestBengalToo() = runTest {
+        // India has two, 1,132 km apart: the coal town in West Bengal, which people mean, and a quarter of Secunderabad, which
+        // the list puts first. While the quarter alone had the name, the word led only there, where Dhuhr is 35 minutes later.
+        // Both rows come, as under the English name, each with its state beside it.
+        assertEquals(listOf(RANIGANJ_TELANGANA, RANIGANJ_WEST_BENGAL), ids("en", "raniganj"))
+        assertEquals(listOf(RANIGANJ_TELANGANA, RANIGANJ_WEST_BENGAL), ids("ur-PK", "رانی گنج"))
+        assertEquals(listOf("Telangana", "West Bengal"), repo.search("رانی گنج").map { it.region })
+    }
+
+    @Test
+    fun aTownOfPakistanIsFoundByItsOwnName() = runTest {
+        // Below the hundredth: the last of the list among them (Sarai Sidhu), and the towns of Azad Kashmir and Gilgit-Baltistan.
+        for ((id, name) in listOf(
+            1166062 to "سرائے سدھو", 1170951 to "مانسہرہ", 1177107 to "ہری پور", 1164216 to "صوابی", 1181439 to "چارسدہ",
+            1174653 to "کشمور", 1162105 to "ژوب", 1172339 to "لکی مروت", 1183992 to "باغ", 1182637 to "بھمبر", 1168544 to "پلندری",
+            11467709 to "چکسواری", 1386329 to "اسلام گڑھ", 1176470 to "جگلوٹ",
+        )) {
+            assertTrue(id in ids("ur-PK", name), name)
+        }
     }
 
     // WP73 (the names of the other eight languages), a delimited block.
@@ -450,6 +519,19 @@ class CitySearchBundleTest {
         const val BAHAWALNAGAR = 1183883
         const val SAHIWAL = 1166548
         const val SAHIWAL_NAMESAKE = 1166547
+        const val MIRPUR_KASHMIR = 1169027
+        const val MIRPUR_KHAS = 1170295
+        const val BHUJ = 1275812
+        const val CONSTANTINE = 2501152
+        const val CONSTANTA = 680963
+        const val JAORA = 1269217
+        const val PHEK = 1259784
+        const val EL_MIRAGE = 5293996
+        const val MARIB = 72968
+        const val MOUNT_ISA = 2065594
+        const val SAINT_AVERTIN = 2981512
+        const val RANIGANJ_TELANGANA = 10524295
+        const val RANIGANJ_WEST_BENGAL = 1258470
         const val ABADAN = 145459
         const val IBADAN = 2339354
         const val MOSCOW = 524901
@@ -538,6 +620,55 @@ class CitySearchBundleTest {
             1166652 to "صادق آباد",
             1170295 to "میرپور خاص",
             1164709 to "سکردو",
+            1171305 to "ملیر کینٹ",
+            1169692 to "مریدکے",
+            1165569 to "شاہکوٹ",
+            1183883 to "بہاولنگر",
+            1172657 to "کنری",
+            1169605 to "مظفر گڑھ",
+            1179837 to "ڈگری",
+            1176515 to "جیکب آباد",
+            1173664 to "خضدار",
+            1178338 to "گلگت",
+            1178231 to "گوجرہ",
+            1165108 to "شکار پور",
+            1180809 to "دادو",
+            1164045 to "تلہار",
+            1167648 to "قادرپور راں",
+            1180752 to "داجل",
+            1184845 to "احمد پور شرقیہ",
+            12524485 to "حب",
+            8986037 to "دھیر کوٹ",
+            1174376 to "گڑھی خیرو",
+            1162004 to "خیرپور",
+            1175864 to "جہلم",
+            1163967 to "ٹنڈو آدم",
+            1177042 to "حاصل پور",
+            1175156 to "کمالیہ",
+            1176241 to "جامپور",
+            1162456 to "وزیر آباد",
+            1173491 to "کوہاٹ",
+            1172035 to "لیہ",
+            1164970 to "شجاع آباد",
+            1179406 to "ایمن آباد",
+            1176106 to "جڑانوالہ",
+            1163198 to "تورڈھیر",
+            1181073 to "چشتیاں",
+            1177073 to "ہارون آباد",
+            1176368 to "جلال پور جٹاں",
+            1162959 to "عمرکوٹ",
+            1171965 to "لودھراں",
+            1170013 to "مورو",
+            1174167 to "خان پور",
+            1184249 to "اٹک",
+            1170989 to "مانجھند",
+            1170486 to "میاں چنوں",
+            1182815 to "بھکر",
+            1169278 to "نارووال",
+            1181611 to "چمن",
+            1169372 to "ننکانہ صاحب",
+            1171123 to "منڈی بہاؤالدین",
+            1170425 to "میانوالی",
         )
 
         /** India's, the same way. */
@@ -589,15 +720,16 @@ class CitySearchBundleTest {
             1278994 to "الہ آباد",
             1253102 to "وشاکھاپٹنم",
             1268865 to "جودھ پور",
+            1261162 to "نبرنگپور",
         )
 
-        /** Among the 50 largest, with no Urdu name in the list, each for its reason. */
+        /** Among those largest, with no Urdu name in the list, each for its reason. */
         val WITHOUT_A_SETTLED_URDU_NAME = setOf(
             SAHIWAL_NAMESAKE, // the city has the name: theWordForSahiwalFindsTheCityAndNotItsNamesake
-            1171305, // Malir Cantonment: written both ملیر کینٹ and ملیر چھاؤنی
-            1258393, // Rasapudipalem, 12165956 Kallakurichi, 1261162 Nowrangapur: no Urdu spelling to go by
+            1332083, // a second Bahawalnagar, by Pakpattan, and 11250625 a second Arifwala, in Balochistan: neither is there
+            11250625,
+            1258393, // Rasapudipalem, 12165956 Kallakurichi: no Urdu spelling to go by
             12165956,
-            1261162,
         )
 
         /** Queries whose matches span the tiers, in the bundle's scripts; "san jo" has more than the default 30. */

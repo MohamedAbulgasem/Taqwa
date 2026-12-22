@@ -1216,6 +1216,40 @@ class PrayerViewModelTest {
     }
 
     @Test
+    fun aStoredCityTheListNoLongerHasIsLookedForOnceNotAtEveryTick() = runTest {
+        val repo = settings("city-name-gone-from-the-list")
+        repo.setHijriOffsetDays(0)
+        // An id from an older extract, under the name the last run stored for it.
+        val gone = londonWithId.copy(cityId = 1)
+        val stored = ResolvedCityName("\u0644\u0646\u062F\u0646", "ar-LY")
+        repo.setLocation(gone, stored)
+        // From its second reading on, the Arabic file has a name for that id, which only another look could bring.
+        var readings = 0
+        val list = CityRepository(
+            loadCsv = { citiesCsv },
+            loadNames = { if (it != "ar") null else if (++readings == 1) arabicNames else "$arabicNames\n1,\u0644\u0646\u0638\u0646" },
+        )
+        val vm = viewModelFor(repo, gone, list, ArabicPlatformFormat())
+
+        list.setLanguage("ar-LY")
+        list.displayName(1)
+        vm.refresh()
+        assertEquals(stored.name, (vm.state.value as PrayerUiState.Ready).cityDisplayName)
+
+        list.setLanguage("en-GB")
+        list.displayName(1)
+        list.setLanguage("ar-LY")
+        assertEquals("\u0644\u0646\u0638\u0646", list.displayName(1))
+        vm.refresh()
+        assertEquals(
+            stored.name,
+            (vm.state.value as PrayerUiState.Ready).cityDisplayName,
+            "the whole list was searched again for a city it does not have",
+        )
+        assertEquals(stored, repo.resolvedCityName.first())
+    }
+
+    @Test
     fun theNameIsRememberedOnceNotOnEveryTick() = runTest {
         val writeOncePath = freshStorePath("city-name-write-once")
         val store = CountingDataStore(PreferenceDataStoreFactory.createWithPath(scope = backgroundScope) { writeOncePath })

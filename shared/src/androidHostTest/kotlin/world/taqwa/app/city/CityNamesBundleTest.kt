@@ -142,7 +142,8 @@ class CityNamesBundleTest {
      * lost the table would title Algiers' Arabic page with the country's name twice. Its Persian and Hindi
      * entries (5 Dec 2026) win over the Wikidata label those two files are built from: the website's names for
      * its 73 cities, which are the fawiki or hiwiki title or the label less a qualifier, and Dushanbe's. Its later Urdu
-     * entries (22 Dec 2026) were decided by how Urdu writes the name, with nothing looked up.
+     * entries (22 Dec 2026) were decided by how Urdu writes the name, with nothing looked up; two of them, Orhei and
+     * Bhainsdehi, were put right the same day against Wikipedia's title and the app's other languages.
      */
     @Test
     fun theNamesFixedOverGeoNamesStayFixed() {
@@ -345,7 +346,7 @@ class CityNamesBundleTest {
                 170017 to "حماہ",
                 173334 to "القنیطرہ",
                 173811 to "الحسکہ",
-                617638 to "اورہیئ",
+                617638 to "اورہی",
                 1162959 to "عمرکوٹ",
                 1163965 to "ٹنڈو الہ یار",
                 1166652 to "صادق آباد",
@@ -376,7 +377,7 @@ class CityNamesBundleTest {
                 1268295 to "کلیان",
                 1271951 to "فرید آباد",
                 1272423 to "ڈومبیولی",
-                1276265 to "بھاینسدیہی",
+                1276265 to "بھینسدیہی",
                 2212775 to "سبہا",
                 2477461 to "تبسہ",
                 2479536 to "سکیکدہ",
@@ -734,6 +735,145 @@ class CityNamesBundleTest {
         assertEquals(emptyList(), arabic)
     }
 
+    // WP72 (Urdu city names: the older faults, and Pakistan's own cities), a delimited block.
+
+    /**
+     * Cities whose Urdu name was another place's or another word, or misspelt so that nobody who typed it right found them,
+     * by the name each has since 22 December 2026 (`NAME_FIXES`, whose comments say what each had). The first nine are the
+     * ones the review of the first Urdu package listed.
+     */
+    @Test
+    fun citiesThatHadAnotherPlacesUrduNameHaveTheirOwn() {
+        val file = namePairs("ur").toMap()
+        val expected = mapOf(
+            1169027 to "میرپور", // Mirpur, Azad Kashmir
+            1275812 to "بھج", // Bhuj: Bhojpur
+            1167821 to "پشین",
+            1269217 to "جاورہ", // Jaora: "a pair"
+            1273313 to "دہرہ دون",
+            1269317 to "جام نگر",
+            174991 to "ارارات",
+            1276988 to "برگڑھ",
+            1259110 to "قادیان", // Qadian, by its plain name
+            1179790 to "ڈنگہ",
+            1184075 to "بدوملہی",
+            1254649 to "تنجاور",
+            1259784 to "فیک", // Phek: "throw"
+            1266976 to "کھڑگپور",
+            1271113 to "گڈا",
+            1278808 to "آمیٹ", // Amet: a man's name
+            295365 to "دالیۃ الکرمل",
+            585379 to "حاجی زین العابدین", // Haji Zeynalabdin: "hockey"
+            680963 to "کونستانتسا", // Constanta, and Constantine below: Constantinople
+            2501152 to "قسنطینہ",
+            1732752 to "جوہر بہرو",
+            1833747 to "السان",
+            2636177 to "ٹانٹن", // Taunton: Wilton
+            2639563 to "ریڈکار", // Redcar: Westfield
+            2651048 to "ڈوور", // Dover: the strait
+            3174051 to "مانتووا", // Mantua: its province
+            4514746 to "ہیوبر ہائٹس، اوہائیو", // Huber Heights: Wayne Township
+            4574989 to "کلیمسن، جنوبی کیرولائنا", // Clemson: Calhoun
+            5293996 to "ایل میراج", // El Mirage: the Prophet's Ascension
+            5325423 to "ازوسا، کیلیفورنیا", // Azusa: Gladstone
+            5784607 to "ویسٹ ویلی سٹی، یوٹاہ", // West Valley City: Chesterfield
+            72968 to "مأرب", // Marib: "Arabicised"
+            147105 to "شوشا", // Shusha: Susa
+            1061912 to "ماینتیرانو", // Maintirano: "in Trano"
+            2065594 to "ماؤنٹ اسا", // Mount Isa: the Prophet Jesus's
+            2977921 to "سینٹ-نازیر", // Saint-Nazaire: "views"
+            2981512 to "سینٹ-اویرتیں", // Saint-Avertin: "women"
+            3029706 to "بری-سور-مارن", // Bry-sur-Marne: "dying" for its river
+            3840300 to "پریسیڈینسیا روکے سانس پینیا", // Presidencia Roque Saenz Pena: "presidency"
+        )
+        assertEquals(expected, expected.mapValues { (id, _) -> file[id] })
+    }
+
+    /**
+     * Urdu writes every letter that Arabic and Persian do, so a city keeps its own: Ajman its ain, Hawalli its hah. Where a city of
+     * the Arab lands has these letters alike in its Arabic and its Persian name, or a city of Iran or Afghanistan has them in its
+     * Persian one, its Urdu name has them too. Written from the English they come out as other letters of the same sound, and
+     * whoever types the city's name does not find it.
+     */
+    @Test
+    fun arabAndPersianNamesKeepTheirOwnLettersInUrdu() {
+        val urdu = namePairs("ur").toMap()
+        val arabic = namePairs("ar").toMap()
+        val persian = namePairs("fa").toMap()
+        fun own(name: String) = name.substringBefore('،').filter { it in ARABIC_LETTERS_OF_THEIR_OWN }.toList().sorted()
+        val rows = resource("cities.csv").readLines().drop(1).filter { it.isNotBlank() }.map { it.split(',') }
+        val checked = rows.map { it[0].toInt() to it[4] }.filter { (id, country) ->
+            id in urdu && id in persian &&
+                (country in setOf("IR", "AF") || country in ARAB_LANDS && arabic[id]?.let(::own) == own(persian.getValue(id)))
+        }.map { it.first }
+        assertTrue(checked.size > 200, "${checked.size} names compared")
+        val other = checked.filter { own(urdu.getValue(it)) != own(persian.getValue(it)) && it !in WITH_OTHER_LETTERS }
+        assertEquals(emptyList(), other.map { "$it ${urdu[it]}, Persian ${persian[it]}" })
+    }
+
+    /** Names that had been read from the English letter by letter, by the name each city is called by. */
+    @Test
+    fun citiesReadFromTheEnglishHaveTheirOwnNames() {
+        val file = namePairs("ur").toMap()
+        val expected = mapOf(
+            1270022 to "حصار", // Hisar
+            1276867 to "برپیٹا", // Barpeta
+            1185281 to "باگیرہاٹ", // Bagerhat
+            1283582 to "براٹ نگر", // Biratnagar
+            1215957 to "ترمذ", // Termez, of the Sunan
+            1514588 to "اندیجان", // Andijan
+            1133574 to "مہترلام", // Mehtarlam
+            611717 to "تبلیسی", // Tbilisi
+            585187 to "صابر آباد", // Sabirabad
+            749780 to "چناق قلعہ", // Canakkale
+            298333 to "شانلی اورفہ", // Sanliurfa
+            609655 to "قاراغاندی", // Karaganda
+            3194828 to "موستار", // Mostar
+            3193044 to "پودگوریتسا", // Podgorica
+            1735158 to "پیتالینگ جایا", // Petaling Jaya
+            1736376 to "کوتا بھارو", // Kota Bharu, whose b breathes
+            1790630 to "شیان", // Xi'an
+            3161732 to "برگن", // Bergen
+            3133895 to "ترومسو", // Tromso
+            2188164 to "لوئر ہٹ", // Lower Hutt
+            6185377 to "یلو نائف", // Yellowknife
+            3075921 to "ہاویروف", // Havirov
+            3518723 to "سان خوان باوتیستا توکستیپیک", // Tuxtepec, San Juan Bautista
+        )
+        assertEquals(expected, expected.mapValues { (id, _) -> file[id] })
+    }
+
+    /**
+     * Every city of Pakistan in the list has an Urdu name but these. A row whose point is not the town's keeps its English name
+     * alone, since an Urdu name would lead a reader to another place's prayer times.
+     */
+    @Test
+    fun pakistansCitiesHaveUrduNamesButThese() {
+        assertEquals(PAKISTAN_IN_ENGLISH, largestWithNoUrduName("PK", Int.MAX_VALUE))
+    }
+
+    /** And so has each of India's 300 largest. */
+    @Test
+    fun indiasLargestCitiesHaveUrduNamesButThese() {
+        assertEquals(INDIA_IN_ENGLISH, largestWithNoUrduName("IN", 300))
+    }
+
+    private fun largestWithNoUrduName(country: String, size: Int): Set<Int> {
+        val named = namePairs("ur").map { it.first }.toSet()
+        return resource("cities.csv").readLines().drop(1).map { it.split(',') }.filter { it.size > 4 && it[4] == country }
+            .take(size).map { it[0].toInt() }.filter { it !in named }.toSet()
+    }
+
+    /** Two cities of one region under one Urdu name could not be told apart, and one of them would give the other's prayer times. */
+    @Test
+    fun noTwoCitiesOfOneRegionReadAlikeInUrdu() {
+        val rows = resource("cities.csv").readLines().drop(1).filter { it.isNotBlank() }.map { it.split(',') }.associateBy { it[0].toInt() }
+        val alike = namePairs("ur").groupBy { (id, name) ->
+            Triple(rows.getValue(id)[4], rows.getValue(id)[2], CityText.fold(name, "ur").replace(" ", ""))
+        }.filterValues { it.size > 1 }
+        assertEquals(emptyMap(), alike)
+    }
+
     // WP73 (the names of the other eight languages), a delimited block.
 
     /**
@@ -844,6 +984,40 @@ class CityNamesBundleTest {
     }
 
     private companion object {
+        /** Pakistan's rows with no Urdu name, each for its reason. */
+        val PAKISTAN_IN_ENGLISH = setOf(
+            1166547, // the smaller Sahiwal in Punjab, which the city would be mistaken for
+            // A town's name on a point that is not the town's, 60 to 940 km away: Bahawalnagar, Arifwala, Shorkot, Hadali,
+            // Mehrabpur, Fazilpur, Kot Ghulam Muhammad, Mangla.
+            1332083, 11250625, 1164987, 1177397, 1170564, 1179255, 1173272, 1171050,
+            // A second row under the name of a town that has it: Malakwal, Kamra, Khairpur.
+            6457378, 1175082, 1174357,
+            // Part of a city, a village or a hamlet, with no Urdu spelling to go by.
+            1172993, 1106880, 1177064, 7046010, 1181887, 1175098, 1385128,
+            7101024, // Dayal, 4 km from Dadyal (ڈڈیال) in Azad Kashmir: perhaps that town misspelt, but GeoNames has it apart
+        )
+
+        /** Of India's 300 largest rows, those with no settled Urdu name. */
+        val INDIA_IN_ENGLISH = setOf(
+            1258393, 12165956, 12501153, 11679708, 13308246, 1259239, 1254320, 8223943, 1267885, 12501195, 10263066,
+            1258662, // a second row for Ramagundam, which has its name (8347656)
+        )
+
+        /** The letters Urdu shares with Arabic and Persian that have a second letter of the same sound. */
+        const val ARABIC_LETTERS_OF_THEIR_OWN = "عحطصثذضظقغخ"
+
+        val ARAB_LANDS = setOf(
+            "AE", "BH", "DZ", "EG", "IQ", "JO", "KW", "LB", "LY", "MA", "MR", "OM", "PS", "QA", "SA", "SD", "SY", "TN", "YE",
+        )
+
+        /** Cities of those lands that Urdu calls by another name, or writes in another way. */
+        val WITH_OTHER_LETTERS = setOf(
+            7303419, // East Jerusalem: یروشلم, not القدس
+            353229, // the Tenth of Ramadan, its number in figures
+            2470656, // La Goulette, by its French name
+            1148311, // Asadabad in Afghanistan, spelt as in Arabic
+        )
+
         /** Urdu's alphabet, with its forms that carry a hamza (أ inside a word, ؤ, ئ, ۂ) and the round taa. */
         const val URDU_LETTERS = "ءآأؤئابپتٹثجچحخدڈذرڑزژسشصضطظعغفقکگلمنںوہۂۃھیے"
 

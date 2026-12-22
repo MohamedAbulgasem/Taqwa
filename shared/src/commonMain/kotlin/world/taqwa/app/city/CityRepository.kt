@@ -183,6 +183,12 @@ class CityRepository(
     }
 
     /**
+     * Whether the list in memory was read in [languageTag]. Where it was, a null from [loadedDisplayName] means the
+     * list has no such city, and asking again brings nothing new.
+     */
+    fun isReadIn(languageTag: String): Boolean = snapshot?.language == bundledLanguage(languageTag)
+
+    /**
      * The name of one city — the loaded language's, falling back to the English one — or null
      * when the bundle has no city with that id (an id from an older extract, say).
      *

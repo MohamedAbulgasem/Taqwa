@@ -343,7 +343,8 @@ class MalayFileAgreesWithTheSite(unittest.TestCase):
 # --- Urdu (WP70): GeoNames' names in Urdu's letters, and the hand-checked names over them ---
 
 # What GeoNames gave for each name the letter rule alone (urdu_name) puts right. A name that needed a decision is in
-# NAME_FIXES["ur"], whose comments say what GeoNames had for it.
+# NAME_FIXES["ur"], whose comments say what GeoNames had for it. Six of these, right in their letters, were still not the
+# city's usual name, and have it there since, over the rule: Vanadzor, Zwolle, Baihar, Johor Bahru, Yatsushiro, Yurihonjo.
 GEONAMES_HAD = {
     # An Arabic keyboard's kaf, yeh, alef maksura and heh.
     "52078": "زيلع",  # Saylac
@@ -480,8 +481,13 @@ class UrduFileIsWhatTheToolWrites(unittest.TestCase):
         self.assertEqual([i for i in bcd.NAME_FIXES["ur"] if i not in self.cities], [])
 
     def test_the_named_cases(self):
-        for gid, name in {"1172451": "لاہور", "127319": "خرمشہر", "617638": "اورہیئ", "170017": "حماہ", "110690": "ابہا",
-                          "1572151": "نھا ٹرانگ", "1183880": "بہاولپور", "1183883": "بہاولنگر"}.items():
+        for gid, name in {"1172451": "لاہور", "127319": "خرمشہر", "617638": "اورہی", "170017": "حماہ", "110690": "ابہا",
+                          "1572151": "نھا ٹرانگ", "1183880": "بہاولپور", "1183883": "بہاولنگر", "1169027": "میرپور",
+                          "1275812": "بھج", "1259110": "قادیان", "1173491": "کوہاٹ", "1170425": "میانوالی", "1184249": "اٹک",
+                          "616530": "وانادزور", "1732752": "جوہر بہرو", "292932": "عجمان", "285629": "حولی", "72968": "مأرب",
+                          "1215957": "ترمذ", "1270022": "حصار", "163345": "طرطوس", "2065594": "ماؤنٹ اسا",
+                          "10524295": "رانی گنج", "1258470": "رانی گنج", "1736376": "کوتا بھارو",
+                          "3075921": "ہاویروف"}.items():
             self.assertEqual(self.names[gid], name, self.cities[gid])
 
 
