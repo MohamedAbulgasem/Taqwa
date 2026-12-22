@@ -939,7 +939,6 @@ OTHER_NAMES = {
         "284324": ["Beit Jala"],  # Bayt Jālā
         "281818": ["Shuafat"],  # Shu‘fāţ
         "284486": ["Ad Dhahiriya", "Al Dahiriya"],  # Az̧ Z̧āhirīyah
-        "284572": ["Qalandia"],  # ‘Aţārūt
         "283621": ["Idna"],  # Idhnā
         "6967990": ["Az Zawayda"],  # Az Zuwāydah
         "293397": ["Tel Aviv-Yafo"],  # Tel Aviv

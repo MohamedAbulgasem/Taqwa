@@ -115,7 +115,8 @@ class CityOtherNamesBundleTest {
 
     /**
      * A row of the list can stand far from the place its name is known for. The well-known name is then no row's, and typing
-     * it finds nothing: a person who took the row would have another place's prayer times.
+     * it finds nothing: a person who took the row would have another place's prayer times. So too a name whose row the list
+     * calls by one its people would not want to read.
      */
     @Test
     fun aNameWhosePlaceNoRowOfTheListStandsAtFindsNothing() = runTest {
@@ -752,6 +753,9 @@ class CityOtherNamesBundleTest {
             "ar-LY" to "مدينة الملك فيصل العسكرية",
             // The row is in Rajshahi Division; the Mohammadpur people know is in Dhaka, 225 km away.
             "bn-BD" to "মোহাম্মদপুর",
+            // The row stands there, but the list calls it ‘Aţārūt, the settlement's name. To go in once the row is called Qalandia.
+            "en" to "Qalandia",
+            "ar-LY" to "قلنديا",
         )
 
         /** The names another city shares, or begins with, each with the head of its list down to the city meant. */
