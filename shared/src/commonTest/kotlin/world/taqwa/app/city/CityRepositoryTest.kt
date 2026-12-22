@@ -3,6 +3,7 @@ package world.taqwa.app.city
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -67,6 +68,21 @@ class CityRepositoryTest {
         assertNull(r.loadedDisplayName(360630))
         assertEquals("Le Caire", r.displayName(360630))
         assertEquals("Le Caire", r.loadedDisplayName(360630))
+    }
+
+    @Test
+    fun theListIsReadInALanguageOnlyOnceSomethingHasAskedForItThere() = runTest {
+        val r = repository()
+        r.setLanguage("ar-LY")
+        assertFalse(r.isReadIn("ar-LY"))
+        r.displayName(1)
+        assertTrue(r.isReadIn("ar-LY"))
+        assertFalse(r.isReadIn("fr"))
+        r.setLanguage("fr")
+        // Pointed at French, but what is in memory is still the Arabic reading.
+        assertTrue(r.isReadIn("ar"))
+        r.displayName(1)
+        assertFalse(r.isReadIn("ar"))
     }
 
     @Test

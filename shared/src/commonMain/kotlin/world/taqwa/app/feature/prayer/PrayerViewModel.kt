@@ -508,13 +508,11 @@ class PrayerViewModel(
             cachedName = repository.displayName(id)
             cachedNameFor = id to language
             nameUnchecked = false
-        } else if (nameUnchecked) {
-            // Null until something else has read the list in this language, as App does at launch for the Settings row:
-            // this never reads it.
-            repository.loadedDisplayName(id, language)?.let {
-                cachedName = it
-                nameUnchecked = false
-            }
+        } else if (nameUnchecked && repository.isReadIn(language)) {
+            // Once something else has read the list in this language, as App does at launch for the Settings row: this
+            // never reads it. A city the list no longer has keeps its stored name, and is looked for this once.
+            repository.loadedDisplayName(id, language)?.let { cachedName = it }
+            nameUnchecked = false
         }
         val resolved = cachedName ?: location.cityName
         val current = _state.value
