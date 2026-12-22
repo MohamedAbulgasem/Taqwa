@@ -44,6 +44,9 @@ class WatchFeedAgreesTest {
         // From 20 October, so the month crosses the clocks going back on the 25th.
         Place("London", GeoLocation(51.5074, -0.1278, "Europe/London"), Instant.parse("2026-10-20T07:00:00Z"), "en-GB", UiLanguage.ENGLISH),
         Place("Tromsø", GeoLocation(69.6492, 18.9553, "Europe/Oslo"), Instant.parse("2026-05-15T10:00:00Z"), "en", UiLanguage.ENGLISH),
+        // Tatarstan, whose month from 30 April has a Fajr before its own date's midnight two nights
+        // running: once with its iqama after midnight and once with it before.
+        Place("Bavly", GeoLocation(54.39759, 53.25116, "Europe/Moscow"), Instant.parse("2026-05-01T06:00:00Z"), "en", UiLanguage.ENGLISH),
         // A Saudi phone set to Western digits: its tag keeps the numbering extension in the feed.
         Place("Makkah", GeoLocation(21.4225, 39.8262, "Asia/Riyadh"), Instant.parse("2026-10-18T06:00:00Z"), "ar-SA-u-nu-latn", UiLanguage.ARABIC),
     )

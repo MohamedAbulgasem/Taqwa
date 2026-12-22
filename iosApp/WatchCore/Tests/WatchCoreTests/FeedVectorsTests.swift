@@ -251,11 +251,11 @@ final class FeedVectorsTests: XCTestCase {
     /// of all seven, so a field declared `Int`, which is 64 bits on a Mac and 32 on a watch, cannot
     /// pass here and differ there.
     func testEveryIntIsAnInt32AndEveryLongAnInt64() throws {
-        let oneDay = try XCTUnwrap(try Vectors.decodeCase("iqamaSaturday").json)
+        let iqamaSaturday = try XCTUnwrap(try Vectors.decodeCase("iqamaSaturday").json)
         func decoded(_ member: String, _ value: String) throws -> FeedDecodeResult {
             let key = member.prefix { $0 != ":" }
-            let range = try XCTUnwrap(oneDay.range(of: member), "oneDay has no \(member)")
-            return FeedDecoder.decode(Data(oneDay.replacingCharacters(in: range, with: "\(key):\(value)").utf8))
+            let range = try XCTUnwrap(iqamaSaturday.range(of: member), "iqamaSaturday has no \(member)")
+            return FeedDecoder.decode(Data(iqamaSaturday.replacingCharacters(in: range, with: "\(key):\(value)").utf8))
         }
         func feed(_ member: String, _ value: String) throws -> WatchFeed {
             guard case let .feed(feed) = try decoded(member, value) else { throw VectorError("\(member) \(value) is no feed") }
@@ -400,7 +400,7 @@ final class FeedVectorsTests: XCTestCase {
     /// A feed whose numbers are at the ends of an `Int64` is still a feed, and the rules answer on
     /// it without trapping, as Kotlin's wrapping `Long` arithmetic answers without throwing.
     func testTheRulesNeverTrapOnExtremeNumbers() throws {
-        let oneDay = try XCTUnwrap(try Vectors.decodeCase("iqamaSaturday").json)
+        let iqamaSaturday = try XCTUnwrap(try Vectors.decodeCase("iqamaSaturday").json)
         for (member, value) in [
             ("\"writtenAt\":1792303200", "-9223372036854775808"), ("\"writtenAt\":1792303200", "9223372036854775807"),
             ("\"midnight\":1792188000", "9223372036854775807"), ("\"midnight\":1792188000", "-9223372036854775808"),
@@ -408,7 +408,7 @@ final class FeedVectorsTests: XCTestCase {
             ("\"asr\":1792246800", "9223372036854775807"), ("\"asr\":1792246800", "-9223372036854775808"),
         ] {
             let key = member.prefix { $0 != ":" }
-            let text = oneDay.replacingOccurrences(of: member, with: "\(key):\(value)")
+            let text = iqamaSaturday.replacingOccurrences(of: member, with: "\(key):\(value)")
             guard case let .feed(feed) = FeedDecoder.decode(Data(text.utf8)) else {
                 XCTFail("\(member) \(value) is no feed")
                 continue

@@ -554,12 +554,12 @@ final class GlanceTests: XCTestCase {
         return WatchFeed(version: feed.version, writtenAt: feed.writtenAt, days: days, place: feed.place, ui: feed.ui, tasbeeh: feed.tasbeeh)
     }
 
-    /// The four feeds whose windows differ: the two goldens, an Isha at 23:55 whose iqama is on the next
-    /// date, and a Maghrib and an Isha that begin together.
+    /// The five feeds whose windows differ: the two goldens, an Isha at 23:55 whose iqama is on the next
+    /// date, a Fajr that begins before its own date does, and a Maghrib and an Isha that begin together.
     private var ringing: [(name: String, feed: WatchFeed)] {
         get throws {
             try ["phone-capetown-iqama-en", "phone-tripoli-iqama-ar-ly12"].map { ($0, try golden($0)) }
-                + ["capetown-iqama-late-isha", "capetown-iqama-combined"].map { ($0, try XCTUnwrap(Vectors.rules.feeds[$0], $0)) }
+                + ["capetown-iqama-late-isha", "capetown-iqama-early-fajr", "capetown-iqama-combined"].map { ($0, try XCTUnwrap(Vectors.rules.feeds[$0], $0)) }
         }
     }
 
@@ -916,6 +916,35 @@ final class GlanceTests: XCTestCase {
         ])
     }
 
+    /// A far-north night on Saturday 24 October: Maghrib at 23:50 with its iqama at 00:05, and an Isha at
+    /// 00:45, after Sunday's Fajr at 00:38, which the turn of the date therefore drops. The turn comes
+    /// inside Maghrib's window and changes what is counted to, so the hold is worked out in two stretches.
+    func testAWindowTheDatesTurnCutsIsHeldOnce() throws {
+        let cape = try golden("phone-capetown-iqama-en")
+        let saturday = cape.days[2].times
+        let sunday = cape.days[3].times
+        let late = replacing(
+            cape, day: 2,
+            times: WatchTimes(
+                fajr: saturday.fajr, sunrise: saturday.sunrise, dhuhr: saturday.dhuhr, asr: saturday.asr,
+                maghrib: capeTown(23, 50, day: 7), isha: capeTown(24, 45, day: 7), fajrEnd: saturday.fajrEnd, asrEnd: saturday.asrEnd
+            ),
+            iqama: WatchIqama(maghrib: capeTown(24, 5, day: 7))
+        )
+        let feed = replacing(
+            late, day: 3,
+            times: WatchTimes(
+                fajr: capeTown(24, 38, day: 7), sunrise: sunday.sunrise, dhuhr: sunday.dhuhr, asr: sunday.asr,
+                maghrib: sunday.maghrib, isha: sunday.isha, fajrEnd: sunday.fajrEnd, asrEnd: sunday.asrEnd
+            ),
+            iqama: WatchIqama(fajr: capeTown(24, 53, day: 7))
+        )
+
+        XCTAssertEqual(Glances.relevanceWindows(feed, now: capeTown(23, 50, day: 7), count: 2), [
+            capeTown(23, 50, day: 7)...capeTown(24, 5, day: 7), capeTown(24, 8, day: 7)...capeTown(24, 53, day: 7),
+        ])
+    }
+
     func testTheSmartStackHoldsTaqwaUntilTheIqama() throws {
         let timeline = Glances.timeline(try golden("phone-capetown-iqama-en"), newerVersionSeen: false, now: capeTown(15, 30, day: 7))
         func entry(_ hours: Int64, _ minutes: Int64) throws -> GlanceEntry {
@@ -939,7 +968,7 @@ final class GlanceTests: XCTestCase {
     /// entry (of the hour, and past it) is `relevant` exactly when its instant is in one of the windows,
     /// and is relevant until that window ends. The windows never overlap. For every phone with the
     /// reminder on, the odd feeds of the vectors, Tromsø's May, where the date's turn drops a start, and
-    /// a Fajr five minutes before its own date begins, which the rules take for begun from midnight on.
+    /// a Fajr five minutes before its own date begins.
     func testAnInstantIsInAWindowExactlyWhenItsEntryIsRelevant() throws {
         let cape = try golden("phone-capetown-iqama-en")
         let t = cape.days[3].times
@@ -951,7 +980,7 @@ final class GlanceTests: XCTestCase {
             ),
             iqama: WatchIqama(fajr: capeTown(24, 10, day: 7), dhuhr: t.dhuhr + 600)
         )
-        XCTAssertNotNil(WatchRules.iqama(early, now: capeTown(0, 0, day: 8)), "in its window from midnight")
+        XCTAssertNotNil(WatchRules.iqama(early, now: capeTown(23, 55, day: 7)), "in its window from its adhan")
         var feeds = try ringing + [("tight", try tight), ("a Fajr before its date", early)]
         for name in ["capetown-iqama-odd", "tromso-may", "tromso-late-maghrib"] { feeds.append((name, try XCTUnwrap(Vectors.rules.feeds[name], name))) }
         var relevant = 0

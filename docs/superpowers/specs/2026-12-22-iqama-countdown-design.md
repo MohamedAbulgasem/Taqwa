@@ -26,7 +26,7 @@ After the adhan a person has a few minutes to make wudu, stop work and get to th
 - Seconds, a running timer, or a clock time for the iqama ("IQAMA 18:52"). The phone's reminder quotes none, because it is minutes after the adhan and not the mosque's own time.
 - Any change to the reminder's own rules, defaults or screens.
 
-What would make it a failure although it works: an iqama shown early or on a Friday's Dhuhr; a face that says IQAMA to someone who never turned the reminder on; words cut off in a language; a watch that is lit more, always-on, than it is today, with one exception, the Apple Watch's rectangular place (below).
+What would make it a failure although it works: an iqama shown early or on a Friday's Dhuhr; a face that says IQAMA to someone who never turned the reminder on; words cut off in a language; a watch that is lit more, always-on, than it is today, with two exceptions: the Apple Watch's rectangular place, and the phrase of a window on the Taqwa face (both below).
 
 ## Constraints
 
@@ -80,7 +80,7 @@ The window's words are the same in every style: the prayer line becomes one phra
 - **Moon**: during the window its chapter arc uses the minute hand's scale, 6° a minute, from the minute hand to the iqama's minute, where the pointer sits. The hand walks into the pointer, like a diver's bezel. On the hour scale ten minutes would be 5°, too little to read. The faint arc behind the hour hand rests meanwhile, since it belongs to the hour scale. The countdown sits slightly further in, because in Urdu, Hindi and Arabic it would run into the phrase.
 - **Sun**: a day is too long a dial for ten minutes, so the sun (or the crescent) at now gets a thin ring round it, and that ring drains. The marker's place on the dial does not jump at the adhan or at the iqama. No prayer's mark on the dial is lit in the accent meanwhile: the next thing is the iqama, and the ring round the sun says so.
 - **Always-on**: the thin arc at 60%, the phrase at 70%, the minutes at mist's level, as today's lines dim. No point of light and no glow, as today. From the second frame after the wrist goes down, the system draws the words and the arc with the minute before's values, so both may say up to a minute more than is left, never less. Today's countdown does the same, and the face file cannot change it. The window itself ends on time.
-- **Lit share**: an always-on frame in the window lights no more than the same style's worst frame today. If the bigger minutes line would raise a style's worst, always-on keeps today's size for it.
+- **Lit share**: an always-on frame in the window lights no more than the same style's worst frame today. If the bigger minutes line would raise a style's worst, always-on keeps today's size for it, as it does in all four styles. Measured and accepted: a window's phrase still lights a little more than a prayer and its time do. With a 10-minute gap English is under each style's brightest minute today, while Saudi Arabic is 0.11 of a point over on Ring and Arch and Urdu 0.03 on Ring; with a 30-minute gap it is up to 0.37 over (Ring in Urdu). Shrinking the phrase as the wrist drops would add a movement people can see, so it stays.
 
 ### Taqwa on other Galaxy faces
 
@@ -97,7 +97,7 @@ The one complication Taqwa has takes the window's form wherever it is placed:
 | Rectangular, and the Smart Stack card | MAGHRIB IQAMA, then `in 7 min` in ink; the period bar drains |
 | Inline | `MAGHRIB IQAMA in 7 min` |
 
-With the wrist down the rectangular place keeps its minutes in ink, as the page Mohamed chose from draws them. Before watchOS dims it, that lights 2.23% of a 40 mm screen in English at the start of a window, against 1.93% in today's worst minute (2.62% against 1.91% in French). It is the one place allowed to be lit more than today; turning those minutes grey would undo it.
+With the wrist down the rectangular place keeps its minutes in ink, as the page Mohamed chose from draws them. Before watchOS dims it, that lights 2.23% of a 40 mm screen in English at the start of a window, against 1.93% in today's worst minute (2.62% against 1.91% in French). It is allowed to be lit more than today, as the face's phrase is (above); turning those minutes grey would undo it.
 
 It steps on the minute, from the minute entries the timeline already makes for the coming hour. The Smart Stack lifts Taqwa from half an hour before the adhan, as today, and now holds it until the iqama. A reload that comes late (past the hour) shows the next prayer without a countdown, as today, and says nothing about an iqama.
 
@@ -145,7 +145,7 @@ Every change to the reminder already re-sends the feed. There is no new reason t
 
 ### The rule on the watch
 
-One function in the shared rules, in Kotlin and in Swift, held together by the vectors. At an instant: take the prayer that began last, as today's rules have it; if its day gives it an iqama after its adhan, still ahead of now and before the next start, the watch is in that prayer's window, with the seconds left and the share left. Otherwise there is no window. Nothing else in the rules changes: which prayer is next, the lit row and the period's progress are as they were.
+One function in the shared rules, in Kotlin and in Swift, held together by the vectors. At an instant: take the prayer that began last, as today's rules have it, or the next day's Fajr where that has already come (it can fall before its own date's midnight, as in Tatarstan in early May and August); if its day gives it an iqama after its adhan, still ahead of now and before the next start, the watch is in that prayer's window, with the seconds left and the share left. Otherwise there is no window. Nothing else in the rules changes: which prayer is next, the lit row and the period's progress are as they were.
 
 ### The Galaxy sources
 
