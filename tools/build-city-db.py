@@ -690,11 +690,12 @@ NAME_FIXES = {
 # the name and it goes to NAME_FIXES, which the app shows.
 #
 # check_other_names and CityOtherNamesBundleTest hold the rules: three letters at least, no comma, no name twice in a
-# language, and none that the search already reads as its own city's. And typing a city's name never puts another city above
-# it by a name of this table, unless that city is far larger, five times nearer the top of the list or more. So a name that
-# begins with the whole name of another city (Penang, with Pen's in Maharashtra) stands after its own city's:
-# "George Town (Penang)". The search reads it as a later word there: it finds George Town all the same, below any city whose
-# name starts with what was typed.
+# language, and none that the search already reads as its own city's. Nor is a name here that another city of the same country
+# is listed under, unless its own city is far larger, five times nearer the top of the list or more: Baroda is Vadodara, but
+# Yafa is the town in Galilee and not Jaffa. And typing a city's name never puts another city above it by a name of this
+# table, unless that one is far larger. So a name that begins with the whole name of another city (Penang, with Pen's in
+# Maharashtra) stands after its own city's: "George Town (Penang)". The search reads it as a later word there: it finds George
+# Town all the same, below any city whose name starts with what was typed.
 #
 # After a change here, write the file again: tools/build-city-db.py --other-only. The names are of 22 December 2026, each held
 # that day against the city's names in Wikidata and the article the spelling leads to on Wikipedia; one in seven stands in
@@ -890,7 +891,7 @@ OTHER_NAMES = {
         "293703": ["Rishon LeZion"],  # Rishon LeTsiyyon
         "293918": ["Petah Tikva"],  # Petaẖ Tiqva
         "295530": ["Beer Sheva", "Bir as Saba"],  # Beersheba
-        "293253": ["Yafo", "Jaffa (Yafa)"],  # Jaffa
+        "293253": ["Yafo"],  # Jaffa
         "295620": ["Asqalan"],  # Ashkelon
         "294098": ["An Nasirah", "Al Nasirah"],  # Nazareth
         "294421": ["Al Lidd", "Lydda"],  # Lod
@@ -1875,7 +1876,6 @@ OTHER_NAMES = {
         "2548818": ["الفنيدق"],  # Fnidek
         "12718688": ["سوق الأربعاء"],  # Souk El Arbaa
         "2526488": ["اليوسفية"],  # Youssoufia
-        "12718676": ["Lahraouyine (الهراويين)"],  # Lahraouyine
         "2542987": ["مرتيل"],  # Martil
         "2560841": ["عين حرودة"],  # Aïn Harrouda
         "2532412": ["سوق السبت"],  # Souq Sebt Oulad Nemma

@@ -74,6 +74,17 @@ class CityOtherNamesBundleTest {
 
     private fun folded(name: String, language: String) = CityText.fold(name, if (language == "en") "" else language)
 
+    /** The names a language's file holds, folded, by city. */
+    private fun foldedNames(language: String): Map<Int, String> =
+        listedNames.getValue(language).mapValues { (_, name) -> folded(name, language) }
+
+    /** The cities a whole folded name is the listed one of, in English or in the language of [local], its [foldedNames]. */
+    private fun owners(local: Map<Int, String>): Map<String, Set<Listed>> {
+        val owners = HashMap<String, MutableSet<Listed>>()
+        for (city in cities) for (name in listOfNotNull(city.folded, local[city.id])) owners.getOrPut(name) { LinkedHashSet(1) } += city
+        return owners
+    }
+
     private suspend fun found(languageTag: String, query: String): List<String> {
         repo.setLanguage(languageTag)
         return repo.search(query).map { "${it.name}, ${it.countryCode}" }
@@ -170,10 +181,9 @@ class CityOtherNamesBundleTest {
     fun noOtherNamePutsACityAboveOneWhoseOwnNameIsTypedUnlessItIsFarLarger() {
         val offenders = ArrayList<String>()
         for (language in LANGUAGES) {
-            val local = listedNames.getValue(language).mapValues { (_, name) -> folded(name, language) }
+            val local = foldedNames(language)
             fun Listed.ownNameStartsWith(typed: String) = folded.startsWith(typed) || local[id]?.startsWith(typed) == true
-            val owners = HashMap<String, MutableSet<Listed>>()
-            for (city in cities) for (name in listOfNotNull(city.folded, local[city.id])) owners.getOrPut(name) { LinkedHashSet(1) } += city
+            val owners = owners(local)
             // For each whole name of a city, typed: the cities that only their other names bring above it.
             val above = HashMap<Pair<String, Listed>, MutableMap<Listed, Other>>()
             for (other in others) {
@@ -198,11 +208,42 @@ class CityOtherNamesBundleTest {
         assertEquals(emptyList(), offenders)
     }
 
+    /**
+     * Where two cities of one country answer to a name, a person who types it may take the wrong one, and its prayer times. So
+     * a name another city of the country is listed under is here only where the city meant is far larger, and each is said.
+     */
+    @Test
+    fun noOtherNameIsAnotherCitysInTheSameCountryUnlessItIsFarLargerAndSaidHere() {
+        val unsaid = LinkedHashSet<String>()
+        for (language in LANGUAGES) {
+            val owners = owners(foldedNames(language))
+            for (other in others) {
+                if (other.language != "en" && other.language != language) continue
+                val city = byId.getValue(other.id)
+                owners[folded(other.typed, other.language)].orEmpty()
+                    .filter { it.id != city.id && it.country == city.country }
+                    .filterNot { other.typed in FAR_LARGER_NAMESAKES && it.row >= FAR_LARGER * city.row }
+                    .forEach { unsaid += "$other, for $city, is the listed name of $it: take it out of OTHER_NAMES" }
+            }
+        }
+        assertEquals(emptyList(), unsaid.toList())
+    }
+
     private companion object {
         val LANGUAGES = listOf("en", "ar", "bn", "fa", "fr", "hi", "id", "ms", "tr", "ur")
 
         /** A city is far larger than another when it stands this many times nearer the top of the list. */
         const val FAR_LARGER = 5
+
+        /** The names that a smaller city of the same country is listed under. */
+        val FAR_LARGER_NAMESAKES = setOf(
+            "Baroda", // Vadodara in Gujarat; and a town of Madhya Pradesh.
+            "Bijapur", // Vijayapura in Karnataka; and a town of Chhattisgarh.
+            "Sagar", // Saugor in Madhya Pradesh; and a town of Karnataka.
+            "واشنطن", // Washington, D.C.; and towns of Utah and Illinois.
+            "واشینگتن", // The same in Persian; and the town of Utah.
+            "খড়গপুর", // Kharagpur in West Bengal; and a town of Bihar.
+        )
 
         /** How many cities the search screen lists: the default of [CityRepository.search]. */
         const val LIMIT = 30
