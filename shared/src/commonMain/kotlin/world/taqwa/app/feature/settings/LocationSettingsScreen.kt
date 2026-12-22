@@ -198,7 +198,7 @@ fun LocationSettingsScreen(
 /**
  * One of the two lines about a look, under the switch's card while [visible] (WP75). Each sentence is a node of its own
  * that comes and goes, polite and holding its words, so a screen reader says it once, as it comes: TalkBack passes over
- * words that only change, and CMP's iOS mediator announces a live region from the node's own label.
+ * words that change inside a live node, and CMP's iOS mediator announces a live region from the node's own label.
  */
 @Composable
 private fun LookNote(text: String, visible: Boolean) {
