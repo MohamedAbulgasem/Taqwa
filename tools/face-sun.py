@@ -22,6 +22,13 @@ fixed slots, and an expression in one slot can read another's as [COMPLICATION.<
   which the stretches are turned by, and Fajr, Sunrise, Asr, Maghrib and Isha, which the marks
   are put at. Dhuhr is 0.
 
+In the iqama's window (face-centre.py's IQAMA_WINDOW: from a prayer's adhan to its iqama) slot 0's
+numbers are the adhan and the iqama, raised, and its value runs back from the one to the other. The
+dial reads now out of them, so the marker, the lit stretch and what has gone by stay where the clock
+is, and nothing of it moves at the adhan or at the iqama. A day is too long a dial for ten minutes,
+so what drains is a thin ring round the sun, or round the crescent by night, and no prayer's mark is
+lit meanwhile: the next thing is the iqama, and the ring says so.
+
 A face cannot read one weight out of a weighted complication's weights (they are a string), and a
 text is never a number to it, so the geometry travels as numbers in a ranged value.
 
@@ -38,6 +45,7 @@ again), while a Transform follows it at once, as the lit arc and the sun do. fac
 (docs/superpowers/specs/2026-10-19-watch-companion) draws in 200 units and the face is 450: every
 length here is that drawing's x 2.25.
 """
+import importlib.util
 import os
 import re
 import sys
@@ -79,15 +87,31 @@ SUNRISE_R = 1.7 * K
 SKY_AT, SKY_R = 74 * K, 96 * K
 SUNGLOW_R, SUN_R, SUN_AOD_R, SUN_AOD_W = 13 * K, 4.6 * K, 3.6 * K, 1.2 * K
 NIGHT_DOT_R, CRESCENT_R = 6.2 * K, 4.6 * K
+# The iqama's ring round the marker: 1.1 units thick, its inner edge 1.5 units outside the sun's disc
+# (and the crescent's, the same size), so its outer one is 7.2 units from the marker's middle, 0.8
+# inside the screen's edge.
+IQAMA_W = 1.1 * K
+IQAMA_R = SUN_R + 1.5 * K + IQAMA_W / 2
 
 # The always-on frame's part alphas (faces.js's opacities): the marks 0.7, the Sunrise 0.6 and the
 # thin lit arc 0.6.
 A_MARKS, A_SUNRISE, A_LIT = 179, 153, 153
 
-# Slot 0's numbers, and now held to its period.
+# The iqama's window, and the minutes its numbers are raised by, are face-centre.py's.
+_spec = importlib.util.spec_from_file_location("face_centre", os.path.join(os.path.dirname(os.path.abspath(__file__)), "face-centre.py"))
+face_centre = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(face_centre)
+WINDOW, MARK = face_centre.IQAMA_WINDOW, face_centre.WINDOW_MARK
+
+# Slot 0's numbers, its value held to its range; and from them the two everything on the dial is drawn
+# by, when the prayer's period began and now, minutes from the date's Dhuhr. In the iqama's window the
+# range is the adhan to the iqama, MARK up, and the value is what the clock leaves of it, the adhan
+# and the iqama together less now (MARK up once): so now is the range's two ends less the value and MARK.
 V0, N0, X0 = ("[COMPLICATION.0.RANGED_VALUE_VALUE]", "[COMPLICATION.0.RANGED_VALUE_MIN]",
               "[COMPLICATION.0.RANGED_VALUE_MAX]")
-NOW = "clamp(%s, %s, %s)" % (V0, N0, X0)
+HELD = "clamp(%s, %s, %s)" % (V0, N0, X0)
+NOW = "(%s ? %s + %s - %s - %d : %s)" % (WINDOW, N0, X0, HELD, MARK, HELD)
+BEGAN = "(%s ? %s - %d : %s)" % (WINDOW, N0, MARK, N0)
 # Slot 7's numbers, taken apart (ComplicationFields.packDial).
 MN, VL, MX = "[COMPLICATION.7.RANGED_VALUE_MIN]", "[COMPLICATION.7.RANGED_VALUE_VALUE]", "[COMPLICATION.7.RANGED_VALUE_MAX]"
 
@@ -204,6 +228,7 @@ def mark(name, position, ind):
                 % (i1, f(C - MARK_OUT), f(C - MARK_IN), i1, f(MARK_W), color, i1))
         return part(body, i1, show=show)
 
+    # slot 0's own range, which in the iqama's window is raised past every mark: none is lit then
     lit = "abs(%s - %s) < 0.75 || abs(%s - %s) < 0.75" % (position, N0, position, X0)
     passed = "%s < %s" % (position, NOW)
     body = (line("[CONFIGURATION.accent.0]", lit)
@@ -232,7 +257,7 @@ def dial(ind):
     out.append(part(ring_arc(weighted(AWAKE, RING_W), turn, i2), i1, aod=0))
     out.append(part(ring_arc(weighted(AOD, RING_W_AOD), turn, i2), i1, alpha=0, aod=255))
     # 3. The lit period, from its start to now, in the accent.
-    lit = [("startAngle", "%s / 4" % N0), ("endAngle", "%s / 4" % NOW)]
+    lit = [("startAngle", "%s / 4" % BEGAN), ("endAngle", "%s / 4" % NOW)]
     stroke = lambda w: '<Stroke thickness="%s" color="[CONFIGURATION.accent.0]" cap="ROUND" />' % f(w)
     out.append("%s<!-- the period lit from its start to now, in the accent; thinner and at 60%% always-on -->\n" % i1)
     out.append(part(ring_arc(stroke(LIT_W), lit, i2), i1, aod=0))
@@ -260,10 +285,18 @@ def dial(ind):
                               + ellipse(cx + 0.42 * CRESCENT_R, cy, 0.91 * CRESCENT_R, fill("#FF000000", i5), i4))
     upright = (part(ellipse(cx, cy, NIGHT_DOT_R, fill("#FF000000", i5), i4), i3)
                + part(crescent(argb("E9E2D2")), i3, aod=0) + part(crescent(argb(MIST)), i3, alpha=0, aod=255))
+    # In the iqama's window a ring round whichever it is, the share of the window that is left, from
+    # twelve: upright as the crescent is, and clockwise in every language, as the dial is.
+    left = [("endAngle", "360 * (%s - %s) / (%s - %s)" % (HELD, N0, X0, N0))]
+    drains = ('%s<Arc centerX="%s" centerY="%s" width="%s" height="%s" startAngle="0" endAngle="360" direction="CLOCKWISE">\n'
+              '%s    %s\n%s%s</Arc>\n' % (i4, f(cx), f(cy), f(2 * IQAMA_R), f(2 * IQAMA_R), i4, stroke(IQAMA_W),
+                                          transforms(left, i4 + "    "), i4))
     now = (group("sun", sun, i2, show=DAY)
-           + group("crescent", upright, i2, box=(195, 0, 60, 36), angle="0 - %s / 4" % NOW, show="!(%s)" % DAY))
+           + group("crescent", upright, i2, box=(195, 0, 60, 36), angle="0 - %s / 4" % NOW, show="!(%s)" % DAY)
+           + group("iqama_ring", part(drains, i3, aod=A_LIT), i2, box=(195, 0, 60, 36), angle="0 - %s / 4" % NOW, show=WINDOW))
     out.append("%s<!-- now: the sun, with its glow, by day (a black disc rimmed in gold always-on); the crescent by\n"
-               "%s     night (in mist always-on). Gold whatever the accent. -->\n" % (i1, i1))
+               "%s     night (in mist always-on). Gold whatever the accent. In the iqama's window a thin ring round it, in\n"
+               "%s     the accent, drains to twelve; at 60%% always-on -->\n" % (i1, i1, i1))
     out.append(group("now", now, i1, angle="%s / 4" % NOW))
     return "".join(out)
 

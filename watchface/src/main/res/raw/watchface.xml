@@ -55,9 +55,9 @@
   so Ring's arc and Arch's light drain with no change here; its three numbers are 10,000 up, which
   no period reaches, so a range that starts at 5,000 or more is the window (face-centre.py's
   IQAMA_WINDOW). By it the prayer's line and its countdown give way to slot 6's phrase in the accent
-  and the countdown to the iqama in ink, a size up, and the Moon's arc counts on its minute hand's
-  scale (face-moon.py). The clock, the dates and the wearer's slots do not move, and outside a window
-  the face is as it was.
+  and the countdown to the iqama in ink, a size up; the Moon's arc counts on its minute hand's
+  scale (face-moon.py), and a ring round the Sun's marker drains (face-sun.py). The clock, the dates
+  and the wearer's slots do not move, and outside a window the face is as it was.
 
   What the Wear OS 6 runtime taught (found on the emulator, not in the documentation):
     - The x, y, width and height of a PartText, PartImage or PartDraw are whole numbers: a decimal
@@ -760,7 +760,7 @@
                                 <RadialGradient centerX="225" centerY="58.5" radius="216" colors="#21F0B429 #0AF0B429 #00F0B429" positions="0 0.5 1" />
                             </Fill>
                         </Ellipse>
-                        <Transform target="alpha" value='((floor([COMPLICATION.7.RANGED_VALUE_VALUE] / 4096) - 1441) &lt;= clamp([COMPLICATION.0.RANGED_VALUE_VALUE], [COMPLICATION.0.RANGED_VALUE_MIN], [COMPLICATION.0.RANGED_VALUE_MAX]) &amp;&amp; clamp([COMPLICATION.0.RANGED_VALUE_VALUE], [COMPLICATION.0.RANGED_VALUE_MIN], [COMPLICATION.0.RANGED_VALUE_MAX]) &lt; ([COMPLICATION.7.RANGED_VALUE_VALUE] % 4096 - 1440)) ? 255 : 0' />
+                        <Transform target="alpha" value='((floor([COMPLICATION.7.RANGED_VALUE_VALUE] / 4096) - 1441) &lt;= (([COMPLICATION.0.TYPE] == "RANGED_VALUE" &amp;&amp; [COMPLICATION.0.RANGED_VALUE_MIN] >= 5000) ? [COMPLICATION.0.RANGED_VALUE_MIN] + [COMPLICATION.0.RANGED_VALUE_MAX] - clamp([COMPLICATION.0.RANGED_VALUE_VALUE], [COMPLICATION.0.RANGED_VALUE_MIN], [COMPLICATION.0.RANGED_VALUE_MAX]) - 10000 : clamp([COMPLICATION.0.RANGED_VALUE_VALUE], [COMPLICATION.0.RANGED_VALUE_MIN], [COMPLICATION.0.RANGED_VALUE_MAX])) &amp;&amp; (([COMPLICATION.0.TYPE] == "RANGED_VALUE" &amp;&amp; [COMPLICATION.0.RANGED_VALUE_MIN] >= 5000) ? [COMPLICATION.0.RANGED_VALUE_MIN] + [COMPLICATION.0.RANGED_VALUE_MAX] - clamp([COMPLICATION.0.RANGED_VALUE_VALUE], [COMPLICATION.0.RANGED_VALUE_MIN], [COMPLICATION.0.RANGED_VALUE_MAX]) - 10000 : clamp([COMPLICATION.0.RANGED_VALUE_VALUE], [COMPLICATION.0.RANGED_VALUE_MIN], [COMPLICATION.0.RANGED_VALUE_MAX])) &lt; ([COMPLICATION.7.RANGED_VALUE_VALUE] % 4096 - 1440)) ? 255 : 0' />
                     </PartDraw>
                     <PartDraw x="0" y="0" width="450" height="450">
                         <Ellipse x="9" y="-157.5" width="432" height="432">
@@ -768,9 +768,9 @@
                                 <RadialGradient centerX="225" centerY="58.5" radius="216" colors="#179FB3EC #069FB3EC #009FB3EC" positions="0 0.55 1" />
                             </Fill>
                         </Ellipse>
-                        <Transform target="alpha" value='(!((floor([COMPLICATION.7.RANGED_VALUE_VALUE] / 4096) - 1441) &lt;= clamp([COMPLICATION.0.RANGED_VALUE_VALUE], [COMPLICATION.0.RANGED_VALUE_MIN], [COMPLICATION.0.RANGED_VALUE_MAX]) &amp;&amp; clamp([COMPLICATION.0.RANGED_VALUE_VALUE], [COMPLICATION.0.RANGED_VALUE_MIN], [COMPLICATION.0.RANGED_VALUE_MAX]) &lt; ([COMPLICATION.7.RANGED_VALUE_VALUE] % 4096 - 1440))) ? 255 : 0' />
+                        <Transform target="alpha" value='(!((floor([COMPLICATION.7.RANGED_VALUE_VALUE] / 4096) - 1441) &lt;= (([COMPLICATION.0.TYPE] == "RANGED_VALUE" &amp;&amp; [COMPLICATION.0.RANGED_VALUE_MIN] >= 5000) ? [COMPLICATION.0.RANGED_VALUE_MIN] + [COMPLICATION.0.RANGED_VALUE_MAX] - clamp([COMPLICATION.0.RANGED_VALUE_VALUE], [COMPLICATION.0.RANGED_VALUE_MIN], [COMPLICATION.0.RANGED_VALUE_MAX]) - 10000 : clamp([COMPLICATION.0.RANGED_VALUE_VALUE], [COMPLICATION.0.RANGED_VALUE_MIN], [COMPLICATION.0.RANGED_VALUE_MAX])) &amp;&amp; (([COMPLICATION.0.TYPE] == "RANGED_VALUE" &amp;&amp; [COMPLICATION.0.RANGED_VALUE_MIN] >= 5000) ? [COMPLICATION.0.RANGED_VALUE_MIN] + [COMPLICATION.0.RANGED_VALUE_MAX] - clamp([COMPLICATION.0.RANGED_VALUE_VALUE], [COMPLICATION.0.RANGED_VALUE_MIN], [COMPLICATION.0.RANGED_VALUE_MAX]) - 10000 : clamp([COMPLICATION.0.RANGED_VALUE_VALUE], [COMPLICATION.0.RANGED_VALUE_MIN], [COMPLICATION.0.RANGED_VALUE_MAX])) &lt; ([COMPLICATION.7.RANGED_VALUE_VALUE] % 4096 - 1440))) ? 255 : 0' />
                     </PartDraw>
-                    <Transform target="angle" value='clamp([COMPLICATION.0.RANGED_VALUE_VALUE], [COMPLICATION.0.RANGED_VALUE_MIN], [COMPLICATION.0.RANGED_VALUE_MAX]) / 4' />
+                    <Transform target="angle" value='(([COMPLICATION.0.TYPE] == "RANGED_VALUE" &amp;&amp; [COMPLICATION.0.RANGED_VALUE_MIN] >= 5000) ? [COMPLICATION.0.RANGED_VALUE_MIN] + [COMPLICATION.0.RANGED_VALUE_MAX] - clamp([COMPLICATION.0.RANGED_VALUE_VALUE], [COMPLICATION.0.RANGED_VALUE_MIN], [COMPLICATION.0.RANGED_VALUE_MAX]) - 10000 : clamp([COMPLICATION.0.RANGED_VALUE_VALUE], [COMPLICATION.0.RANGED_VALUE_MIN], [COMPLICATION.0.RANGED_VALUE_MAX])) / 4' />
                     <Variant mode="AMBIENT" target="alpha" value="0" />
                 </Group>
                 <!-- the day: slot 1's seven stretches from midnight, turned so that Dhuhr is at twelve; awake the hairline
@@ -796,16 +796,16 @@
                 <PartDraw x="0" y="0" width="450" height="450">
                     <Arc centerX="225" centerY="225" width="414" height="414" startAngle="0" endAngle="360" direction="CLOCKWISE">
                         <Stroke thickness="8.1" color="[CONFIGURATION.accent.0]" cap="ROUND" />
-                        <Transform target="startAngle" value='[COMPLICATION.0.RANGED_VALUE_MIN] / 4' />
-                        <Transform target="endAngle" value='clamp([COMPLICATION.0.RANGED_VALUE_VALUE], [COMPLICATION.0.RANGED_VALUE_MIN], [COMPLICATION.0.RANGED_VALUE_MAX]) / 4' />
+                        <Transform target="startAngle" value='(([COMPLICATION.0.TYPE] == "RANGED_VALUE" &amp;&amp; [COMPLICATION.0.RANGED_VALUE_MIN] >= 5000) ? [COMPLICATION.0.RANGED_VALUE_MIN] - 10000 : [COMPLICATION.0.RANGED_VALUE_MIN]) / 4' />
+                        <Transform target="endAngle" value='(([COMPLICATION.0.TYPE] == "RANGED_VALUE" &amp;&amp; [COMPLICATION.0.RANGED_VALUE_MIN] >= 5000) ? [COMPLICATION.0.RANGED_VALUE_MIN] + [COMPLICATION.0.RANGED_VALUE_MAX] - clamp([COMPLICATION.0.RANGED_VALUE_VALUE], [COMPLICATION.0.RANGED_VALUE_MIN], [COMPLICATION.0.RANGED_VALUE_MAX]) - 10000 : clamp([COMPLICATION.0.RANGED_VALUE_VALUE], [COMPLICATION.0.RANGED_VALUE_MIN], [COMPLICATION.0.RANGED_VALUE_MAX])) / 4' />
                     </Arc>
                     <Variant mode="AMBIENT" target="alpha" value="0" />
                 </PartDraw>
                 <PartDraw x="0" y="0" width="450" height="450" alpha="0">
                     <Arc centerX="225" centerY="225" width="414" height="414" startAngle="0" endAngle="360" direction="CLOCKWISE">
                         <Stroke thickness="4.5" color="[CONFIGURATION.accent.0]" cap="ROUND" />
-                        <Transform target="startAngle" value='[COMPLICATION.0.RANGED_VALUE_MIN] / 4' />
-                        <Transform target="endAngle" value='clamp([COMPLICATION.0.RANGED_VALUE_VALUE], [COMPLICATION.0.RANGED_VALUE_MIN], [COMPLICATION.0.RANGED_VALUE_MAX]) / 4' />
+                        <Transform target="startAngle" value='(([COMPLICATION.0.TYPE] == "RANGED_VALUE" &amp;&amp; [COMPLICATION.0.RANGED_VALUE_MIN] >= 5000) ? [COMPLICATION.0.RANGED_VALUE_MIN] - 10000 : [COMPLICATION.0.RANGED_VALUE_MIN]) / 4' />
+                        <Transform target="endAngle" value='(([COMPLICATION.0.TYPE] == "RANGED_VALUE" &amp;&amp; [COMPLICATION.0.RANGED_VALUE_MIN] >= 5000) ? [COMPLICATION.0.RANGED_VALUE_MIN] + [COMPLICATION.0.RANGED_VALUE_MAX] - clamp([COMPLICATION.0.RANGED_VALUE_VALUE], [COMPLICATION.0.RANGED_VALUE_MIN], [COMPLICATION.0.RANGED_VALUE_MAX]) - 10000 : clamp([COMPLICATION.0.RANGED_VALUE_VALUE], [COMPLICATION.0.RANGED_VALUE_MIN], [COMPLICATION.0.RANGED_VALUE_MAX])) / 4' />
                     </Arc>
                     <Variant mode="AMBIENT" target="alpha" value="153" />
                 </PartDraw>
@@ -823,13 +823,13 @@
                             <Line startX="225" startY="5.625" endX="225" endY="30.375">
                                 <Stroke thickness="3.6" color="#FF5A625D" cap="ROUND" />
                             </Line>
-                            <Transform target="alpha" value='(!(abs(([COMPLICATION.7.RANGED_VALUE_MIN] % 4096 - 1440) - [COMPLICATION.0.RANGED_VALUE_MIN]) &lt; 0.75 || abs(([COMPLICATION.7.RANGED_VALUE_MIN] % 4096 - 1440) - [COMPLICATION.0.RANGED_VALUE_MAX]) &lt; 0.75) &amp;&amp; ([COMPLICATION.7.RANGED_VALUE_MIN] % 4096 - 1440) &lt; clamp([COMPLICATION.0.RANGED_VALUE_VALUE], [COMPLICATION.0.RANGED_VALUE_MIN], [COMPLICATION.0.RANGED_VALUE_MAX])) ? 255 : 0' />
+                            <Transform target="alpha" value='(!(abs(([COMPLICATION.7.RANGED_VALUE_MIN] % 4096 - 1440) - [COMPLICATION.0.RANGED_VALUE_MIN]) &lt; 0.75 || abs(([COMPLICATION.7.RANGED_VALUE_MIN] % 4096 - 1440) - [COMPLICATION.0.RANGED_VALUE_MAX]) &lt; 0.75) &amp;&amp; ([COMPLICATION.7.RANGED_VALUE_MIN] % 4096 - 1440) &lt; (([COMPLICATION.0.TYPE] == "RANGED_VALUE" &amp;&amp; [COMPLICATION.0.RANGED_VALUE_MIN] >= 5000) ? [COMPLICATION.0.RANGED_VALUE_MIN] + [COMPLICATION.0.RANGED_VALUE_MAX] - clamp([COMPLICATION.0.RANGED_VALUE_VALUE], [COMPLICATION.0.RANGED_VALUE_MIN], [COMPLICATION.0.RANGED_VALUE_MAX]) - 10000 : clamp([COMPLICATION.0.RANGED_VALUE_VALUE], [COMPLICATION.0.RANGED_VALUE_MIN], [COMPLICATION.0.RANGED_VALUE_MAX]))) ? 255 : 0' />
                         </PartDraw>
                         <PartDraw x="0" y="0" width="450" height="450">
                             <Line startX="225" startY="5.625" endX="225" endY="30.375">
                                 <Stroke thickness="3.6" color="#FF8C948F" cap="ROUND" />
                             </Line>
-                            <Transform target="alpha" value='(!(abs(([COMPLICATION.7.RANGED_VALUE_MIN] % 4096 - 1440) - [COMPLICATION.0.RANGED_VALUE_MIN]) &lt; 0.75 || abs(([COMPLICATION.7.RANGED_VALUE_MIN] % 4096 - 1440) - [COMPLICATION.0.RANGED_VALUE_MAX]) &lt; 0.75) &amp;&amp; !(([COMPLICATION.7.RANGED_VALUE_MIN] % 4096 - 1440) &lt; clamp([COMPLICATION.0.RANGED_VALUE_VALUE], [COMPLICATION.0.RANGED_VALUE_MIN], [COMPLICATION.0.RANGED_VALUE_MAX]))) ? 255 : 0' />
+                            <Transform target="alpha" value='(!(abs(([COMPLICATION.7.RANGED_VALUE_MIN] % 4096 - 1440) - [COMPLICATION.0.RANGED_VALUE_MIN]) &lt; 0.75 || abs(([COMPLICATION.7.RANGED_VALUE_MIN] % 4096 - 1440) - [COMPLICATION.0.RANGED_VALUE_MAX]) &lt; 0.75) &amp;&amp; !(([COMPLICATION.7.RANGED_VALUE_MIN] % 4096 - 1440) &lt; (([COMPLICATION.0.TYPE] == "RANGED_VALUE" &amp;&amp; [COMPLICATION.0.RANGED_VALUE_MIN] >= 5000) ? [COMPLICATION.0.RANGED_VALUE_MIN] + [COMPLICATION.0.RANGED_VALUE_MAX] - clamp([COMPLICATION.0.RANGED_VALUE_VALUE], [COMPLICATION.0.RANGED_VALUE_MIN], [COMPLICATION.0.RANGED_VALUE_MAX]) - 10000 : clamp([COMPLICATION.0.RANGED_VALUE_VALUE], [COMPLICATION.0.RANGED_VALUE_MIN], [COMPLICATION.0.RANGED_VALUE_MAX])))) ? 255 : 0' />
                         </PartDraw>
                         <Transform target="angle" value='(([COMPLICATION.7.RANGED_VALUE_MIN] % 4096 - 1440)) / 4' />
                     </Group>
@@ -844,13 +844,13 @@
                             <Line startX="225" startY="5.625" endX="225" endY="30.375">
                                 <Stroke thickness="3.6" color="#FF5A625D" cap="ROUND" />
                             </Line>
-                            <Transform target="alpha" value='(!(abs(0 - [COMPLICATION.0.RANGED_VALUE_MIN]) &lt; 0.75 || abs(0 - [COMPLICATION.0.RANGED_VALUE_MAX]) &lt; 0.75) &amp;&amp; 0 &lt; clamp([COMPLICATION.0.RANGED_VALUE_VALUE], [COMPLICATION.0.RANGED_VALUE_MIN], [COMPLICATION.0.RANGED_VALUE_MAX])) ? 255 : 0' />
+                            <Transform target="alpha" value='(!(abs(0 - [COMPLICATION.0.RANGED_VALUE_MIN]) &lt; 0.75 || abs(0 - [COMPLICATION.0.RANGED_VALUE_MAX]) &lt; 0.75) &amp;&amp; 0 &lt; (([COMPLICATION.0.TYPE] == "RANGED_VALUE" &amp;&amp; [COMPLICATION.0.RANGED_VALUE_MIN] >= 5000) ? [COMPLICATION.0.RANGED_VALUE_MIN] + [COMPLICATION.0.RANGED_VALUE_MAX] - clamp([COMPLICATION.0.RANGED_VALUE_VALUE], [COMPLICATION.0.RANGED_VALUE_MIN], [COMPLICATION.0.RANGED_VALUE_MAX]) - 10000 : clamp([COMPLICATION.0.RANGED_VALUE_VALUE], [COMPLICATION.0.RANGED_VALUE_MIN], [COMPLICATION.0.RANGED_VALUE_MAX]))) ? 255 : 0' />
                         </PartDraw>
                         <PartDraw x="0" y="0" width="450" height="450">
                             <Line startX="225" startY="5.625" endX="225" endY="30.375">
                                 <Stroke thickness="3.6" color="#FF8C948F" cap="ROUND" />
                             </Line>
-                            <Transform target="alpha" value='(!(abs(0 - [COMPLICATION.0.RANGED_VALUE_MIN]) &lt; 0.75 || abs(0 - [COMPLICATION.0.RANGED_VALUE_MAX]) &lt; 0.75) &amp;&amp; !(0 &lt; clamp([COMPLICATION.0.RANGED_VALUE_VALUE], [COMPLICATION.0.RANGED_VALUE_MIN], [COMPLICATION.0.RANGED_VALUE_MAX]))) ? 255 : 0' />
+                            <Transform target="alpha" value='(!(abs(0 - [COMPLICATION.0.RANGED_VALUE_MIN]) &lt; 0.75 || abs(0 - [COMPLICATION.0.RANGED_VALUE_MAX]) &lt; 0.75) &amp;&amp; !(0 &lt; (([COMPLICATION.0.TYPE] == "RANGED_VALUE" &amp;&amp; [COMPLICATION.0.RANGED_VALUE_MIN] >= 5000) ? [COMPLICATION.0.RANGED_VALUE_MIN] + [COMPLICATION.0.RANGED_VALUE_MAX] - clamp([COMPLICATION.0.RANGED_VALUE_VALUE], [COMPLICATION.0.RANGED_VALUE_MIN], [COMPLICATION.0.RANGED_VALUE_MAX]) - 10000 : clamp([COMPLICATION.0.RANGED_VALUE_VALUE], [COMPLICATION.0.RANGED_VALUE_MIN], [COMPLICATION.0.RANGED_VALUE_MAX])))) ? 255 : 0' />
                         </PartDraw>
                         <Transform target="angle" value='(0) / 4' />
                     </Group>
@@ -865,13 +865,13 @@
                             <Line startX="225" startY="5.625" endX="225" endY="30.375">
                                 <Stroke thickness="3.6" color="#FF5A625D" cap="ROUND" />
                             </Line>
-                            <Transform target="alpha" value='(!(abs((floor([COMPLICATION.7.RANGED_VALUE_MAX] / 4096) - 1442) - [COMPLICATION.0.RANGED_VALUE_MIN]) &lt; 0.75 || abs((floor([COMPLICATION.7.RANGED_VALUE_MAX] / 4096) - 1442) - [COMPLICATION.0.RANGED_VALUE_MAX]) &lt; 0.75) &amp;&amp; (floor([COMPLICATION.7.RANGED_VALUE_MAX] / 4096) - 1442) &lt; clamp([COMPLICATION.0.RANGED_VALUE_VALUE], [COMPLICATION.0.RANGED_VALUE_MIN], [COMPLICATION.0.RANGED_VALUE_MAX])) ? 255 : 0' />
+                            <Transform target="alpha" value='(!(abs((floor([COMPLICATION.7.RANGED_VALUE_MAX] / 4096) - 1442) - [COMPLICATION.0.RANGED_VALUE_MIN]) &lt; 0.75 || abs((floor([COMPLICATION.7.RANGED_VALUE_MAX] / 4096) - 1442) - [COMPLICATION.0.RANGED_VALUE_MAX]) &lt; 0.75) &amp;&amp; (floor([COMPLICATION.7.RANGED_VALUE_MAX] / 4096) - 1442) &lt; (([COMPLICATION.0.TYPE] == "RANGED_VALUE" &amp;&amp; [COMPLICATION.0.RANGED_VALUE_MIN] >= 5000) ? [COMPLICATION.0.RANGED_VALUE_MIN] + [COMPLICATION.0.RANGED_VALUE_MAX] - clamp([COMPLICATION.0.RANGED_VALUE_VALUE], [COMPLICATION.0.RANGED_VALUE_MIN], [COMPLICATION.0.RANGED_VALUE_MAX]) - 10000 : clamp([COMPLICATION.0.RANGED_VALUE_VALUE], [COMPLICATION.0.RANGED_VALUE_MIN], [COMPLICATION.0.RANGED_VALUE_MAX]))) ? 255 : 0' />
                         </PartDraw>
                         <PartDraw x="0" y="0" width="450" height="450">
                             <Line startX="225" startY="5.625" endX="225" endY="30.375">
                                 <Stroke thickness="3.6" color="#FF8C948F" cap="ROUND" />
                             </Line>
-                            <Transform target="alpha" value='(!(abs((floor([COMPLICATION.7.RANGED_VALUE_MAX] / 4096) - 1442) - [COMPLICATION.0.RANGED_VALUE_MIN]) &lt; 0.75 || abs((floor([COMPLICATION.7.RANGED_VALUE_MAX] / 4096) - 1442) - [COMPLICATION.0.RANGED_VALUE_MAX]) &lt; 0.75) &amp;&amp; !((floor([COMPLICATION.7.RANGED_VALUE_MAX] / 4096) - 1442) &lt; clamp([COMPLICATION.0.RANGED_VALUE_VALUE], [COMPLICATION.0.RANGED_VALUE_MIN], [COMPLICATION.0.RANGED_VALUE_MAX]))) ? 255 : 0' />
+                            <Transform target="alpha" value='(!(abs((floor([COMPLICATION.7.RANGED_VALUE_MAX] / 4096) - 1442) - [COMPLICATION.0.RANGED_VALUE_MIN]) &lt; 0.75 || abs((floor([COMPLICATION.7.RANGED_VALUE_MAX] / 4096) - 1442) - [COMPLICATION.0.RANGED_VALUE_MAX]) &lt; 0.75) &amp;&amp; !((floor([COMPLICATION.7.RANGED_VALUE_MAX] / 4096) - 1442) &lt; (([COMPLICATION.0.TYPE] == "RANGED_VALUE" &amp;&amp; [COMPLICATION.0.RANGED_VALUE_MIN] >= 5000) ? [COMPLICATION.0.RANGED_VALUE_MIN] + [COMPLICATION.0.RANGED_VALUE_MAX] - clamp([COMPLICATION.0.RANGED_VALUE_VALUE], [COMPLICATION.0.RANGED_VALUE_MIN], [COMPLICATION.0.RANGED_VALUE_MAX]) - 10000 : clamp([COMPLICATION.0.RANGED_VALUE_VALUE], [COMPLICATION.0.RANGED_VALUE_MIN], [COMPLICATION.0.RANGED_VALUE_MAX])))) ? 255 : 0' />
                         </PartDraw>
                         <Transform target="angle" value='((floor([COMPLICATION.7.RANGED_VALUE_MAX] / 4096) - 1442)) / 4' />
                     </Group>
@@ -886,13 +886,13 @@
                             <Line startX="225" startY="5.625" endX="225" endY="30.375">
                                 <Stroke thickness="3.6" color="#FF5A625D" cap="ROUND" />
                             </Line>
-                            <Transform target="alpha" value='(!(abs(([COMPLICATION.7.RANGED_VALUE_VALUE] % 4096 - 1440) - [COMPLICATION.0.RANGED_VALUE_MIN]) &lt; 0.75 || abs(([COMPLICATION.7.RANGED_VALUE_VALUE] % 4096 - 1440) - [COMPLICATION.0.RANGED_VALUE_MAX]) &lt; 0.75) &amp;&amp; ([COMPLICATION.7.RANGED_VALUE_VALUE] % 4096 - 1440) &lt; clamp([COMPLICATION.0.RANGED_VALUE_VALUE], [COMPLICATION.0.RANGED_VALUE_MIN], [COMPLICATION.0.RANGED_VALUE_MAX])) ? 255 : 0' />
+                            <Transform target="alpha" value='(!(abs(([COMPLICATION.7.RANGED_VALUE_VALUE] % 4096 - 1440) - [COMPLICATION.0.RANGED_VALUE_MIN]) &lt; 0.75 || abs(([COMPLICATION.7.RANGED_VALUE_VALUE] % 4096 - 1440) - [COMPLICATION.0.RANGED_VALUE_MAX]) &lt; 0.75) &amp;&amp; ([COMPLICATION.7.RANGED_VALUE_VALUE] % 4096 - 1440) &lt; (([COMPLICATION.0.TYPE] == "RANGED_VALUE" &amp;&amp; [COMPLICATION.0.RANGED_VALUE_MIN] >= 5000) ? [COMPLICATION.0.RANGED_VALUE_MIN] + [COMPLICATION.0.RANGED_VALUE_MAX] - clamp([COMPLICATION.0.RANGED_VALUE_VALUE], [COMPLICATION.0.RANGED_VALUE_MIN], [COMPLICATION.0.RANGED_VALUE_MAX]) - 10000 : clamp([COMPLICATION.0.RANGED_VALUE_VALUE], [COMPLICATION.0.RANGED_VALUE_MIN], [COMPLICATION.0.RANGED_VALUE_MAX]))) ? 255 : 0' />
                         </PartDraw>
                         <PartDraw x="0" y="0" width="450" height="450">
                             <Line startX="225" startY="5.625" endX="225" endY="30.375">
                                 <Stroke thickness="3.6" color="#FF8C948F" cap="ROUND" />
                             </Line>
-                            <Transform target="alpha" value='(!(abs(([COMPLICATION.7.RANGED_VALUE_VALUE] % 4096 - 1440) - [COMPLICATION.0.RANGED_VALUE_MIN]) &lt; 0.75 || abs(([COMPLICATION.7.RANGED_VALUE_VALUE] % 4096 - 1440) - [COMPLICATION.0.RANGED_VALUE_MAX]) &lt; 0.75) &amp;&amp; !(([COMPLICATION.7.RANGED_VALUE_VALUE] % 4096 - 1440) &lt; clamp([COMPLICATION.0.RANGED_VALUE_VALUE], [COMPLICATION.0.RANGED_VALUE_MIN], [COMPLICATION.0.RANGED_VALUE_MAX]))) ? 255 : 0' />
+                            <Transform target="alpha" value='(!(abs(([COMPLICATION.7.RANGED_VALUE_VALUE] % 4096 - 1440) - [COMPLICATION.0.RANGED_VALUE_MIN]) &lt; 0.75 || abs(([COMPLICATION.7.RANGED_VALUE_VALUE] % 4096 - 1440) - [COMPLICATION.0.RANGED_VALUE_MAX]) &lt; 0.75) &amp;&amp; !(([COMPLICATION.7.RANGED_VALUE_VALUE] % 4096 - 1440) &lt; (([COMPLICATION.0.TYPE] == "RANGED_VALUE" &amp;&amp; [COMPLICATION.0.RANGED_VALUE_MIN] >= 5000) ? [COMPLICATION.0.RANGED_VALUE_MIN] + [COMPLICATION.0.RANGED_VALUE_MAX] - clamp([COMPLICATION.0.RANGED_VALUE_VALUE], [COMPLICATION.0.RANGED_VALUE_MIN], [COMPLICATION.0.RANGED_VALUE_MAX]) - 10000 : clamp([COMPLICATION.0.RANGED_VALUE_VALUE], [COMPLICATION.0.RANGED_VALUE_MIN], [COMPLICATION.0.RANGED_VALUE_MAX])))) ? 255 : 0' />
                         </PartDraw>
                         <Transform target="angle" value='(([COMPLICATION.7.RANGED_VALUE_VALUE] % 4096 - 1440)) / 4' />
                     </Group>
@@ -907,13 +907,13 @@
                             <Line startX="225" startY="5.625" endX="225" endY="30.375">
                                 <Stroke thickness="3.6" color="#FF5A625D" cap="ROUND" />
                             </Line>
-                            <Transform target="alpha" value='(!(abs(([COMPLICATION.7.RANGED_VALUE_MAX] % 4096 - 1440) - [COMPLICATION.0.RANGED_VALUE_MIN]) &lt; 0.75 || abs(([COMPLICATION.7.RANGED_VALUE_MAX] % 4096 - 1440) - [COMPLICATION.0.RANGED_VALUE_MAX]) &lt; 0.75) &amp;&amp; ([COMPLICATION.7.RANGED_VALUE_MAX] % 4096 - 1440) &lt; clamp([COMPLICATION.0.RANGED_VALUE_VALUE], [COMPLICATION.0.RANGED_VALUE_MIN], [COMPLICATION.0.RANGED_VALUE_MAX])) ? 255 : 0' />
+                            <Transform target="alpha" value='(!(abs(([COMPLICATION.7.RANGED_VALUE_MAX] % 4096 - 1440) - [COMPLICATION.0.RANGED_VALUE_MIN]) &lt; 0.75 || abs(([COMPLICATION.7.RANGED_VALUE_MAX] % 4096 - 1440) - [COMPLICATION.0.RANGED_VALUE_MAX]) &lt; 0.75) &amp;&amp; ([COMPLICATION.7.RANGED_VALUE_MAX] % 4096 - 1440) &lt; (([COMPLICATION.0.TYPE] == "RANGED_VALUE" &amp;&amp; [COMPLICATION.0.RANGED_VALUE_MIN] >= 5000) ? [COMPLICATION.0.RANGED_VALUE_MIN] + [COMPLICATION.0.RANGED_VALUE_MAX] - clamp([COMPLICATION.0.RANGED_VALUE_VALUE], [COMPLICATION.0.RANGED_VALUE_MIN], [COMPLICATION.0.RANGED_VALUE_MAX]) - 10000 : clamp([COMPLICATION.0.RANGED_VALUE_VALUE], [COMPLICATION.0.RANGED_VALUE_MIN], [COMPLICATION.0.RANGED_VALUE_MAX]))) ? 255 : 0' />
                         </PartDraw>
                         <PartDraw x="0" y="0" width="450" height="450">
                             <Line startX="225" startY="5.625" endX="225" endY="30.375">
                                 <Stroke thickness="3.6" color="#FF8C948F" cap="ROUND" />
                             </Line>
-                            <Transform target="alpha" value='(!(abs(([COMPLICATION.7.RANGED_VALUE_MAX] % 4096 - 1440) - [COMPLICATION.0.RANGED_VALUE_MIN]) &lt; 0.75 || abs(([COMPLICATION.7.RANGED_VALUE_MAX] % 4096 - 1440) - [COMPLICATION.0.RANGED_VALUE_MAX]) &lt; 0.75) &amp;&amp; !(([COMPLICATION.7.RANGED_VALUE_MAX] % 4096 - 1440) &lt; clamp([COMPLICATION.0.RANGED_VALUE_VALUE], [COMPLICATION.0.RANGED_VALUE_MIN], [COMPLICATION.0.RANGED_VALUE_MAX]))) ? 255 : 0' />
+                            <Transform target="alpha" value='(!(abs(([COMPLICATION.7.RANGED_VALUE_MAX] % 4096 - 1440) - [COMPLICATION.0.RANGED_VALUE_MIN]) &lt; 0.75 || abs(([COMPLICATION.7.RANGED_VALUE_MAX] % 4096 - 1440) - [COMPLICATION.0.RANGED_VALUE_MAX]) &lt; 0.75) &amp;&amp; !(([COMPLICATION.7.RANGED_VALUE_MAX] % 4096 - 1440) &lt; (([COMPLICATION.0.TYPE] == "RANGED_VALUE" &amp;&amp; [COMPLICATION.0.RANGED_VALUE_MIN] >= 5000) ? [COMPLICATION.0.RANGED_VALUE_MIN] + [COMPLICATION.0.RANGED_VALUE_MAX] - clamp([COMPLICATION.0.RANGED_VALUE_VALUE], [COMPLICATION.0.RANGED_VALUE_MIN], [COMPLICATION.0.RANGED_VALUE_MAX]) - 10000 : clamp([COMPLICATION.0.RANGED_VALUE_VALUE], [COMPLICATION.0.RANGED_VALUE_MIN], [COMPLICATION.0.RANGED_VALUE_MAX])))) ? 255 : 0' />
                         </PartDraw>
                         <Transform target="angle" value='(([COMPLICATION.7.RANGED_VALUE_MAX] % 4096 - 1440)) / 4' />
                     </Group>
@@ -930,7 +930,8 @@
                     <Transform target="angle" value='(floor([COMPLICATION.7.RANGED_VALUE_VALUE] / 4096) - 1441) / 4' />
                 </Group>
                 <!-- now: the sun, with its glow, by day (a black disc rimmed in gold always-on); the crescent by
-                     night (in mist always-on). Gold whatever the accent. -->
+                     night (in mist always-on). Gold whatever the accent. In the iqama's window a thin ring round it, in
+                     the accent, drains to twelve; at 60% always-on -->
                 <Group name="now" x="0" y="0" width="450" height="450">
                     <Group name="sun" x="0" y="0" width="450" height="450">
                         <PartDraw x="0" y="0" width="450" height="450">
@@ -951,7 +952,7 @@
                             </Ellipse>
                             <Variant mode="AMBIENT" target="alpha" value="255" />
                         </PartDraw>
-                        <Transform target="alpha" value='((floor([COMPLICATION.7.RANGED_VALUE_VALUE] / 4096) - 1441) &lt;= clamp([COMPLICATION.0.RANGED_VALUE_VALUE], [COMPLICATION.0.RANGED_VALUE_MIN], [COMPLICATION.0.RANGED_VALUE_MAX]) &amp;&amp; clamp([COMPLICATION.0.RANGED_VALUE_VALUE], [COMPLICATION.0.RANGED_VALUE_MIN], [COMPLICATION.0.RANGED_VALUE_MAX]) &lt; ([COMPLICATION.7.RANGED_VALUE_VALUE] % 4096 - 1440)) ? 255 : 0' />
+                        <Transform target="alpha" value='((floor([COMPLICATION.7.RANGED_VALUE_VALUE] / 4096) - 1441) &lt;= (([COMPLICATION.0.TYPE] == "RANGED_VALUE" &amp;&amp; [COMPLICATION.0.RANGED_VALUE_MIN] >= 5000) ? [COMPLICATION.0.RANGED_VALUE_MIN] + [COMPLICATION.0.RANGED_VALUE_MAX] - clamp([COMPLICATION.0.RANGED_VALUE_VALUE], [COMPLICATION.0.RANGED_VALUE_MIN], [COMPLICATION.0.RANGED_VALUE_MAX]) - 10000 : clamp([COMPLICATION.0.RANGED_VALUE_VALUE], [COMPLICATION.0.RANGED_VALUE_MIN], [COMPLICATION.0.RANGED_VALUE_MAX])) &amp;&amp; (([COMPLICATION.0.TYPE] == "RANGED_VALUE" &amp;&amp; [COMPLICATION.0.RANGED_VALUE_MIN] >= 5000) ? [COMPLICATION.0.RANGED_VALUE_MIN] + [COMPLICATION.0.RANGED_VALUE_MAX] - clamp([COMPLICATION.0.RANGED_VALUE_VALUE], [COMPLICATION.0.RANGED_VALUE_MIN], [COMPLICATION.0.RANGED_VALUE_MAX]) - 10000 : clamp([COMPLICATION.0.RANGED_VALUE_VALUE], [COMPLICATION.0.RANGED_VALUE_MIN], [COMPLICATION.0.RANGED_VALUE_MAX])) &lt; ([COMPLICATION.7.RANGED_VALUE_VALUE] % 4096 - 1440)) ? 255 : 0' />
                     </Group>
                     <Group name="crescent" x="195" y="0" width="60" height="36">
                         <PartDraw x="0" y="0" width="450" height="450">
@@ -977,10 +978,21 @@
                             </Ellipse>
                             <Variant mode="AMBIENT" target="alpha" value="255" />
                         </PartDraw>
-                        <Transform target="angle" value='0 - clamp([COMPLICATION.0.RANGED_VALUE_VALUE], [COMPLICATION.0.RANGED_VALUE_MIN], [COMPLICATION.0.RANGED_VALUE_MAX]) / 4' />
-                        <Transform target="alpha" value='(!((floor([COMPLICATION.7.RANGED_VALUE_VALUE] / 4096) - 1441) &lt;= clamp([COMPLICATION.0.RANGED_VALUE_VALUE], [COMPLICATION.0.RANGED_VALUE_MIN], [COMPLICATION.0.RANGED_VALUE_MAX]) &amp;&amp; clamp([COMPLICATION.0.RANGED_VALUE_VALUE], [COMPLICATION.0.RANGED_VALUE_MIN], [COMPLICATION.0.RANGED_VALUE_MAX]) &lt; ([COMPLICATION.7.RANGED_VALUE_VALUE] % 4096 - 1440))) ? 255 : 0' />
+                        <Transform target="angle" value='0 - (([COMPLICATION.0.TYPE] == "RANGED_VALUE" &amp;&amp; [COMPLICATION.0.RANGED_VALUE_MIN] >= 5000) ? [COMPLICATION.0.RANGED_VALUE_MIN] + [COMPLICATION.0.RANGED_VALUE_MAX] - clamp([COMPLICATION.0.RANGED_VALUE_VALUE], [COMPLICATION.0.RANGED_VALUE_MIN], [COMPLICATION.0.RANGED_VALUE_MAX]) - 10000 : clamp([COMPLICATION.0.RANGED_VALUE_VALUE], [COMPLICATION.0.RANGED_VALUE_MIN], [COMPLICATION.0.RANGED_VALUE_MAX])) / 4' />
+                        <Transform target="alpha" value='(!((floor([COMPLICATION.7.RANGED_VALUE_VALUE] / 4096) - 1441) &lt;= (([COMPLICATION.0.TYPE] == "RANGED_VALUE" &amp;&amp; [COMPLICATION.0.RANGED_VALUE_MIN] >= 5000) ? [COMPLICATION.0.RANGED_VALUE_MIN] + [COMPLICATION.0.RANGED_VALUE_MAX] - clamp([COMPLICATION.0.RANGED_VALUE_VALUE], [COMPLICATION.0.RANGED_VALUE_MIN], [COMPLICATION.0.RANGED_VALUE_MAX]) - 10000 : clamp([COMPLICATION.0.RANGED_VALUE_VALUE], [COMPLICATION.0.RANGED_VALUE_MIN], [COMPLICATION.0.RANGED_VALUE_MAX])) &amp;&amp; (([COMPLICATION.0.TYPE] == "RANGED_VALUE" &amp;&amp; [COMPLICATION.0.RANGED_VALUE_MIN] >= 5000) ? [COMPLICATION.0.RANGED_VALUE_MIN] + [COMPLICATION.0.RANGED_VALUE_MAX] - clamp([COMPLICATION.0.RANGED_VALUE_VALUE], [COMPLICATION.0.RANGED_VALUE_MIN], [COMPLICATION.0.RANGED_VALUE_MAX]) - 10000 : clamp([COMPLICATION.0.RANGED_VALUE_VALUE], [COMPLICATION.0.RANGED_VALUE_MIN], [COMPLICATION.0.RANGED_VALUE_MAX])) &lt; ([COMPLICATION.7.RANGED_VALUE_VALUE] % 4096 - 1440))) ? 255 : 0' />
                     </Group>
-                    <Transform target="angle" value='clamp([COMPLICATION.0.RANGED_VALUE_VALUE], [COMPLICATION.0.RANGED_VALUE_MIN], [COMPLICATION.0.RANGED_VALUE_MAX]) / 4' />
+                    <Group name="iqama_ring" x="195" y="0" width="60" height="36">
+                        <PartDraw x="0" y="0" width="450" height="450">
+                            <Arc centerX="30" centerY="18" width="29.925" height="29.925" startAngle="0" endAngle="360" direction="CLOCKWISE">
+                                <Stroke thickness="2.475" color="[CONFIGURATION.accent.0]" cap="ROUND" />
+                                <Transform target="endAngle" value='360 * (clamp([COMPLICATION.0.RANGED_VALUE_VALUE], [COMPLICATION.0.RANGED_VALUE_MIN], [COMPLICATION.0.RANGED_VALUE_MAX]) - [COMPLICATION.0.RANGED_VALUE_MIN]) / ([COMPLICATION.0.RANGED_VALUE_MAX] - [COMPLICATION.0.RANGED_VALUE_MIN])' />
+                            </Arc>
+                            <Variant mode="AMBIENT" target="alpha" value="153" />
+                        </PartDraw>
+                        <Transform target="angle" value='0 - (([COMPLICATION.0.TYPE] == "RANGED_VALUE" &amp;&amp; [COMPLICATION.0.RANGED_VALUE_MIN] >= 5000) ? [COMPLICATION.0.RANGED_VALUE_MIN] + [COMPLICATION.0.RANGED_VALUE_MAX] - clamp([COMPLICATION.0.RANGED_VALUE_VALUE], [COMPLICATION.0.RANGED_VALUE_MIN], [COMPLICATION.0.RANGED_VALUE_MAX]) - 10000 : clamp([COMPLICATION.0.RANGED_VALUE_VALUE], [COMPLICATION.0.RANGED_VALUE_MIN], [COMPLICATION.0.RANGED_VALUE_MAX])) / 4' />
+                        <Transform target="alpha" value='(([COMPLICATION.0.TYPE] == "RANGED_VALUE" &amp;&amp; [COMPLICATION.0.RANGED_VALUE_MIN] >= 5000)) ? 255 : 0' />
+                    </Group>
+                    <Transform target="angle" value='(([COMPLICATION.0.TYPE] == "RANGED_VALUE" &amp;&amp; [COMPLICATION.0.RANGED_VALUE_MIN] >= 5000) ? [COMPLICATION.0.RANGED_VALUE_MIN] + [COMPLICATION.0.RANGED_VALUE_MAX] - clamp([COMPLICATION.0.RANGED_VALUE_VALUE], [COMPLICATION.0.RANGED_VALUE_MIN], [COMPLICATION.0.RANGED_VALUE_MAX]) - 10000 : clamp([COMPLICATION.0.RANGED_VALUE_VALUE], [COMPLICATION.0.RANGED_VALUE_MIN], [COMPLICATION.0.RANGED_VALUE_MAX])) / 4' />
                 </Group>
                 <Transform target="alpha" value='([COMPLICATION.0.TYPE] == "RANGED_VALUE" &amp;&amp; [COMPLICATION.1.TYPE] == "WEIGHTED_ELEMENTS" &amp;&amp; [COMPLICATION.7.TYPE] == "RANGED_VALUE" &amp;&amp; [COMPLICATION.7.RANGED_VALUE_MAX] >= 8192) ? 255 : 0' />
             </Group>

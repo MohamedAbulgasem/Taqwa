@@ -698,5 +698,95 @@ class TheMoonsBezel(unittest.TestCase):
                 self.assertEqual(baseline(rtl, digits), round(52.5 * K, 2))
 
 
+class TheSunsRing(unittest.TestCase):
+    """The Sun's dial is a day, too long for minutes: in a window the marker of now, the lit stretch and
+    the marks of the day stay where the clock is, no mark is lit, and a thin ring round the sun, or
+    round the crescent by night, drains to twelve."""
+    MARKS = {"mark_fajr": FAJR, "mark_dhuhr": 0, "mark_asr": ASR, "mark_maghrib": MAGHRIB, "mark_isha": ISHA}
+
+    def dial(self, at, rtl=False, ambient=False, **more):
+        return [p for p in drawn(moment("sun", rtl, at=at, **more), ambient) if "dial" in p.groups]
+
+    def ring(self, parts):
+        """The arc about the marker that shows: (how far it is turned, from, to, its middle, its radius, thickness,
+        colour, cap, how lit it is), or None."""
+        found = []
+        for part in parts:
+            for arc in part.part.iter("Arc"):
+                if "now" in part.groups:
+                    stroke = arc.find("Stroke")
+                    found.append((part.angle, part.get("startAngle", arc), part.get("endAngle", arc),
+                                  (float(arc.get("centerX")), float(arc.get("centerY"))), float(arc.get("width")) / 2 / K,
+                                  float(stroke.get("thickness")) / K, stroke.get("color"), stroke.get("cap"), part.alpha,
+                                  arc.get("direction"), arc.get("width") == arc.get("height")))
+        self.assertLess(len(found), 2)
+        return found[0] if found else None
+
+    def marker(self, parts):
+        """What marks now, and how far round the dial it is: the sky's glow, and the sun or the crescent."""
+        return {(what, round(p.groups["now" if what != "sky" else "sky"], 6)) for p in parts
+                for what in ("sky", "sun", "crescent") if what in p.groups}
+
+    def lit(self, parts):
+        """The stretch lit in the accent on the ring of the day, (from, to)."""
+        ((start, end),) = {(p.get("startAngle", a), p.get("endAngle", a)) for p in parts if "now" not in p.groups
+                           for a in p.part.iter("Arc") if any(x.get("color") == ACCENT for x in a.iter("Stroke"))}
+        return start, end
+
+    def marks(self, parts):
+        """Each mark's colour."""
+        return {g: p.part.find("Line/Stroke").get("color") for p in parts for g in p.groups if g in self.MARKS}
+
+    def test_the_marker_the_glow_and_the_lit_stretch_do_not_move_in_a_window(self):
+        for at, start, end in ((16 * 3600 + 810, ASR, MAGHRIB), (19 * 3600 + 540, MAGHRIB, ISHA), (20 * 3600 + 1740, ISHA, FAJR + 1440)):
+            for ambient in (False, True):
+                with self.subTest(at=at, ambient=ambient):
+                    everyday = self.dial(at, start=start, end=end, ambient=ambient)
+                    window = self.dial(at, start=start, end=end, iqama=10, ambient=ambient)
+                    self.assertEqual(self.marker(window), self.marker(everyday))
+                    self.assertAlmostEqual(self.lit(window)[0], self.lit(everyday)[0])
+                    self.assertAlmostEqual(self.lit(window)[1], self.lit(everyday)[1])
+
+    def test_by_day_it_is_the_sun_and_from_maghrib_the_crescent(self):
+        names = lambda parts: {g for p in parts for g in p.groups} & {"sun", "crescent"}
+        self.assertEqual(names(self.dial(16 * 3600 + 810, iqama=10)), {"sun"})
+        self.assertEqual(names(self.dial(19 * 3600 + 540, start=MAGHRIB, end=ISHA, iqama=10)), {"crescent"})
+
+    def test_in_a_window_no_mark_is_lit_and_the_rest_say_what_has_gone(self):
+        slate, mist = "#FF" + "5A625D", MIST
+        everyday = self.marks(self.dial(16 * 3600 + 810))
+        self.assertEqual(everyday, {"mark_fajr": slate, "mark_dhuhr": slate, "mark_asr": ACCENT, "mark_maghrib": ACCENT, "mark_isha": mist})
+        window = self.marks(self.dial(16 * 3600 + 810, iqama=10))
+        self.assertEqual(window, {"mark_fajr": slate, "mark_dhuhr": slate, "mark_asr": slate, "mark_maghrib": mist, "mark_isha": mist})
+
+    def test_the_ring_drains_to_twelve_clockwise_in_every_language_upright_about_the_marker(self):
+        for start, end in ((ASR, MAGHRIB), (ISHA, FAJR + 1440)):   # about the sun, and about the crescent
+            adhan = (12 * 60 + 33 + start) * 60
+            for seconds, share in ((0, 1.0), (210, 0.65), (599, 1 / 600), (600, 0.0)):
+                for rtl, ambient in itertools.product((False, True), repeat=2):
+                    with self.subTest(start=start, seconds=seconds, rtl=rtl, ambient=ambient):
+                        found = self.ring(self.dial(adhan + seconds, rtl, ambient, start=start, end=end, iqama=10))
+                        self.assertIsNotNone(found)
+                        turned, from_, to, middle, radius, thick, colour, cap, alpha, way, round_ = found
+                        self.assertAlmostEqual(turned % 360 % 360, 0, 6)
+                        self.assertEqual(from_, 0)
+                        self.assertAlmostEqual(to, 360 * share)
+                        self.assertEqual((way, round_, colour), ("CLOCKWISE", True, ACCENT))
+                        self.assertAlmostEqual(alpha, 0.6 if ambient else 1.0, 2)
+                        self.assertAlmostEqual(thick, 1.1)
+                        self.assertAlmostEqual(radius - thick / 2, 4.6 + 1.5, 3)   # clear of the sun's disc by 1.5 units
+
+    def test_there_is_no_ring_outside_a_window_and_none_without_the_dials_data(self):
+        for at, start, end in ((16 * 3600 + 810, ASR, MAGHRIB), (20 * 3600 + 1740, ISHA, FAJR + 1440)):
+            for ambient in (False, True):
+                self.assertIsNone(self.ring(self.dial(at, start=start, end=end, ambient=ambient)))
+        gone = moment("sun", iqama=10, **{"[COMPLICATION.1.TYPE]": "EMPTY"})
+        self.assertEqual([p for p in drawn(gone) if "dial" in p.groups], [])
+
+    def test_always_on_a_minute_behind_the_ring_shows_a_minute_more_and_never_less(self):
+        found = self.ring(self.dial(16 * 3600 + 14 * 60, ambient=True, iqama=10, late=1.0))
+        self.assertAlmostEqual(found[2], 360 * 0.7)
+
+
 if __name__ == "__main__":
     unittest.main()
