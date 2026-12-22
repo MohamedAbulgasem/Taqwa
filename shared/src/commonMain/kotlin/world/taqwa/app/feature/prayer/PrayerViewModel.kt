@@ -213,6 +213,12 @@ class PrayerViewModel(
     private var storedNameRead = false
 
     /**
+     * True while the header's name is the store's copy, not yet checked against the city list. The list may have corrected
+     * the name since (Lahore's Urdu name was «لاھور» until 22 December 2026).
+     */
+    private var nameUnchecked = false
+
+    /**
      * Runs the one-second tick until the calling coroutine is cancelled. No owned scope and no
      * `launch` of its own: the caller (`repeatOnLifecycle(STARTED) { … }` in `PrayerRoutes.kt`) is
      * what ties this to the screen actually being on screen, not merely composed.
@@ -455,6 +461,7 @@ class PrayerViewModel(
         if (stored.languageTag != format.languageTag()) return
         cachedName = stored.name
         cachedNameFor = id to stored.languageTag
+        nameUnchecked = true
     }
 
     /**
@@ -500,6 +507,14 @@ class PrayerViewModel(
             repository.setLanguage(language)
             cachedName = repository.displayName(id)
             cachedNameFor = id to language
+            nameUnchecked = false
+        } else if (nameUnchecked) {
+            // Null until something else has read the list in this language, as App does at launch for the Settings row:
+            // this never reads it.
+            repository.loadedDisplayName(id, language)?.let {
+                cachedName = it
+                nameUnchecked = false
+            }
         }
         val resolved = cachedName ?: location.cityName
         val current = _state.value

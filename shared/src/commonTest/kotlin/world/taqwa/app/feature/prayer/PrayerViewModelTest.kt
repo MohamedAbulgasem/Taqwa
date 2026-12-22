@@ -1174,6 +1174,48 @@ class PrayerViewModelTest {
     }
 
     @Test
+    fun aNameTheListHasCorrectedReplacesTheStoredOneOnceTheListIsRead() = runTest {
+        val repo = settings("city-name-corrected")
+        repo.setHijriOffsetDays(0)
+        // Stored by the build before, which had the name spelt wrong, as Lahore was in Urdu.
+        repo.setLocation(londonWithId, ResolvedCityName("\u0644\u0646\u0638\u0646", "ar-LY"))
+        val list = cities()
+        val vm = viewModelFor(repo, londonWithId, list, ArabicPlatformFormat())
+
+        vm.refresh()
+        // The first frame is the stored name: this screen still reads no list on such a launch.
+        assertEquals("\u0644\u0646\u0638\u0646", (vm.state.value as PrayerUiState.Ready).cityDisplayName)
+
+        // App reads it at every launch, for the Settings row, which then showed one name and this header the other.
+        list.setLanguage("ar-LY")
+        list.displayName(2643743)
+        vm.refresh()
+        assertEquals("\u0644\u0646\u062F\u0646", (vm.state.value as PrayerUiState.Ready).cityDisplayName)
+        assertEquals(
+            ResolvedCityName("\u0644\u0646\u062F\u0646", "ar-LY"),
+            repo.resolvedCityName.first(),
+            "the next launch must open on the corrected name",
+        )
+    }
+
+    @Test
+    fun aListReadInAnotherLanguageDoesNotReplaceTheStoredName() = runTest {
+        val repo = settings("city-name-list-in-another-language")
+        repo.setHijriOffsetDays(0)
+        repo.setLocation(londonWithId, ResolvedCityName("\u0644\u0646\u062F\u0646", "ar-LY"))
+        // The language was changed and changed back: the list in memory is still the other one's.
+        val list = cities()
+        list.setLanguage("en-GB")
+        list.displayName(2643743)
+
+        val vm = viewModelFor(repo, londonWithId, list, ArabicPlatformFormat())
+        vm.refresh()
+
+        assertEquals("\u0644\u0646\u062F\u0646", (vm.state.value as PrayerUiState.Ready).cityDisplayName)
+        assertEquals(ResolvedCityName("\u0644\u0646\u062F\u0646", "ar-LY"), repo.resolvedCityName.first())
+    }
+
+    @Test
     fun theNameIsRememberedOnceNotOnEveryTick() = runTest {
         val writeOncePath = freshStorePath("city-name-write-once")
         val store = CountingDataStore(PreferenceDataStoreFactory.createWithPath(scope = backgroundScope) { writeOncePath })
