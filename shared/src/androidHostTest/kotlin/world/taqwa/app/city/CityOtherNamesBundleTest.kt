@@ -556,6 +556,8 @@ class CityOtherNamesBundleTest {
                 "أونيتشا" to "Onitsha, NG",
                 "كارشياكا" to "Karşıyaka, TR",
                 "إيذج" to "Īz̄eh, IR",
+                "طريف كلباء" to "Ţarīf Kalbā, AE",
+                "كوسيري" to "Kousséri, CM",
             ),
             "ur-PK" to listOf(
                 "مکہ مکرمہ" to "Makkah, SA",
@@ -744,6 +746,7 @@ class CityOtherNamesBundleTest {
                 "নেল্লোর" to "Nellore, IN",
                 "উটি" to "Ooty, IN",
                 "বুর দুবাই" to "Bur Dubai, AE",
+                "ফৈজাবাদ" to "Fyzābād, IN",
             ),
         )
 
@@ -796,6 +799,16 @@ class CityOtherNamesBundleTest {
             ("ur-PK" to "الرقہ") to listOf("Ar Raqqah, SY", "Ar Riqqah, KW"),
             // Two towns either side of the border, one of Iran and one of Turkmenistan.
             ("fa-IR" to "سرخس") to listOf("Sarakhs, IR", "Sarahs, TM"),
+            // India's is the larger; the one in Badakhshan, listed as Fayzabad, is written so as often.
+            ("en" to "Faizabad") to listOf("Fyzābād, IN", "Fayzabad, AF"),
+            // Haryana's city, and the town by Dushanbe with the old fortress.
+            ("en" to "Hissar") to listOf("Hisar, IN", "Hisor, TJ"),
+            // The Saudi city, and a quarter of Doha.
+            ("ar-LY" to "عنيزة") to listOf("Unaizah, SA", "Al ‘Unayzah, QA"),
+            // Spain's is meant first; Venezuela's is listed by the older name the two share.
+            ("ar-LY" to "فالنسيا") to listOf("Valencia, ES", "Valenciennes, FR", "Valencia, VE"),
+            // Afghanistan's is listed so; India's is written both ways.
+            ("bn-BD" to "ফয়জাবাদ") to listOf("Fayzabad, AF", "Fyzābād, IN"),
         )
     }
 }

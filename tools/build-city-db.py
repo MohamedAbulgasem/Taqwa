@@ -1297,6 +1297,7 @@ OTHER_NAMES = {
         "1142404": ["Islam Qala"],  # Eslam Qaleh
         "1133574": ["Mihtarlam"],  # Mehtar Lām
         "1139807": ["Jabal Saraj"],  # Jabal os Saraj
+        "1142170": ["Fayzabad (Faizabad)"],  # Fayzabad
         # Pakistan.
         "1166993": ["Pindi"],  # Rawalpindi
         "1179400": ["Lyallpur"],  # Faisalabad: former name, still used in Punjab
@@ -1570,6 +1571,7 @@ OTHER_NAMES = {
         "1220981": ["Mujum"],  # Muchun
         "1221614": ["Ishkoshim"],  # Ishqoshim
         "1220571": ["Shahristan"],  # Shahriston
+        "1221714": ["Hisor (Hissar)"],  # Hisor
         "162183": ["Aşgabat", "Ashkhabad"],  # Ashgabat
         "1219649": ["Chardzhou", "Charjew", "Turkmenabad"],  # Türkmenabat
         "601734": ["Dashoguz"],  # Daşoguz
@@ -1883,7 +1885,9 @@ OTHER_NAMES = {
         "6691096": ["الوصل"],  # Al Wasl
         "6691079": ["الوحيدة"],  # Al Waheda
         "8541937": ["دبي فيستيفال سيتي"],  # Dubai Festival City
+        "290680": ["Ţarīf Kalbā (طريف كلباء)"],  # Ţarīf Kalbā
         "13512674": ["لوسيل"],  # Lusail
+        "289511": ["العنيزة (عنيزة)"],  # Al ‘Unayzah
         "290332": ["المحرق"],  # Al Muharraq
         "286647": ["صحم"],  # Şaḩam
         "287832": ["إبراء"],  # Ibrā’
@@ -2096,6 +2100,7 @@ OTHER_NAMES = {
         "2376719": ["سيليبابي"],  # Sélibaby
         "2381291": ["عيون العتروس", "العيون"],  # Ayoun El Atrous
         "2376189": ["تيكان"],  # Tékane
+        "2380954": ["بوغي (بوكي)"],  # Bogué
         "2553604": ["كازابلانكا"],  # Casablanca
         "2542051": ["المحمدية"],  # Mohammedia
         "2529013": ["تمارة"],  # Temara
@@ -2209,6 +2214,7 @@ OTHER_NAMES = {
         "2413753": ["Brikama (بريكاما)"],  # Brikama
         "220782": ["تاجورة"],  # Tadjoura
         "221527": ["أبخ"],  # Obock
+        "2229798": ["كوسيري"],  # Kousséri
         # Turkey, Iran and Afghanistan.
         "745044": ["استنبول", "استانبول"],  # Istanbul
         "304531": ["مرسين"],  # Mersin
@@ -2772,6 +2778,7 @@ OTHER_NAMES = {
         "2176947": ["بانكستاون"],  # Bankstown
         "2168943": ["ديفونبورت"],  # Devonport
         "3646738": ["كراكاس"],  # Caracas
+        "3625549": ["بلنسية (فالنسيا)"],  # Valencia
         "6167865": ["تورونتو"],  # Toronto
         "5913490": ["كالجاري"],  # Calgary
         "6075357": ["ميسيسوغا"],  # Mississauga
@@ -3415,6 +3422,7 @@ OTHER_NAMES = {
         "1277085": ["Bāramūla (বারামুলা)"],  # Bāramūla
         "1277590": ["Bāli (বালি)"],  # Bāli
         "1275700": ["Bījāpur (বিজাপুর)"],  # Bījāpur
+        "1271976": ["ফৈজাবাদ", "Fyzābād (ফয়জাবাদ)"],  # Fyzābād
         # Pakistan, Nepal, Sri Lanka, the Maldives and Myanmar.
         "1179400": ["ফয়সালাবাদ", "ফয়সলাবাদ"],  # Faisalabad
         "1177662": ["গুজরানওয়ালা"],  # Gujranwala
