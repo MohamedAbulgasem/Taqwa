@@ -9,7 +9,8 @@
 
   The slots:
     0  Next prayer, RANGED_VALUE  the period's progress (Ring's arc, Arch's light), the prayer in the
-                                  title and its time in the text
+                                  title and its time in the text; from an adhan to its iqama, what
+                                  is left of that (the iqama's window, below)
     1  Day, WEIGHTED_ELEMENTS     the Sun style's ring of the day: seven stretches from midnight
     2  Dates, LONG_TEXT           the Hijri date in the title (the day and the month, Ruling 24),
                                   the Gregorian one in the text
@@ -20,7 +21,8 @@
                                   along it on the Moon
     5  the wearer's own, right    empty until they choose; at the bottom on every style, curved
                                   along it on the Moon
-    6  Next prayer, LONG_TEXT     the countdown in the text ("in 1 h 12 min")
+    6  Next prayer, LONG_TEXT     the countdown in the text ("in 1 h 12 min"), and the line's words in
+                                  the title: the prayer's name, or ASR IQAMA in the iqama's window
     7  Day dial, RANGED_VALUE     the Sun style's dial: the date's midnight, Fajr, Sunrise, Asr,
                                   Maghrib and Isha as minutes from Dhuhr, two to each number
                                   (ComplicationFields.packDial), which the Sun's dial reads. Its
@@ -46,6 +48,16 @@
   filled, to re-lay its lower half when one is: option (d)). Slot 0's range is
   the period as minutes from the date's Dhuhr, so the Ring and the Arch draw its share and the Sun
   places its start, its end and now on the dial, a quarter of a degree a minute.
+
+  The iqama's window. From a prayer's adhan to its iqama, on a phone that reminds of the iqama, the
+  next thing is the iqama, and slots 0 and 6 say so (the iqama countdown's design, 22 December 2026).
+  Slot 0's range is then the adhan and the iqama, and its value runs back from the one to the other,
+  so Ring's arc and Arch's light drain with no change here; its three numbers are 10,000 up, which
+  no period reaches, so a range that starts at 5,000 or more is the window (face-centre.py's
+  IQAMA_WINDOW). By it the prayer's line and its countdown give way to slot 6's phrase in the accent
+  and the countdown to the iqama in ink, awake a size up; the Moon's arc counts on its minute hand's
+  scale (face-moon.py), and a ring round the Sun's marker drains (face-sun.py). The clock, the dates
+  and the wearer's slots do not move, and outside a window the face is as it was.
 
   What the Wear OS 6 runtime taught (found on the emulator, not in the documentation):
     - The x, y, width and height of a PartText, PartImage or PartDraw are whole numbers: a decimal
@@ -86,9 +98,30 @@
       !(x) ? 255 : 0). An AMBIENT Variant goes on another element than the Transform's, a part
       inside the Group (Ruling 25), so the always-on dimming and the switch never set the same
       attribute of one element.
+    - What a Group of the scene draws from one slot can be switched by another slot's numbers: the
+      iqama's phrase is slot 6's title, in the accent, and its Group's alpha reads slot 0's range.
+      The alpha followed as that range changed, awake and always-on, in English and in Arabic
+      (seen across Asr's adhan on 22 December 2026, before the window was built on it).
+    - Always-on, the frame of a minute is drawn as the minute turns, a few milliseconds before that
+      minute's data reach the face, and the update they then ask for is not drawn, the minute being
+      the same (the runtime's log beside seven frames in a row, 22 December 2026). So from the second
+      such frame on, the countdown's words and the ring's value are the minute before's: they say a
+      minute more than is left, and never less. A timeline's next entry is in time: the frame of
+      16:20 showed the entry that began then.
     - A Font's letterSpacing is drawn when it is positive (the Gregorian line's 0.1 em), but a
       negative one is not: the glyphs keep their untracked advances, and the whole line lands 4 to
       5 px right of its centre on a 126 to 135 px clock. So the clocks carry none.
+    - A tracked line is cut at its left edge. The runtime rounds the letterSpacing to whole px, leaves
+      half of it out before the first letter, and clips the line as if it had not, on a whole px: at
+      25.875 px and 0.113 em the I of ISHA lost 1 px of its stem's 3.8 (22 December 2026). So the
+      iqama's phrase is written at the size where an I and an S lose nothing and scaled to its own
+      (face-centre.py PHRASE_STEPS). The everyday lines (ISHA 20:24, DIM 18 OCT) lose it still.
+    - A text's baseline is drawn on the nearest whole px of its part's box, but the room for the
+      tops of its letters is made from where the font's metrics have it. Where that moves the line
+      up, their top row can be missing: at 31.5 px the 6 of "بعد 6 د" lost it in a box 72 px tall,
+      0.02 px up, and not in one of 73, 0.48 px down (22 December 2026; face-centre.py centre_line()).
+      A part scaled about its baseline (pivotY) needs that line on such a px, to lie where a text
+      written at the size it is drawn at would.
     - A picture is a PNG: Watch Face Push's validator finds no picture in a vector drawable and
       refuses the face (tools/watchface/validate.sh runs it), so every picture is drawn by
       tools/face-art.py.
@@ -738,7 +771,7 @@
                                 <RadialGradient centerX="225" centerY="58.5" radius="216" colors="#21F0B429 #0AF0B429 #00F0B429" positions="0 0.5 1" />
                             </Fill>
                         </Ellipse>
-                        <Transform target="alpha" value='((floor([COMPLICATION.7.RANGED_VALUE_VALUE] / 4096) - 1441) &lt;= clamp([COMPLICATION.0.RANGED_VALUE_VALUE], [COMPLICATION.0.RANGED_VALUE_MIN], [COMPLICATION.0.RANGED_VALUE_MAX]) &amp;&amp; clamp([COMPLICATION.0.RANGED_VALUE_VALUE], [COMPLICATION.0.RANGED_VALUE_MIN], [COMPLICATION.0.RANGED_VALUE_MAX]) &lt; ([COMPLICATION.7.RANGED_VALUE_VALUE] % 4096 - 1440)) ? 255 : 0' />
+                        <Transform target="alpha" value='((floor([COMPLICATION.7.RANGED_VALUE_VALUE] / 4096) - 1441) &lt;= (([COMPLICATION.0.TYPE] == "RANGED_VALUE" &amp;&amp; [COMPLICATION.0.RANGED_VALUE_MIN] >= 5000) ? [COMPLICATION.0.RANGED_VALUE_MIN] + [COMPLICATION.0.RANGED_VALUE_MAX] - clamp([COMPLICATION.0.RANGED_VALUE_VALUE], [COMPLICATION.0.RANGED_VALUE_MIN], [COMPLICATION.0.RANGED_VALUE_MAX]) - 10000 : clamp([COMPLICATION.0.RANGED_VALUE_VALUE], [COMPLICATION.0.RANGED_VALUE_MIN], [COMPLICATION.0.RANGED_VALUE_MAX])) &amp;&amp; (([COMPLICATION.0.TYPE] == "RANGED_VALUE" &amp;&amp; [COMPLICATION.0.RANGED_VALUE_MIN] >= 5000) ? [COMPLICATION.0.RANGED_VALUE_MIN] + [COMPLICATION.0.RANGED_VALUE_MAX] - clamp([COMPLICATION.0.RANGED_VALUE_VALUE], [COMPLICATION.0.RANGED_VALUE_MIN], [COMPLICATION.0.RANGED_VALUE_MAX]) - 10000 : clamp([COMPLICATION.0.RANGED_VALUE_VALUE], [COMPLICATION.0.RANGED_VALUE_MIN], [COMPLICATION.0.RANGED_VALUE_MAX])) &lt; ([COMPLICATION.7.RANGED_VALUE_VALUE] % 4096 - 1440)) ? 255 : 0' />
                     </PartDraw>
                     <PartDraw x="0" y="0" width="450" height="450">
                         <Ellipse x="9" y="-157.5" width="432" height="432">
@@ -746,9 +779,9 @@
                                 <RadialGradient centerX="225" centerY="58.5" radius="216" colors="#179FB3EC #069FB3EC #009FB3EC" positions="0 0.55 1" />
                             </Fill>
                         </Ellipse>
-                        <Transform target="alpha" value='(!((floor([COMPLICATION.7.RANGED_VALUE_VALUE] / 4096) - 1441) &lt;= clamp([COMPLICATION.0.RANGED_VALUE_VALUE], [COMPLICATION.0.RANGED_VALUE_MIN], [COMPLICATION.0.RANGED_VALUE_MAX]) &amp;&amp; clamp([COMPLICATION.0.RANGED_VALUE_VALUE], [COMPLICATION.0.RANGED_VALUE_MIN], [COMPLICATION.0.RANGED_VALUE_MAX]) &lt; ([COMPLICATION.7.RANGED_VALUE_VALUE] % 4096 - 1440))) ? 255 : 0' />
+                        <Transform target="alpha" value='(!((floor([COMPLICATION.7.RANGED_VALUE_VALUE] / 4096) - 1441) &lt;= (([COMPLICATION.0.TYPE] == "RANGED_VALUE" &amp;&amp; [COMPLICATION.0.RANGED_VALUE_MIN] >= 5000) ? [COMPLICATION.0.RANGED_VALUE_MIN] + [COMPLICATION.0.RANGED_VALUE_MAX] - clamp([COMPLICATION.0.RANGED_VALUE_VALUE], [COMPLICATION.0.RANGED_VALUE_MIN], [COMPLICATION.0.RANGED_VALUE_MAX]) - 10000 : clamp([COMPLICATION.0.RANGED_VALUE_VALUE], [COMPLICATION.0.RANGED_VALUE_MIN], [COMPLICATION.0.RANGED_VALUE_MAX])) &amp;&amp; (([COMPLICATION.0.TYPE] == "RANGED_VALUE" &amp;&amp; [COMPLICATION.0.RANGED_VALUE_MIN] >= 5000) ? [COMPLICATION.0.RANGED_VALUE_MIN] + [COMPLICATION.0.RANGED_VALUE_MAX] - clamp([COMPLICATION.0.RANGED_VALUE_VALUE], [COMPLICATION.0.RANGED_VALUE_MIN], [COMPLICATION.0.RANGED_VALUE_MAX]) - 10000 : clamp([COMPLICATION.0.RANGED_VALUE_VALUE], [COMPLICATION.0.RANGED_VALUE_MIN], [COMPLICATION.0.RANGED_VALUE_MAX])) &lt; ([COMPLICATION.7.RANGED_VALUE_VALUE] % 4096 - 1440))) ? 255 : 0' />
                     </PartDraw>
-                    <Transform target="angle" value='clamp([COMPLICATION.0.RANGED_VALUE_VALUE], [COMPLICATION.0.RANGED_VALUE_MIN], [COMPLICATION.0.RANGED_VALUE_MAX]) / 4' />
+                    <Transform target="angle" value='(([COMPLICATION.0.TYPE] == "RANGED_VALUE" &amp;&amp; [COMPLICATION.0.RANGED_VALUE_MIN] >= 5000) ? [COMPLICATION.0.RANGED_VALUE_MIN] + [COMPLICATION.0.RANGED_VALUE_MAX] - clamp([COMPLICATION.0.RANGED_VALUE_VALUE], [COMPLICATION.0.RANGED_VALUE_MIN], [COMPLICATION.0.RANGED_VALUE_MAX]) - 10000 : clamp([COMPLICATION.0.RANGED_VALUE_VALUE], [COMPLICATION.0.RANGED_VALUE_MIN], [COMPLICATION.0.RANGED_VALUE_MAX])) / 4' />
                     <Variant mode="AMBIENT" target="alpha" value="0" />
                 </Group>
                 <!-- the day: slot 1's seven stretches from midnight, turned so that Dhuhr is at twelve; awake the hairline
@@ -774,16 +807,16 @@
                 <PartDraw x="0" y="0" width="450" height="450">
                     <Arc centerX="225" centerY="225" width="414" height="414" startAngle="0" endAngle="360" direction="CLOCKWISE">
                         <Stroke thickness="8.1" color="[CONFIGURATION.accent.0]" cap="ROUND" />
-                        <Transform target="startAngle" value='[COMPLICATION.0.RANGED_VALUE_MIN] / 4' />
-                        <Transform target="endAngle" value='clamp([COMPLICATION.0.RANGED_VALUE_VALUE], [COMPLICATION.0.RANGED_VALUE_MIN], [COMPLICATION.0.RANGED_VALUE_MAX]) / 4' />
+                        <Transform target="startAngle" value='(([COMPLICATION.0.TYPE] == "RANGED_VALUE" &amp;&amp; [COMPLICATION.0.RANGED_VALUE_MIN] >= 5000) ? [COMPLICATION.0.RANGED_VALUE_MIN] - 10000 : [COMPLICATION.0.RANGED_VALUE_MIN]) / 4' />
+                        <Transform target="endAngle" value='(([COMPLICATION.0.TYPE] == "RANGED_VALUE" &amp;&amp; [COMPLICATION.0.RANGED_VALUE_MIN] >= 5000) ? [COMPLICATION.0.RANGED_VALUE_MIN] + [COMPLICATION.0.RANGED_VALUE_MAX] - clamp([COMPLICATION.0.RANGED_VALUE_VALUE], [COMPLICATION.0.RANGED_VALUE_MIN], [COMPLICATION.0.RANGED_VALUE_MAX]) - 10000 : clamp([COMPLICATION.0.RANGED_VALUE_VALUE], [COMPLICATION.0.RANGED_VALUE_MIN], [COMPLICATION.0.RANGED_VALUE_MAX])) / 4' />
                     </Arc>
                     <Variant mode="AMBIENT" target="alpha" value="0" />
                 </PartDraw>
                 <PartDraw x="0" y="0" width="450" height="450" alpha="0">
                     <Arc centerX="225" centerY="225" width="414" height="414" startAngle="0" endAngle="360" direction="CLOCKWISE">
                         <Stroke thickness="4.5" color="[CONFIGURATION.accent.0]" cap="ROUND" />
-                        <Transform target="startAngle" value='[COMPLICATION.0.RANGED_VALUE_MIN] / 4' />
-                        <Transform target="endAngle" value='clamp([COMPLICATION.0.RANGED_VALUE_VALUE], [COMPLICATION.0.RANGED_VALUE_MIN], [COMPLICATION.0.RANGED_VALUE_MAX]) / 4' />
+                        <Transform target="startAngle" value='(([COMPLICATION.0.TYPE] == "RANGED_VALUE" &amp;&amp; [COMPLICATION.0.RANGED_VALUE_MIN] >= 5000) ? [COMPLICATION.0.RANGED_VALUE_MIN] - 10000 : [COMPLICATION.0.RANGED_VALUE_MIN]) / 4' />
+                        <Transform target="endAngle" value='(([COMPLICATION.0.TYPE] == "RANGED_VALUE" &amp;&amp; [COMPLICATION.0.RANGED_VALUE_MIN] >= 5000) ? [COMPLICATION.0.RANGED_VALUE_MIN] + [COMPLICATION.0.RANGED_VALUE_MAX] - clamp([COMPLICATION.0.RANGED_VALUE_VALUE], [COMPLICATION.0.RANGED_VALUE_MIN], [COMPLICATION.0.RANGED_VALUE_MAX]) - 10000 : clamp([COMPLICATION.0.RANGED_VALUE_VALUE], [COMPLICATION.0.RANGED_VALUE_MIN], [COMPLICATION.0.RANGED_VALUE_MAX])) / 4' />
                     </Arc>
                     <Variant mode="AMBIENT" target="alpha" value="153" />
                 </PartDraw>
@@ -801,13 +834,13 @@
                             <Line startX="225" startY="5.625" endX="225" endY="30.375">
                                 <Stroke thickness="3.6" color="#FF5A625D" cap="ROUND" />
                             </Line>
-                            <Transform target="alpha" value='(!(abs(([COMPLICATION.7.RANGED_VALUE_MIN] % 4096 - 1440) - [COMPLICATION.0.RANGED_VALUE_MIN]) &lt; 0.75 || abs(([COMPLICATION.7.RANGED_VALUE_MIN] % 4096 - 1440) - [COMPLICATION.0.RANGED_VALUE_MAX]) &lt; 0.75) &amp;&amp; ([COMPLICATION.7.RANGED_VALUE_MIN] % 4096 - 1440) &lt; clamp([COMPLICATION.0.RANGED_VALUE_VALUE], [COMPLICATION.0.RANGED_VALUE_MIN], [COMPLICATION.0.RANGED_VALUE_MAX])) ? 255 : 0' />
+                            <Transform target="alpha" value='(!(abs(([COMPLICATION.7.RANGED_VALUE_MIN] % 4096 - 1440) - [COMPLICATION.0.RANGED_VALUE_MIN]) &lt; 0.75 || abs(([COMPLICATION.7.RANGED_VALUE_MIN] % 4096 - 1440) - [COMPLICATION.0.RANGED_VALUE_MAX]) &lt; 0.75) &amp;&amp; ([COMPLICATION.7.RANGED_VALUE_MIN] % 4096 - 1440) &lt; (([COMPLICATION.0.TYPE] == "RANGED_VALUE" &amp;&amp; [COMPLICATION.0.RANGED_VALUE_MIN] >= 5000) ? [COMPLICATION.0.RANGED_VALUE_MIN] + [COMPLICATION.0.RANGED_VALUE_MAX] - clamp([COMPLICATION.0.RANGED_VALUE_VALUE], [COMPLICATION.0.RANGED_VALUE_MIN], [COMPLICATION.0.RANGED_VALUE_MAX]) - 10000 : clamp([COMPLICATION.0.RANGED_VALUE_VALUE], [COMPLICATION.0.RANGED_VALUE_MIN], [COMPLICATION.0.RANGED_VALUE_MAX]))) ? 255 : 0' />
                         </PartDraw>
                         <PartDraw x="0" y="0" width="450" height="450">
                             <Line startX="225" startY="5.625" endX="225" endY="30.375">
                                 <Stroke thickness="3.6" color="#FF8C948F" cap="ROUND" />
                             </Line>
-                            <Transform target="alpha" value='(!(abs(([COMPLICATION.7.RANGED_VALUE_MIN] % 4096 - 1440) - [COMPLICATION.0.RANGED_VALUE_MIN]) &lt; 0.75 || abs(([COMPLICATION.7.RANGED_VALUE_MIN] % 4096 - 1440) - [COMPLICATION.0.RANGED_VALUE_MAX]) &lt; 0.75) &amp;&amp; !(([COMPLICATION.7.RANGED_VALUE_MIN] % 4096 - 1440) &lt; clamp([COMPLICATION.0.RANGED_VALUE_VALUE], [COMPLICATION.0.RANGED_VALUE_MIN], [COMPLICATION.0.RANGED_VALUE_MAX]))) ? 255 : 0' />
+                            <Transform target="alpha" value='(!(abs(([COMPLICATION.7.RANGED_VALUE_MIN] % 4096 - 1440) - [COMPLICATION.0.RANGED_VALUE_MIN]) &lt; 0.75 || abs(([COMPLICATION.7.RANGED_VALUE_MIN] % 4096 - 1440) - [COMPLICATION.0.RANGED_VALUE_MAX]) &lt; 0.75) &amp;&amp; !(([COMPLICATION.7.RANGED_VALUE_MIN] % 4096 - 1440) &lt; (([COMPLICATION.0.TYPE] == "RANGED_VALUE" &amp;&amp; [COMPLICATION.0.RANGED_VALUE_MIN] >= 5000) ? [COMPLICATION.0.RANGED_VALUE_MIN] + [COMPLICATION.0.RANGED_VALUE_MAX] - clamp([COMPLICATION.0.RANGED_VALUE_VALUE], [COMPLICATION.0.RANGED_VALUE_MIN], [COMPLICATION.0.RANGED_VALUE_MAX]) - 10000 : clamp([COMPLICATION.0.RANGED_VALUE_VALUE], [COMPLICATION.0.RANGED_VALUE_MIN], [COMPLICATION.0.RANGED_VALUE_MAX])))) ? 255 : 0' />
                         </PartDraw>
                         <Transform target="angle" value='(([COMPLICATION.7.RANGED_VALUE_MIN] % 4096 - 1440)) / 4' />
                     </Group>
@@ -822,13 +855,13 @@
                             <Line startX="225" startY="5.625" endX="225" endY="30.375">
                                 <Stroke thickness="3.6" color="#FF5A625D" cap="ROUND" />
                             </Line>
-                            <Transform target="alpha" value='(!(abs(0 - [COMPLICATION.0.RANGED_VALUE_MIN]) &lt; 0.75 || abs(0 - [COMPLICATION.0.RANGED_VALUE_MAX]) &lt; 0.75) &amp;&amp; 0 &lt; clamp([COMPLICATION.0.RANGED_VALUE_VALUE], [COMPLICATION.0.RANGED_VALUE_MIN], [COMPLICATION.0.RANGED_VALUE_MAX])) ? 255 : 0' />
+                            <Transform target="alpha" value='(!(abs(0 - [COMPLICATION.0.RANGED_VALUE_MIN]) &lt; 0.75 || abs(0 - [COMPLICATION.0.RANGED_VALUE_MAX]) &lt; 0.75) &amp;&amp; 0 &lt; (([COMPLICATION.0.TYPE] == "RANGED_VALUE" &amp;&amp; [COMPLICATION.0.RANGED_VALUE_MIN] >= 5000) ? [COMPLICATION.0.RANGED_VALUE_MIN] + [COMPLICATION.0.RANGED_VALUE_MAX] - clamp([COMPLICATION.0.RANGED_VALUE_VALUE], [COMPLICATION.0.RANGED_VALUE_MIN], [COMPLICATION.0.RANGED_VALUE_MAX]) - 10000 : clamp([COMPLICATION.0.RANGED_VALUE_VALUE], [COMPLICATION.0.RANGED_VALUE_MIN], [COMPLICATION.0.RANGED_VALUE_MAX]))) ? 255 : 0' />
                         </PartDraw>
                         <PartDraw x="0" y="0" width="450" height="450">
                             <Line startX="225" startY="5.625" endX="225" endY="30.375">
                                 <Stroke thickness="3.6" color="#FF8C948F" cap="ROUND" />
                             </Line>
-                            <Transform target="alpha" value='(!(abs(0 - [COMPLICATION.0.RANGED_VALUE_MIN]) &lt; 0.75 || abs(0 - [COMPLICATION.0.RANGED_VALUE_MAX]) &lt; 0.75) &amp;&amp; !(0 &lt; clamp([COMPLICATION.0.RANGED_VALUE_VALUE], [COMPLICATION.0.RANGED_VALUE_MIN], [COMPLICATION.0.RANGED_VALUE_MAX]))) ? 255 : 0' />
+                            <Transform target="alpha" value='(!(abs(0 - [COMPLICATION.0.RANGED_VALUE_MIN]) &lt; 0.75 || abs(0 - [COMPLICATION.0.RANGED_VALUE_MAX]) &lt; 0.75) &amp;&amp; !(0 &lt; (([COMPLICATION.0.TYPE] == "RANGED_VALUE" &amp;&amp; [COMPLICATION.0.RANGED_VALUE_MIN] >= 5000) ? [COMPLICATION.0.RANGED_VALUE_MIN] + [COMPLICATION.0.RANGED_VALUE_MAX] - clamp([COMPLICATION.0.RANGED_VALUE_VALUE], [COMPLICATION.0.RANGED_VALUE_MIN], [COMPLICATION.0.RANGED_VALUE_MAX]) - 10000 : clamp([COMPLICATION.0.RANGED_VALUE_VALUE], [COMPLICATION.0.RANGED_VALUE_MIN], [COMPLICATION.0.RANGED_VALUE_MAX])))) ? 255 : 0' />
                         </PartDraw>
                         <Transform target="angle" value='(0) / 4' />
                     </Group>
@@ -843,13 +876,13 @@
                             <Line startX="225" startY="5.625" endX="225" endY="30.375">
                                 <Stroke thickness="3.6" color="#FF5A625D" cap="ROUND" />
                             </Line>
-                            <Transform target="alpha" value='(!(abs((floor([COMPLICATION.7.RANGED_VALUE_MAX] / 4096) - 1442) - [COMPLICATION.0.RANGED_VALUE_MIN]) &lt; 0.75 || abs((floor([COMPLICATION.7.RANGED_VALUE_MAX] / 4096) - 1442) - [COMPLICATION.0.RANGED_VALUE_MAX]) &lt; 0.75) &amp;&amp; (floor([COMPLICATION.7.RANGED_VALUE_MAX] / 4096) - 1442) &lt; clamp([COMPLICATION.0.RANGED_VALUE_VALUE], [COMPLICATION.0.RANGED_VALUE_MIN], [COMPLICATION.0.RANGED_VALUE_MAX])) ? 255 : 0' />
+                            <Transform target="alpha" value='(!(abs((floor([COMPLICATION.7.RANGED_VALUE_MAX] / 4096) - 1442) - [COMPLICATION.0.RANGED_VALUE_MIN]) &lt; 0.75 || abs((floor([COMPLICATION.7.RANGED_VALUE_MAX] / 4096) - 1442) - [COMPLICATION.0.RANGED_VALUE_MAX]) &lt; 0.75) &amp;&amp; (floor([COMPLICATION.7.RANGED_VALUE_MAX] / 4096) - 1442) &lt; (([COMPLICATION.0.TYPE] == "RANGED_VALUE" &amp;&amp; [COMPLICATION.0.RANGED_VALUE_MIN] >= 5000) ? [COMPLICATION.0.RANGED_VALUE_MIN] + [COMPLICATION.0.RANGED_VALUE_MAX] - clamp([COMPLICATION.0.RANGED_VALUE_VALUE], [COMPLICATION.0.RANGED_VALUE_MIN], [COMPLICATION.0.RANGED_VALUE_MAX]) - 10000 : clamp([COMPLICATION.0.RANGED_VALUE_VALUE], [COMPLICATION.0.RANGED_VALUE_MIN], [COMPLICATION.0.RANGED_VALUE_MAX]))) ? 255 : 0' />
                         </PartDraw>
                         <PartDraw x="0" y="0" width="450" height="450">
                             <Line startX="225" startY="5.625" endX="225" endY="30.375">
                                 <Stroke thickness="3.6" color="#FF8C948F" cap="ROUND" />
                             </Line>
-                            <Transform target="alpha" value='(!(abs((floor([COMPLICATION.7.RANGED_VALUE_MAX] / 4096) - 1442) - [COMPLICATION.0.RANGED_VALUE_MIN]) &lt; 0.75 || abs((floor([COMPLICATION.7.RANGED_VALUE_MAX] / 4096) - 1442) - [COMPLICATION.0.RANGED_VALUE_MAX]) &lt; 0.75) &amp;&amp; !((floor([COMPLICATION.7.RANGED_VALUE_MAX] / 4096) - 1442) &lt; clamp([COMPLICATION.0.RANGED_VALUE_VALUE], [COMPLICATION.0.RANGED_VALUE_MIN], [COMPLICATION.0.RANGED_VALUE_MAX]))) ? 255 : 0' />
+                            <Transform target="alpha" value='(!(abs((floor([COMPLICATION.7.RANGED_VALUE_MAX] / 4096) - 1442) - [COMPLICATION.0.RANGED_VALUE_MIN]) &lt; 0.75 || abs((floor([COMPLICATION.7.RANGED_VALUE_MAX] / 4096) - 1442) - [COMPLICATION.0.RANGED_VALUE_MAX]) &lt; 0.75) &amp;&amp; !((floor([COMPLICATION.7.RANGED_VALUE_MAX] / 4096) - 1442) &lt; (([COMPLICATION.0.TYPE] == "RANGED_VALUE" &amp;&amp; [COMPLICATION.0.RANGED_VALUE_MIN] >= 5000) ? [COMPLICATION.0.RANGED_VALUE_MIN] + [COMPLICATION.0.RANGED_VALUE_MAX] - clamp([COMPLICATION.0.RANGED_VALUE_VALUE], [COMPLICATION.0.RANGED_VALUE_MIN], [COMPLICATION.0.RANGED_VALUE_MAX]) - 10000 : clamp([COMPLICATION.0.RANGED_VALUE_VALUE], [COMPLICATION.0.RANGED_VALUE_MIN], [COMPLICATION.0.RANGED_VALUE_MAX])))) ? 255 : 0' />
                         </PartDraw>
                         <Transform target="angle" value='((floor([COMPLICATION.7.RANGED_VALUE_MAX] / 4096) - 1442)) / 4' />
                     </Group>
@@ -864,13 +897,13 @@
                             <Line startX="225" startY="5.625" endX="225" endY="30.375">
                                 <Stroke thickness="3.6" color="#FF5A625D" cap="ROUND" />
                             </Line>
-                            <Transform target="alpha" value='(!(abs(([COMPLICATION.7.RANGED_VALUE_VALUE] % 4096 - 1440) - [COMPLICATION.0.RANGED_VALUE_MIN]) &lt; 0.75 || abs(([COMPLICATION.7.RANGED_VALUE_VALUE] % 4096 - 1440) - [COMPLICATION.0.RANGED_VALUE_MAX]) &lt; 0.75) &amp;&amp; ([COMPLICATION.7.RANGED_VALUE_VALUE] % 4096 - 1440) &lt; clamp([COMPLICATION.0.RANGED_VALUE_VALUE], [COMPLICATION.0.RANGED_VALUE_MIN], [COMPLICATION.0.RANGED_VALUE_MAX])) ? 255 : 0' />
+                            <Transform target="alpha" value='(!(abs(([COMPLICATION.7.RANGED_VALUE_VALUE] % 4096 - 1440) - [COMPLICATION.0.RANGED_VALUE_MIN]) &lt; 0.75 || abs(([COMPLICATION.7.RANGED_VALUE_VALUE] % 4096 - 1440) - [COMPLICATION.0.RANGED_VALUE_MAX]) &lt; 0.75) &amp;&amp; ([COMPLICATION.7.RANGED_VALUE_VALUE] % 4096 - 1440) &lt; (([COMPLICATION.0.TYPE] == "RANGED_VALUE" &amp;&amp; [COMPLICATION.0.RANGED_VALUE_MIN] >= 5000) ? [COMPLICATION.0.RANGED_VALUE_MIN] + [COMPLICATION.0.RANGED_VALUE_MAX] - clamp([COMPLICATION.0.RANGED_VALUE_VALUE], [COMPLICATION.0.RANGED_VALUE_MIN], [COMPLICATION.0.RANGED_VALUE_MAX]) - 10000 : clamp([COMPLICATION.0.RANGED_VALUE_VALUE], [COMPLICATION.0.RANGED_VALUE_MIN], [COMPLICATION.0.RANGED_VALUE_MAX]))) ? 255 : 0' />
                         </PartDraw>
                         <PartDraw x="0" y="0" width="450" height="450">
                             <Line startX="225" startY="5.625" endX="225" endY="30.375">
                                 <Stroke thickness="3.6" color="#FF8C948F" cap="ROUND" />
                             </Line>
-                            <Transform target="alpha" value='(!(abs(([COMPLICATION.7.RANGED_VALUE_VALUE] % 4096 - 1440) - [COMPLICATION.0.RANGED_VALUE_MIN]) &lt; 0.75 || abs(([COMPLICATION.7.RANGED_VALUE_VALUE] % 4096 - 1440) - [COMPLICATION.0.RANGED_VALUE_MAX]) &lt; 0.75) &amp;&amp; !(([COMPLICATION.7.RANGED_VALUE_VALUE] % 4096 - 1440) &lt; clamp([COMPLICATION.0.RANGED_VALUE_VALUE], [COMPLICATION.0.RANGED_VALUE_MIN], [COMPLICATION.0.RANGED_VALUE_MAX]))) ? 255 : 0' />
+                            <Transform target="alpha" value='(!(abs(([COMPLICATION.7.RANGED_VALUE_VALUE] % 4096 - 1440) - [COMPLICATION.0.RANGED_VALUE_MIN]) &lt; 0.75 || abs(([COMPLICATION.7.RANGED_VALUE_VALUE] % 4096 - 1440) - [COMPLICATION.0.RANGED_VALUE_MAX]) &lt; 0.75) &amp;&amp; !(([COMPLICATION.7.RANGED_VALUE_VALUE] % 4096 - 1440) &lt; (([COMPLICATION.0.TYPE] == "RANGED_VALUE" &amp;&amp; [COMPLICATION.0.RANGED_VALUE_MIN] >= 5000) ? [COMPLICATION.0.RANGED_VALUE_MIN] + [COMPLICATION.0.RANGED_VALUE_MAX] - clamp([COMPLICATION.0.RANGED_VALUE_VALUE], [COMPLICATION.0.RANGED_VALUE_MIN], [COMPLICATION.0.RANGED_VALUE_MAX]) - 10000 : clamp([COMPLICATION.0.RANGED_VALUE_VALUE], [COMPLICATION.0.RANGED_VALUE_MIN], [COMPLICATION.0.RANGED_VALUE_MAX])))) ? 255 : 0' />
                         </PartDraw>
                         <Transform target="angle" value='(([COMPLICATION.7.RANGED_VALUE_VALUE] % 4096 - 1440)) / 4' />
                     </Group>
@@ -885,13 +918,13 @@
                             <Line startX="225" startY="5.625" endX="225" endY="30.375">
                                 <Stroke thickness="3.6" color="#FF5A625D" cap="ROUND" />
                             </Line>
-                            <Transform target="alpha" value='(!(abs(([COMPLICATION.7.RANGED_VALUE_MAX] % 4096 - 1440) - [COMPLICATION.0.RANGED_VALUE_MIN]) &lt; 0.75 || abs(([COMPLICATION.7.RANGED_VALUE_MAX] % 4096 - 1440) - [COMPLICATION.0.RANGED_VALUE_MAX]) &lt; 0.75) &amp;&amp; ([COMPLICATION.7.RANGED_VALUE_MAX] % 4096 - 1440) &lt; clamp([COMPLICATION.0.RANGED_VALUE_VALUE], [COMPLICATION.0.RANGED_VALUE_MIN], [COMPLICATION.0.RANGED_VALUE_MAX])) ? 255 : 0' />
+                            <Transform target="alpha" value='(!(abs(([COMPLICATION.7.RANGED_VALUE_MAX] % 4096 - 1440) - [COMPLICATION.0.RANGED_VALUE_MIN]) &lt; 0.75 || abs(([COMPLICATION.7.RANGED_VALUE_MAX] % 4096 - 1440) - [COMPLICATION.0.RANGED_VALUE_MAX]) &lt; 0.75) &amp;&amp; ([COMPLICATION.7.RANGED_VALUE_MAX] % 4096 - 1440) &lt; (([COMPLICATION.0.TYPE] == "RANGED_VALUE" &amp;&amp; [COMPLICATION.0.RANGED_VALUE_MIN] >= 5000) ? [COMPLICATION.0.RANGED_VALUE_MIN] + [COMPLICATION.0.RANGED_VALUE_MAX] - clamp([COMPLICATION.0.RANGED_VALUE_VALUE], [COMPLICATION.0.RANGED_VALUE_MIN], [COMPLICATION.0.RANGED_VALUE_MAX]) - 10000 : clamp([COMPLICATION.0.RANGED_VALUE_VALUE], [COMPLICATION.0.RANGED_VALUE_MIN], [COMPLICATION.0.RANGED_VALUE_MAX]))) ? 255 : 0' />
                         </PartDraw>
                         <PartDraw x="0" y="0" width="450" height="450">
                             <Line startX="225" startY="5.625" endX="225" endY="30.375">
                                 <Stroke thickness="3.6" color="#FF8C948F" cap="ROUND" />
                             </Line>
-                            <Transform target="alpha" value='(!(abs(([COMPLICATION.7.RANGED_VALUE_MAX] % 4096 - 1440) - [COMPLICATION.0.RANGED_VALUE_MIN]) &lt; 0.75 || abs(([COMPLICATION.7.RANGED_VALUE_MAX] % 4096 - 1440) - [COMPLICATION.0.RANGED_VALUE_MAX]) &lt; 0.75) &amp;&amp; !(([COMPLICATION.7.RANGED_VALUE_MAX] % 4096 - 1440) &lt; clamp([COMPLICATION.0.RANGED_VALUE_VALUE], [COMPLICATION.0.RANGED_VALUE_MIN], [COMPLICATION.0.RANGED_VALUE_MAX]))) ? 255 : 0' />
+                            <Transform target="alpha" value='(!(abs(([COMPLICATION.7.RANGED_VALUE_MAX] % 4096 - 1440) - [COMPLICATION.0.RANGED_VALUE_MIN]) &lt; 0.75 || abs(([COMPLICATION.7.RANGED_VALUE_MAX] % 4096 - 1440) - [COMPLICATION.0.RANGED_VALUE_MAX]) &lt; 0.75) &amp;&amp; !(([COMPLICATION.7.RANGED_VALUE_MAX] % 4096 - 1440) &lt; (([COMPLICATION.0.TYPE] == "RANGED_VALUE" &amp;&amp; [COMPLICATION.0.RANGED_VALUE_MIN] >= 5000) ? [COMPLICATION.0.RANGED_VALUE_MIN] + [COMPLICATION.0.RANGED_VALUE_MAX] - clamp([COMPLICATION.0.RANGED_VALUE_VALUE], [COMPLICATION.0.RANGED_VALUE_MIN], [COMPLICATION.0.RANGED_VALUE_MAX]) - 10000 : clamp([COMPLICATION.0.RANGED_VALUE_VALUE], [COMPLICATION.0.RANGED_VALUE_MIN], [COMPLICATION.0.RANGED_VALUE_MAX])))) ? 255 : 0' />
                         </PartDraw>
                         <Transform target="angle" value='(([COMPLICATION.7.RANGED_VALUE_MAX] % 4096 - 1440)) / 4' />
                     </Group>
@@ -908,7 +941,8 @@
                     <Transform target="angle" value='(floor([COMPLICATION.7.RANGED_VALUE_VALUE] / 4096) - 1441) / 4' />
                 </Group>
                 <!-- now: the sun, with its glow, by day (a black disc rimmed in gold always-on); the crescent by
-                     night (in mist always-on). Gold whatever the accent. -->
+                     night (in mist always-on). Gold whatever the accent. In the iqama's window a thin ring round it, in
+                     the accent, drains to twelve; at 60% always-on -->
                 <Group name="now" x="0" y="0" width="450" height="450">
                     <Group name="sun" x="0" y="0" width="450" height="450">
                         <PartDraw x="0" y="0" width="450" height="450">
@@ -929,7 +963,7 @@
                             </Ellipse>
                             <Variant mode="AMBIENT" target="alpha" value="255" />
                         </PartDraw>
-                        <Transform target="alpha" value='((floor([COMPLICATION.7.RANGED_VALUE_VALUE] / 4096) - 1441) &lt;= clamp([COMPLICATION.0.RANGED_VALUE_VALUE], [COMPLICATION.0.RANGED_VALUE_MIN], [COMPLICATION.0.RANGED_VALUE_MAX]) &amp;&amp; clamp([COMPLICATION.0.RANGED_VALUE_VALUE], [COMPLICATION.0.RANGED_VALUE_MIN], [COMPLICATION.0.RANGED_VALUE_MAX]) &lt; ([COMPLICATION.7.RANGED_VALUE_VALUE] % 4096 - 1440)) ? 255 : 0' />
+                        <Transform target="alpha" value='((floor([COMPLICATION.7.RANGED_VALUE_VALUE] / 4096) - 1441) &lt;= (([COMPLICATION.0.TYPE] == "RANGED_VALUE" &amp;&amp; [COMPLICATION.0.RANGED_VALUE_MIN] >= 5000) ? [COMPLICATION.0.RANGED_VALUE_MIN] + [COMPLICATION.0.RANGED_VALUE_MAX] - clamp([COMPLICATION.0.RANGED_VALUE_VALUE], [COMPLICATION.0.RANGED_VALUE_MIN], [COMPLICATION.0.RANGED_VALUE_MAX]) - 10000 : clamp([COMPLICATION.0.RANGED_VALUE_VALUE], [COMPLICATION.0.RANGED_VALUE_MIN], [COMPLICATION.0.RANGED_VALUE_MAX])) &amp;&amp; (([COMPLICATION.0.TYPE] == "RANGED_VALUE" &amp;&amp; [COMPLICATION.0.RANGED_VALUE_MIN] >= 5000) ? [COMPLICATION.0.RANGED_VALUE_MIN] + [COMPLICATION.0.RANGED_VALUE_MAX] - clamp([COMPLICATION.0.RANGED_VALUE_VALUE], [COMPLICATION.0.RANGED_VALUE_MIN], [COMPLICATION.0.RANGED_VALUE_MAX]) - 10000 : clamp([COMPLICATION.0.RANGED_VALUE_VALUE], [COMPLICATION.0.RANGED_VALUE_MIN], [COMPLICATION.0.RANGED_VALUE_MAX])) &lt; ([COMPLICATION.7.RANGED_VALUE_VALUE] % 4096 - 1440)) ? 255 : 0' />
                     </Group>
                     <Group name="crescent" x="195" y="0" width="60" height="36">
                         <PartDraw x="0" y="0" width="450" height="450">
@@ -955,10 +989,21 @@
                             </Ellipse>
                             <Variant mode="AMBIENT" target="alpha" value="255" />
                         </PartDraw>
-                        <Transform target="angle" value='0 - clamp([COMPLICATION.0.RANGED_VALUE_VALUE], [COMPLICATION.0.RANGED_VALUE_MIN], [COMPLICATION.0.RANGED_VALUE_MAX]) / 4' />
-                        <Transform target="alpha" value='(!((floor([COMPLICATION.7.RANGED_VALUE_VALUE] / 4096) - 1441) &lt;= clamp([COMPLICATION.0.RANGED_VALUE_VALUE], [COMPLICATION.0.RANGED_VALUE_MIN], [COMPLICATION.0.RANGED_VALUE_MAX]) &amp;&amp; clamp([COMPLICATION.0.RANGED_VALUE_VALUE], [COMPLICATION.0.RANGED_VALUE_MIN], [COMPLICATION.0.RANGED_VALUE_MAX]) &lt; ([COMPLICATION.7.RANGED_VALUE_VALUE] % 4096 - 1440))) ? 255 : 0' />
+                        <Transform target="angle" value='0 - (([COMPLICATION.0.TYPE] == "RANGED_VALUE" &amp;&amp; [COMPLICATION.0.RANGED_VALUE_MIN] >= 5000) ? [COMPLICATION.0.RANGED_VALUE_MIN] + [COMPLICATION.0.RANGED_VALUE_MAX] - clamp([COMPLICATION.0.RANGED_VALUE_VALUE], [COMPLICATION.0.RANGED_VALUE_MIN], [COMPLICATION.0.RANGED_VALUE_MAX]) - 10000 : clamp([COMPLICATION.0.RANGED_VALUE_VALUE], [COMPLICATION.0.RANGED_VALUE_MIN], [COMPLICATION.0.RANGED_VALUE_MAX])) / 4' />
+                        <Transform target="alpha" value='(!((floor([COMPLICATION.7.RANGED_VALUE_VALUE] / 4096) - 1441) &lt;= (([COMPLICATION.0.TYPE] == "RANGED_VALUE" &amp;&amp; [COMPLICATION.0.RANGED_VALUE_MIN] >= 5000) ? [COMPLICATION.0.RANGED_VALUE_MIN] + [COMPLICATION.0.RANGED_VALUE_MAX] - clamp([COMPLICATION.0.RANGED_VALUE_VALUE], [COMPLICATION.0.RANGED_VALUE_MIN], [COMPLICATION.0.RANGED_VALUE_MAX]) - 10000 : clamp([COMPLICATION.0.RANGED_VALUE_VALUE], [COMPLICATION.0.RANGED_VALUE_MIN], [COMPLICATION.0.RANGED_VALUE_MAX])) &amp;&amp; (([COMPLICATION.0.TYPE] == "RANGED_VALUE" &amp;&amp; [COMPLICATION.0.RANGED_VALUE_MIN] >= 5000) ? [COMPLICATION.0.RANGED_VALUE_MIN] + [COMPLICATION.0.RANGED_VALUE_MAX] - clamp([COMPLICATION.0.RANGED_VALUE_VALUE], [COMPLICATION.0.RANGED_VALUE_MIN], [COMPLICATION.0.RANGED_VALUE_MAX]) - 10000 : clamp([COMPLICATION.0.RANGED_VALUE_VALUE], [COMPLICATION.0.RANGED_VALUE_MIN], [COMPLICATION.0.RANGED_VALUE_MAX])) &lt; ([COMPLICATION.7.RANGED_VALUE_VALUE] % 4096 - 1440))) ? 255 : 0' />
                     </Group>
-                    <Transform target="angle" value='clamp([COMPLICATION.0.RANGED_VALUE_VALUE], [COMPLICATION.0.RANGED_VALUE_MIN], [COMPLICATION.0.RANGED_VALUE_MAX]) / 4' />
+                    <Group name="iqama_ring" x="195" y="0" width="60" height="36">
+                        <PartDraw x="0" y="0" width="450" height="450">
+                            <Arc centerX="30" centerY="18" width="29.925" height="29.925" startAngle="0" endAngle="360" direction="CLOCKWISE">
+                                <Stroke thickness="2.475" color="[CONFIGURATION.accent.0]" cap="ROUND" />
+                                <Transform target="endAngle" value='360 * (clamp([COMPLICATION.0.RANGED_VALUE_VALUE], [COMPLICATION.0.RANGED_VALUE_MIN], [COMPLICATION.0.RANGED_VALUE_MAX]) - [COMPLICATION.0.RANGED_VALUE_MIN]) / ([COMPLICATION.0.RANGED_VALUE_MAX] - [COMPLICATION.0.RANGED_VALUE_MIN])' />
+                            </Arc>
+                            <Variant mode="AMBIENT" target="alpha" value="153" />
+                        </PartDraw>
+                        <Transform target="angle" value='0 - (([COMPLICATION.0.TYPE] == "RANGED_VALUE" &amp;&amp; [COMPLICATION.0.RANGED_VALUE_MIN] >= 5000) ? [COMPLICATION.0.RANGED_VALUE_MIN] + [COMPLICATION.0.RANGED_VALUE_MAX] - clamp([COMPLICATION.0.RANGED_VALUE_VALUE], [COMPLICATION.0.RANGED_VALUE_MIN], [COMPLICATION.0.RANGED_VALUE_MAX]) - 10000 : clamp([COMPLICATION.0.RANGED_VALUE_VALUE], [COMPLICATION.0.RANGED_VALUE_MIN], [COMPLICATION.0.RANGED_VALUE_MAX])) / 4' />
+                        <Transform target="alpha" value='(([COMPLICATION.0.TYPE] == "RANGED_VALUE" &amp;&amp; [COMPLICATION.0.RANGED_VALUE_MIN] >= 5000)) ? 255 : 0' />
+                    </Group>
+                    <Transform target="angle" value='(([COMPLICATION.0.TYPE] == "RANGED_VALUE" &amp;&amp; [COMPLICATION.0.RANGED_VALUE_MIN] >= 5000) ? [COMPLICATION.0.RANGED_VALUE_MIN] + [COMPLICATION.0.RANGED_VALUE_MAX] - clamp([COMPLICATION.0.RANGED_VALUE_VALUE], [COMPLICATION.0.RANGED_VALUE_MIN], [COMPLICATION.0.RANGED_VALUE_MAX]) - 10000 : clamp([COMPLICATION.0.RANGED_VALUE_VALUE], [COMPLICATION.0.RANGED_VALUE_MIN], [COMPLICATION.0.RANGED_VALUE_MAX])) / 4' />
                 </Group>
                 <Transform target="alpha" value='([COMPLICATION.0.TYPE] == "RANGED_VALUE" &amp;&amp; [COMPLICATION.1.TYPE] == "WEIGHTED_ELEMENTS" &amp;&amp; [COMPLICATION.7.TYPE] == "RANGED_VALUE" &amp;&amp; [COMPLICATION.7.RANGED_VALUE_MAX] >= 8192) ? 255 : 0' />
             </Group>
@@ -981,8 +1026,8 @@
         <!-- Slot 0: the next prayer as a ring. Ring draws the track, the accent arc and the point of
              light where the arc has reached, clockwise or, right to left, anticlockwise; Arch lights
              its arch from the apex down both sides; Arch, Ring and Sun draw the "ASR 16:10" line
-             (face-centre.py). The ring is 93 units in radius (209.25), the track 0.8 (1.8) and the
-             arc 3.4 (7.65) wide. -->
+             (face-centre.py), but in the iqama's window, whose words are slot 6's (the header). The ring
+             is 93 units in radius (209.25), the track 0.8 (1.8) and the arc 3.4 (7.65) wide. -->
         <ComplicationSlot slotId="0" x="0" y="0" width="450" height="450"
             supportedTypes="RANGED_VALUE EMPTY" isCustomizable="FALSE" displayName="slot_next_prayer">
             <DefaultProviderPolicy
@@ -1201,49 +1246,55 @@
                     </Expressions>
                     <Compare expression="isMoon">
                         <!-- the chapter ring: faint from the period's start up to the hour hand, then the accent from the
-                             hand to the next prayer, at most a turn; thinner always-on (second PartDraws) -->
-                        <PartDraw x="0" y="0" width="450" height="450" alpha="77">
-                            <Arc centerX="225" centerY="225" width="434.7" height="434.7" startAngle="0" endAngle="0" direction="CLOCKWISE">
-                                <Stroke thickness="3.15" color="[CONFIGURATION.accent.0]" cap="BUTT" />
-                                <Transform target="startAngle" value="([HOUR_0_11] * 60 + [MINUTE]) / 2 - clamp(clamp((clamp([COMPLICATION.RANGED_VALUE_VALUE], [COMPLICATION.RANGED_VALUE_MIN], [COMPLICATION.RANGED_VALUE_MAX]) - [COMPLICATION.RANGED_VALUE_MIN]) / 2, 0, 360) - ([SECONDS_IN_DAY] % 60) / 120, 0, 360)" />
-                                <Transform target="endAngle" value="([HOUR_0_11] * 60 + [MINUTE]) / 2" />
-                            </Arc>
-                            <Variant mode="AMBIENT" target="alpha" value="0" />
-                        </PartDraw>
-                        <PartDraw x="0" y="0" width="450" height="450" alpha="0">
-                            <Arc centerX="225" centerY="225" width="434.7" height="434.7" startAngle="0" endAngle="0" direction="CLOCKWISE">
-                                <Stroke thickness="2.25" color="[CONFIGURATION.accent.0]" cap="BUTT" />
-                                <Transform target="startAngle" value="([HOUR_0_11] * 60 + [MINUTE]) / 2 - clamp(clamp((clamp([COMPLICATION.RANGED_VALUE_VALUE], [COMPLICATION.RANGED_VALUE_MIN], [COMPLICATION.RANGED_VALUE_MAX]) - [COMPLICATION.RANGED_VALUE_MIN]) / 2, 0, 360) - ([SECONDS_IN_DAY] % 60) / 120, 0, 360)" />
-                                <Transform target="endAngle" value="([HOUR_0_11] * 60 + [MINUTE]) / 2" />
-                            </Arc>
-                            <Variant mode="AMBIENT" target="alpha" value="56" />
-                        </PartDraw>
+                             hand to the next prayer, at most a turn; thinner always-on (second PartDraws). In the iqama's
+                             window the accent's arc runs from the minute hand to the iqama's minute, and the faint one rests -->
+                        <Group name="moon_gone" x="0" y="0" width="450" height="450">
+                            <PartDraw x="0" y="0" width="450" height="450" alpha="77">
+                                <Arc centerX="225" centerY="225" width="434.7" height="434.7" startAngle="0" endAngle="0" direction="CLOCKWISE">
+                                    <Stroke thickness="3.15" color="[CONFIGURATION.accent.0]" cap="BUTT" />
+                                    <Transform target="startAngle" value="([HOUR_0_11] * 60 + [MINUTE]) / 2 - clamp(clamp((clamp([COMPLICATION.RANGED_VALUE_VALUE], [COMPLICATION.RANGED_VALUE_MIN], [COMPLICATION.RANGED_VALUE_MAX]) - [COMPLICATION.RANGED_VALUE_MIN]) / 2, 0, 360) - ([SECONDS_IN_DAY] % 60) / 120, 0, 360)" />
+                                    <Transform target="endAngle" value="([HOUR_0_11] * 60 + [MINUTE]) / 2" />
+                                </Arc>
+                                <Variant mode="AMBIENT" target="alpha" value="0" />
+                            </PartDraw>
+                            <PartDraw x="0" y="0" width="450" height="450" alpha="0">
+                                <Arc centerX="225" centerY="225" width="434.7" height="434.7" startAngle="0" endAngle="0" direction="CLOCKWISE">
+                                    <Stroke thickness="2.25" color="[CONFIGURATION.accent.0]" cap="BUTT" />
+                                    <Transform target="startAngle" value="([HOUR_0_11] * 60 + [MINUTE]) / 2 - clamp(clamp((clamp([COMPLICATION.RANGED_VALUE_VALUE], [COMPLICATION.RANGED_VALUE_MIN], [COMPLICATION.RANGED_VALUE_MAX]) - [COMPLICATION.RANGED_VALUE_MIN]) / 2, 0, 360) - ([SECONDS_IN_DAY] % 60) / 120, 0, 360)" />
+                                    <Transform target="endAngle" value="([HOUR_0_11] * 60 + [MINUTE]) / 2" />
+                                </Arc>
+                                <Variant mode="AMBIENT" target="alpha" value="56" />
+                            </PartDraw>
+                            <Transform target="alpha" value="(!([COMPLICATION.RANGED_VALUE_MIN] &gt;= 5000)) ? 255 : 0" />
+                        </Group>
                         <PartDraw x="0" y="0" width="450" height="450">
                             <Arc centerX="225" centerY="225" width="434.7" height="434.7" startAngle="0" endAngle="0" direction="CLOCKWISE">
                                 <Stroke thickness="6.3" color="[CONFIGURATION.accent.0]" cap="ROUND" />
-                                <Transform target="startAngle" value="([HOUR_0_11] * 60 + [MINUTE]) / 2" />
-                                <Transform target="endAngle" value="([SECONDS_IN_DAY] % 43200) / 120 + clamp(([COMPLICATION.RANGED_VALUE_MAX] - clamp([COMPLICATION.RANGED_VALUE_VALUE], [COMPLICATION.RANGED_VALUE_MIN], [COMPLICATION.RANGED_VALUE_MAX])) / 2, 0, 359)" />
+                                <Transform target="startAngle" value="([COMPLICATION.RANGED_VALUE_MIN] &gt;= 5000) ? ([SECONDS_IN_DAY] % 3600) / 10 : ([HOUR_0_11] * 60 + [MINUTE]) / 2" />
+                                <Transform target="endAngle" value="([COMPLICATION.RANGED_VALUE_MIN] &gt;= 5000) ? ([SECONDS_IN_DAY] % 3600) / 10 + clamp(([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) * 6, 0, 359) : ([SECONDS_IN_DAY] % 43200) / 120 + clamp(([COMPLICATION.RANGED_VALUE_MAX] - clamp([COMPLICATION.RANGED_VALUE_VALUE], [COMPLICATION.RANGED_VALUE_MIN], [COMPLICATION.RANGED_VALUE_MAX])) / 2, 0, 359)" />
                             </Arc>
                             <Variant mode="AMBIENT" target="alpha" value="0" />
                         </PartDraw>
                         <PartDraw x="0" y="0" width="450" height="450" alpha="0">
                             <Arc centerX="225" centerY="225" width="434.7" height="434.7" startAngle="0" endAngle="0" direction="CLOCKWISE">
                                 <Stroke thickness="3.6" color="[CONFIGURATION.accent.0]" cap="ROUND" />
-                                <Transform target="startAngle" value="([HOUR_0_11] * 60 + [MINUTE]) / 2" />
-                                <Transform target="endAngle" value="([SECONDS_IN_DAY] % 43200) / 120 + clamp(([COMPLICATION.RANGED_VALUE_MAX] - clamp([COMPLICATION.RANGED_VALUE_VALUE], [COMPLICATION.RANGED_VALUE_MIN], [COMPLICATION.RANGED_VALUE_MAX])) / 2, 0, 359)" />
+                                <Transform target="startAngle" value="([COMPLICATION.RANGED_VALUE_MIN] &gt;= 5000) ? ([SECONDS_IN_DAY] % 3600) / 10 : ([HOUR_0_11] * 60 + [MINUTE]) / 2" />
+                                <Transform target="endAngle" value="([COMPLICATION.RANGED_VALUE_MIN] &gt;= 5000) ? ([SECONDS_IN_DAY] % 3600) / 10 + clamp(([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) * 6, 0, 359) : ([SECONDS_IN_DAY] % 43200) / 120 + clamp(([COMPLICATION.RANGED_VALUE_MAX] - clamp([COMPLICATION.RANGED_VALUE_VALUE], [COMPLICATION.RANGED_VALUE_MIN], [COMPLICATION.RANGED_VALUE_MAX])) / 2, 0, 359)" />
                             </Arc>
                             <Variant mode="AMBIENT" target="alpha" value="153" />
                         </PartDraw>
-                        <!-- the pointer at the arc's end, the next prayer (tools/face-art.py), in the accent; 60% always-on -->
+                        <!-- the pointer at the arc's end, the next prayer or the iqama (tools/face-art.py), in the accent;
+                             60% always-on -->
                         <Group name="moon_pointer" x="0" y="0" width="450" height="450">
                             <PartImage x="214" y="1" width="22" height="17" tintColor="[CONFIGURATION.accent.0]">
                                 <Variant mode="AMBIENT" target="alpha" value="153" />
                                 <Image resource="moon_pointer" />
                             </PartImage>
-                            <Transform target="angle" value="([SECONDS_IN_DAY] % 43200) / 120 + clamp(([COMPLICATION.RANGED_VALUE_MAX] - clamp([COMPLICATION.RANGED_VALUE_VALUE], [COMPLICATION.RANGED_VALUE_MIN], [COMPLICATION.RANGED_VALUE_MAX])) / 2, 0, 359)" />
+                            <Transform target="angle" value="([COMPLICATION.RANGED_VALUE_MIN] &gt;= 5000) ? ([SECONDS_IN_DAY] % 3600) / 10 + clamp(([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) * 6, 0, 359) : ([SECONDS_IN_DAY] % 43200) / 120 + clamp(([COMPLICATION.RANGED_VALUE_MAX] - clamp([COMPLICATION.RANGED_VALUE_VALUE], [COMPLICATION.RANGED_VALUE_MIN], [COMPLICATION.RANGED_VALUE_MAX])) / 2, 0, 359)" />
                         </Group>
                         <!-- the prayer and its time curved over the top, 64.5 units out: the name in the accent, then its
-                             time in ink; always-on the name at 70% and the time at mist's level -->
+                             time in ink; always-on the name at 70% and the time at mist's level. Not in the iqama's window,
+                             whose phrase the scene draws in their place (slot 6's) -->
                         <Group name="moon_prayer_ltr" x="0" y="0" width="450" height="450">
                             <PartText x="0" y="0" width="450" height="450">
                                 <Variant mode="AMBIENT" target="alpha" value="179" />
@@ -1261,7 +1312,7 @@
                                     <Font family="manrope_extrabold" size="29.25" color="#FFF1F3F1" letterSpacing="0.0456"><Template><![CDATA[%s]]><Parameter expression="[COMPLICATION.TEXT]" /></Template></Font>
                                 </TextCircular>
                             </PartText>
-                            <Transform target="alpha" value='(!([COMPLICATION.7.TYPE] == "RANGED_VALUE" &amp;&amp; subText([COMPLICATION.7.TITLE], 0, 1) == "R")) ? 255 : 0' />
+                            <Transform target="alpha" value='(!([COMPLICATION.7.TYPE] == "RANGED_VALUE" &amp;&amp; subText([COMPLICATION.7.TITLE], 0, 1) == "R") &amp;&amp; !([COMPLICATION.RANGED_VALUE_MIN] &gt;= 5000)) ? 255 : 0' />
                         </Group>
                         <Group name="moon_prayer_rtl" x="0" y="0" width="450" height="450">
                             <PartText x="0" y="0" width="450" height="450">
@@ -1280,7 +1331,7 @@
                                     <Font family="noto_sans_arabic_subset_v2_bold" size="29.25" color="#00000000"><Template><![CDATA[͏͏͏͏͏͏͏͏͏͏͏͏%s]]><Parameter expression="[COMPLICATION.TITLE]" /></Template></Font>
                                 </TextCircular>
                             </PartText>
-                            <Transform target="alpha" value='(([COMPLICATION.7.TYPE] == "RANGED_VALUE" &amp;&amp; subText([COMPLICATION.7.TITLE], 0, 1) == "R") &amp;&amp; !([COMPLICATION.7.TYPE] == "RANGED_VALUE" &amp;&amp; subText([COMPLICATION.7.TITLE], 2, 3) == "A")) ? 255 : 0' />
+                            <Transform target="alpha" value='(([COMPLICATION.7.TYPE] == "RANGED_VALUE" &amp;&amp; subText([COMPLICATION.7.TITLE], 0, 1) == "R") &amp;&amp; !([COMPLICATION.7.TYPE] == "RANGED_VALUE" &amp;&amp; subText([COMPLICATION.7.TITLE], 2, 3) == "A") &amp;&amp; !([COMPLICATION.RANGED_VALUE_MIN] &gt;= 5000)) ? 255 : 0' />
                         </Group>
                         <Group name="moon_prayer_rtl_arab" x="0" y="0" width="450" height="450">
                             <PartText x="0" y="0" width="450" height="450">
@@ -1299,7 +1350,7 @@
                                     <Font family="noto_sans_arabic_subset_v2_bold" size="29.25" color="#00000000"><Template><![CDATA[͏͏͏͏͏͏͏͏͏͏͏͏%s]]><Parameter expression="[COMPLICATION.TITLE]" /></Template></Font>
                                 </TextCircular>
                             </PartText>
-                            <Transform target="alpha" value='(([COMPLICATION.7.TYPE] == "RANGED_VALUE" &amp;&amp; subText([COMPLICATION.7.TITLE], 0, 1) == "R") &amp;&amp; ([COMPLICATION.7.TYPE] == "RANGED_VALUE" &amp;&amp; subText([COMPLICATION.7.TITLE], 2, 3) == "A")) ? 255 : 0' />
+                            <Transform target="alpha" value='(([COMPLICATION.7.TYPE] == "RANGED_VALUE" &amp;&amp; subText([COMPLICATION.7.TITLE], 0, 1) == "R") &amp;&amp; ([COMPLICATION.7.TYPE] == "RANGED_VALUE" &amp;&amp; subText([COMPLICATION.7.TITLE], 2, 3) == "A") &amp;&amp; !([COMPLICATION.RANGED_VALUE_MIN] &gt;= 5000)) ? 255 : 0' />
                         </Group>
                     </Compare>
                 </Condition>
@@ -1313,7 +1364,8 @@
                         <!-- the prayer line: the label in the accent (tracked capitals in Latin), then the time, one Text of
                              runs the runtime centres as a whole, drawn twice (the label's copy and the time's), each copy
                              put where its own run sits on the line and dimmed to its own level always-on; right to left
-                             the time is on the left. One of the four shows, by the phone's direction and digits. -->
+                             the time is on the left. One of the four shows, by the phone's direction and digits, and none
+                             from an adhan to its iqama, when slot 6's phrase takes the line (the countdown's block). -->
                         <Group name="prayer_ltr_latn" x="0" y="0" width="450" height="450">
                             <PartText x="0" y="307" width="450" height="46">
                                 <Transform target="y" value='([CONFIGURATION.style] == "arch") ? (([COMPLICATION.4.TYPE] == "SHORT_TEXT" || [COMPLICATION.4.TYPE] == "RANGED_VALUE" || [COMPLICATION.4.TYPE] == "GOAL_PROGRESS" || [COMPLICATION.4.TYPE] == "MONOCHROMATIC_IMAGE" || [COMPLICATION.4.TYPE] == "SMALL_IMAGE" || [COMPLICATION.5.TYPE] == "SHORT_TEXT" || [COMPLICATION.5.TYPE] == "RANGED_VALUE" || [COMPLICATION.5.TYPE] == "GOAL_PROGRESS" || [COMPLICATION.5.TYPE] == "MONOCHROMATIC_IMAGE" || [COMPLICATION.5.TYPE] == "SMALL_IMAGE") ? 291 : 307) : (([COMPLICATION.4.TYPE] == "SHORT_TEXT" || [COMPLICATION.4.TYPE] == "RANGED_VALUE" || [COMPLICATION.4.TYPE] == "GOAL_PROGRESS" || [COMPLICATION.4.TYPE] == "MONOCHROMATIC_IMAGE" || [COMPLICATION.4.TYPE] == "SMALL_IMAGE" || [COMPLICATION.5.TYPE] == "SHORT_TEXT" || [COMPLICATION.5.TYPE] == "RANGED_VALUE" || [COMPLICATION.5.TYPE] == "GOAL_PROGRESS" || [COMPLICATION.5.TYPE] == "MONOCHROMATIC_IMAGE" || [COMPLICATION.5.TYPE] == "SMALL_IMAGE") ? 289 : 307)' />
@@ -1333,7 +1385,7 @@
                                     <Font family="manrope_semibold" size="30.375" color="#FFF1F3F1"><Template><![CDATA[%s]]><Parameter expression="[COMPLICATION.TEXT]" /></Template></Font>
                                 </Text>
                             </PartText>
-                            <Transform target="alpha" value='(!([COMPLICATION.7.TYPE] == "RANGED_VALUE" &amp;&amp; subText([COMPLICATION.7.TITLE], 0, 1) == "R") &amp;&amp; !([COMPLICATION.7.TYPE] == "RANGED_VALUE" &amp;&amp; subText([COMPLICATION.7.TITLE], 2, 3) == "A")) ? 255 : 0' />
+                            <Transform target="alpha" value='(!([COMPLICATION.7.TYPE] == "RANGED_VALUE" &amp;&amp; subText([COMPLICATION.7.TITLE], 0, 1) == "R") &amp;&amp; !([COMPLICATION.7.TYPE] == "RANGED_VALUE" &amp;&amp; subText([COMPLICATION.7.TITLE], 2, 3) == "A") &amp;&amp; !([COMPLICATION.RANGED_VALUE_MIN] &gt;= 5000)) ? 255 : 0' />
                         </Group>
                         <Group name="prayer_ltr_arab" x="0" y="0" width="450" height="450">
                             <PartText x="0" y="295" width="450" height="70">
@@ -1354,7 +1406,7 @@
                                     <Font family="noto_sans_arabic_subset_v2_semibold" size="30.375" color="#FFF1F3F1"><Template><![CDATA[%s]]><Parameter expression="[COMPLICATION.TEXT]" /></Template></Font>
                                 </Text>
                             </PartText>
-                            <Transform target="alpha" value='(!([COMPLICATION.7.TYPE] == "RANGED_VALUE" &amp;&amp; subText([COMPLICATION.7.TITLE], 0, 1) == "R") &amp;&amp; ([COMPLICATION.7.TYPE] == "RANGED_VALUE" &amp;&amp; subText([COMPLICATION.7.TITLE], 2, 3) == "A")) ? 255 : 0' />
+                            <Transform target="alpha" value='(!([COMPLICATION.7.TYPE] == "RANGED_VALUE" &amp;&amp; subText([COMPLICATION.7.TITLE], 0, 1) == "R") &amp;&amp; ([COMPLICATION.7.TYPE] == "RANGED_VALUE" &amp;&amp; subText([COMPLICATION.7.TITLE], 2, 3) == "A") &amp;&amp; !([COMPLICATION.RANGED_VALUE_MIN] &gt;= 5000)) ? 255 : 0' />
                         </Group>
                         <Group name="prayer_rtl_latn" x="0" y="0" width="450" height="450">
                             <PartText x="0" y="297" width="450" height="66">
@@ -1375,7 +1427,7 @@
                                     <Font family="noto_sans_arabic_subset_v2_bold" size="29.25" color="#00000000"><Template><![CDATA[%s]]><Parameter expression="[COMPLICATION.TITLE]" /></Template></Font>
                                 </Text>
                             </PartText>
-                            <Transform target="alpha" value='(([COMPLICATION.7.TYPE] == "RANGED_VALUE" &amp;&amp; subText([COMPLICATION.7.TITLE], 0, 1) == "R") &amp;&amp; !([COMPLICATION.7.TYPE] == "RANGED_VALUE" &amp;&amp; subText([COMPLICATION.7.TITLE], 2, 3) == "A")) ? 255 : 0' />
+                            <Transform target="alpha" value='(([COMPLICATION.7.TYPE] == "RANGED_VALUE" &amp;&amp; subText([COMPLICATION.7.TITLE], 0, 1) == "R") &amp;&amp; !([COMPLICATION.7.TYPE] == "RANGED_VALUE" &amp;&amp; subText([COMPLICATION.7.TITLE], 2, 3) == "A") &amp;&amp; !([COMPLICATION.RANGED_VALUE_MIN] &gt;= 5000)) ? 255 : 0' />
                         </Group>
                         <Group name="prayer_rtl_arab" x="0" y="0" width="450" height="450">
                             <PartText x="0" y="295" width="450" height="70">
@@ -1396,7 +1448,7 @@
                                     <Font family="noto_sans_arabic_subset_v2_bold" size="29.25" color="#00000000"><Template><![CDATA[%s]]><Parameter expression="[COMPLICATION.TITLE]" /></Template></Font>
                                 </Text>
                             </PartText>
-                            <Transform target="alpha" value='(([COMPLICATION.7.TYPE] == "RANGED_VALUE" &amp;&amp; subText([COMPLICATION.7.TITLE], 0, 1) == "R") &amp;&amp; ([COMPLICATION.7.TYPE] == "RANGED_VALUE" &amp;&amp; subText([COMPLICATION.7.TITLE], 2, 3) == "A")) ? 255 : 0' />
+                            <Transform target="alpha" value='(([COMPLICATION.7.TYPE] == "RANGED_VALUE" &amp;&amp; subText([COMPLICATION.7.TITLE], 0, 1) == "R") &amp;&amp; ([COMPLICATION.7.TYPE] == "RANGED_VALUE" &amp;&amp; subText([COMPLICATION.7.TITLE], 2, 3) == "A") &amp;&amp; !([COMPLICATION.RANGED_VALUE_MIN] &gt;= 5000)) ? 255 : 0' />
                         </Group>
                     </Compare>
                 </Condition>
@@ -1877,7 +1929,9 @@
         <!-- Slot 6: the countdown, "in 1 h 12 min", in the text of the next prayer as LONG_TEXT
              (the ring's own text is the clock time). 12 units (27), 600, mist (12.5 in Noto Sans
              Arabic right to left); at 167 units on Arch, Ring and Sun alike, 158 or 159 with the
-             wearer's slots filled (face-centre.py LAYOUT_COMPS). The
+             wearer's slots filled (face-centre.py LAYOUT_COMPS). In the iqama's window it is in ink and,
+             while it is short, 13.5 units (14 right to left), under the phrase, slot 6's title in the
+             prayer line's place (IQAMA_WINDOW). The
              countdown's group spans the face, as slot 2's box does, for the Moon's countdown curved
              over the top (face-moon.py). It is drawn by the scene from slot 6's data, just before the slot is
              declared, where the slot's own Complication drew it until Task 12: slot 6 has no room
@@ -1898,7 +1952,7 @@
                             <Font family="manrope_semibold" size="27" color="#FF8C948F"><Template><![CDATA[%s]]><Parameter expression="[COMPLICATION.6.TEXT]" /></Template></Font>
                         </Text>
                     </PartText>
-                    <Transform target="alpha" value='(!([COMPLICATION.7.TYPE] == "RANGED_VALUE" &amp;&amp; subText([COMPLICATION.7.TITLE], 0, 1) == "R")) ? 255 : 0' />
+                    <Transform target="alpha" value='(!([COMPLICATION.7.TYPE] == "RANGED_VALUE" &amp;&amp; subText([COMPLICATION.7.TITLE], 0, 1) == "R") &amp;&amp; !([COMPLICATION.0.TYPE] == "RANGED_VALUE" &amp;&amp; [COMPLICATION.0.RANGED_VALUE_MIN] &gt;= 5000)) ? 255 : 0' />
                 </Group>
                 <Group name="count_rtl" x="0" y="0" width="450" height="450">
                     <PartText x="45" y="335" width="360" height="64">
@@ -1908,7 +1962,78 @@
                             <Font family="noto_sans_arabic_subset_v2_semibold" size="28.125" color="#FF8C948F"><Template><![CDATA[%s]]><Parameter expression="[COMPLICATION.6.TEXT]" /></Template></Font>
                         </Text>
                     </PartText>
-                    <Transform target="alpha" value='(([COMPLICATION.7.TYPE] == "RANGED_VALUE" &amp;&amp; subText([COMPLICATION.7.TITLE], 0, 1) == "R")) ? 255 : 0' />
+                    <Transform target="alpha" value='(([COMPLICATION.7.TYPE] == "RANGED_VALUE" &amp;&amp; subText([COMPLICATION.7.TITLE], 0, 1) == "R") &amp;&amp; !([COMPLICATION.0.TYPE] == "RANGED_VALUE" &amp;&amp; [COMPLICATION.0.RANGED_VALUE_MIN] &gt;= 5000)) ? 255 : 0' />
+                </Group>
+                <!-- from an adhan to its iqama (IQAMA_WINDOW), in its and the prayer line's places: the phrase, slot 6's
+                     title ("ASR IQAMA"), in the accent on the prayer line's baseline, 70% always-on (left to right
+                     scaled to its size, three quarters of a unit less from 16 characters: face-centre.py PHRASE_STEPS);
+                     and the minutes left in ink, one size up under 14 characters and at today's size from there
+                     ("in under a minute"); always-on at mist's level and at today's size, whatever their length -->
+                <Group name="iqama_ltr" x="0" y="0" width="450" height="450">
+                    <PartText x="45" y="310" width="360" height="41" pivotX="0.5" pivotY="0.7312">
+                        <Transform target="y" value='([CONFIGURATION.style] == "arch") ? (([COMPLICATION.4.TYPE] == "SHORT_TEXT" || [COMPLICATION.4.TYPE] == "RANGED_VALUE" || [COMPLICATION.4.TYPE] == "GOAL_PROGRESS" || [COMPLICATION.4.TYPE] == "MONOCHROMATIC_IMAGE" || [COMPLICATION.4.TYPE] == "SMALL_IMAGE" || [COMPLICATION.5.TYPE] == "SHORT_TEXT" || [COMPLICATION.5.TYPE] == "RANGED_VALUE" || [COMPLICATION.5.TYPE] == "GOAL_PROGRESS" || [COMPLICATION.5.TYPE] == "MONOCHROMATIC_IMAGE" || [COMPLICATION.5.TYPE] == "SMALL_IMAGE") ? 294 : 310) : (([COMPLICATION.4.TYPE] == "SHORT_TEXT" || [COMPLICATION.4.TYPE] == "RANGED_VALUE" || [COMPLICATION.4.TYPE] == "GOAL_PROGRESS" || [COMPLICATION.4.TYPE] == "MONOCHROMATIC_IMAGE" || [COMPLICATION.4.TYPE] == "SMALL_IMAGE" || [COMPLICATION.5.TYPE] == "SHORT_TEXT" || [COMPLICATION.5.TYPE] == "RANGED_VALUE" || [COMPLICATION.5.TYPE] == "GOAL_PROGRESS" || [COMPLICATION.5.TYPE] == "MONOCHROMATIC_IMAGE" || [COMPLICATION.5.TYPE] == "SMALL_IMAGE") ? 292 : 310)' />
+                        <Transform target="scaleX" value="textLength([COMPLICATION.6.TITLE]) &lt;= 15 ? 1.0455 : 0.9773" />
+                        <Transform target="scaleY" value="textLength([COMPLICATION.6.TITLE]) &lt;= 15 ? 1.0455 : 0.9773" />
+                        <Variant mode="AMBIENT" target="alpha" value="179" />
+                        <Text align="CENTER" ellipsis="TRUE">
+                            <Font family="manrope_extrabold" size="24.75" color="[CONFIGURATION.accent.0]" letterSpacing="0.113"><Template><![CDATA[%s]]><Parameter expression="[COMPLICATION.6.TITLE]" /></Template></Font>
+                        </Text>
+                    </PartText>
+                    <Group name="iqama_count_ltr_larger" x="0" y="0" width="450" height="450">
+                        <PartText x="45" y="341" width="360" height="46" pivotX="0.5" pivotY="0.7529">
+                            <Transform target="y" value='([CONFIGURATION.style] == "arch") ? (([COMPLICATION.4.TYPE] == "SHORT_TEXT" || [COMPLICATION.4.TYPE] == "RANGED_VALUE" || [COMPLICATION.4.TYPE] == "GOAL_PROGRESS" || [COMPLICATION.4.TYPE] == "MONOCHROMATIC_IMAGE" || [COMPLICATION.4.TYPE] == "SMALL_IMAGE" || [COMPLICATION.5.TYPE] == "SHORT_TEXT" || [COMPLICATION.5.TYPE] == "RANGED_VALUE" || [COMPLICATION.5.TYPE] == "GOAL_PROGRESS" || [COMPLICATION.5.TYPE] == "MONOCHROMATIC_IMAGE" || [COMPLICATION.5.TYPE] == "SMALL_IMAGE") ? 323 : 341) : (([COMPLICATION.4.TYPE] == "SHORT_TEXT" || [COMPLICATION.4.TYPE] == "RANGED_VALUE" || [COMPLICATION.4.TYPE] == "GOAL_PROGRESS" || [COMPLICATION.4.TYPE] == "MONOCHROMATIC_IMAGE" || [COMPLICATION.4.TYPE] == "SMALL_IMAGE" || [COMPLICATION.5.TYPE] == "SHORT_TEXT" || [COMPLICATION.5.TYPE] == "RANGED_VALUE" || [COMPLICATION.5.TYPE] == "GOAL_PROGRESS" || [COMPLICATION.5.TYPE] == "MONOCHROMATIC_IMAGE" || [COMPLICATION.5.TYPE] == "SMALL_IMAGE") ? 321 : 341)' />
+                            <Variant mode="AMBIENT" target="alpha" value="151" />
+                            <Variant mode="AMBIENT" target="scaleX" value="0.8889" />
+                            <Variant mode="AMBIENT" target="scaleY" value="0.8889" />
+                            <Text align="CENTER" ellipsis="TRUE">
+                                <Font family="manrope_semibold" size="30.375" color="#FFF1F3F1"><Template><![CDATA[%s]]><Parameter expression="[COMPLICATION.6.TEXT]" /></Template></Font>
+                            </Text>
+                        </PartText>
+                        <Transform target="alpha" value="(textLength([COMPLICATION.6.TEXT]) &lt; 14) ? 255 : 0" />
+                    </Group>
+                    <Group name="iqama_count_ltr_today" x="0" y="0" width="450" height="450">
+                        <PartText x="45" y="346" width="360" height="40">
+                            <Transform target="y" value='([CONFIGURATION.style] == "arch") ? (([COMPLICATION.4.TYPE] == "SHORT_TEXT" || [COMPLICATION.4.TYPE] == "RANGED_VALUE" || [COMPLICATION.4.TYPE] == "GOAL_PROGRESS" || [COMPLICATION.4.TYPE] == "MONOCHROMATIC_IMAGE" || [COMPLICATION.4.TYPE] == "SMALL_IMAGE" || [COMPLICATION.5.TYPE] == "SHORT_TEXT" || [COMPLICATION.5.TYPE] == "RANGED_VALUE" || [COMPLICATION.5.TYPE] == "GOAL_PROGRESS" || [COMPLICATION.5.TYPE] == "MONOCHROMATIC_IMAGE" || [COMPLICATION.5.TYPE] == "SMALL_IMAGE") ? 328 : 346) : (([COMPLICATION.4.TYPE] == "SHORT_TEXT" || [COMPLICATION.4.TYPE] == "RANGED_VALUE" || [COMPLICATION.4.TYPE] == "GOAL_PROGRESS" || [COMPLICATION.4.TYPE] == "MONOCHROMATIC_IMAGE" || [COMPLICATION.4.TYPE] == "SMALL_IMAGE" || [COMPLICATION.5.TYPE] == "SHORT_TEXT" || [COMPLICATION.5.TYPE] == "RANGED_VALUE" || [COMPLICATION.5.TYPE] == "GOAL_PROGRESS" || [COMPLICATION.5.TYPE] == "MONOCHROMATIC_IMAGE" || [COMPLICATION.5.TYPE] == "SMALL_IMAGE") ? 326 : 346)' />
+                            <Variant mode="AMBIENT" target="alpha" value="151" />
+                            <Text align="CENTER" ellipsis="TRUE">
+                                <Font family="manrope_semibold" size="27" color="#FFF1F3F1"><Template><![CDATA[%s]]><Parameter expression="[COMPLICATION.6.TEXT]" /></Template></Font>
+                            </Text>
+                        </PartText>
+                        <Transform target="alpha" value="(textLength([COMPLICATION.6.TEXT]) &gt;= 14) ? 255 : 0" />
+                    </Group>
+                    <Transform target="alpha" value='(!([COMPLICATION.7.TYPE] == "RANGED_VALUE" &amp;&amp; subText([COMPLICATION.7.TITLE], 0, 1) == "R") &amp;&amp; ([COMPLICATION.0.TYPE] == "RANGED_VALUE" &amp;&amp; [COMPLICATION.0.RANGED_VALUE_MIN] &gt;= 5000)) ? 255 : 0' />
+                </Group>
+                <Group name="iqama_rtl" x="0" y="0" width="450" height="450">
+                    <PartText x="45" y="297" width="360" height="66">
+                        <Transform target="y" value='([CONFIGURATION.style] == "arch") ? (([COMPLICATION.4.TYPE] == "SHORT_TEXT" || [COMPLICATION.4.TYPE] == "RANGED_VALUE" || [COMPLICATION.4.TYPE] == "GOAL_PROGRESS" || [COMPLICATION.4.TYPE] == "MONOCHROMATIC_IMAGE" || [COMPLICATION.4.TYPE] == "SMALL_IMAGE" || [COMPLICATION.5.TYPE] == "SHORT_TEXT" || [COMPLICATION.5.TYPE] == "RANGED_VALUE" || [COMPLICATION.5.TYPE] == "GOAL_PROGRESS" || [COMPLICATION.5.TYPE] == "MONOCHROMATIC_IMAGE" || [COMPLICATION.5.TYPE] == "SMALL_IMAGE") ? 282 : 297) : (([COMPLICATION.4.TYPE] == "SHORT_TEXT" || [COMPLICATION.4.TYPE] == "RANGED_VALUE" || [COMPLICATION.4.TYPE] == "GOAL_PROGRESS" || [COMPLICATION.4.TYPE] == "MONOCHROMATIC_IMAGE" || [COMPLICATION.4.TYPE] == "SMALL_IMAGE" || [COMPLICATION.5.TYPE] == "SHORT_TEXT" || [COMPLICATION.5.TYPE] == "RANGED_VALUE" || [COMPLICATION.5.TYPE] == "GOAL_PROGRESS" || [COMPLICATION.5.TYPE] == "MONOCHROMATIC_IMAGE" || [COMPLICATION.5.TYPE] == "SMALL_IMAGE") ? 279 : 297)' />
+                        <Variant mode="AMBIENT" target="alpha" value="179" />
+                        <Text align="CENTER" ellipsis="TRUE">
+                            <Font family="noto_sans_arabic_subset_v2_bold" size="29.25" color="[CONFIGURATION.accent.0]"><Template><![CDATA[%s]]><Parameter expression="[COMPLICATION.6.TITLE]" /></Template></Font>
+                        </Text>
+                    </PartText>
+                    <Group name="iqama_count_rtl_larger" x="0" y="0" width="450" height="450">
+                        <PartText x="45" y="329" width="360" height="73" pivotX="0.5" pivotY="0.6372">
+                            <Transform target="y" value='([CONFIGURATION.style] == "arch") ? (([COMPLICATION.4.TYPE] == "SHORT_TEXT" || [COMPLICATION.4.TYPE] == "RANGED_VALUE" || [COMPLICATION.4.TYPE] == "GOAL_PROGRESS" || [COMPLICATION.4.TYPE] == "MONOCHROMATIC_IMAGE" || [COMPLICATION.4.TYPE] == "SMALL_IMAGE" || [COMPLICATION.5.TYPE] == "SHORT_TEXT" || [COMPLICATION.5.TYPE] == "RANGED_VALUE" || [COMPLICATION.5.TYPE] == "GOAL_PROGRESS" || [COMPLICATION.5.TYPE] == "MONOCHROMATIC_IMAGE" || [COMPLICATION.5.TYPE] == "SMALL_IMAGE") ? 311 : 329) : (([COMPLICATION.4.TYPE] == "SHORT_TEXT" || [COMPLICATION.4.TYPE] == "RANGED_VALUE" || [COMPLICATION.4.TYPE] == "GOAL_PROGRESS" || [COMPLICATION.4.TYPE] == "MONOCHROMATIC_IMAGE" || [COMPLICATION.4.TYPE] == "SMALL_IMAGE" || [COMPLICATION.5.TYPE] == "SHORT_TEXT" || [COMPLICATION.5.TYPE] == "RANGED_VALUE" || [COMPLICATION.5.TYPE] == "GOAL_PROGRESS" || [COMPLICATION.5.TYPE] == "MONOCHROMATIC_IMAGE" || [COMPLICATION.5.TYPE] == "SMALL_IMAGE") ? 309 : 329)' />
+                            <Variant mode="AMBIENT" target="alpha" value="151" />
+                            <Variant mode="AMBIENT" target="scaleX" value="0.8929" />
+                            <Variant mode="AMBIENT" target="scaleY" value="0.8929" />
+                            <Text align="CENTER" ellipsis="TRUE">
+                                <Font family="noto_sans_arabic_subset_v2_semibold" size="31.5" color="#FFF1F3F1"><Template><![CDATA[%s]]><Parameter expression="[COMPLICATION.6.TEXT]" /></Template></Font>
+                            </Text>
+                        </PartText>
+                        <Transform target="alpha" value="(textLength([COMPLICATION.6.TEXT]) &lt; 14) ? 255 : 0" />
+                    </Group>
+                    <Group name="iqama_count_rtl_today" x="0" y="0" width="450" height="450">
+                        <PartText x="45" y="335" width="360" height="64">
+                            <Transform target="y" value='([CONFIGURATION.style] == "arch") ? (([COMPLICATION.4.TYPE] == "SHORT_TEXT" || [COMPLICATION.4.TYPE] == "RANGED_VALUE" || [COMPLICATION.4.TYPE] == "GOAL_PROGRESS" || [COMPLICATION.4.TYPE] == "MONOCHROMATIC_IMAGE" || [COMPLICATION.4.TYPE] == "SMALL_IMAGE" || [COMPLICATION.5.TYPE] == "SHORT_TEXT" || [COMPLICATION.5.TYPE] == "RANGED_VALUE" || [COMPLICATION.5.TYPE] == "GOAL_PROGRESS" || [COMPLICATION.5.TYPE] == "MONOCHROMATIC_IMAGE" || [COMPLICATION.5.TYPE] == "SMALL_IMAGE") ? 317 : 335) : (([COMPLICATION.4.TYPE] == "SHORT_TEXT" || [COMPLICATION.4.TYPE] == "RANGED_VALUE" || [COMPLICATION.4.TYPE] == "GOAL_PROGRESS" || [COMPLICATION.4.TYPE] == "MONOCHROMATIC_IMAGE" || [COMPLICATION.4.TYPE] == "SMALL_IMAGE" || [COMPLICATION.5.TYPE] == "SHORT_TEXT" || [COMPLICATION.5.TYPE] == "RANGED_VALUE" || [COMPLICATION.5.TYPE] == "GOAL_PROGRESS" || [COMPLICATION.5.TYPE] == "MONOCHROMATIC_IMAGE" || [COMPLICATION.5.TYPE] == "SMALL_IMAGE") ? 315 : 335)' />
+                            <Variant mode="AMBIENT" target="alpha" value="151" />
+                            <Text align="CENTER" ellipsis="TRUE">
+                                <Font family="noto_sans_arabic_subset_v2_semibold" size="28.125" color="#FFF1F3F1"><Template><![CDATA[%s]]><Parameter expression="[COMPLICATION.6.TEXT]" /></Template></Font>
+                            </Text>
+                        </PartText>
+                        <Transform target="alpha" value="(textLength([COMPLICATION.6.TEXT]) &gt;= 14) ? 255 : 0" />
+                    </Group>
+                    <Transform target="alpha" value='(([COMPLICATION.7.TYPE] == "RANGED_VALUE" &amp;&amp; subText([COMPLICATION.7.TITLE], 0, 1) == "R") &amp;&amp; ([COMPLICATION.0.TYPE] == "RANGED_VALUE" &amp;&amp; [COMPLICATION.0.RANGED_VALUE_MIN] &gt;= 5000)) ? 255 : 0' />
                 </Group>
                 </Compare>
             </Condition>
@@ -1929,7 +2054,7 @@
                                 </Font>
                             </TextCircular>
                         </PartText>
-                        <Transform target="alpha" value='(!([COMPLICATION.7.TYPE] == "RANGED_VALUE" &amp;&amp; subText([COMPLICATION.7.TITLE], 0, 1) == "R")) ? 255 : 0' />
+                        <Transform target="alpha" value='(!([COMPLICATION.7.TYPE] == "RANGED_VALUE" &amp;&amp; subText([COMPLICATION.7.TITLE], 0, 1) == "R") &amp;&amp; !([COMPLICATION.0.TYPE] == "RANGED_VALUE" &amp;&amp; [COMPLICATION.0.RANGED_VALUE_MIN] &gt;= 5000)) ? 255 : 0' />
                     </Group>
                     <Group name="moon_countdown_rtl" x="0" y="0" width="450" height="450">
                         <PartText x="0" y="0" width="450" height="450">
@@ -1940,7 +2065,76 @@
                                 </Font>
                             </TextCircular>
                         </PartText>
-                        <Transform target="alpha" value='(([COMPLICATION.7.TYPE] == "RANGED_VALUE" &amp;&amp; subText([COMPLICATION.7.TITLE], 0, 1) == "R")) ? 255 : 0' />
+                        <Transform target="alpha" value='(([COMPLICATION.7.TYPE] == "RANGED_VALUE" &amp;&amp; subText([COMPLICATION.7.TITLE], 0, 1) == "R") &amp;&amp; !([COMPLICATION.0.TYPE] == "RANGED_VALUE" &amp;&amp; [COMPLICATION.0.RANGED_VALUE_MIN] &gt;= 5000)) ? 255 : 0' />
+                    </Group>
+                    <!-- in the iqama's window: its phrase where the prayer's line is, in the accent and the name's own
+                         font, 70% always-on; and the countdown to it a little further in (50 units out, right to left
+                         46.5), in ink and a size up while it is short, always-on at mist's level and today's size -->
+                    <Group name="moon_iqama_ltr" x="0" y="0" width="450" height="450">
+                        <PartText x="0" y="0" width="450" height="450">
+                            <Variant mode="AMBIENT" target="alpha" value="179" />
+                            <TextCircular centerX="225" centerY="225" width="308.88" height="308.88" startAngle="-90" endAngle="90" direction="CLOCKWISE" align="CENTER">
+                                <Font family="manrope_extrabold" size="25.875" color="[CONFIGURATION.accent.0]" letterSpacing="0.2123"><Template><![CDATA[%s͏͏͏͏͏͏͏͏͏͏͏͏]]><Parameter expression="[COMPLICATION.6.TITLE]" /></Template></Font>
+                            </TextCircular>
+                        </PartText>
+                        <Group name="moon_iqama_count_ltr_larger" x="0" y="0" width="450" height="450">
+                            <PartText x="0" y="0" width="450" height="450" pivotX="0.5" pivotY="0.25">
+                                <Variant mode="AMBIENT" target="alpha" value="151" />
+                                <Variant mode="AMBIENT" target="scaleX" value="0.88" />
+                                <Variant mode="AMBIENT" target="scaleY" value="0.88" />
+                                <TextCircular centerX="225" centerY="225" width="245.5312" height="245.5312" startAngle="-62" endAngle="62" direction="CLOCKWISE" align="CENTER">
+                                    <Font family="manrope_semibold" size="28.125" color="#FFF1F3F1" letterSpacing="0.0602">
+                                        <Template><![CDATA[%s]]><Parameter expression="[COMPLICATION.6.TEXT]" /></Template>
+                                    </Font>
+                                </TextCircular>
+                            </PartText>
+                            <Transform target="alpha" value="(textLength([COMPLICATION.6.TEXT]) &lt; 14) ? 255 : 0" />
+                        </Group>
+                        <Group name="moon_iqama_count_ltr_today" x="0" y="0" width="450" height="450">
+                            <PartText x="0" y="0" width="450" height="450">
+                                <Variant mode="AMBIENT" target="alpha" value="151" />
+                                <TextCircular centerX="225" centerY="225" width="243.0675" height="243.0675" startAngle="-62" endAngle="62" direction="CLOCKWISE" align="CENTER">
+                                    <Font family="manrope_semibold" size="24.75" color="#FFF1F3F1" letterSpacing="0.053">
+                                        <Template><![CDATA[%s]]><Parameter expression="[COMPLICATION.6.TEXT]" /></Template>
+                                    </Font>
+                                </TextCircular>
+                            </PartText>
+                            <Transform target="alpha" value="(textLength([COMPLICATION.6.TEXT]) &gt;= 14) ? 255 : 0" />
+                        </Group>
+                        <Transform target="alpha" value='(!([COMPLICATION.7.TYPE] == "RANGED_VALUE" &amp;&amp; subText([COMPLICATION.7.TITLE], 0, 1) == "R") &amp;&amp; ([COMPLICATION.0.TYPE] == "RANGED_VALUE" &amp;&amp; [COMPLICATION.0.RANGED_VALUE_MIN] &gt;= 5000)) ? 255 : 0' />
+                    </Group>
+                    <Group name="moon_iqama_rtl" x="0" y="0" width="450" height="450">
+                        <PartText x="0" y="0" width="450" height="450">
+                            <Variant mode="AMBIENT" target="alpha" value="179" />
+                            <TextCircular centerX="225" centerY="225" width="306.864" height="306.864" startAngle="-90" endAngle="90" direction="CLOCKWISE" align="CENTER">
+                                <Font family="noto_sans_arabic_subset_v2_bold" size="29.25" color="[CONFIGURATION.accent.0]"><Template><![CDATA[͏͏͏͏͏͏͏͏͏͏͏͏%s]]><Parameter expression="[COMPLICATION.6.TITLE]" /></Template></Font>
+                            </TextCircular>
+                        </PartText>
+                        <Group name="moon_iqama_count_rtl_larger" x="0" y="0" width="450" height="450">
+                            <PartText x="0" y="0" width="450" height="450" pivotX="0.5" pivotY="0.2675">
+                                <Variant mode="AMBIENT" target="alpha" value="151" />
+                                <Variant mode="AMBIENT" target="scaleX" value="0.8889" />
+                                <Variant mode="AMBIENT" target="scaleY" value="0.8889" />
+                                <TextCircular centerX="225" centerY="225" width="231.4237" height="231.4237" startAngle="-62" endAngle="62" direction="CLOCKWISE" align="CENTER">
+                                    <Font family="noto_sans_arabic_subset_v2_semibold" size="30.375" color="#FFF1F3F1">
+                                        <Template><![CDATA[͏͏͏͏͏͏͏͏͏͏͏͏%s]]><Parameter expression="[COMPLICATION.6.TEXT]" /></Template>
+                                    </Font>
+                                </TextCircular>
+                            </PartText>
+                            <Transform target="alpha" value="(textLength([COMPLICATION.6.TEXT]) &lt; 14) ? 255 : 0" />
+                        </Group>
+                        <Group name="moon_iqama_count_rtl_today" x="0" y="0" width="450" height="450">
+                            <PartText x="0" y="0" width="450" height="450">
+                                <Variant mode="AMBIENT" target="alpha" value="151" />
+                                <TextCircular centerX="225" centerY="225" width="228.96" height="228.96" startAngle="-62" endAngle="62" direction="CLOCKWISE" align="CENTER">
+                                    <Font family="noto_sans_arabic_subset_v2_semibold" size="27" color="#FFF1F3F1">
+                                        <Template><![CDATA[͏͏͏͏͏͏͏͏͏͏͏͏%s]]><Parameter expression="[COMPLICATION.6.TEXT]" /></Template>
+                                    </Font>
+                                </TextCircular>
+                            </PartText>
+                            <Transform target="alpha" value="(textLength([COMPLICATION.6.TEXT]) &gt;= 14) ? 255 : 0" />
+                        </Group>
+                        <Transform target="alpha" value='(([COMPLICATION.7.TYPE] == "RANGED_VALUE" &amp;&amp; subText([COMPLICATION.7.TITLE], 0, 1) == "R") &amp;&amp; ([COMPLICATION.0.TYPE] == "RANGED_VALUE" &amp;&amp; [COMPLICATION.0.RANGED_VALUE_MIN] &gt;= 5000)) ? 255 : 0' />
                     </Group>
                 </Compare>
             </Condition>
