@@ -585,6 +585,7 @@ class CitySearchBundleTest {
             1278994 to "الہ آباد",
             1253102 to "وشاکھاپٹنم",
             1268865 to "جودھ پور",
+            1261162 to "نبرنگپور",
         )
 
         /** Among those largest, with no Urdu name in the list, each for its reason. */
@@ -592,9 +593,8 @@ class CitySearchBundleTest {
             SAHIWAL_NAMESAKE, // the city has the name: theWordForSahiwalFindsTheCityAndNotItsNamesake
             1332083, // a second Bahawalnagar, by Pakpattan, and 11250625 a second Arifwala, in Balochistan: neither is there
             11250625,
-            1258393, // Rasapudipalem, 12165956 Kallakurichi, 1261162 Nowrangapur: no Urdu spelling to go by
+            1258393, // Rasapudipalem, 12165956 Kallakurichi: no Urdu spelling to go by
             12165956,
-            1261162,
         )
 
         /** Queries whose matches span the tiers, in the bundle's scripts; "san jo" has more than the default 30. */

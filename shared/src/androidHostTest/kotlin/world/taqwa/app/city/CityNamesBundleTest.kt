@@ -786,6 +786,12 @@ class CityNamesBundleTest {
         assertEquals(PAKISTAN_IN_ENGLISH, largestWithNoUrduName("PK", Int.MAX_VALUE))
     }
 
+    /** And so has each of India's 300 largest. */
+    @Test
+    fun indiasLargestCitiesHaveUrduNamesButThese() {
+        assertEquals(INDIA_IN_ENGLISH, largestWithNoUrduName("IN", 300))
+    }
+
     private fun largestWithNoUrduName(country: String, size: Int): Set<Int> {
         val named = namePairs("ur").map { it.first }.toSet()
         return resource("cities.csv").readLines().drop(1).map { it.split(',') }.filter { it.size > 4 && it[4] == country }
@@ -814,6 +820,12 @@ class CityNamesBundleTest {
             // Part of a city, a village or a hamlet, with no Urdu spelling to go by.
             1172993, 1106880, 1177064, 7046010, 1181887, 1175098, 1385128,
             7101024, // Dayal, 4 km from Dadyal (ڈڈیال) in Azad Kashmir: perhaps that town misspelt, but GeoNames has it apart
+        )
+
+        /** Of India's 300 largest rows, those with no settled Urdu name. */
+        val INDIA_IN_ENGLISH = setOf(
+            1258393, 12165956, 12501153, 11679708, 13308246, 1259239, 1254320, 8223943, 1267885, 12501195, 10263066,
+            1258662, // a second row for Ramagundam, which has its name (8347656)
         )
 
         /** Urdu's alphabet, with its forms that carry a hamza (أ inside a word, ؤ, ئ, ۂ) and the round taa. */
