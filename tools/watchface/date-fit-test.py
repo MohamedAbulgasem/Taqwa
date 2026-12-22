@@ -18,12 +18,17 @@ the face as committed and on faces made wrong on purpose:
 - from a prayer's adhan to its iqama, for a phone whose Iqama reminder is on, the face shows the
   window (docs/superpowers/specs/2026-12-22-iqama-countdown-design.md): drawn() reads watchface.xml
   as the runtime does at a moment (moment(), the mock day's), in every style, direction and digit
-  set, awake and always-on, with the wearer's slots empty and filled, and the tests hold what shows.
+  set, awake and always-on, with the wearer's slots empty and filled, and the tests hold what shows;
+- date-fit.py and moon-fit.py find that window's lines to fit in the design's words for English and
+  Arabic, and fail on words made wrong on purpose: a phrase too long for its box, for the rings or
+  for the Moon's date window, a letter the face lacks, minutes too long to be drawn a size up.
 
-No font is drawn here, so no fonts= is needed; the glyph counts read the pinned cache
-(TAQWA_SYSTEM_FONTS, tools/watchface/get-system-fonts.sh) and hb-shape, and are skipped without them.
+The window's words are drawn in the face's own fonts, so no fonts= is needed, but hb-shape is; the
+glyph counts of the watch's own fonts read the pinned cache (TAQWA_SYSTEM_FONTS,
+tools/watchface/get-system-fonts.sh), and are skipped without it.
 """
 import collections
+import contextlib
 import importlib.util
 import itertools
 import json
@@ -33,6 +38,7 @@ import re
 import shutil
 import tempfile
 import unittest
+import unittest.mock
 import xml.etree.ElementTree as ET
 
 from PIL import ImageFont
@@ -825,6 +831,92 @@ class TheSunsRing(unittest.TestCase):
     def test_always_on_a_minute_behind_the_ring_shows_a_minute_more_and_never_less(self):
         found = self.ring(self.dial(16 * 3600 + 14 * 60, ambient=True, iqama=10, late=1.0))
         self.assertAlmostEqual(found[2], 360 * 0.7)
+
+
+class TheWindowsFit(unittest.TestCase):
+    """date-fit.py and moon-fit.py on the iqama's window, in the design's own words for English and Arabic,
+    which the face's own fonts draw, and in words made wrong on purpose."""
+    WORDS = {"en": dict(label="Iqama", fajr="Fajr iqama", dhuhr="Dhuhr iqama", asr="Asr iqama", maghrib="Maghrib iqama",
+                        isha="Isha iqama"),
+             "ar-LY": dict(label="الإقامة", fajr="إقامة الفجر", dhuhr="إقامة الظهر", asr="إقامة العصر", maghrib="إقامة المغرب",
+                           isha="إقامة العشاء")}
+
+    def forms(self, tag, iqama=(), countdown=()):
+        """phone-forms.json's tag with the design's iqama words, some of them or of the countdown's changed."""
+        loc = dict(LOCALES[tag], iqama=dict(self.WORDS[tag], **dict(iqama)))
+        return dict(loc, countdown=dict(loc["countdown"], **dict(countdown)))
+
+    def centre(self, **locales):
+        return D.iqama_check({tag.replace("_", "-"): loc for tag, loc in locales.items()}, HERE, 7)[0]
+
+    def moon(self, **locales):
+        return MF.iqama_check({tag.replace("_", "-"): loc for tag, loc in locales.items()}, MF.font_files(HERE), 3)[0]
+
+    def fails(self, failures, *words):
+        self.assertTrue(any(all(w in f for w in words) for f in failures), (words, failures))
+
+    def test_the_designs_words_fit_every_style_awake_to_the_last_minute(self):
+        both = dict(en=self.forms("en"), ar_LY=self.forms("ar-LY"))
+        self.assertEqual(self.centre(**both), [])
+        self.assertEqual(self.moon(**both), [])
+
+    def test_date_fit_run_fails_on_a_phrase_made_too_long_and_passes_without_it(self):
+        for iqama, code in (((), 0), (dict(maghrib="Maghrib iqama reminder"), 1)):
+            loc = self.forms("en", iqama)
+            loc = dict(loc, weekdays=loc["weekdays"][:1], months=loc["months"][:1])
+            with self.subTest(iqama=iqama), tempfile.TemporaryDirectory() as folder, open(os.devnull, "w") as quiet:
+                path = os.path.join(folder, "forms.json")
+                with open(path, "w", encoding="utf-8") as fh:
+                    json.dump({"locales": {"en": loc}}, fh)
+                with contextlib.redirect_stdout(quiet):
+                    self.assertEqual(D.run({"forms": path}, HERE, 7), code)
+
+    def test_a_phrase_that_comes_nearer_the_rings_than_the_everyday_countdown_fails(self):
+        self.fails(self.centre(en=self.forms("en", dict(maghrib="Maghrib iqama call"))), "MAGHRIB IQAMA CALL", "farther")
+
+    def test_a_phrase_the_box_would_cut_fails(self):
+        self.fails(self.centre(en=self.forms("en", dict(isha="Isha iqama at the mosque of the city"))),
+                   "ISHA IQAMA AT THE MOSQUE OF THE CITY", "ellipsis")
+
+    def test_a_letter_the_faces_font_lacks_fails(self):
+        # the face's subset holds the whole Arabic block (subset-noto.py RANGES), and this beh is of a later one
+        self.fails(self.centre(ar_LY=self.forms("ar-LY", dict(asr="إقامة العصر" + chr(0x8A0)))), chr(0x8A0), "no glyph")
+
+    def test_a_phrase_too_long_for_the_moon_fails(self):
+        self.fails(self.moon(en=self.forms("en", dict(maghrib="Maghrib iqama reminder"))), "MAGHRIB IQAMA REMINDER", "date window")
+
+    def test_minutes_the_face_would_not_draw_a_size_up_fail(self):
+        long = self.forms("en", countdown=dict(minutes="in about %1$s min"))
+        for failures in (self.centre(en=long), self.moon(en=long)):
+            self.fails(failures, "in about 10 min", "15 characters")
+
+    def test_a_last_minute_the_face_would_draw_a_size_up_fails(self):
+        short = self.forms("en", countdown=dict(underAMinute="in < 1 min"))
+        for failures in (self.centre(en=short), self.moon(en=short)):
+            self.fails(failures, "in < 1 min", "10 characters")
+
+    def test_a_last_minute_past_the_end_of_the_moons_path_fails(self):
+        self.fails(self.moon(en=self.forms("en", countdown=dict(underAMinute="in a little less than a minute"))),
+                   "in a little less than a minute", "path")
+
+    def test_the_moons_two_lines_would_run_into_each_other_on_todays_circle(self):
+        with unittest.mock.patch.dict(MF.M.R_COUNT_IQAMA, {True: MF.M.R_COUNT}):
+            self.fails(self.moon(ar_LY=self.forms("ar-LY")), "إقامة", "بعد", "apart")
+
+    def test_the_moons_phrase_is_counted_with_the_runs_its_joiners_are_for(self):
+        runs = MF.curved_runs(MF.font_files(HERE), [], {"en": self.forms("en"), "ar-LY": self.forms("ar-LY")})
+        self.assertIn("MAGHRIB IQAMA", runs[("label", False, "manrope_extrabold")])
+        self.assertIn("إقامة المغرب", runs[("label", True, "noto_bold")])
+
+    def test_words_in_some_languages_and_not_in_others_fail(self):
+        for check in (self.centre, self.moon):
+            self.fails(check(en=self.forms("en"), ar_LY=LOCALES["ar-LY"]), "ar-LY", "no iqama words")
+
+    def test_forms_of_phones_that_know_no_window_are_not_measured_and_the_run_says_so(self):
+        plain = {tag: {k: v for k, v in LOCALES[tag].items() if k != "iqama"} for tag in ("en", "ar-LY")}
+        for failures, said in (D.iqama_check(plain, HERE, 7), MF.iqama_check(plain, MF.font_files(HERE), 3)):
+            self.assertEqual(failures, [])
+            self.assertIn("no iqama words", " ".join(said))
 
 
 if __name__ == "__main__":

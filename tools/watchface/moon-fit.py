@@ -16,23 +16,29 @@ below), and the run fails if one does not fit:
   sent, beside the widest time
   of each clock in each digit set, centred on twelve as the runtime centres it (one TextCircular of
   runs), min= px clear of the date window at three (nine is a plain index since option (d));
+- the iqama's window (face-centre.py IQAMA_WINDOW), in each language whose words for it the forms
+  file holds: its phrase, one run centred on twelve where the prayer line is, min= px clear of the
+  date window; the minutes left, a size up, and the last minute's words at today's size, on their own
+  circle inside the same 124 degrees by min= px at each end; and the phrase and what is under it 2 px
+  apart, ink to ink. A file with the words for some of its languages and not for all fails; one
+  without any has no window to measure, and the run says so;
 - with a slot filled, the Hijri date's ink stays out of the wearer's slots' boxes (face-centre.py
   SLOT_BOX), where a tap opens a slot, to within a pixel: its deepest descender is counted as if it
   stood at six, the curve's lowest point, so the bound is the most it could reach;
 - every curved run of these lines, in each direction, holds no more glyphs past its characters
   than its PAD has joiners (face-moon.py PADDED, Ruling 37), and a run without PAD none: each
   prayer's name and each clock time, each Hijri date (right to left its month and its day), each
-  countdown, as the watch's fonts shape them (HarfBuzz's hb-shape, Homebrew's harfbuzz): Noto Sans
-  Arabic, Manrope, Noto Sans Bengali UI, whose o-kar is two signs (যোহর, 4 characters and 5
-  glyphs), and Noto Sans Devanagari UI, whose conjuncts, reph, nukta letters and matras shape into
-  as many glyphs as their characters or fewer, never more (the same rule holds them). The run fails
-  without hb-shape, as it does without the watch's own fonts. The wearer's
-  curved values are the watch's own text in any language, which no list holds, so they always end
-  with PAD (face-moon.py moon_slot()).
+  countdown and each iqama's phrase, as the watch's fonts shape them (HarfBuzz's hb-shape,
+  Homebrew's harfbuzz): Noto Sans Arabic, Manrope, Noto Sans Bengali UI, whose o-kar is two signs
+  (যোহর, 4 characters and 5 glyphs), and Noto Sans Devanagari UI, whose conjuncts, reph, nukta
+  letters and matras shape into as many glyphs as their characters or fewer, never more (the same
+  rule holds them). The run fails without hb-shape, as it does without the watch's own fonts. The
+  wearer's curved values are the watch's own text in any language, which no list holds, so they
+  always end with PAD (face-moon.py moon_slot()).
 
     python3 -I tools/watchface/moon-fit.py                       # every form; fails if one does not fit
     python3 -I tools/watchface/moon-fit.py min=4                 # another margin (px, 3 by default)
-    python3 -I tools/watchface/moon-fit.py forms=<file>          # the countdowns of another phone-forms.json
+    python3 -I tools/watchface/moon-fit.py forms=<file>          # another phone-forms.json's countdowns and iqamas
     python3 -I tools/watchface/moon-fit.py fonts=<dir>           # the watch's Bengali and Devanagari fonts from <dir>
     python3 -I tools/watchface/moon-fit.py show='29 Jumada al-Akhirah'   # one Hijri form, in degrees
 
@@ -46,17 +52,19 @@ phrases are the feed's: tools/watchface/phone-forms.json (shared's FaceFormsTest
 phone's own code) holds every language's, and each tag's digit sets; its "countdown" and
 "digitSets" per tag are read by default, another file's with forms=, and without the file the
 committed samples' (watchcore/vectors: English and Arabic, in Western and Saudi Arabia's digits).
+The iqama's words are its "iqama" per tag.
 
 Fonts: Latin in the face's Manrope (SemiBold for the countdown and the Hijri date, ExtraBold for the
 prayer line), Arabic, Urdu and Persian in its Noto Sans Arabic (SemiBold, Bold), and Bengali and
 Hindi, which Manrope lacks and the watch draws in its own Noto Sans Bengali UI and Noto Sans
 Devanagari UI (hijri-fit.py SYSTEM_SCRIPTS), at the weight of the run they fall back from, with that
-run's spacing as Bengali has had since the calibration; from fonts= (the pinned cache), or from
-emulator-5558's /system/fonts when no fonts= is given. Without them the run fails, as hijri-fit.py's
-does. No form of Hindi's is among CALIBRATION, so its runs take each curve's least radius below,
-the widest reading: Hindi Hijri dates (Jumada al-Ula, Jumada al-Akhirah, and Dhu al-Hijjah in the
-face's half form) were drawn on a Wear OS 6 emulator of the same image (an AVD of the Lead's, never
-emulator-5558) on 7 December 2026 and looked at, but their angles were not measured.
+run's spacing as Bengali has had since the calibration (the iqama's window's curves are measured
+without it, as the watch draws them); from fonts= (the pinned cache), or from emulator-5558's
+/system/fonts when no fonts= is given. Without them the run fails, as hijri-fit.py's does. No form
+of Hindi's is among CALIBRATION's everyday ones, so there its runs take each curve's least radius
+below, the widest reading: Hindi Hijri dates (Jumada al-Ula, Jumada al-Akhirah, and Dhu al-Hijjah in
+the face's half form) were drawn on a Wear OS 6 emulator of the same image (an AVD of the Lead's,
+never emulator-5558) on 7 December 2026 and looked at, but their angles were not measured.
 
 The calibration. A TextCircular lays its letters out along the circle it is given, and the ink's
 width along that circle is what Pillow measures, so a form's angle is its ink width over a radius
@@ -77,7 +85,7 @@ import unicodedata
 import xml.etree.ElementTree as ET
 
 import numpy as np
-from PIL import ImageFont, features
+from PIL import Image, ImageDraw, ImageFont, features
 
 REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 FONT_DIR = os.path.join(REPO, "watchface", "src", "main", "res", "font")
@@ -108,7 +116,9 @@ COUNT_PATH = tuple(sorted(M.COUNT_ARC))
 # 19:30:30 (the hands clear of the top), the Hijri dates from tools/watchface/hijri.sh at
 # 14:15:15 (clear of the bottom), shot on emulator-5558 in the final review's fix round 2; and on
 # the tighter circle (hijri_d) with the battery and the steps filled, at 10:15:15 (the hour hand
-# clear of the bottom), shot in Task 11.
+# clear of the bottom), shot in Task 11. The iqama's window's three curves (window_face()) were shot on
+# 22 December 2026 with the hands clear of the top, in every script the watch draws them in: the
+# phrases, the minutes a size up and the last minute at today's size.
 R_LAYOUT = {
     ('count', 'arab'): 130.8,  # 10 forms, 130.9 to 131.2
     ('count', 'latn'): 133.0,  # 5 forms, 133.1 to 134.9
@@ -120,6 +130,18 @@ R_LAYOUT = {
     ('hijri_d', 'arab'): 123.3,  # 6 forms, 123.4 to 128.6
     ('hijri_d', 'beng'): 130.6,  # 1 form, 130.8 to 130.8
     ('hijri_d', 'latn'): 126.6,  # 5 forms, 126.7 to 128.9
+    ('phrase', 'arab'): 153.8,  # 9 forms, 153.9 to 157.7
+    ('phrase', 'beng'): 164.9,  # 3 forms, 165.0 to 167.9
+    ('phrase', 'deva'): 166.0,  # 3 forms, 166.2 to 167.7
+    ('phrase', 'latn'): 159.0,  # 5 forms, 159.1 to 161.4
+    ('minutes', 'arab'): 118.5,  # 7 forms, 118.6 to 120.8
+    ('minutes', 'beng'): 130.1,  # 2 forms, 130.2 to 131.3
+    ('minutes', 'deva'): 123.4,  # 2 forms, 123.6 to 126.1
+    ('minutes', 'latn'): 126.2,  # 4 forms, 126.4 to 128.5
+    ('soon', 'arab'): 115.1,  # 3 forms, 115.2 to 118.7
+    ('soon', 'beng'): 131.5,  # 1 form, 131.6 to 131.6
+    ('soon', 'deva'): 133.6,  # 1 form, 133.8 to 133.8
+    ('soon', 'latn'): 126.2,  # 1 form, 126.3 to 126.3
 }
 CALIBRATION = [
     ('count', 'en', 'in 2 h 2 min', 61.09),
@@ -176,6 +198,47 @@ CALIBRATION = [
     ('hijri_d', 'ar', '6 جمادى الأولى', 79.3),
     ('hijri_d', 'ar', '١٢ جمادى الثانية', 86.6),
     ('hijri_d', 'ar', '١٠ ذو الحجّة', 60.3),
+    ('phrase', 'en', 'FAJR IQAMA', 71.71),
+    ('phrase', 'en', 'DHUHR IQAMA', 84.26),
+    ('phrase', 'en', 'ASR IQAMA', 66.73),
+    ('phrase', 'en', 'MAGHRIB IQAMA', 98.03),
+    ('phrase', 'en', 'ISHA IQAMA', 71.26),
+    ('phrase', 'ar', 'إقامة الفجر', 51.11),
+    ('phrase', 'ar', 'إقامة الظهر', 52.83),
+    ('phrase', 'ar', 'إقامة العصر', 55.13),
+    ('phrase', 'ar', 'إقامة المغرب', 61.08),
+    ('phrase', 'ar', 'إقامة العشاء', 59.04),
+    ('phrase', 'ur', 'فجر کی اقامت', 66.55),
+    ('phrase', 'ur', 'عشاء کی اقامت', 75.02),
+    ('phrase', 'fa', 'اقامهٔ صبح', 48.77),
+    ('phrase', 'fa', 'اقامهٔ عصر', 48.92),
+    ('phrase', 'bn', 'ফজরের ইকামত', 62.05),
+    ('phrase', 'bn', 'যোহরের ইকামত', 61.63),
+    ('phrase', 'bn', 'এশার ইকামত', 52.33),
+    ('phrase', 'hi', 'ज़ुहर की इक़ामत', 56.94),
+    ('phrase', 'hi', 'मग़रिब की इक़ामत', 63.33),
+    ('phrase', 'hi', 'इशा की इक़ामत', 54.57),
+    ('minutes', 'en', 'in 1 min', 48.97),
+    ('minutes', 'en', 'in 6 min', 51.19),
+    ('minutes', 'en', 'in 10 min', 58.5),
+    ('minutes', 'en', 'in 22 min', 58.93),
+    ('minutes', 'ar', 'بعد 6 د', 43.23),
+    ('minutes', 'ar', 'بعد 22 د', 51.3),
+    ('minutes', 'ar', 'بعد ٢٧ د', 51.3),
+    ('minutes', 'ur', '6 منٹ میں', 71.49),
+    ('minutes', 'ur', '22 منٹ میں', 80.01),
+    ('minutes', 'fa', '6 دقیقه بعد', 71.07),
+    ('minutes', 'fa', '22 دقیقه بعد', 79.68),
+    ('minutes', 'bn', '৬মিঃ পরে', 49.34),
+    ('minutes', 'bn', '২২মিঃ পরে', 56.39),
+    ('minutes', 'hi', '6 मिनट में', 47.87),
+    ('minutes', 'hi', '22 मिनट में', 56.03),
+    ('soon', 'en', 'in under a minute', 101.93),
+    ('soon', 'ar', 'بعد أقل من دقيقة', 99.34),
+    ('soon', 'ur', 'ایک منٹ سے کم میں', 115.82),
+    ('soon', 'fa', 'کمتر از یک دقیقه', 94.47),
+    ('soon', 'bn', 'এক মিনিটের কম সময়ে', 104.13),
+    ('soon', 'hi', 'एक मिनट से कम में', 76.76),
 ]
 
 # faces.js's date window at three (units, about the face's centre).
@@ -280,32 +343,43 @@ def count_face(text, rtl, fonts):
     return ltr_face(text, "semibold", fonts), 11 * K, M.track(M.R_COUNT, 11 * K, 0, M.TRACK_COUNT)
 
 
+def window_face(text, curve, rtl, fonts):
+    """The font for text of a curve of the iqama's window, as face-moon.py's slot 6: "phrase", in the
+    prayer's name's own (label_font()); "minutes", the minutes left, a size up; "soon", the last minute's
+    words, at today's size. The watch spaces no script whose letters join, Bengali's and Hindi's neither."""
+    if curve == "phrase":
+        weight, arabic, (_, size, spacing) = "extrabold", "noto_bold", M.label_font(rtl)
+    else:
+        weight, arabic, size = "semibold", "noto_semibold", (M.COUNT_LARGER if curve == "minutes" else M.COUNT_SIZE)[rtl]
+        spacing = M.track(M.R_COUNT_IQAMA[rtl], size, 0, M.TRACK_COUNT)
+    if rtl:
+        return fonts[arabic], size, 0.0
+    return ltr_face(text, weight, fonts), size, 0.0 if H.system_script(text) else spacing
+
+
 def along(text, curve, rtl, fonts):
-    """(ink degrees, advance degrees) of a Hijri or countdown text along its curve."""
+    """(ink degrees, advance degrees) of the text of a curve of one run along it: a Hijri date, the
+    countdown, or one of the iqama's window's (window_face())."""
     if curve.startswith("hijri"):
         face, size, spacing = hijri_face(text, rtl, fonts, curve)
-    else:
+    elif curve == "count":
         face, size, spacing = count_face(text, rtl, fonts)
+    else:
+        face, size, spacing = window_face(text, curve, rtl, fonts)
     w, adv, _, _ = ink(text, face, size, spacing, rtl)
     r = radius(curve, script(text, rtl))
     return math.degrees(w / r), math.degrees(adv / r)
 
 
-def prayer_line(label, time, rtl, arab, fonts):
-    """The prayer line's ink along its circle: (ink width, the ink's offset from the line's middle,
-    ink top above the baseline, ink bottom below it), px, the line laid out as the face's runs are
-    (tools/face-moon.py's slot 0): name, gap and time, or time, gap and name right to left, each run
-    with its letterSpacing half before and half after each letter."""
-    if rtl:
-        lab = (fonts["noto_bold"], 13 * K, 0.0)
-    else:
-        lab = (ltr_face(label, "extrabold", fonts), 11.5 * K, M.track(M.R_PRAYER, 11.5 * K, 1.4 / 11.5, M.TRACK_LABEL))
-    tim = (fonts["noto_bold"] if arab else ltr_face(time, "extrabold", fonts), 13 * K, M.track(M.R_PRAYER, 13 * K, 0, M.TRACK_TIME))
-    runs = [(time, tim, False), None, (label, lab, True)] if rtl else [(label, lab, False), None, (time, tim, False)]
+def laid_out(runs):
+    """The ink of a curved line of runs along its circle: (ink width, the ink's offset from the line's
+    middle, ink top above the baseline, ink bottom below it), px, the runs laid out side by side as the
+    runtime lays them out: each a gap's width, or (its text, its (face, size, letterSpacing), whether it
+    is shaped right to left), with its letterSpacing half before and half after each letter."""
     x, first, last, top, bottom = 0.0, None, None, 0.0, 0.0
     for r in runs:
-        if r is None:
-            x += M.PRAYER_GAP[(rtl, arab)]
+        if not isinstance(r, tuple):
+            x += r
             continue
         text, (face, size, spacing), shaped_rtl = r
         f = pil_font(face[0], face[1], size)
@@ -320,6 +394,18 @@ def prayer_line(label, time, rtl, arab, fonts):
         top, bottom = max(top, -t / SS), max(bottom, b / SS)
         x += f.getlength(text, **kw) / SS + spacing * size * n
     return last - first, (first + last) / 2 - x / 2, top, bottom
+
+
+def prayer_line(label, time, rtl, arab, fonts):
+    """The prayer line's ink along its circle, laid_out() of the face's runs (tools/face-moon.py's slot
+    0): name, gap and time, or time, gap and name right to left."""
+    if rtl:
+        lab = (fonts["noto_bold"], 13 * K, 0.0)
+    else:
+        lab = (ltr_face(label, "extrabold", fonts), 11.5 * K, M.track(M.R_PRAYER, 11.5 * K, 1.4 / 11.5, M.TRACK_LABEL))
+    tim = (fonts["noto_bold"] if arab else ltr_face(time, "extrabold", fonts), 13 * K, M.track(M.R_PRAYER, 13 * K, 0, M.TRACK_TIME))
+    gap = M.PRAYER_GAP[(rtl, arab)]
+    return laid_out([(time, tim, False), gap, (label, lab, True)] if rtl else [(label, lab, False), gap, (time, tim, False)])
 
 
 def prayer_span(label, time, rtl, arab, fonts):
@@ -357,9 +443,7 @@ def strings(lang):
 
 def label_of(name, lang):
     """The watch's label: the name in capitals with its language's own rules (ComplicationFields)."""
-    if lang == "TURKISH":
-        name = name.replace("i", "\u0130").replace("\u0131", "I")
-    return name.upper()
+    return H.capitals(name, lang == "TURKISH")
 
 
 def names(lang):
@@ -378,12 +462,19 @@ def clock_times(ds, twelve):
     return [dg(h) + ":" + dg("%02d" % m) for h in hours for m in range(60)]
 
 
+def forms_of(path):
+    """The locales of a phone-forms.json; {} when there is none."""
+    if not (path and os.path.exists(path)):
+        return {}
+    with open(path, encoding="utf-8") as f:
+        return json.load(f)["locales"]
+
+
 def countdown_locales(path):
     """[(tag, rtl, digit sets, the four phrases)] from a phone-forms.json, or from the committed
     samples when there is none."""
-    if path and os.path.exists(path):
-        with open(path, encoding="utf-8") as f:
-            forms = json.load(f)["locales"]
+    forms = forms_of(path)
+    if forms:
         out = []
         for tag, loc in sorted(forms.items()):
             sets = [next(k for k, v in H.DIGITS.items() if v == ds) for ds in loc["digitSets"]]
@@ -410,6 +501,96 @@ def countdown_forms(phrases, ds):
         yield phrases["hours"].replace("%1$s", dg(h))
         for m in range(1, 60):
             yield phrases["hoursMinutes"].replace("%1$s", dg(h)).replace("%2$s", dg(m))
+
+
+# ---- The iqama's window: the phrase, and the minutes left under it
+
+GRID = 0.1   # degrees, the columns edges() cuts a curved line's ink into
+# px the phrase and the time under it keep between their inks here. The emulator drew them up to 1.7 px
+# nearer than edges() has them (each of its glyphs is turned stiff, not bent along the circle), so what
+# is left of this is still a gap.
+APART = 2.0
+
+
+def edges(text, curve, rtl, fonts):
+    """(nearest, farthest): how near to the face's centre and how far from it, px, the ink of text on one of
+    the window's curves comes in each column of GRID degrees from nine over twelve to three, nan where a
+    column has none: the text drawn straight, as window_face() has it, and laid along its circle as
+    along() lays it, its middle at twelve."""
+    (path, weight), size, spacing = window_face(text, curve, rtl, fonts)
+    f = pil_font(path, weight, size)
+    kw = {"direction": "rtl"} if rtl else {}
+    each = spacing * size * SS
+    advance = f.getlength(text, **kw) + clusters(text) * each
+    margin, base = int(size) * SS, int(1.6 * size) * SS
+    img = Image.new("L", (int(advance) + 2 * margin, base + margin), 0)
+    d = ImageDraw.Draw(img)
+    if each:
+        for i, ch in enumerate(text):
+            d.text((margin + f.getlength(text[:i]) + (i + 0.5) * each, base), ch, font=f, fill=255, anchor="ls")
+    else:
+        d.text((margin, base), text, font=f, fill=255, anchor="ls", **kw)
+    ink = np.asarray(img) > 96
+    cols = np.nonzero(ink.any(axis=0))[0]
+    circle = M.R_PRAYER if curve == "phrase" else M.R_COUNT_IQAMA[rtl]
+    if rtl and curve != "phrase":
+        # a Noto run alone lies further out than LIFT has it, which the phrase's circle allows for alone
+        circle += (M.LIFT - M.RUN_LIFT[(True, "phrase")]) * size
+    outer = circle + (base - np.argmax(ink[:, cols], axis=0)) / SS
+    inner = circle + (base - ink.shape[0] + np.argmax(ink[::-1, cols], axis=0)) / SS
+    at = np.degrees((cols + 0.5 - margin - advance / 2) / SS / radius(curve, script(text, rtl)))
+    column = np.floor((at + 90) / GRID).astype(int)
+    nearest, farthest = np.full(int(180 / GRID), np.inf), np.full(int(180 / GRID), -np.inf)
+    np.minimum.at(nearest, column, inner)
+    np.maximum.at(farthest, column, outer)
+    none = np.isinf(farthest)
+    return np.where(none, np.nan, nearest), np.where(none, np.nan, farthest)
+
+
+def iqama_check(locales, fonts, least):
+    """([what does not fit], [what to print]) for the two curves the Moon draws from an adhan to its iqama,
+    in every language of locales (a phone-forms.json's): the phrase where the prayer's line is, least px
+    clear of the date window; the minutes left, a size up, and the last minute's words, at today's size,
+    inside the countdown's path by least px at each end; and the phrase and what is under it at least
+    APART px apart, ink to ink."""
+    windows, without = H.iqama_windows(locales)
+    if not windows:
+        return [], ["no iqama words in these forms, so the Moon's curves in an iqama's window are not measured"]
+    failures = [H.missing_iqama_words(without)] if without else []
+    said = ["the iqama's window on the Moon (face-centre.py IQAMA_WINDOW), each language's five phrases and 59 minutes forms:"]
+    path = COUNT_PATH[1] - COUNT_PATH[0]
+    for w in windows:
+        who = "%s, %s digits" % (", ".join(w.tags), next(k for k, v in H.DIGITS.items() if v == w.digits))
+        failures += H.window_lengths(w, M.face_centre.WINDOW_LONG)
+        near, apart, widest = (math.inf, ""), (math.inf, "", ""), (0.0, "")
+        for text in w.phrases:
+            run = (text, window_face(text, "phrase", w.rtl, fonts), w.rtl)
+            width, off, top, bottom = laid_out([run])
+            r = radius("phrase", script(text, w.rtl))
+            span = (math.degrees((off - width / 2) / r), math.degrees((off + width / 2) / r), M.R_PRAYER - bottom, M.R_PRAYER + top)
+            gap, what = clearance(span, w.rtl)
+            near = min(near, (gap, text))
+            if gap < least:
+                failures.append("%s (%s): %.1f px from %s" % (text, who, gap, what))
+        counts = [(t, "minutes") for t in w.minutes] + [(w.soon, "soon")]
+        room = path - 2 * math.degrees(least / M.R_COUNT_IQAMA[w.rtl])
+        for text, curve in counts:
+            adv = along(text, curve, w.rtl, fonts)[1]
+            widest = max(widest, (adv, text))
+            if adv > room:
+                failures.append("%s (%s): %.1f deg of a %.1f-degree room on the countdown's path" % (text, who, adv, room))
+        under = [(text, edges(text, curve, w.rtl, fonts)[1]) for text, curve in counts]
+        pitch = math.radians(GRID) * M.R_COUNT_IQAMA[w.rtl]
+        for phrase in w.phrases:
+            inner = edges(phrase, "phrase", w.rtl, fonts)[0]
+            apart = min([apart] + [(H.apart(-inner, -outer, pitch), phrase, text) for text, outer in under])
+        if apart[0] < APART:
+            failures.append("%s over %s (%s): %.1f px apart, under %g" % (apart[1], apart[2], who, apart[0], APART))
+        said += ["  %s:" % who,
+                 "    the phrase at least %.1f px from the date window (%s); the widest countdown %s, %.1f deg of the %.0f-degree"
+                 " path" % (near[0], near[1], widest[1], widest[0], path),
+                 "    the phrase and the countdown at least %.1f px apart (%s over %s)" % apart]
+    return failures, said
 
 
 # ---- Every curved run's glyphs (Ruling 37)
@@ -449,12 +630,14 @@ def shaped_glyphs(face, texts):
     return [line.strip().strip("[]").count("|") + 1 for line in out]
 
 
-def curved_runs(fonts, locales):
+def curved_runs(fonts, locales, forms):
     """Every run of the phone's words a Moon curve draws, as face-moon.py writes it:
     {(the run, its direction, its face's key in font_files()): its texts}. The prayer's name in each
     language (slot 0) and its clock's every time in each digit set; the Hijri date (slot 2), left to
-    right each day of each month as one run, right to left the month and the day as two; and each
-    countdown (slot 6) of locales, every number in each digit set."""
+    right each day of each month as one run, right to left the month and the day as two; each
+    countdown (slot 6) of locales, every number in each digit set, the iqama's window's among them;
+    and the window's phrases of forms (a phone-forms.json's locales), which the face pads as it pads
+    the prayer's name."""
     runs = {}
 
     def add(run, rtl, face, text):
@@ -485,10 +668,13 @@ def curved_runs(fonts, locales):
         for ds in sets:
             for text in countdown_forms(phrases, ds):
                 add("countdown", rtl, "noto_semibold" if rtl else ltr_key(text, "semibold"), text)
+    for w in H.iqama_windows(forms)[0]:
+        for text in w.phrases:
+            add("label", w.rtl, "noto_bold" if w.rtl else ltr_key(text, "extrabold"), text)
     return runs
 
 
-def glyph_excess(fonts, locales):
+def glyph_excess(fonts, locales, forms):
     """([(run, text, glyphs past its characters, how many it may hold)] that hold too many, forms
     counted, {(run, direction): (most past, its text)}) for every curved run of curved_runs(); (None,
     0, None) without hb-shape."""
@@ -497,7 +683,7 @@ def glyph_excess(fonts, locales):
     except (OSError, subprocess.SubprocessError):
         return None, 0, None
     bad, count, worst = [], 0, {}
-    for (run, rtl, face), texts in sorted(curved_runs(fonts, locales).items()):
+    for (run, rtl, face), texts in sorted(curved_runs(fonts, locales, forms).items()):
         texts = sorted(texts)
         room = len(M.PAD) if (run, rtl) in M.PADDED else 0
         for text, n in zip(texts, shaped_glyphs(fonts[face], texts)):
@@ -547,7 +733,7 @@ def run(opts, fonts, least):
     print("calibration (emulator-5558's angles, the model's, degrees):")
     worst_cal = 0.0
     for curve, lang, text, emu in CALIBRATION:
-        rtl = lang in ("ar", "ur")
+        rtl = lang in ("ar", "ur", "fa")
         if curve == "prayer":
             label, time = text
             a0, a1, _, _ = prayer_span(label, time, rtl, any("\u0660" <= ch <= "\u0669" for ch in time), fonts)
@@ -631,8 +817,14 @@ def run(opts, fonts, least):
     print("the prayer line: %d forms (each name beside its clock's widest time); the nearest %s (%s), %.1f..%.1f deg, %.1f px from %s" % (
         count, worst[1], worst[2], worst[4][0], worst[4][1], worst[0], worst[3]))
 
+    # the iqama's window
+    forms = forms_of(opts.get("forms", FORMS))
+    wrong, said = iqama_check(forms, fonts, least)
+    failures += wrong
+    print("\n".join(said))
+
     # every curved run's glyphs past its characters, against its PAD (Ruling 37)
-    excess, count, worst = glyph_excess(fonts, locales)
+    excess, count, worst = glyph_excess(fonts, locales, forms)
     if excess is None:
         failures.append("hb-shape (Homebrew's harfbuzz) is not here, so the curved runs' glyphs cannot be counted")
     else:

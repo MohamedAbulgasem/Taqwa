@@ -32,7 +32,9 @@ The baseline of each step's box is the Manrope rule from the face's header: the 
 0.38 of the size. Widths come from Pillow with Raqm (HarfBuzz), as Android shapes them; the
 emulator agrees to about a pixel (tools/watchface/hijri.sh shows any one form on it).
 """
+import collections
 import importlib.util
+import math
 import os
 import re
 import subprocess
@@ -177,6 +179,76 @@ def system_fonts(arg, out):
         except (OSError, subprocess.SubprocessError):
             pass
     return out
+
+
+# ---- The iqama's window, for date-fit.py and moon-fit.py
+
+# From a prayer's adhan to its iqama the face draws slot 6's title and text, one phrase and the time
+# left (docs/superpowers/specs/2026-12-22-iqama-countdown-design.md): what the phones of tags, one
+# language in one set of digits, send there. phrases: the five in capitals, "ASR IQAMA"; minutes: the
+# countdown at 1 to 59 minutes, though no window is longer than half an hour; soon: under a minute;
+# countdown: the language's four patterns, which the everyday countdown is written by too.
+Window = collections.namedtuple("Window", "tags rtl digits phrases minutes soon countdown")
+IQAMAS = ("fajr", "dhuhr", "asr", "maghrib", "isha")
+
+
+def capitals(name, turkish=False):
+    """A label as the watch writes it: the name in capitals with its language's own rules
+    (ComplicationFields)."""
+    if turkish:
+        name = name.replace("i", "\u0130").replace("\u0131", "I")
+    return name.upper()
+
+
+def iqama_windows(locales):
+    """([Window], [the tags without words for it]) of a phone-forms.json's locales, each language's
+    window once for each set of digits its phones use."""
+    found, without = {}, []
+    for tag, loc in locales.items():
+        words = loc.get("iqama")
+        if not words:
+            without.append(tag)
+            continue
+        phrases = tuple(capitals(words[p], loc["language"] == "tr") for p in IQAMAS)
+        for digits in loc["digitSets"]:
+            found.setdefault((loc["rtl"], digits, phrases, tuple(sorted(loc["countdown"].items()))), []).append(tag)
+    windows = []
+    for (rtl, digits, phrases, countdown), tags in found.items():
+        countdown = dict(countdown)
+        minutes = [countdown["minutes"].replace("%1$s", "".join(digits[int(c)] for c in str(m))) for m in range(1, 60)]
+        windows.append(Window(tags, rtl, digits, phrases, minutes, countdown["underAMinute"], countdown))
+    return windows, without
+
+
+def missing_iqama_words(without):
+    """What a fit tool says of forms that hold the window's words for some languages and not for all."""
+    return "%s: no iqama words, and other languages have them" % ", ".join(without)
+
+
+def window_lengths(window, long):
+    """What is wrong with a Window's lengths: under long characters the face draws its countdown a size
+    up (face-centre.py WINDOW_COUNTS), which is for every minutes form and no under-a-minute form."""
+    who = ", ".join(window.tags)
+    return (["%s (%s): %d characters, so the face would not draw it a size up, as it draws the minutes" % (text, who, len(text))
+             for text in window.minutes if len(text) >= long]
+            + (["%s (%s): %d characters, so the face would draw it a size up, as it draws the minutes alone" % (
+                window.soon, who, len(window.soon))] if len(window.soon) < long else []))
+
+
+def apart(above, below, pitch, reach=12):
+    """The least distance, px, between the ink of two lines one over the other. above and below give, for
+    each column (pitch px wide, on one grid), how low the upper line's ink comes and how high the
+    lower one's does, px down the face, nan where it has none. Each line is taken as solid beyond
+    that, so the distance is never more than the ink's own, and 0 where the two meet. Columns more
+    than reach px from each other are not compared (inf when none is nearer)."""
+    best, far = math.inf, min(int(reach / pitch), len(above) - 1)
+    for shift in range(-far, far + 1):
+        a = above[max(shift, 0):len(above) + min(shift, 0)]
+        b = below[max(-shift, 0):len(below) - max(shift, 0)]
+        gaps = (b - a)[~np.isnan(b - a)]
+        if len(gaps):
+            best = min(best, math.hypot(shift * pitch, max(gaps.min(), 0)))
+    return best
 
 
 _fonts = {}

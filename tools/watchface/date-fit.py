@@ -17,7 +17,15 @@ ARCH_GREGORIAN_STEPS and the boxes' tops):
   boxes, and for every right-to-left form the one Group the face's own expressions show (read by
   shows(); date-fit-test.py tests that reading);
 - the countdown: each of its four phrases with every hour (1 to 99, the cap) and minute (1 to 59)
-  in each digit set, drawn whole in its box on Arch, Ring and Sun.
+  in each digit set, drawn whole in its box on Arch, Ring and Sun;
+- the two lines of the iqama's window, which the face draws from a prayer's adhan to its iqama
+  (face-centre.py IQAMA_WINDOW), in each language whose words for it the file holds: the five
+  phrases in capitals, each at the size its length picks (PHRASE_STEPS), over the minutes left, a
+  size up. Each is drawn whole in its box and min= px or more from Arch's lit stroke, and comes no
+  farther from the face's centre than the same language's everyday countdown does there, under a
+  day, so that Sun's ring and Ring's track stay as clear as they are; and no phrase touches what is
+  under it. A file with the words for some of its languages and not for all fails; one without any
+  has no window to measure, and the run says so.
 
 Drawn whole is hijri-fit.py's rule: the line's width, its letter spacing included, at least 2 px
 under its box's, so that the box's ellipsis, a guard, never cuts it. The box is the same 360 px on
@@ -50,6 +58,7 @@ the lit stroke is first bounded by its ink's box (never more than the room its i
 whose bound comes under min= is drawn and measured row by row, as hijri-fit.py measures.
 """
 import collections
+import functools
 import importlib.util
 import json
 import os
@@ -86,8 +95,9 @@ class Line:
     spacing, its box's x and width, and its baselines by style and the wearer's slots."""
 
     def __init__(self, name, rtl, system_dir, size=None):
-        """size: one of ARCH_GREGORIAN_STEPS' sizes for Arch's right-to-left date; by default the
-        line's own (CENTRE_LINE_FONT), Ring's and Sun's."""
+        """size: one of ARCH_GREGORIAN_STEPS' sizes for Arch's right-to-left date, or one of PHRASE_STEPS'
+        for the iqama's phrase, which is written at another size and scaled to it about its baseline; by
+        default the line's own (CENTRE_LINE_FONT), Ring's and Sun's."""
         self.name, self.rtl = name, rtl
         family, self.size, spacing = FC.CENTRE_LINE_FONT[name][rtl]
         self.size = self.size if size is None else size
@@ -100,6 +110,7 @@ class Line:
         below = FC.baseline_below_middle([r])[0]
         self.baselines = {key: top + self.h / 2 + below for key, top in tops.items()}
         self.x, self.width = FC.LINE_BOX
+        self.room = (self.width - GUARD) * self.size / r[1]   # as wide as the line may come, as drawn
 
     def face(self, text):
         """(path, weight, spacing em) the watch draws text in on this line."""
@@ -353,6 +364,7 @@ def font(path, weight, size):
     return _fonts[key]
 
 
+@functools.lru_cache(maxsize=None)
 def layout(text, line):
     """(advance px, ink left, ink right, ink top, ink bottom), the ink in face px about the centred
     line's pen (x from the line's start, y from its baseline, up negative)."""
@@ -380,9 +392,9 @@ def box_bound(text, line, baseline):
     return np.hypot(dx, dy).min() - H.LIT_HALF
 
 
-def exact(text, line, baseline):
-    """The least room, px, between the lit stroke and the line's ink, drawn as the face draws it and
-    measured row by row (hijri-fit.py's measure, with the line's letter spacing)."""
+def drawn(text, line, baseline):
+    """(ink, top): text as the face draws it, centred on the face's axis at baseline: where its ink is,
+    a row and a column every 1 / SS px over the face's width, the first row top px down the face."""
     path, weight, spacing = line.face(text)
     f = font(path, weight, line.size)
     advance = layout(text, line)[0]
@@ -398,7 +410,13 @@ def exact(text, line, baseline):
     else:
         kw = {"direction": "rtl"} if line.rtl else {}
         d.text((x0, y), text, font=f, fill=255, anchor="ls", **kw)
-    ink = np.asarray(img) > 96
+    return np.asarray(img) > 96, top
+
+
+def exact(text, line, baseline):
+    """The least room, px, between the lit stroke and the line's ink, drawn as the face draws it and
+    measured row by row (hijri-fit.py's measure, with the line's letter spacing)."""
+    ink, top = drawn(text, line, baseline)
     xs, ys = [], []
     for row in np.nonzero(ink.any(axis=1))[0]:
         cols = np.nonzero(ink[row])[0]
@@ -447,11 +465,11 @@ def gregorian_lines(loc, digit_set):
                 yield "%s %s %s" % (weekday, in_set(day, digit_set), month)
 
 
-def countdowns(phrases, digit_set):
+def countdowns(phrases, digit_set, hours=99):
     yield phrases["underAMinute"]
     for m in range(1, 60):
         yield phrases["minutes"].replace("%1$s", in_set(m, digit_set))
-    for h in range(1, 100):
+    for h in range(1, hours + 1):
         yield phrases["hours"].replace("%1$s", in_set(h, digit_set))
         for m in range(1, 60):
             yield phrases["hoursMinutes"].replace("%1$s", in_set(h, digit_set)).replace("%2$s", in_set(m, digit_set))
@@ -459,6 +477,119 @@ def countdowns(phrases, digit_set):
 
 def set_name(digit_set):
     return {"0": "Western", "٠": "Arabic-Indic", "۰": "extended Arabic-Indic", "০": "Bengali"}.get(digit_set[0], "U+%04X" % ord(digit_set[0]))
+
+
+# ---- The iqama's window: the phrase and the minutes left
+
+# px the phrase and the time under it keep between their inks: the grain of the drawings they are measured
+# on, so that they do not touch there. The emulator draws them further apart than that: the nearest pair,
+# Persian's اقامهٔ صبح over کمتر از یک دقیقه on Arch with the wearer's slots filled, is 0.5 px apart by these
+# drawings and 2 px on emulator-5558's frame.
+APART = 0.25
+
+
+@functools.lru_cache(maxsize=None)
+def outline(text, line):
+    """(highest, lowest): where the line's ink begins and ends in each column, 1 / SS px wide, of the
+    face's width, px below its baseline; nan where a column has none."""
+    ink, top = drawn(text, line, 0)
+    none = ~ink.any(axis=0)
+    highest = top + np.argmax(ink, axis=0) / SS
+    lowest = top + (ink.shape[0] - np.argmax(ink[::-1], axis=0)) / SS
+    return np.where(none, np.nan, highest), np.where(none, np.nan, lowest)
+
+
+def reach(text, line, baseline):
+    """How far, px, the line's ink comes from the face's centre."""
+    highest, lowest = outline(text, line)
+    across = np.abs((np.arange(len(highest)) + 0.5) / SS - FC.C) + 0.5 / SS
+    return np.nanmax(np.hypot(across, np.maximum(np.abs(baseline + highest - FC.C), np.abs(baseline + lowest - FC.C))))
+
+
+def box_reach(text, line, baseline):
+    """reach() of the box of the line's ink: never less than the ink's own."""
+    advance, l, r, t, b = layout(text, line)
+    across = max(abs(l - advance / 2), abs(r - advance / 2))
+    return np.hypot(across, max(abs(baseline + t - FC.C), abs(baseline + b - FC.C)))
+
+
+def farthest(texts, line, baseline, most=None):
+    """(px, text): of texts on line, the one whose ink comes farthest from the face's centre. Those
+    whose ink's box comes farthest are drawn first, until no box left could come farther; with most,
+    at most that many are drawn, so that the answer may be a little under the farthest."""
+    best = (0.0, "")
+    for box, text in sorted(((box_reach(t, line, baseline), t) for t in texts), reverse=True)[:most]:
+        if box <= best[0]:
+            break
+        best = max(best, (reach(text, line, baseline), text))
+    return best
+
+
+def iqama_check(locales, sysdir, least):
+    """([what does not fit], [what to print]) for the two lines Arch, Ring and Sun draw from an adhan to
+    its iqama, in every language of locales (a phone-forms.json's): the phrase, at the size its length
+    gives it (face-centre.py PHRASE_STEPS), and the minutes left, a size up. Each is drawn whole in its
+    box; holds no letter its font lacks; keeps least px from Arch's lit stroke; and comes no farther
+    from the face's centre than the same language's everyday countdown, under a day, does in the same
+    place, so that Sun's ring and Ring's track stay as clear as they are. The two lines, and the
+    phrase and the last minute's words at today's size, keep APART px between their inks. (Of a day's
+    1,440 everyday forms the 40 whose boxes come farthest are drawn, so that limit is never too high.)"""
+    windows, without = H.iqama_windows(locales)
+    if not windows:
+        return [], ["no iqama words in these forms, so the lines of an iqama's window are not measured"]
+    failures = [H.missing_iqama_words(without)] if without else []
+    said = ["The iqama's window on Arch, Ring and Sun (face-centre.py IQAMA_WINDOW), each language's five phrases and"
+            " 59 minutes forms:"]
+    everyday, minutes = ({rtl: Line(name, rtl, sysdir) for rtl in (False, True)} for name in ("count", "minutes"))
+    sizes = {rtl: [(most, Line("phrase", rtl, sysdir, size)) for most, size in FC.PHRASE_STEPS[rtl]] for rtl in (False, True)}
+    for w in windows:
+        who = "%s, %s" % (", ".join(w.tags), set_name(w.digits))
+        failures += H.window_lengths(w, FC.WINDOW_LONG)
+        phrases = [(p, next(line for most, line in sizes[w.rtl] if most is None or len(p) <= most)) for p in w.phrases]
+        drawn_as = phrases + [(t, minutes[w.rtl]) for t in w.minutes]
+        for line in {id(l): l for _, l in drawn_as}.values():
+            bad = uncovered([t for t, l in drawn_as if l is line], line)
+            if bad is None:
+                return failures + ["hb-shape (Homebrew's harfbuzz) is not here, so no form's glyphs can be checked"], said
+            failures += ["%s (%s): a character %s has no glyph for, which the watch would draw in another font" % (t, who, f)
+                         for t, f in bad]
+        for text, line in drawn_as:
+            if layout(text, line)[0] > line.room:
+                failures.append("%s (%s): %.1f px wide, in a box %.0f px wide at its scale: the ellipsis would cut it" % (
+                    text, who, layout(text, line)[0], line.room + GUARD))
+
+        usual = list(countdowns(w.countdown, w.digits, hours=23))
+        far, clear, near = (0.0, "", 0.0, ""), (float("inf"), ""), (float("inf"), "", "")
+        for place in sorted(everyday[w.rtl].baselines):
+            limit, longest = farthest(usual, everyday[w.rtl], everyday[w.rtl].baselines[place], most=40)
+            found = [farthest([p], line, line.baselines[place]) for p, line in phrases]
+            found.append(farthest(w.minutes, minutes[w.rtl], minutes[w.rtl].baselines[place]))
+            for px, text in found:
+                if px > limit:
+                    failures.append("%s (%s): its ink comes %.1f px from the face's centre on %s%s, farther than the"
+                                    " everyday countdown's %.1f (%s)" % (text, who, px, place[0].capitalize(),
+                                                                         " with a slot filled" if place[1] else "", limit, longest))
+            far = max(far, max(found) + (limit, longest))
+            if place[0] == "arch":
+                for text, line in drawn_as:
+                    px = box_bound(text, line, line.baselines[place])
+                    if px < least + 0.5:
+                        px = exact(text, line, line.baselines[place])
+                    if px < least:
+                        failures.append("%s (%s): %.1f px from Arch's lit stroke, under %g" % (text, who, px, least))
+                    clear = min(clear, (px, text))
+            for phrase, upper in phrases:
+                for text, lower in [(t, minutes[w.rtl]) for t in w.minutes] + [(w.soon, everyday[w.rtl])]:
+                    near = min(near, (H.apart(outline(phrase, upper)[1] + upper.baselines[place],
+                                              outline(text, lower)[0] + lower.baselines[place], 1 / SS), phrase, text))
+        if near[0] < APART:
+            failures.append("%s over %s (%s): %.1f px apart, under %g" % (near[1], near[2], who, near[0], APART))
+        widest = max((layout(t, l)[0], t) for t, l in phrases)
+        said += ["  %s:" % who,
+                 "    the widest phrase %.1f px (%s, %d characters); farthest from the centre %.1f px (%s), the everyday"
+                 " countdown there %.1f (%s)" % (widest[0], widest[1], len(widest[1]), *far),
+                 "    nearest Arch's lit stroke %.1f px (%s); the lines at least %.1f px apart (%s over %s)" % (*clear, *near)]
+    return failures, said
 
 
 # ---- The run
@@ -582,6 +713,11 @@ def run(opts, sysdir, least):
         print("  %-8s %-20s %5.2f px  %6d forms  widest %6.1f px (%s)  nearest %5.1f px (%s)" % (
             st.name, st.says(), st.line.size, n, widest[0], widest[1], nearest[0], nearest[1]))
     print("(%d dates drawn row by row, their ink's box having come within %g px of the lit stroke)" % (exact_count, least + 0.5))
+
+    # the two lines of an iqama's window
+    wrong, said = iqama_check(locales, sysdir, least)
+    failures += wrong
+    print("\n".join(said))
 
     if failures:
         print("%d do not fit:" % len(failures))
