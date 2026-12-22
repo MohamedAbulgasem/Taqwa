@@ -35,7 +35,7 @@ id,name
 87205,Derna
 88319,Benghazi
 88903,Al Marj
-88962,El Giof
+88962,Al Jawf
 89055,Al Bayda
 89113,Ajdabiya
 90150,Tikrit
@@ -376,7 +376,7 @@ id,name
 293100,Safed
 293207,Yehud
 293222,Yavné
-293253,Jophé
+293253,Jaffa
 293322,Tibériade
 293397,Tel-Aviv
 293619,Sdérot
@@ -405,7 +405,7 @@ id,name
 295064,Guedera
 295277,Eilat
 295328,Dimona
-295365,Ir ha-Karmel
+295365,Daliat el Karmel
 295410,Binyamina
 295432,Bet Shemesh
 295435,Beït Shéan
@@ -419,7 +419,7 @@ id,name
 296562,Yozgat
 298117,Van
 298299,Uşak
-298333,Édesse
+298333,Şanlıurfa
 298846,Tunceli
 299582,Tatvan
 299817,Tarse
@@ -428,7 +428,7 @@ id,name
 303827,Niğde
 303831,Nevşehir
 304081,Muş
-304531,Myrte
+304531,Mersin
 304797,Mardin
 304922,Malatya
 305268,Kütahya
@@ -460,7 +460,7 @@ id,name
 320995,Bodrum
 321025,Bitlis
 321082,Bingöl
-321426,Pergame
+321426,Bergama
 321580,Belek
 321836,Batman
 322165,Balıkesir
@@ -1100,7 +1100,7 @@ id,name
 692194,Soumy
 692315,Sudak
 692818,Starokostiantyniv
-692975,Stakhanov
+692975,Kadiïvka
 693457,Smila
 693468,Slaviansk
 693581,Slavouta
@@ -1166,7 +1166,7 @@ id,name
 704885,Korostychiv
 705183,Slobojanske
 705392,Kolomyia
-705797,Kirovske
+705797,Khrestivka
 705812,Kropyvnytskyï
 705883,Kiliïa
 706165,Khoust
@@ -1292,7 +1292,7 @@ id,name
 743882,Kastamonu
 743952,Kars
 744562,Karabük
-745026,Nicée
+745026,İznik
 745028,Izmit
 745044,Istanbul
 746425,Gümüşhane
@@ -1518,7 +1518,7 @@ id,name
 1002145,George
 1004109,Fochville
 1004866,Evaton
-1006984,KuGompo City
+1006984,East London
 1007311,Durban
 1009863,Dimbaza
 1018725,Bloemfontein
@@ -2419,7 +2419,7 @@ id,name
 1540356,Radoujny
 1540711,Mouravlenko
 1546102,Port-aux-Français
-1562414,Cap-Saint-Jacques
+1562414,Vũng Tàu
 1562538,Vi Thanh
 1562693,Vinh Long
 1562798,Vinh
@@ -2679,7 +2679,7 @@ id,name
 1789647,Xichang
 1790254,Xiaogan
 1790437,Zhuhai
-1790587,Xiangfan
+1790587,Xiangyang
 1790630,Xi'an
 1790645,Xiamen
 1790923,Wuxi
@@ -3006,7 +3006,7 @@ id,name
 2058430,Whyalla
 2062338,Rockingham
 2063523,Perth
-2065594,Mont Isa
+2065594,Mount Isa
 2067119,Mandurah
 2070998,Geraldton
 2071059,Gawler
@@ -3078,7 +3078,7 @@ id,name
 2154219,Orange
 2155472,Newcastle
 2155787,Narangba
-2156643,Mont Gambier
+2156643,Mount Gambier
 2158177,Melbourne
 2158562,Maryborough
 2159045,Maitland
@@ -3140,9 +3140,9 @@ id,name
 2214603,Murzuq
 2214846,Misrata
 2216645,Hun
-2217362,Garyan
+2217362,Gharyan
 2218478,Birak
-2218840,Beni Ulid
+2218840,Beni Walid
 2218963,Zentan
 2218970,Az Zawiyah
 2219235,Oubari
@@ -3462,7 +3462,7 @@ id,name
 2395635,Allada
 2395915,Abomey
 2396518,Port-Gentil
-2397169,Nkan
+2397169,Ntoum
 2398269,Moanda
 2399697,Libreville
 2399888,Lambaréné
@@ -3597,7 +3597,7 @@ id,name
 2481700,Sétif
 2482572,Saïda
 2483668,Relizane
-2484187,Pointe-Pescade
+2484187,Raïs Hamidou
 2484620,Oum el Bouaghi
 2484933,Ouled Djellal
 2485801,Ouargla
@@ -3610,7 +3610,7 @@ id,name
 2490098,Mascara
 2491191,Laghouat
 2491889,Khenchela
-2491911,Affreville
+2491911,Khemis Miliana
 2492913,Jijel
 2495662,Guelma
 2496042,Ghazaouet
@@ -3632,7 +3632,7 @@ id,name
 2507480,Alger
 2507901,Aïn Témouchent
 2508228,Aïn Defla
-2508275,Guyoville
+2508275,Aïn Benian
 2508737,Aflou
 2508813,Adrar
 2509408,Yaiza
@@ -4434,7 +4434,7 @@ id,name
 2803448,Alost
 2803560,Zwickau
 2803620,Deux-Ponts
-2803723,Tolbiac
+2803723,Zülpich
 2804008,Zittau
 2805385,Xanten
 2805615,Wurtzbourg
@@ -5084,7 +5084,7 @@ id,name
 3027883,Cergy
 3027950,Cenon
 3028134,Cavaillon
-3028263,Castres-sur-l'Agout
+3028263,Castres
 3028535,Carquefou
 3028542,Carpentras
 3028641,Carcassonne
@@ -5798,7 +5798,7 @@ id,name
 3178957,Césène
 3178972,Cesano Maderno
 3178998,Cervia
-3178999,Chisra
+3178999,Cerveteri
 3179066,Cernusco sul Naviglio
 3179109,Cercola
 3179162,Cento
@@ -6109,7 +6109,7 @@ id,name
 3435713,Canuelas
 3435810,Campana
 3435910,Buenos Aires
-3435963,Colonel Brandsen
+3435963,Coronel Brandsen
 3436040,Berisso
 3436043,Berazategui
 3436047,Benito Juarez
@@ -6130,7 +6130,7 @@ id,name
 3439320,Caacupé
 3439389,Asunción
 3439525,Young
-3439748,Trinité
+3439748,Trinidad
 3439781,Treinta y Tres
 3440034,Tacuarembó
 3440571,Santa Lucía
@@ -6633,7 +6633,7 @@ id,name
 3848950,La Rioja
 3852468,Laboulaye
 3853354,Junín
-3853510,Jésus-María
+3853510,Jesús María
 3855041,General Villegas
 3855043,Los Toldos
 3855074,General Pinedo
@@ -6902,7 +6902,7 @@ id,name
 4172434,Seminole
 4173392,South Bradenton
 4173600,Southchase
-4174317,Greater Sun Center
+4174317,Sun City Center
 4174425,Sunset
 4174715,Tallahassee
 4174744,Tamiami
@@ -7089,7 +7089,7 @@ id,name
 4562768,Barceloneta
 4562831,Bayamon
 4563008,Caguas
-4563243,Caroline
+4563243,Carolina
 4563298,Catano
 4563308,Cayey
 4564946,Fajardo
@@ -7696,7 +7696,7 @@ id,name
 5343171,Dinuba
 5343303,Dixon
 5343858,Downey
-5344817,East Compton
+5344817,East Rancho Dominguez
 5344942,East Hemet
 5344994,East Los Angeles
 5345032,East Palo Alto
@@ -7717,7 +7717,7 @@ id,name
 5351549,Gardena
 5352350,Glen Avon
 5352423,Glendale
-5352963,Goélette
+5352963,Goleta
 5354172,Greenfield
 5354819,Hacienda Heights
 5355828,Hawthorne
@@ -8033,7 +8033,7 @@ id,name
 5987650,Joliette
 5989045,Kamloops
 5990579,Kelowna
-5991055,Portage-aux-Rats
+5991055,Kenora
 5992500,Kingston
 5992996,Kitchener
 5993123,Kitsilano
@@ -8080,9 +8080,9 @@ id,name
 6145489,Shawinigan
 6146143,Sherbrooke
 6146279,Sherwood Park
-6151350,Sorel
+6151350,Sorel-Tracy
 6155033,Saint-Albert
-6155721,Sainte-Catharine
+6155721,Saint Catharines
 6156102,Steinbach
 6157718,Stouffville
 6160603,Swift Current
@@ -8251,7 +8251,7 @@ id,name
 7886881,Tsentar Joupa
 7931933,Ol Kalou
 7932629,Balwyn North
-8030223,Messina
+8030223,Musina
 8062662,Detroit-Shoreway
 8062667,Clark-Fulton
 8096217,Eastvale
@@ -8296,7 +8296,7 @@ id,name
 10630003,Xuzhou
 10630004,Shonai
 10630007,Tsushima
-10630449,Côte du Soleil
+10630449,Sunshine Coast
 10792588,Cherthala
 10859300,Lianyungang
 11009418,Tevragh Zeina

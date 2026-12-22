@@ -181,6 +181,37 @@ NAME_FIXES = {
         "6822218": "موتوسو",  # Motosu: had موتسو, Mutsu, 757 km (files)
         "8374203": "عرعرة النقب",  # ‘Ar‘ara BaNegev: had عرعرة, ‘Ar‘ara, Haifa District, 149 km (title)
         "11837657": "إيتشيكاوا",  # Ichikawa: had ايشيكاوا, Ishikawa (files)
+        # WP73: not the town's name: an ancient, a former or another language's one, a translation, a district's.
+        "96961": "سوران",  # Soran: had ديانا, the older local name, Diyana (title)
+        "157377": "كيلوا ماسوكو",  # Kilwa Masoko: had أسواق كيلوا, a translation: "the markets of Kilwa" (files)
+        "172374": "الطبقة",  # Al-Tabqa: had ثورة, "revolution" (its name was Madinat al-Thawrah) (title)
+        "256622": "نيا إريثرايا",  # Néa Erythraía: had إرتريا الجديدة, a translation: "New Eritrea" (title)
+        "278913": "النبطية التحتا",  # Nabatîyé et Tahta: had النبطية والطهطا, "Nabatieh and Tahta", a town in Egypt (alias)
+        "315808": "إلازيغ",  # Elazığ: had معمورة العزيز, its Ottoman name (text)
+        "584954": "سيازان",  # Siyazan: had قيزيل بورون, its former name, Kyzyl-Burun (files)
+        "710035": "ميرناغرد",  # Myrnohrad: had ديميتروف, its former name, Dymytrov (title)
+        "934631": "سنتر دي فلاك",  # Centre de Flacq: had مركز دي فلاك, half translated (files)
+        "1062663": "ماهاجانجا",  # Mahajanga: had ماجنكا, its colonial name Majunga, misspelt (title)
+        "1165789": "سيهون",  # Sehwan: had سيوستان, its old name, Siwistan (title)
+        "2090409": "ماونت هاغن",  # Mount Hagen: had جبل هاجن, a translation of Mount (files)
+        "2464861": "طبلبة",  # Teboulba: had ريج (title)
+        "2523920": "باليرمو",  # Palermo: had بلرم, the medieval name (title)
+        "2524907": "كوزنسا",  # Cosenza: had كشنتة, a medieval form (text)
+        "2886242": "كولونيا",  # Köln: had قلونية (title)
+        "3084840": "ستارغارد",  # Stargard: had ستارغارد زتسيسينسكي, its former name, Stargard Szczeciński (title)
+        "3130606": "الكانيث",  # Alcañiz: had الكنائس, "the churches" (title)
+        "3165185": "ترييستي",  # Trieste: had إصطاجانكو, its Slovene name, Trst, garbled (title)
+        "3178587": "تشيفيتافيكيا",  # Civitavecchia: had جبت بكة, a medieval form (text)
+        "3184081": "إشقودرة",  # Shkodër: had سكوتاري, its Italian name, Scutari (title)
+        "3429594": "ريكونكيستا",  # Reconquista: had الاسترجاع, a translation: "the recovery" (label)
+        "3458611": "ليبردادي",  # Liberdade: had الحرية, a translation: "freedom" (English)
+        "3466779": "كاسكافل",  # Cascavel: had الأفعى ذات الجرس, a translation: "rattlesnake" (title)
+        "3572375": "فريبورت",  # Freeport: had ميناء حر, a translation: "a free port" (title)
+        "3580477": "ويست باي",  # West Bay: had خليج الغرب, a translation: "the gulf of the west" (files)
+        "3853510": "خيسوس ماريا",  # Jesús María: had يسوع ماريا, a translation (title)
+        "4169014": "بومبانو بيتش",  # Pompano Beach: had بومبانو سيتي, "Pompano City" (files)
+        "5213681": "ستيت كوليج",  # State College: had ولاية كوليج, "the province of College" (label)
+        "10630449": "صن شاين كوست",  # Sunshine Coast: had ساحل الشمس, a translation: "the sun's coast" (title)
     },
     "bn": {
         "250090": "জারকা",  # Zarqa: GeoNames had no Bengali name
@@ -252,6 +283,17 @@ NAME_FIXES = {
         "1790630": "শিআন",  # Xi’an: had জিয়ান, Ji'an, Jiangxi, 982 km (title)
         "7926419": "পাওটানা হাট",  # Paotana Hat: had Shibdeb, another village of the same union, a few km (text)
         "8096217": "ইস্টভেল",  # Eastvale: had ডেন্টন, Denton, Texas, 1,891 km (text)
+        # WP73: not the town's name: an ancient, a former or another language's one, a translation, a district's.
+        "1177042": "হাসিলপুর",  # Hasilpur: had হাসিলপোর তেসিল, the tehsil (label)
+        "1196292": "লক্ষ্মীপুর",  # Lakshmīpur: had লক্ষ্মীপুর জেলা, the district (title)
+        "1265734": "কুলগাম",  # Kulgam: had কুলগাম তহসিল, the tehsil (text)
+        "1280517": "নাগ-ছু",  # Nagqu: had নাগ-ছু বিভাগ, the prefecture (title)
+        "1336136": "ভোলা",  # Bhola: had ভোলা জেলা, the district (title)
+        "1349452": "সাভার",  # Savar: had সাভার উপজেলা, the upazila (alias)
+        "2317397": "বান্দুন্দু",  # Bandundu Province: had বান্দুন্দু প্রদেশ, the former province (label)
+        "3466779": "কাসকাভেল",  # Cascavel: had র‌্যাটল সাপ, the word "rattlesnake", translated (ear)
+        "3530597": "মেক্সিকো সিটি",  # Mexico City: had মেক্সিকো, Mexico, the country (title)
+        "5380626": "পাম ডেজার্ট",  # Palm Desert: had পাম মরুভুমি, "palm desert", translated and misspelt (text)
     },
     "fa": {
         # Abu Ghraib: Wikidata's label (Q335021) is ابو قرایب; the label writes it with qaf, Persian writes ghayn.
@@ -443,6 +485,33 @@ NAME_FIXES = {
         "4586523": "مولدین",  # Mauldin: had ملدن, Malden, Massachusetts, 1,293 km (files)
         "5431710": "مونتروز",  # Montrose: had مونترو, Montreux, Switzerland, 8,564 km (files)
         "6822182": "یاچیو",  # Yachiyo: had یاشیو, Yashio, Saitama, 28 km (title)
+        # WP73: not the town's name: an ancient, a former or another language's one, a translation, a district's.
+        "161931": "قزل‌رباط",  # Gyzylarbat: had سردار, Serdar, the name before 2022 (title)
+        "163808": "تدمر",  # Tadmur: had پالمیرا, the ancient city, 1.6 km (label)
+        "186301": "مومباسا",  # Mombasa: had منباسه, an old Arabic form (title)
+        "241131": "ویکتوریا",  # Victoria: had پورت‌ویکتوریا, Port Victoria, the older name (title)
+        "289523": "ام صلال محمد",  # Umm Şalāl Muḩammad: had ام صلال, Umm Salal, the municipality around it (title)
+        "320995": "بودروم",  # Bodrum: had هالیکارناس, Halicarnassus, the ancient city (title)
+        "349653": "صان الحجر",  # Şān al Ḩajar al Qiblīyah: had تانیس, Tanis, the ancient city (text)
+        "355595": "اهناسیا",  # Ihnāsyā al Madīnah: had هراکلئوپولیس, Heracleopolis, the ancient city (label)
+        "601475": "کوراوغلو",  # Görogly: had تخته, Tagta, the former name (title)
+        "699553": "زویاهل",  # Zvyahel: had نوووهراد-وولینسکیی, Novohrad-Volynskyi, the name before 2022 (title)
+        "704422": "پوکرووسک",  # Pokrovsk: had کراسنوارمیسک, Krasnoarmiisk, the name before 2016 (title)
+        "707688": "چورنومورسک",  # Chornomors’k: had ایلیچیفسک, Illichivsk, the name before 2016 (title)
+        "709354": "تورتسک",  # Toretsk: had دزرژینسک, Dzerzhynsk, the name before 2016 (title)
+        "709932": "کامیانسکه",  # Kamyanske: had دنیپرودزرژینسک, Dniprodzerzhynsk, the name before 2016 (title)
+        "710554": "شپتیتسکی",  # Sheptytskyi: had چروونوهراد, Chervonohrad, the name before 2024 (title)
+        "745028": "ازمیت",  # İzmit: had نیکومدیا, Nicomedia, the ancient city (label)
+        "1216311": "قرشی",  # Qarshi: had نخشب, Nakhshab, the medieval name (title)
+        "1519948": "قونایف",  # Konayev: had قپچاقای, Kapchagay, the name before 2022 (title)
+        "1797333": "چوفو",  # Qufu: had تایفو, reads as "Taifu" (files)
+        "2477528": "تازولت",  # Tazoult-Lambese: had لامبایزیس, Lambaesis, the ancient city (label)
+        "3084840": "استارگارد",  # Stargard: had استارگارت اشچچینسکی, Stargard Szczeciński, the name before 2016 (text)
+        "3979673": "سیواتانخو",  # Ixtapa-Zihuatanejo: had خوزه ازوتا, José Azueta, the municipality's former name (text)
+        "4945121": "نیوبدفورد",  # New Bedford: had بدفورد جدید, the name translated, "new Bedford" (title)
+        "5115962": "ایست ماساپکوا",  # East Massapequa: had ایست, "East", half of the name (title)
+        "5349803": "فوت هیل فارمز",  # Foothill Farms: had فوت هیل, half of the name (text)
+        "6992326": "موهالی",  # Mohali: had اجیتگارا, Ajitgarh, another name of it (text)
     },
     "fr": {
         "359783": "Assiout",  # Assiut: GeoNames had no French name
@@ -466,6 +535,42 @@ NAME_FIXES = {
         "5373492": "Jurupa Valley",  # Jurupa Valley: had Mira Loma, 3 km, today a part of the city (title)
         "5855927": "Hilo",  # Hilo: had Baie de Hilo, the bay it lies on (title)
         "6087892": "Niagara Falls",  # Niagara Falls: had Chutes Niagara, the waterfall (title)
+        # WP73: not the town's name: an ancient, a former or another language's one, a translation, a district's.
+        "88962": "Al Jawf",  # Al Jawf: had El Giof, the Italian spelling (title)
+        "293253": "Jaffa",  # Jaffa: had Jophé, the biblical name, misspelt (Joppé) (title)
+        "295365": "Daliat el Karmel",  # Daliyat al Karmel: had Ir ha-Karmel, the name of a town that was undone in 2008 (title)
+        "298333": "Şanlıurfa",  # Şanlıurfa: had Édesse, its ancient name, Edessa (title)
+        "304531": "Mersin",  # Mersin: had Myrte, a translation: "myrtle" (title)
+        "321426": "Bergama",  # Bergama: had Pergame, its ancient name, Pergamon (title)
+        "692975": "Kadiïvka",  # Kadiyivka: had Stakhanov, its former name (title)
+        "705797": "Khrestivka",  # Khrestivka: had Kirovske, its former name (title)
+        "745026": "İznik",  # İznik: had Nicée, its ancient name, Nicaea (title)
+        "1006984": "East London",  # East London: had KuGompo City, a new official name (title)
+        "1562414": "Vũng Tàu",  # Vũng Tàu: had Cap-Saint-Jacques, its colonial name (title)
+        "1790587": "Xiangyang",  # Xiangyang: had Xiangfan, its former name (title)
+        "2065594": "Mount Isa",  # Mount Isa: had Mont Isa, a translation of Mount (title)
+        "2156643": "Mount Gambier",  # Mount Gambier: had Mont Gambier, a translation of Mount (title)
+        "2217362": "Gharyan",  # Gharyan: had Garyan, the Italian spelling (title)
+        "2218840": "Beni Walid",  # Bani Walid: had Beni Ulid, the Italian spelling (title)
+        "2397169": "Ntoum",  # Ntoum: had Nkan, not a name of it that I could find (title)
+        "2484187": "Raïs Hamidou",  # Rais Hamidou: had Pointe-Pescade, its colonial name (title)
+        "2491911": "Khemis Miliana",  # Khemis Miliana: had Affreville, its colonial name (title)
+        "2508275": "Aïn Benian",  # ’Aïn Benian: had Guyoville, its colonial name, misspelt (Guyotville) (title)
+        "2803723": "Zülpich",  # Zülpich: had Tolbiac, its Roman name, Tolbiacum (title)
+        "3028263": "Castres",  # Castres: had Castres-sur-l'Agout, a longer name the town does not use (title)
+        "3178999": "Cerveteri",  # Cerveteri: had Chisra, its Etruscan name (label)
+        "3435963": "Coronel Brandsen",  # Coronel Brandsen: had Colonel Brandsen, a translation of Coronel (text)
+        "3439748": "Trinidad",  # Trinidad: had Trinité, a translation: "Trinity" (title)
+        "3853510": "Jesús María",  # Jesús María: had Jésus-María, a translation (title)
+        "4174317": "Sun City Center",  # Sun City Center: had Greater Sun Center, an old name of the census place (alias)
+        "4563243": "Carolina",  # Carolina: had Caroline, a translation (title)
+        "5344817": "East Rancho Dominguez",  # East Rancho Dominguez: had East Compton, its former name (title)
+        "5352963": "Goleta",  # Goleta: had Goélette, a translation: "schooner" (title)
+        "5991055": "Kenora",  # Kenora: had Portage-aux-Rats, its former name (it is Rat Portage) (title)
+        "6151350": "Sorel-Tracy",  # Sorel-Tracy: had Sorel, the name before the merger (title)
+        "6155721": "Saint Catharines",  # St. Catharines: had Sainte-Catharine, a saint made a woman (title)
+        "8030223": "Musina",  # Musina: had Messina, its old spelling, Messina, which it left in 2003 (title)
+        "10630449": "Sunshine Coast",  # Sunshine Coast: had Côte du Soleil, a translation: "Sun Coast" (title)
     },
     "hi": {
         # Tabuk: Wikidata's label (Q244232) is तबुक, सऊदी अरब, the city less what follows its comma; hiwiki has no article.
@@ -630,6 +735,30 @@ NAME_FIXES = {
         "2824801": "ज़ुल्सबाख-रोज़ेनबर्ग",  # Sulzbach-Rosenberg: had ज़ुल्सबाख, Sulzbach, Saarland, 340 km (files)
         "5324200": "एंटिओक",  # Antioch: had अन्ताकिया, ancient Antioch (Antakya), Turkey, 11,458 km (text)
         "6185607": "यॉर्कटन",  # Yorkton: had यॉर्कटाउन, Yorktown, another North American name (label)
+        # WP73: not the town's name: an ancient, a former or another language's one, a translation, a district's.
+        "169304": "जबला",  # Jablah: had गाबाला, Gabala, the ancient name (also a city in Azerbaijan) (files)
+        "359304": "बल्तीम",  # Balţīm: had अल-बर्लस, El Burullus, the name of the row's item Q2510445 (files)
+        "400809": "बाक़िरशहर",  # Bāqershahr: had बाग-ए-शहर (text)
+        "465543": "ज़ाइन्स्क",  # Zainsk: had ज़ाय (files)
+        "580850": "आर्स्क",  # Arsk: had अर्चा (files)
+        "617026": "अबोव्यान",  # Abovyan: had अबवानबारेव वॉनक (text)
+        "633591": "टूसुला",  # Tuusula: had हिर्ल्यो, Hyrylä, the municipality's centre village (files)
+        "1220747": "बाख़्तर",  # Bokhtar: had क़ुरग़ोनतेप्पा (title)
+        "1254089": "तुमकूर",  # Tumkūr: had तुमाकुरु, its new name, not the one the app shows in English (title)
+        "1259385": "पोर्ट ब्लेयर",  # Port Blair: had श्री विजयपुरम, its name since 2024, not the one the app shows in English (title)
+        "1261721": "नसरुल्लागंज",  # Nasrullāhganj: had भैरुंडा, its new name, not the one the app shows in English (title)
+        "1268266": "कामां",  # Kāman: had कामवन, its old name (text)
+        "1279396": "माउंट आबू",  # Ābu: had आबू राज (title)
+        "1283401": "गौर",  # Gaur: had राष्ट्रीय युवा शक्ति संगठन (text)
+        "1283499": "अमरगढ़ी",  # Amargaḍhi̇̄: had दादेलधुरा (text)
+        "1605245": "उबोन रत्चथानी",  # Ubon Ratchathani: had उप्पल राजधानी (files)
+        "1854186": "ओमाची",  # Ōmachi: had ओ, Ō, a dissolved municipality (the row's item Q11437983) (files)
+        "2876187": "लोएने",  # Löhne: had लोएने-ऑर्ट (files)
+        "3182884": "आरेत्सो",  # Arezzo: had अरेटियम (text)
+        "3347019": "मोसामेदेस",  # Mossamedes: had नामईबे (files)
+        "3658666": "क्वेंका",  # Cuenca: had तुमेबाम्बा (label)
+        "3664464": "क्रुज़ेइरो दो सुल",  # Cruzeiro do Sul: had सदर्न क्रॉस (text)
+        "5373492": "जरुप्पा वैली",  # Jurupa Valley: had मीरा लोमा, Mira Loma, one community inside the city (label)
     },
     "id": {
         "359783": "Asyut",  # Assiut: GeoNames had no Indonesian name
@@ -651,6 +780,21 @@ NAME_FIXES = {
         "1787824": "Tongshan",  # Tongshan: had Xuzhou, 12 km (label)
         "3429732": "Puerto Rico",  # Puerto Rico: had Puerto Riko, Puerto Rico, the island, 5,174 km (text)
         "3465059": "Cubatão",  # Cubatão: had Kuba, Cuba, the country (Kuba in Indonesian) (title)
+        # WP73: not the town's name: an ancient, a former or another language's one, a translation, a district's.
+        "321426": "Bergama",  # Bergama: had Pergamum, the ancient city (text)
+        "745026": "İznik",  # İznik: had Nicea, Nicaea, the ancient city (title)
+        "1790587": "Xiangyang",  # Xiangyang: had Xiangfan, the name before 2010 (title)
+        "2218840": "Bani Walid",  # Bani Walid: had Beni Ulid, the Italian colonial spelling (label)
+        "3435264": "Concepción del Uruguay",  # Concepción del Uruguay: had Konsepsi del Uruguay, "conception", translated (English)
+        "3435352": "Colón",  # Colón: had Kolon, the word for the colon (text)
+        "3435963": "Coronel Brandsen",  # Coronel Brandsen: had Kolosel Brandsen, "colonel", misspelt (English)
+        "3438735": "Encarnación",  # Encarnación: had Enkarnasi, "incarnation", translated (title)
+        "3438834": "Concepción",  # Concepción: had Konsepsi, "conception", translated (label)
+        "3439101": "Ciudad del Este",  # Ciudad del Este: had Kota del Este, half translated (title)
+        "3466779": "Cascavel",  # Cascavel: had Ular derik, the word for rattlesnake (English)
+        "3572375": "Freeport",  # Freeport: had Pelabuhan Bebas, "a free port", translated (title)
+        "3893894": "Concepción",  # Concepción: had Konsepsi, "conception", translated (title)
+        "7529299": "Tuban",  # Tuban: had Tubangerya (title)
     },
     "tr": {
         "107304": "Büreyde",  # Buraydah: GeoNames had Burayda
@@ -669,6 +813,24 @@ NAME_FIXES = {
         "3184497": "Peklin",  # Peqin: had Pekin, Beijing (Pekin in Turkish), 7,700 km (title)
         "3429732": "Puerto Rico",  # Puerto Rico: had Porto Riko, the island of Puerto Rico, 5,174 km (text)
         "3689560": "Armenia",  # Armenia: had Ermenistan, Armenia, the country, 12,163 km (title)
+        # WP73: not the town's name: an ancient, a former or another language's one, a translation, a district's.
+        "56335": "Cevher",  # Jawhar: had Cavcavcal, a garbled word (title)
+        "148354": "Beylegan",  # Beylagan: had Beylaganlı, "a person from Beylagan" (title)
+        "258576": "Larisa",  # Lárisa: had Yenişehir, its Ottoman name (title)
+        "278913": "Nabatiye",  # Nabatîyé et Tahta: had Nabatiye ve Tahta, Arabic et-Tahta (the lower) read as French "et" (title)
+        "295365": "Daliyat el-Karmel",  # Daliyat al Karmel: had Kurmul City, "Carmel City", the merged town of 2003 to 2008, garbled (label)
+        "521118": "Nijnekamsk",  # Nizhnekamsk: had Tübenkama, the Tatar name (title)
+        "584716": "Göygöl",  # Goygol: had Xanlar, its name until 2008, in Azerbaijani letters (label)
+        "593672": "Utena",  # Utena: had Utena ili, the county (title)
+        "667873": "Satmar",  # Satu Mare: had Szatmárnémeti, the Hungarian name (title)
+        "682321": "Cernavodă",  # Cernavodă: had Boğazköy, its Ottoman name (title)
+        "730565": "Karlova",  # Karlovo: had Karlıova, Karlıova in Bingöl (label)
+        "784097": "Vıçıtırın",  # Vushtrri: had Vuçitërn, the Albanian name (title)
+        "1219002": "Kerki",  # Kerki: had Atamurat, its former name, given in 1999 (title)
+        "2317397": "Bandundu",  # Bandundu Province: had Bandundu Bölgesi, the former province (title)
+        "2624341": "Ballerup",  # Ballerup: had Ballerup Belediyesi, the municipality (title)
+        "3530597": "Meksiko",  # Mexico City: had Ciudad de Mexico, the Spanish name (title)
+        "4148411": "Boca Raton",  # Boca Raton: had WTA Boca Raton, a tennis tournament (title)
     },
     "ur": {
         "101628": "تبوک",  # Tabuk: GeoNames had ", Saudi Arabia" after it
@@ -975,6 +1137,9 @@ NAME_DROPS = {
         "1274468": "Chetwayi: the label is Chavakkad, the municipality beside it",
         "1279681": "Quxu: the label is Gonggar Xoi, a town 11 km away",
         "1857046": "Minoh: the label is Mino, a city in Gifu 153 km away",
+        "3026613": "Charleville-Mezieres: the label is Charleville, one half of it",
+        "3350917": "Cambundi Catembo: the label is half of the name, misspelt",
+        "3645527": "Ciudad Ojeda: the label is Ciudad Urdaneta, not a name of this city",
         "6648023": "Shuifu: the item and its label are Xiangjiaba's, a town 10 km away",
     },
 }

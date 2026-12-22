@@ -285,7 +285,7 @@ id,name
 320392,Burdur
 321025,Bitlis
 321082,Bingöl
-321426,Pergamum
+321426,Bergama
 321836,Batman
 322165,Balıkesir
 322830,Aydın
@@ -638,7 +638,7 @@ id,name
 743882,Kastamonu
 743952,Kars
 744562,Karabük
-745026,Nicea
+745026,İznik
 745028,Izmit
 745044,Istanbul
 746425,Gümüşhane
@@ -1635,7 +1635,7 @@ id,name
 1786657,Yinchuan
 1787824,Tongshan
 1788852,Xining
-1790587,Xiangfan
+1790587,Xiangyang
 1790630,Xian
 1790645,Xiamen
 1790923,Wuxi
@@ -1891,7 +1891,7 @@ id,name
 2216645,Hun
 2217362,Gharyan
 2218478,Brak
-2218840,Beni Ulid
+2218840,Bani Walid
 2218970,Az Zawiyah
 2219235,Ubari
 2219905,Al Khums
@@ -3068,14 +3068,14 @@ id,name
 3435103,Curuzu Cuatia
 3435217,Corrientes
 3435261,Concordia
-3435264,Konsepsi del Uruguay
-3435352,Kolon
+3435264,Concepción del Uruguay
+3435352,Colón
 3435448,Chaskomus
 3435607,Castelar
 3435644,Karmen de Areko
 3435713,Canuelas
 3435810,Campana
-3435963,Kolosel Brandsen
+3435963,Coronel Brandsen
 3436040,Berisso
 3436043,Berazategui
 3436047,Benito Juarez
@@ -3088,10 +3088,10 @@ id,name
 3437063,San Juan Bautista
 3437526,Pilar
 3437547,Pedro Juan Caballero
-3438735,Enkarnasi
+3438735,Encarnación
 3438819,Coronel Oviedo
-3438834,Konsepsi
-3439101,Kota del Este
+3438834,Concepción
+3439101,Ciudad del Este
 3439297,Caazapa
 3439320,Caacupe
 3439389,Asunción
@@ -3139,7 +3139,7 @@ id,name
 3465059,Cubatão
 3465342,Corumbá
 3466537,Caxias do Sul
-3466779,Ular derik
+3466779,Cascavel
 3467747,Campo Grande
 3467865,Campinas
 3469058,Brasília
@@ -3213,7 +3213,7 @@ id,name
 3568312,Artemisa
 3570675,Fort-de-France
 3571824,Nassau
-3572375,Pelabuhan Bebas
+3572375,Freeport
 3573374,The Valley
 3573576,Tunapuna
 3573703,Scarborough
@@ -3507,7 +3507,7 @@ id,name
 3884373,La Serena
 3887127,Iquique
 3893656,Copiapó
-3893894,Konsepsi
+3893894,Concepción
 3894426,Coyhaique
 3895088,Chillán
 3899361,Arica
@@ -3904,7 +3904,7 @@ id,name
 7303419,Yerusalem Timur
 7334948,Sukawati
 7336548,Tambolaka
-7529299,Tubangerya
+7529299,Tuban
 7535637,Avellaneda
 7601921,Desa Baru Zhongxing
 7614200,Bandar Tenggara

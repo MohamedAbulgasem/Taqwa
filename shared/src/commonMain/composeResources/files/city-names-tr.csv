@@ -3,7 +3,7 @@ id,name
 53654,Mogadişu
 54225,Marka
 55671,Kismayo
-56335,Cavcavcal
+56335,Cevher
 57289,Hargeisa
 58933,Garoowe
 59611,Galkayo
@@ -127,7 +127,7 @@ id,name
 148106,Fizuli
 148290,Calilaabad
 148340,Puşkino
-148354,Beylaganlı
+148354,Beylegan
 148445,Astara
 148565,Sirvan
 148619,Ağdam
@@ -236,7 +236,7 @@ id,name
 255274,Pire
 255683,Patras
 256866,Midilli
-258576,Yenişehir
+258576,Larisa
 258620,Izdin
 259289,Korint
 259973,Sakız
@@ -257,7 +257,7 @@ id,name
 276781,Beyrut
 277130,Baalbek
 278832,Nakura
-278913,Nabatiye ve Tahta
+278913,Nabatiye
 280425,Aley
 281133,Gazze
 281146,Beyt Hanun
@@ -314,7 +314,7 @@ id,name
 294778,Herzliya
 294801,Hayfa
 295064,Gedera
-295365,Kurmul City
+295365,Daliyat el-Karmel
 295432,Beyt Şemeş
 295435,Beyt Şe'an
 295514,Bney Brak
@@ -543,7 +543,7 @@ id,name
 518970,Novoçerkassk
 519336,Veliki Novgorod
 520555,Nijni Novgorod
-521118,Tübenkama
+521118,Nijnekamsk
 523392,Nar'yan-Mar
 523523,Nalçık
 523812,Mıytişçi
@@ -583,7 +583,7 @@ id,name
 581049,Arkhangelsk
 584596,Zakatala
 584649,Evlak
-584716,Xanlar
+584716,Göygöl
 584717,Haçmaz
 584791,Ucar
 584871,Terter
@@ -615,7 +615,7 @@ id,name
 588335,Tartu
 588409,Tallinn
 593116,Vilnüs
-593672,Utena ili
+593672,Utena
 593926,Telşiai
 593959,Taurague
 594739,Şiauliai
@@ -693,7 +693,7 @@ id,name
 666767,Slatina
 667268,Sibiu
 667303,Sfântu Gheorghe
-667873,Szatmárnémeti
+667873,Satmar
 668872,Ramnicu Valcea
 668954,Resita
 670474,Ploieşti
@@ -711,7 +711,7 @@ id,name
 680332,Craiova
 680963,Köstence
 681290,Kaloşvar
-682321,Boğazköy
+682321,Cernavodă
 683123,Buzau
 683506,Bükreş
 683844,Brașov
@@ -787,7 +787,7 @@ id,name
 729794,Kırcaali
 730435,Haskovo
 730496,Kazanlık
-730565,Karlıova
+730565,Karlova
 731108,Nevrâkop
 731549,Gabrovo
 732770,Burgaz
@@ -869,7 +869,7 @@ id,name
 783263,Elbasan
 783508,Bulkize
 783926,Zelino
-784097,Vuçitërn
+784097,Vıçıtırın
 784424,Vinica
 784759,Ferizaj
 785058,Veles
@@ -1132,7 +1132,7 @@ id,name
 1217926,Aktaş
 1218667,Mary
 1218987,Halaç
-1219002,Atamurat
+1219002,Kerki
 1219649,Türkmenabat
 1220747,Bokhtar
 1221328,Khorog
@@ -1804,7 +1804,7 @@ id,name
 2315728,Gemena
 2316702,Boma
 2317285,Basankusu
-2317397,Bandundu Bölgesi
+2317397,Bandundu
 2317569,Zungeru
 2318044,Yola
 2318123,Yenagoa
@@ -2134,7 +2134,7 @@ id,name
 2618425,Kopenhag
 2620320,Hillerød
 2624112,Birkerød
-2624341,Ballerup Belediyesi
+2624341,Ballerup
 2624427,Avedøre
 2624652,Århus
 2624886,Aalborg
@@ -2799,7 +2799,7 @@ id,name
 3526617,Xalapa de Enriquez
 3529947,Cuernavaca
 3530580,Ciudad Victoria
-3530597,Ciudad de Mexico
+3530597,Meksiko
 3530870,Chilpancingo
 3531023,Chetumal
 3531732,Campeche
@@ -3182,7 +3182,7 @@ id,name
 4146389,Auburndale
 4146429,Aventura
 4147241,Belle Glade
-4148411,WTA Boca Raton
+4148411,Boca Raton
 4148757,Brandon
 4152772,Dania Beach
 4153071,Deerfield Beach
