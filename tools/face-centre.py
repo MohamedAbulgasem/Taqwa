@@ -144,8 +144,10 @@ IQAMA_WINDOW_HERE = "([COMPLICATION.RANGED_VALUE_MIN] >= %d)" % WINDOW_FROM
 #
 # Always-on every form keeps today's size, for the design's lit share: one size up, a window's brightest
 # minutes lit more of a wrist-down watch than the day's brightest everyday ones (tools/watchface/
-# README.md has the measures). So a short form is two texts, as each arc is two: the larger, out
-# always-on, and one at today's size, out awake.
+# README.md has the measures). So always-on a short form is drawn smaller, about its baseline (smaller()).
+# It stays one text: as two, one for each mode, the sizes lay over each other for half a second at every
+# drop and raise of the wrist, while the runtime fades from one mode to the other (seen on the Moon,
+# emulator-5558).
 WINDOW_LONG = 14
 WINDOW_COUNTS = (("larger", "textLength([COMPLICATION.6.TEXT]) < %d" % WINDOW_LONG),
                  ("today", "textLength([COMPLICATION.6.TEXT]) >= %d" % WINDOW_LONG))
@@ -214,6 +216,11 @@ def attr(name, value):
 
 def variant(alpha, ind):
     return '%s<Variant mode="AMBIENT" target="alpha" value="%d" />\n' % (ind, alpha)
+
+
+def smaller(scale, ind):
+    """A part drawn scale its size always-on, about its pivot."""
+    return "".join('%s<Variant mode="AMBIENT" target="%s" value="%s" />\n' % (ind, t, f(scale)) for t in ("scaleX", "scaleY"))
 
 
 def group(name, body, ind, show=None, angle=None, aod=None):
@@ -287,23 +294,23 @@ def gap(width):
     return run("manrope_light", width / (n * STOP_ADVANCE), CLEAR, literal="." * n)
 
 
-def part_text(box, runs, ind, align="CENTER", aod=None, y=None, ellipsis=False, scale=None, alpha=None):
+def part_text(box, runs, ind, align="CENTER", aod=None, y=None, ellipsis=False, scale=None, aod_scale=None):
     """A PartText of one Text of the runs; box is (x, top, width, height); y its Transform, if it moves;
-    scale how much larger or smaller it is drawn, about its middle and its first run's baseline; alpha
-    its own awake, 0 for a text that is only always-on."""
+    scale how much larger or smaller it is drawn, or aod_scale always-on alone, about its middle and its
+    first run's baseline."""
     bx, top, w, h = box
-    own = ""
-    if scale is not None:
-        own = ' pivotX="0.5" pivotY="%s"' % f(round((h / 2 + baseline_below_middle(runs)[0]) / h, 4))
-    if alpha is not None:
-        own += ' alpha="%d"' % alpha
-    out = '%s<PartText x="%d" y="%d" width="%d" height="%d"%s>\n' % (ind, bx, top, w, h, own)
+    pivot = ""
+    if scale is not None or aod_scale is not None:
+        pivot = ' pivotX="0.5" pivotY="%s"' % f(round((h / 2 + baseline_below_middle(runs)[0]) / h, 4))
+    out = '%s<PartText x="%d" y="%d" width="%d" height="%d"%s>\n' % (ind, bx, top, w, h, pivot)
     if y is not None:
         out += '%s    <Transform target="y" %s />\n' % (ind, attr("value", y))
     if scale is not None:
         out += "".join('%s    <Transform target="%s" %s />\n' % (ind, t, attr("value", scale)) for t in ("scaleX", "scaleY"))
     if aod is not None:
         out += variant(aod, ind + "    ")
+    if aod_scale is not None:
+        out += smaller(aod_scale, ind + "    ")
     out += '%s    <Text align="%s"%s>\n' % (ind, align, ' ellipsis="TRUE"' if ellipsis else '')
     out += "".join("%s        %s\n" % (ind, r[2]) for r in runs)
     return out + "%s    </Text>\n%s</PartText>\n" % (ind, ind)
@@ -635,11 +642,12 @@ def dates(ind):
 
 def countdown(ind):
     i1, i2, i3 = ind + "    ", ind + "        ", ind + "            "
+    today_to_larger = {rtl: CENTRE_LINE_FONT["count"][rtl][1] / CENTRE_LINE_FONT["minutes"][rtl][1] for rtl in (False, True)}
 
-    def line(name, rtl, j, aod, scale=None, alpha=None, **own):
+    def line(name, rtl, j, aod, scale=None, aod_scale=None, **own):
         r, tops, h = centre_line(name, rtl, **own)
         return part_text((LINE_BOX[0], tops[("ring", False)], LINE_BOX[1], h), [r], j, aod=aod, y=follow(tops), ellipsis=True,
-                         scale=scale, alpha=alpha)
+                         scale=scale, aod_scale=aod_scale)
 
     out = "%s<!-- the countdown, \"in 1 h 12 min\", in mist; 85%% always-on -->\n" % i1
     for rtl in (False, True):
@@ -655,9 +663,8 @@ def countdown(ind):
         way = "rtl" if rtl else "ltr"
         body = line("phrase", rtl, i2, A_LABEL, scale=phrase_scale(rtl))
         for name, test in WINDOW_COUNTS:
-            larger = name == "larger"
-            part = line("minutes", rtl, i3, 0) if larger else ""
-            part += line("count", rtl, i3, INK_TO_MIST, colour="#FF" + INK, alpha=0 if larger else None)
+            part = (line("minutes", rtl, i3, INK_TO_MIST, aod_scale=today_to_larger[rtl]) if name == "larger" else
+                    line("count", rtl, i3, INK_TO_MIST, colour="#FF" + INK))
             body += group("iqama_count_%s_%s" % (way, name), part, i2, show=test)
         out += group("iqama_" + way, body, i1, show="%s && %s" % (RTL if rtl else "!" + RTL, IQAMA_WINDOW))
     return condition("hasCentre", HAS_CENTRE, out, ind)

@@ -369,10 +369,10 @@ def value(expression, sources):
     return out()
 
 
-class Drawn(collections.namedtuple("Drawn", "part alpha angle groups sources")):
+class Drawn(collections.namedtuple("Drawn", "part alpha angle groups sources ambient")):
     """One part of the face that shows at a moment: its element, how lit it is (its alpha times its
     Groups', 0 to 1), how far its Groups turn it together and which they are, each by its name with
-    its own turn (degrees), and what its expressions read."""
+    its own turn (degrees), what its expressions read, and whether the watch is always-on."""
 
     def get(self, target, element=None):
         """target of the part (or of an element inside it) at this moment: its Transform's value where it has one."""
@@ -388,9 +388,15 @@ class Drawn(collections.namedtuple("Drawn", "part alpha angle groups sources")):
         return [value(p, self.sources) for p in self.reads()]
 
     def scale(self):
-        """How much larger or smaller the part is drawn than it is written, the same both ways."""
-        across, down = (self.get(t) if any(m.get("target") == t for m in self.part.findall("Transform")) else 1.0
-                        for t in ("scaleX", "scaleY"))
+        """How much larger or smaller the part is drawn than it is written, the same both ways: as its
+        Transforms say, or always-on its AMBIENT Variants."""
+        def way(target):
+            moved, aod = ([e.get("value") for e in self.part.findall(tag) if e.get("target") == target] for tag in ("Transform", "Variant"))
+            if moved and aod:
+                raise ValueError("a Transform and a Variant both set %s" % target)
+            return float(aod[0]) if self.ambient and aod else self.get(target) if moved else 1.0
+
+        across, down = way("scaleX"), way("scaleY")
         if across != down:
             raise ValueError("a part scaled %g across and %g down" % (across, down))
         return across
@@ -450,7 +456,7 @@ def drawn(sources, ambient=False, path=D.FC.FACE_XML):
                     turns = [float(value(t.get("value"), names)) for t in child.findall("Transform") if t.get("target") == "angle"]
                     walk(child, lit, angle + sum(turns), dict(groups, **{child.get("name"): sum(turns)}), names)
                 else:
-                    out.append(Drawn(child, lit, angle, groups, names))
+                    out.append(Drawn(child, lit, angle, groups, names, ambient))
 
     walk(ET.parse(path).getroot().find("Scene"), 1.0, 0.0, {}, sources)
     return out
@@ -632,7 +638,21 @@ class TheWindowsLines(unittest.TestCase):
             for words in ("in 6 min", "in 30 min", SOON):
                 with self.subTest(words=words, **case):
                     (count,) = reading(drawn(moment(iqama=10, count=words, **case), ambient), COUNT)
-                    self.assertEqual((count.font()[0], count.font()[1]), today[:2])
+                    self.assertEqual(count.font()[0], today[0])
+                    self.assertAlmostEqual(count.font()[1], today[1], delta=0.02)
+
+    def test_the_countdown_is_the_same_one_text_awake_and_always_on(self):
+        # The runtime takes most parts from one mode's level to the other's over half a second. Two texts,
+        # a size for each mode, lay over each other for that long at every drop and raise of the wrist
+        # (seen on the Moon, emulator-5558). One text that is drawn smaller always-on cannot.
+        for case, ambient in everywhere():
+            if ambient:
+                continue
+            for words in ("in 6 min", SOON):
+                with self.subTest(words=words, **case):
+                    awake, always_on = ([ET.tostring(p.part) for p in reading(drawn(moment(iqama=10, count=words, **case), mode), COUNT)]
+                                        for mode in (False, True))
+                    self.assertEqual(awake, always_on)
 
     def test_on_the_centre_the_phrase_is_the_labels_font_on_the_prayer_lines_own_baseline(self):
         for case, ambient in everywhere(CENTRE):
@@ -675,7 +695,7 @@ class TheWindowsLines(unittest.TestCase):
             for words in ("in 6 min", SOON):
                 with self.subTest(ambient=ambient, words=words, **case):
                     (count,) = reading(drawn(moment(iqama=10, count=words, **case), ambient), COUNT)
-                    self.assertEqual(count.baseline(), today.baseline())
+                    self.assertAlmostEqual(count.baseline(), today.baseline(), delta=0.1)
                     family, size, _, _ = count.font()
                     self.assertGreaterEqual(float(count.part.get("height")), D.FC.baseline_below_middle([(family, size)])[1])
                     self.assertEqual((count.part.get("x"), count.part.get("width")), (today.part.get("x"), today.part.get("width")))
@@ -686,7 +706,7 @@ class TheWindowsLines(unittest.TestCase):
         # "بعد 6 د" lost it in boxes of 64, 66 ... 86 px, and in none of 65, 67 ... 87 (seen on
         # emulator-5558).
         for case, ambient in everywhere(CENTRE):
-            if ambient:   # there it is the everyday countdown's size, in its box, which loses nothing
+            if ambient:   # the same text, drawn smaller
                 continue
             with self.subTest(**case):
                 (count,) = reading(drawn(moment(iqama=10, count="in 6 min", **case)), COUNT)
@@ -787,14 +807,16 @@ class TheMoonsBezel(unittest.TestCase):
     def test_the_windows_countdown_is_further_in_than_the_everyday_one_on_one_baseline_at_both_sizes(self):
         def baseline(rtl, digits, ambient, **more):
             (count,) = reading(drawn(moment("moon", rtl, digits, **more), ambient), COUNT)
-            (curve,) = count.part.iter("TextCircular")
-            return round(float(curve.get("width")) / 2 - MF.M.LIFT * count.font()[1], 2)
+            (curve,), (font,) = count.part.iter("TextCircular"), count.part.iter("Font")
+            written = float(curve.get("width")) / 2 - MF.M.LIFT * float(font.get("size"))   # px out, at twelve
+            pivot = 225 - 450 * float(count.part.get("pivotY", 0.5))
+            return round(pivot + count.scale() * (written - pivot), 1)
 
         for (rtl, digits), ambient in itertools.product(WRITING, (False, True)):
             with self.subTest(rtl=rtl, digits=digits, ambient=ambient):
                 window = {baseline(rtl, digits, ambient, iqama=10, count=words) for words in ("in 6 min", SOON)}
-                self.assertEqual(window, {round((46.5 if rtl else 50) * K, 2)})
-                self.assertEqual(baseline(rtl, digits, ambient), round(52.5 * K, 2))
+                self.assertEqual(window, {round((46.5 if rtl else 50) * K, 1)})
+                self.assertEqual(baseline(rtl, digits, ambient), round(52.5 * K, 1))
 
 
 class TheSunsRing(unittest.TestCase):

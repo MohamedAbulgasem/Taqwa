@@ -382,19 +382,21 @@ def font(family, size, colour, template, ind, spacing=None, words="%s"):
 
 
 def circular(origin, r, size, start, end, align, fnt, ind, aod, direction="CLOCKWISE", start_t=None, end_t=None,
-             ellipsis=False, alpha=None):
+             ellipsis=False, aod_scale=None):
     """A PartText the size of the face, its text along a circle about the face's centre, placed in
     the coordinates of the slot whose corner is origin, with its baseline r out. The runtime lays a
     TextCircular's line box with its middle on the circle (as a PartText's on its box's middle), so
     the circle is LIFT of the size further out than the baseline for a text read clockwise over the
     top, whose letters stand outwards, and further in for one read anticlockwise along the bottom,
-    whose letters stand inwards. alpha is its own awake, 0 for a text that is only always-on."""
+    whose letters stand inwards. aod_scale is how much smaller a text over the top is drawn always-on,
+    its circle with it, about its baseline at twelve."""
     ox, oy = origin
+    pivot = '' if aod_scale is None else ' pivotX="0.5" pivotY="%s"' % f((225 - r) / 450)
     r = r + LIFT * size if direction == "CLOCKWISE" else r - LIFT * size
     i1, i2 = ind + "    ", ind + "        "
-    own = '' if alpha is None else ' alpha="%d"' % alpha
-    out = '%s<PartText x="%d" y="%d" width="450" height="450"%s>\n' % (ind, -ox, -oy, own)
+    out = '%s<PartText x="%d" y="%d" width="450" height="450"%s>\n' % (ind, -ox, -oy, pivot)
     out += variant(aod, i1) if aod is not None else ""
+    out += face_centre.smaller(aod_scale, i1) if aod_scale is not None else ""
     out += ('%s<TextCircular centerX="225" centerY="225" width="%s" height="%s" startAngle="%s" endAngle="%s" '
             'direction="%s" align="%s"%s>\n' % (i1, f(2 * r), f(2 * r), f(start), f(end), direction, align,
                                                ' ellipsis="TRUE"' if ellipsis else ''))
@@ -520,12 +522,12 @@ def slot0(ind):
 def slot6(ind):
     window = face_centre.IQAMA_WINDOW
 
-    def countdown(rtl, r, size, colour, aod, alpha=None):
+    def countdown(rtl, r, size, colour, aod, aod_scale=None):
         family = "noto_sans_arabic_subset_v2_semibold" if rtl else "manrope_semibold"
         spacing = None if rtl else track(r, size, 0, TRACK_COUNT)
         return lambda i: circular(SLOT6, r, size, COUNT_ARC[0], COUNT_ARC[1], "CENTER",
                                   lambda j: font(family, size, colour, "[COMPLICATION.6.TEXT]", j, spacing=spacing,
-                                                 words=padded("countdown", rtl)), i, aod, alpha=alpha)
+                                                 words=padded("countdown", rtl)), i, aod, aod_scale=aod_scale)
 
     out = "%s<!-- the Moon's countdown, curved over the top 52.5 units out, in mist; 85%% always-on -->\n" % ind
     out += languages("moon_countdown", *(countdown(rtl, R_COUNT, COUNT_SIZE[rtl], "#FF" + MIST, A_85) for rtl in (False, True)),
@@ -541,13 +543,13 @@ def slot6(ind):
         return lambda i: curved_runs(R_PRAYER + RUN_LIFT[(rtl, "phrase")] * size, [run], i, A_70)
 
     def iqama(rtl):
-        def minutes(size, aod, alpha=None):
-            return countdown(rtl, R_COUNT_IQAMA[rtl], size, "#FF" + INK, aod, alpha=alpha)
+        def minutes(size, **own):
+            return countdown(rtl, R_COUNT_IQAMA[rtl], size, "#FF" + INK, INK_TO_MIST, **own)
 
         def draw(i):
             j = i + "    "
-            drawn = {"larger": minutes(COUNT_LARGER[rtl], 0)(j) + minutes(COUNT_SIZE[rtl], INK_TO_MIST, alpha=0)(j),
-                     "today": minutes(COUNT_SIZE[rtl], INK_TO_MIST)(j)}
+            drawn = {"larger": minutes(COUNT_LARGER[rtl], aod_scale=COUNT_SIZE[rtl] / COUNT_LARGER[rtl])(j),
+                     "today": minutes(COUNT_SIZE[rtl])(j)}
             return phrase(rtl)(i) + "".join(group("moon_iqama_count_%s_%s" % ("rtl" if rtl else "ltr", name), drawn[name], i, show=show)
                                             for name, show in face_centre.WINDOW_COUNTS)
         return draw
