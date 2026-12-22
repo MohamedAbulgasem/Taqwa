@@ -50,7 +50,8 @@ internal object PhoneFeeds {
     /**
      * [feed], an English 24-hour feed, as [phone] writes it, with [city] for its place. Only what
      * the phone writes in its language changes: the names, the clock strings, the countdown, the
-     * spoken words and the five screens' words the Tile and Today read.
+     * spoken words, the five screens' words the Tile and Today read, and the iqama's words where
+     * [feed] has them (`TestFeeds.withIqama`).
      */
     fun localised(feed: WatchFeed, phone: Phone, city: String = feed.place.city): WatchFeed {
         check(!feed.ui.twelveHour && feed.ui.language == "en") { "localised starts from an English 24-hour feed" }
@@ -107,6 +108,7 @@ internal object PhoneFeeds {
                     rowNext = strings.getValue("prayer_a11y_prayer_next"),
                 ),
                 latinScript = latin,
+                iqama = feed.ui.iqama?.let { PhoneWords.iqama(phone.tag) },
             ),
             days = feed.days.map { day ->
                 val c = day.clock

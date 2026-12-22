@@ -8,6 +8,7 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import world.taqwa.app.watch.WatchIqamaWords
 
 /**
  * The words the Tile's countdown line can say in each of the phone's languages it is measured in
@@ -48,19 +49,43 @@ internal object PhoneWords {
      * reads it.
      */
     fun compact(tag: String): Compact {
+        val field = entry(tag, "COUNTDOWN", "WatchCountdownPhrases")
+        return Compact(field("compactHoursMinutes"), field("compactHours"), field("compactMinutes"))
+    }
+
+    /** [tag]'s words for the time from an adhan to its iqama, as `WatchWords.IQAMA` writes them for the feed of a phone that rings it. */
+    fun iqama(tag: String): WatchIqamaWords {
+        val field = entry(tag, "IQAMA", "WatchIqamaWords")
+        return WatchIqamaWords(
+            label = field("label"),
+            fajr = field("fajr"),
+            dhuhr = field("dhuhr"),
+            asr = field("asr"),
+            maghrib = field("maghrib"),
+            isha = field("isha"),
+            minutes = field("minutes"),
+            spokenIn = field("spokenIn"),
+            spokenSoon = field("spokenSoon"),
+        )
+    }
+
+    /**
+     * [tag]'s entry in the table [table] of `WatchWords.kt`, a [type], as a look-up of its strings by
+     * their names, each empty where the entry has none: a `\$` is a dollar, as Kotlin reads it.
+     */
+    private fun entry(tag: String, table: String, type: String): (String) -> String {
         val name = mapOf(
             "en" to "ENGLISH", "ar" to "ARABIC", "fr" to "FRENCH", "tr" to "TURKISH", "id" to "INDONESIAN", "ur" to "URDU", "bn" to "BENGALI",
             "fa" to "PERSIAN", "ms" to "MALAY", "hi" to "HINDI",
         ).getValue(tag.substringBefore('-'))
         check(watchWords.isFile) { "the phone's watch words are not at ${watchWords.absolutePath}" }
         val text = watchWords.readText()
-        val table = text.substring(text.indexOf("private val COUNTDOWN"), text.indexOf("private val FACE"))
-        val start = table.indexOf("UiLanguage.$name to WatchCountdownPhrases(")
-        check(start >= 0) { "no $name in WatchWords.COUNTDOWN" }
-        val end = table.indexOf("UiLanguage.", start + 1).let { if (it < 0) table.length else it }
-        val block = table.substring(start, end)
-        fun field(key: String) = Regex("""$key = "([^"]*)"""").find(block)?.groupValues?.get(1)?.replace("\\$", "$").orEmpty()
-        return Compact(field("compactHoursMinutes"), field("compactHours"), field("compactMinutes"))
+        val rows = text.substring(text.indexOf("private val $table"), text.indexOf("private val FACE"))
+        val start = rows.indexOf("UiLanguage.$name to $type(")
+        check(start >= 0) { "no $name in WatchWords.$table" }
+        val end = rows.indexOf("UiLanguage.", start + 1).let { if (it < 0) rows.length else it }
+        val block = rows.substring(start, end)
+        return { key -> Regex("""$key = "([^"]*)"""").find(block)?.groupValues?.get(1)?.replace("\\$", "$").orEmpty() }
     }
 
     /**

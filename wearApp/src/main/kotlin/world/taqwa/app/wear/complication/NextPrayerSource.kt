@@ -192,6 +192,27 @@ internal fun nextPrayerLongText(fields: NextPrayerFields, feed: WatchFeed, secon
 }
 
 /**
+ * What a screen reader says for [NextPrayerSource] in the window from an adhan to its iqama, all three
+ * types alike, [secondsLeft] being the seconds left to it at the entry's start: the phone's sentence,
+ * `Maghrib iqama in 7 minutes`, the minutes moving as [nextPrayerSaid]'s do. It has no clock time, as
+ * `WatchRules.spokenIqama` says. A feed without the spoken words gives the screen's own, the phrase and
+ * the countdown, `Maghrib iqama, in 7 min`, joined by the phone's comma. There is no form for an API
+ * level below 33: the source has no windows there.
+ */
+internal fun iqamaSaid(window: IqamaFields, feed: WatchFeed, secondsLeft: Long): SpokenLine {
+    val ui = feed.ui
+    val line = SpokenLine(ComplicationFields.spokenSeparator(ui))
+    val words = ui.iqama
+    val spoken = ui.spoken?.takeIf { it.hours.isNotEmpty() && it.minutes.isNotEmpty() }
+    if (words != null && spoken != null) {
+        return line.moving(CountdownExpression.iqamaSpoken(words, spoken, ui.digitZero, window.name, window.iqamaAt, secondsLeft), window.spoken)
+    }
+    return line
+        .words(window.name)
+        .moving(CountdownExpression.iqamaCountdown(ui.countdown, ui.digitZero, window.iqamaAt, secondsLeft), window.countdown)
+}
+
+/**
  * What the picker's preview of the next prayer shows in a long text, what its ring and long text
  * say, and what its short text says ([prayerSaid], the prayer and its time at every level).
  */

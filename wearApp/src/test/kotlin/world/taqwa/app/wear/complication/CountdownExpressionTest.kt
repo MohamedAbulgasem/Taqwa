@@ -7,6 +7,7 @@ import world.taqwa.app.watch.WatchFeed
 import world.taqwa.app.watch.WatchRules
 import world.taqwa.app.wear.TestFeeds
 import world.taqwa.app.wear.TestFeeds.at
+import world.taqwa.app.wear.tile.PhoneFeeds
 
 /**
  * The countdown and the ring as the watch's system evaluates them, read back with
@@ -238,6 +239,212 @@ class CountdownExpressionTest {
             // At the period's end it reaches the range's own end exactly, never a hair past it.
             assertEquals(next.dialEnd, DynamicEvaluator(next.endAt).float(ring), 0f, "at the end of the period at $now")
         }
+    }
+
+    // ---- From an adhan to its iqama
+
+    /** The sample from phones that ring the iqama, one in each digit set the phone writes: Western, Arabic-Indic, extended Arabic-Indic and Bengali. */
+    private val reminded = listOf("en", "ar-SA", "ur-PK", "bn-BD").map { tag ->
+        PhoneFeeds.localised(TestFeeds.withIqama(feed), PhoneFeeds.Phone(tag, twelveHour = false))
+    }
+
+    @Test
+    fun theDrainRunsBackFromTheIqamaToTheAdhan() {
+        // Asr's window on the Sunday, 16:10 to 16:20: 217 to 227 minutes after the dial's Dhuhr, each
+        // raised by 10,000. The ring is whole at the adhan and gone at the iqama, to the bit at both.
+        val adhan = at(0, 16, 10)
+        val iqama = at(0, 16, 20)
+        val drain = CountdownExpression.drain(adhan, iqama, at(0, 12, 33)).toDynamicFloatProto()
+
+        fun drainAt(now: Long, millis: Int = 0) = DynamicEvaluator(now, millis).float(drain)
+
+        assertEquals(10_227f, drainAt(adhan), 0f)
+        assertEquals(10_224f, drainAt(at(0, 16, 13)), 1e-3f)
+        assertEquals(10_222f, drainAt(at(0, 16, 15)), 1e-3f)
+        assertEquals(10_217f + 1f / 60f, drainAt(iqama - 1), 1e-3f)
+        assertEquals(10_217f, drainAt(iqama), 0f)
+        // Counted in whole seconds, as the rules do, whatever the milliseconds of the clock.
+        assertEquals(10_227f, drainAt(adhan, millis = 999), 0f)
+        assertEquals(drainAt(at(0, 16, 13)), drainAt(at(0, 16, 13), millis = 999), 0f)
+        // Held to the window on either side, so that a stale or an early evaluation draws an empty
+        // ring or a whole one, and never a value outside the complication's range.
+        assertEquals(10_227f, drainAt(adhan - 3_600), 0f)
+        assertEquals(10_217f, drainAt(iqama + 3_600), 0f)
+    }
+
+    @Test
+    fun theDrainBeginsAndEndsAtItsRangesOwnEndsToTheBit() {
+        // The range's ends are worked out by the app and the value by the watch's system: a hair apart,
+        // and the value would be outside its range at the adhan. Every gap the phone offers, and two
+        // that are no whole number of minutes, where the order the numbers are added in shows; for an
+        // adhan at every second of a minute from the dial's Dhuhr, on both sides of it.
+        val dhuhr = at(1, 12, 33)
+        for (gap in listOf(300L, 600L, 900L, 1_200L, 1_500L, 1_800L, 437L, 1_019L)) {
+            for (adhan in (dhuhr - 12 * 3_600L until dhuhr - 12 * 3_600L + 60) + (dhuhr + 6 * 3_600L until dhuhr + 6 * 3_600L + 60)) {
+                val iqama = adhan + gap
+                val window = checkNotNull(ComplicationFields.iqama(reminded[0], at(0, 16, 10))).copy(adhanAt = adhan, iqamaAt = iqama, dhuhrAt = dhuhr)
+                val drain = CountdownExpression.drain(adhan, iqama, dhuhr).toDynamicFloatProto()
+
+                assertEquals(window.rangeEnd, DynamicEvaluator(adhan).float(drain), 0f, "$gap seconds from $adhan")
+                assertEquals(window.rangeStart, DynamicEvaluator(iqama).float(drain), 0f, "$gap seconds from $adhan")
+            }
+        }
+    }
+
+    @Test
+    fun theDrainIsTheRulesOwnShareAtEverySecondOfEveryWindow() {
+        val feed = reminded[0]
+        // Nine of them: the plan's first period is the night, whose own iqama went by before midnight.
+        val windows = ComplicationTimelines.nextPrayer(feed, at(0, 0, 30)).mapNotNull { step -> step.fields?.iqama }
+        assertEquals(9, windows.size)
+        for (window in windows) {
+            val drain = CountdownExpression.drain(window.adhanAt, window.iqamaAt, window.dhuhrAt).toDynamicFloatProto()
+            for (now in window.adhanAt until window.iqamaAt) {
+                val fields = checkNotNull(ComplicationFields.iqama(feed, now))
+                for (millis in listOf(0, 200, 999)) {
+                    val value = DynamicEvaluator(now, millis).float(drain)
+                    assertTrue(value in fields.rangeStart..fields.rangeEnd, "$value at $now")
+                    // A Float this far up is good to a sixteenth of a second, and so is the range.
+                    assertEquals(fields.rangeNow, value, 2e-3f, "${window.title} at $now, $millis ms in")
+                    assertEquals(fields.left, (value - fields.rangeStart) / (fields.rangeEnd - fields.rangeStart), 4e-4f, "${window.title} at $now")
+                }
+            }
+        }
+    }
+
+    @Test
+    fun theMinutesToAnIqamaReadAsTheRulesDoAtEverySecond() {
+        // Every gap the phone offers, in each digit set, second by second, and two gaps longer than it
+        // offers: the slot has room for the minutes alone, so 75 of them are 75 and not an hour and 15.
+        assertEquals(listOf('0', '٠', '۰', '০'), reminded.map { it.ui.digitZero })
+        for (feed in reminded) {
+            val pattern = checkNotNull(feed.ui.iqama).minutes
+            for (gap in listOf(5, 10, 15, 20, 25, 30, 45, 75)) {
+                val iqama = at(0, 12, 0)
+                val minutes = CountdownExpression.minutes(pattern, feed.ui.digitZero, iqama, minutes(gap)).toDynamicStringProto()
+                for (left in 0L..minutes(gap)) {
+                    for (millis in listOf(0, 200, 999)) {
+                        assertEquals(
+                            WatchRules.iqamaMinutes(feed, left),
+                            DynamicEvaluator(iqama - left, millis).string(minutes),
+                            "${feed.ui.language}, $gap minutes, $left s left, $millis ms in",
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    @Test
+    fun theCountdownToAnIqamaReadsAsTheRulesDoAtEverySecond() {
+        // The long text's: "in 7 min", and "in under a minute" in the last. A window that reaches an
+        // hour, longer than the phone offers, says its hours as every countdown does.
+        for (feed in reminded) {
+            for (gap in listOf(5, 10, 15, 20, 25, 30, 58, 59, 60, 75)) {
+                val iqama = at(0, 12, 0)
+                val countdown = CountdownExpression.iqamaCountdown(feed.ui.countdown, feed.ui.digitZero, iqama, minutes(gap)).toDynamicStringProto()
+                // From a minute before the adhan, for a system that evaluates early, to a minute past the iqama.
+                for (left in -60L..minutes(gap) + 60) {
+                    for (millis in listOf(0, 200, 999)) {
+                        assertEquals(
+                            WatchRules.countdown(feed, left),
+                            DynamicEvaluator(iqama - left, millis).string(countdown),
+                            "${feed.ui.language}, $gap minutes, $left s left, $millis ms in",
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    @Test
+    fun theMinutesToAnIqamaNeverSayNought() {
+        val iqama = at(0, 16, 20)
+        for ((feed, one) in reminded.zip(listOf("1 min", "١ د", "۱ منٹ", "১মিঃ"))) {
+            val minutes = CountdownExpression.minutes(checkNotNull(feed.ui.iqama).minutes, feed.ui.digitZero, iqama, minutes(10)).toDynamicStringProto()
+
+            // The last whole minute, the last seconds, the iqama's own and after it.
+            for (left in listOf(60L, 59L, 1L, 0L, -1L, -86_400L)) {
+                assertEquals(one, DynamicEvaluator(iqama - left).string(minutes), "${feed.ui.language}, $left s left")
+            }
+        }
+    }
+
+    @Test
+    fun aClockAMinuteEarlyStillReadsRightAtTheStartOfAWindow() {
+        // As at the start of a period: a system that evaluates the entry a little before the adhan has
+        // up to a minute more to count than the window is long, and must not run out of digits. From
+        // nine minutes that minute is the first of two digits, and from 29 the tens go on to 3.
+        for (feed in reminded) {
+            for (gap in listOf(5, 9, 10, 29, 30)) {
+                val minutes = CountdownExpression.minutes(checkNotNull(feed.ui.iqama).minutes, feed.ui.digitZero, at(0, 12, 0), minutes(gap))
+                    .toDynamicStringProto()
+                for (left in minutes(gap)..minutes(gap) + 60) {
+                    assertEquals(WatchRules.iqamaMinutes(feed, left), DynamicEvaluator(at(0, 12, 0) - left).string(minutes), "$gap minutes, $left s left")
+                }
+            }
+        }
+    }
+
+    @Test
+    fun aWindowOfAHundredMinutesOrMoreIsHeldToNinetyNine() {
+        // The phone offers half an hour at the most. A number has two digits here, as the hours of a
+        // broken feed's countdown do, so what cannot be written is told as 99, in the feed's digits.
+        for (feed in reminded) {
+            val minutes = CountdownExpression.minutes(checkNotNull(feed.ui.iqama).minutes, feed.ui.digitZero, at(0, 12, 0), minutes(150))
+                .toDynamicStringProto()
+            for ((left, shown) in listOf(150 to 99, 120 to 99, 100 to 99, 99 to 99, 98 to 98, 10 to 10, 9 to 9)) {
+                assertEquals(WatchRules.iqamaMinutes(feed, minutes(shown)), DynamicEvaluator(at(0, 12, 0) - minutes(left)).string(minutes), "$left minutes left")
+            }
+        }
+    }
+
+    @Test
+    fun aWindowRunsAcrossMidnightWithNoJump() {
+        // Isha at 23:55 and its iqama at 00:05 (Review Focus 1). The dial's Dhuhr turns with the date,
+        // so the range is other numbers after midnight, and the entry another: the share left and the
+        // minutes run on from one to the other a second at a time.
+        for (localised in reminded) {
+            val feed = TestFeeds.withDay(localised, 1) { day ->
+                val isha = day.midnight + 23 * 3_600L + 55 * 60L
+                day.copy(times = day.times.copy(isha = isha), iqama = day.iqama?.copy(isha = isha + 600))
+            }
+            val steps = ComplicationTimelines.nextPrayer(feed, at(0, 22, 0)).filter { it.fields?.iqama?.adhanAt == at(0, 23, 55) }
+            assertEquals(listOf(300L, 300L), steps.map { it.until - it.from })
+            for (step in steps) {
+                val window = checkNotNull(step.fields?.iqama)
+                val drain = CountdownExpression.drain(window.adhanAt, window.iqamaAt, window.dhuhrAt).toDynamicFloatProto()
+                val minutes = CountdownExpression.minutes(checkNotNull(feed.ui.iqama).minutes, feed.ui.digitZero, window.iqamaAt, window.iqamaAt - step.from)
+                    .toDynamicStringProto()
+                for (now in step.from until step.until) {
+                    val left = at(1, 0, 5) - now
+                    val share = (DynamicEvaluator(now).float(drain) - window.rangeStart) / (window.rangeEnd - window.rangeStart)
+                    assertEquals(left / 600f, share, 2e-4f, "$left s left")
+                    assertEquals(WatchRules.iqamaMinutes(feed, left), DynamicEvaluator(now).string(minutes), "$left s left")
+                }
+            }
+        }
+    }
+
+    @Test
+    fun aWindowCarriesNoHoursItCannotReach() {
+        // A phone that rings the iqama adds up to ten entries to a timeline. An expression holds every
+        // form it could take, so with hours in them a window's two sentences are 7.5 KB in Arabic; the
+        // phone offers half an hour at the most, and without them they are under three.
+        for (feed in reminded) {
+            val ui = feed.ui
+            val words = checkNotNull(ui.iqama)
+            val spoken = checkNotNull(ui.spoken)
+            for (gap in listOf(5, 10, 30)) {
+                val countdown = CountdownExpression.iqamaCountdown(ui.countdown, ui.digitZero, at(0, 12, 0), minutes(gap)).toDynamicStringProto().serializedSize
+                val said = CountdownExpression.iqamaSpoken(words, spoken, ui.digitZero, words.maghrib, at(0, 12, 0), minutes(gap)).toDynamicStringProto().serializedSize
+                val small = CountdownExpression.minutes(words.minutes, ui.digitZero, at(0, 12, 0), minutes(gap)).toDynamicStringProto().serializedSize
+                assertTrue(countdown < 1_300, "${ui.language}: the countdown to an iqama $gap minutes on is $countdown bytes")
+                assertTrue(said < 1_900, "${ui.language}: the spoken one is $said bytes")
+                assertTrue(small < 1_300, "${ui.language}: the minutes alone are $small bytes")
+            }
+        }
+        assertTrue(CountdownExpression.drain(0, 600, 0).toDynamicFloatProto().serializedSize < 300)
     }
 
     @Test
