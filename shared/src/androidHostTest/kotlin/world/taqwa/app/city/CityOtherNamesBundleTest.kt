@@ -32,7 +32,10 @@ class CityOtherNamesBundleTest {
 
     private class Listed(val id: Int, val name: String, val country: String, val row: Int) {
         val folded = CityText.fold(name)
-        override fun toString() = "$name, $country (row $row)"
+
+        /** As [found] writes it. */
+        val place = "$name, $country"
+        override fun toString() = "$place (row $row)"
     }
 
     /** The list, a city's place in it counted from 1: it is sorted by population, the largest first. */
@@ -222,7 +225,8 @@ class CityOtherNamesBundleTest {
 
     /**
      * Where two cities of one country answer to a name, a person who types it may take the wrong one, and its prayer times. So
-     * a name another city of the country is listed under is here only where the city meant is far larger, and each is said.
+     * a name another city of the country is listed under is here only where the city meant is far larger, and each such city
+     * is said.
      */
     @Test
     fun noOtherNameIsAnotherCitysInTheSameCountryUnlessItIsFarLargerAndSaidHere() {
@@ -234,12 +238,38 @@ class CityOtherNamesBundleTest {
                 val city = byId.getValue(other.id)
                 owners[folded(other.typed, other.language)].orEmpty()
                     .filter { it.id != city.id && it.country == city.country }
-                    .filterNot { other.typed in FAR_LARGER_NAMESAKES && it.row >= FAR_LARGER * city.row }
+                    .filterNot { it.isFarSmallerThan(city) }
                     .forEach { unsaid += "$other, for $city, is the listed name of $it: take it out of OTHER_NAMES" }
             }
         }
         assertEquals(emptyList(), unsaid.toList())
     }
+
+    /**
+     * Two cities of one country that share an English name share it in the other languages too, listed there or not. So a name
+     * one of them has here in another language shows both, unless the city meant is far larger, or the name is its alone; and
+     * each such city or name is said.
+     */
+    @Test
+    fun aNameInAnotherLanguageShowsACitysNamesakesInItsCountryUnlessItIsSaidHere() = runTest {
+        val byEnglishName = cities.groupBy { it.country to it.folded }
+        val otherEnglishNames = others.filter { it.language == "en" }.groupBy({ it.id }, { CityText.fold(it.typed) })
+        val unsaid = ArrayList<String>()
+        for (other in others.filter { it.language != "en" }) {
+            val city = byId.getValue(other.id)
+            val namesakes = (listOf(city.folded) + otherEnglishNames[city.id].orEmpty())
+                .flatMap { byEnglishName[city.country to it].orEmpty() }.filter { it.id != city.id }.toSet()
+            if (namesakes.isEmpty() || other.typed in ITS_ALONE) continue
+            repo.setLanguage(other.language)
+            val shown = repo.search(other.typed).mapTo(HashSet()) { it.id }
+            namesakes.filterNot { it.id in shown }
+                .filterNot { it.isFarSmallerThan(city) }
+                .forEach { unsaid += "$other, for $city, does not show $it: give that one the name too, after its own, in brackets" }
+        }
+        assertEquals(emptyList(), unsaid)
+    }
+
+    private fun Listed.isFarSmallerThan(city: Listed) = city.place in FAR_LARGER_THAN_THEIR_NAMESAKES && row >= FAR_LARGER * city.row
 
     private companion object {
         val LANGUAGES = listOf("en", "ar", "bn", "fa", "fr", "hi", "id", "ms", "tr", "ur")
@@ -247,14 +277,49 @@ class CityOtherNamesBundleTest {
         /** A city is far larger than another when it stands this many times nearer the top of the list. */
         const val FAR_LARGER = 5
 
-        /** The names that a smaller city of the same country is listed under. */
-        val FAR_LARGER_NAMESAKES = setOf(
-            "Baroda", // Vadodara in Gujarat; and a town of Madhya Pradesh.
-            "Bijapur", // Vijayapura in Karnataka; and a town of Chhattisgarh.
-            "Sagar", // Saugor in Madhya Pradesh; and a town of Karnataka.
-            "واشنطن", // Washington, D.C.; and towns of Utah and Illinois.
-            "واشینگتن", // The same in Persian; and the town of Utah.
-            "খড়গপুর", // Kharagpur in West Bengal; and a town of Bihar.
+        /** The cities whose names here a smaller city of their country has too, listed under it or not. */
+        val FAR_LARGER_THAN_THEIR_NAMESAKES = setOf(
+            "Ataşehir, TR", // in Istanbul; and a quarter of İzmir.
+            "Aurangabad, IN", // in Maharashtra; and a town of Bihar.
+            "Aurora, US", // in Colorado; and a town of Ohio. The Aurora of Illinois, half its size, has the names too.
+            "Bilāspur, IN", // in Chhattisgarh; and a town of Uttar Pradesh.
+            "Buffalo, US", // in New York; and a town of Minnesota.
+            "Cleveland, US", // in Ohio; and a town of Tennessee.
+            "Dallas, US", // in Texas; and a town of Oregon.
+            "Depok, ID", // in West Java; and a town by Yogyakarta.
+            "Jacksonville, US", // in Florida; and towns of North Carolina, Arkansas and Illinois.
+            "Jodhpur, IN", // in Rajasthan; and a town of Gujarat.
+            "Kawasaki, JP", // by Tokyo; and a town of Fukuoka.
+            "Kharagpur, IN", // in West Bengal; and a town of Bihar.
+            "Kota, IN", // in Rajasthan; and a town of Chhattisgarh.
+            "Long Beach, US", // in California; and towns of New York and Mississippi.
+            "Louisville, US", // in Kentucky; and a town of Colorado.
+            "Manhattan, US", // in New York; and the town in Kansas.
+            "Münster, DE", // in Westphalia; and Munster in Lower Saxony.
+            "Nagasaki, JP", // and a quarter of Tokyo.
+            "Newark, US", // in New Jersey; and towns of Ohio, California and Delaware.
+            "Newport, GB", // in Wales; and the towns of England.
+            "Portland, US", // in Oregon; and the towns in Maine and Texas.
+            "Rāmpur, IN", // in Uttar Pradesh; and a town 189 km from it, and one of Odisha.
+            "San José, CR", // the capital; and a town of Alajuela.
+            "Saugor, IN", // Sagar in Madhya Pradesh; and a town of Karnataka.
+            "Sendai, JP", // in Miyagi; and a town of Kagoshima.
+            "Srinagar, IN", // in Kashmir; and the town in Uttarakhand.
+            "Udaipur, IN", // in Rajasthan; and a town of that state, and the one in Tripura.
+            "Vadodara, IN", // Baroda in Gujarat; and a town of Madhya Pradesh.
+            "Vijayapura, IN", // Bijapur in Karnataka; and the towns of that name in Karnataka and Chhattisgarh.
+            "Washington, US", // the capital; and towns of Utah and Illinois.
+            "Xi’an, CN", // in Shaanxi; and Shiyan in Hubei, listed in Hindi as Xi’an is often written.
+        )
+
+        /** The names that are one city's alone, though a second row of its country shares its English name. */
+        val ITS_ALONE = setOf(
+            "ساهيوال", "ساهیوال", "সাহিওয়াল", // Sahiwal: the list puts the smaller before the city, 163 km away, so only the city has the name.
+            "سیرام پور", // Serampore in West Bengal; Shrirampur in Maharashtra never went by it.
+            "كاشان", "کاشان", "কাশান", // Kashan, which the list has twice, 2 km apart.
+            "मऊनाथ भंजन", // the full name of Mau in the east of Uttar Pradesh.
+            "مراغة", "مراغہ", // Maragheh in Azerbaijan. The other, a row in Khorasan, is no place that Wikidata knows.
+            "الدندر", // Dinder, which the list has twice, 17 km apart.
         )
 
         /** How many cities the search screen lists: the default of [CityRepository.search]. */
@@ -436,6 +501,34 @@ class CityOtherNamesBundleTest {
                 "بومباي" to "Mumbai, IN",
                 "بطرسبرغ" to "Saint Petersburg, RU",
                 "كولونيا" to "Köln, DE",
+                "برمنغهام" to "Birmingham, GB",
+                "ميلانو" to "Milan, IT",
+                "سول" to "Seoul, KR",
+                "جاكرتا" to "Jakarta, ID",
+                "بروكسيل" to "Brussels, BE",
+                "لوس أنجلس" to "Los Angeles, US",
+                "ميلبورن" to "Melbourne, AU",
+                "أنطاكيا" to "Antakya, TR",
+                "الفحيحيل" to "Al Faḩāḩīl, KW",
+                "بيت حانون" to "Bayt Ḩānūn, PS",
+                "الخرطوم بحري" to "Khartoum North, SD",
+                "كادوقلي" to "Kadugli, SD",
+                "كيسمايو" to "Kismayo, SO",
+                "دكار" to "Dakar, SN",
+                "كربلاء المقدسة" to "Karbala, IQ",
+                "القربوللي" to "Qaşr al Qarabūllī, LY",
+                "محج قلعة" to "Makhachkala, RU",
+                "تفليس" to "Tbilisi, GE",
+                "أبوت آباد" to "Abbottabad, PK",
+                "الله آباد" to "Prayagraj, IN",
+                "سلهت" to "Sylhet, BD",
+                "جوهانسبرج" to "Johannesburg, ZA",
+                "هامبورج" to "Hamburg, DE",
+                "زيوريخ" to "Zürich, CH",
+                "واشنطن العاصمة" to "Washington, US",
+                "تورونتو" to "Toronto, CA",
+                "خميني شهر" to "Khomeynī Shahr, IR",
+                "كهرمان مرعش" to "Kahramanmaraş, TR",
             ),
             "ur-PK" to listOf(
                 "مکہ مکرمہ" to "Makkah, SA",
@@ -452,6 +545,29 @@ class CityOtherNamesBundleTest {
                 "بنارس" to "Varanasi, IN",
                 "بمبئی" to "Mumbai, IN",
                 "رنگون" to "Yangon, MM",
+                "نیو یارک" to "New York City, US",
+                "ٹورنٹو" to "Toronto, CA",
+                "ملبورن" to "Melbourne, AU",
+                "بارسلونا" to "Barcelona, ES",
+                "کنگسٹن" to "Kingston, JM",
+                "پاناما سٹی" to "Panama City, PA",
+                "بینکاک" to "Bangkok, TH",
+                "جکارتا" to "Jakarta, ID",
+                "کٹھمنڈو" to "Kathmandu, NP",
+                "عشق آباد" to "Ashgabat, TM",
+                "مقدیشو" to "Mogadishu, SO",
+                "کوبانی" to "‘Ayn al ‘Arab, SY",
+                "راٹرڈیم" to "Rotterdam, NL",
+                "بڈاپسٹ" to "Budapest, HU",
+                "القطیف" to "Al Qaţīf, SA",
+                "شرم الشیخ" to "Sharm el-Sheikh, EG",
+                "بنی سویف" to "Banī Suwayf, EG",
+                "ماردین" to "Mardin, TR",
+                "کیمبرج" to "Cambridge, GB",
+                "تدمر" to "Tadmur, SY",
+                "سامراء" to "Sāmarrā’, IQ",
+                "گولڈ کوسٹ" to "Gold Coast, AU",
+                "ایسٹ لندن" to "East London, ZA",
             ),
             "fa-IR" to listOf(
                 "مکه مکرمه" to "Makkah, SA",
@@ -464,6 +580,20 @@ class CityOtherNamesBundleTest {
                 "کیف" to "Kyiv, UA",
                 "ونیز" to "Venice, IT",
                 "ژنو" to "Geneva, CH",
+                "روتردام" to "Rotterdam, NL",
+                "برادفورد" to "Bradford, GB",
+                "هولیر" to "Erbil, IQ",
+                "کوبانی" to "‘Ayn al ‘Arab, SY",
+                "پنانگ" to "George Town, MY",
+                "پورت الیزابت" to "Gqeberha, ZA",
+                "بارسلونا" to "Barcelona, ES",
+                "گرنوبل" to "Grenoble, FR",
+                "کازان" to "Kazan, RU",
+                "انطاکیه" to "Antakya, TR",
+                "نواکشوت" to "Nouakchott, MR",
+                "مگادیشو" to "Mogadishu, SO",
+                "واشنگتن دی سی" to "Washington, US",
+                "قرطبه" to "Córdoba, ES",
             ),
             "hi-IN" to listOf(
                 "मुंबई" to "Mumbai, IN",
@@ -477,6 +607,29 @@ class CityOtherNamesBundleTest {
                 "मस्कत" to "Muscat, OM",
                 "येरुशलम" to "Jerusalem, IL",
                 "रंगून" to "Yangon, MM",
+                "मैनचेस्टर" to "Manchester, GB",
+                "एम्स्टर्डम" to "Amsterdam, NL",
+                "टोरंटो" to "Toronto, CA",
+                "नैरोबी" to "Nairobi, KE",
+                "मदुरै" to "Madurai, IN",
+                "देवबंद" to "Deoband, IN",
+                "सैंटियागो" to "Santiago, CL",
+                "उस्मानाबाद" to "Dharashiv, IN",
+                "होशंगाबाद" to "Narmadapuram, IN",
+                "तूतीकोरिन" to "Thoothukudi, IN",
+                "त्रिशूर" to "Thrissur, IN",
+                "बेंगलोर" to "Bengaluru, IN",
+                "थाने" to "Thāne, IN",
+                "चिटगांव" to "Chattogram, BD",
+                "कुमिल्ला" to "Comilla, BD",
+                "मांडले" to "Mandalay, MM",
+                "सिकंदरिया" to "Alexandria, EG",
+                "रामपुर" to "Rāmpur, IN",
+                "ननकाना साहिब" to "Nankana Sahib, PK",
+                "लेगोस" to "Lagos, NG",
+                "सिएटल" to "Seattle, US",
+                "पुदुचेरी" to "Puducherry, IN",
+                "हरात" to "Herāt, AF",
             ),
             "bn-BD" to listOf(
                 "মুম্বাই" to "Mumbai, IN",
@@ -490,6 +643,39 @@ class CityOtherNamesBundleTest {
                 "জিদ্দা" to "Jeddah, SA",
                 "রেঙ্গুন" to "Yangon, MM",
                 "ইস্তানবুল" to "Istanbul, TR",
+                "সান ফ্রান্সিসকো" to "San Francisco, US",
+                "সান্তিয়াগো" to "Santiago, CL",
+                "তাইপে" to "Taipei, TW",
+                "ফ্রাঙ্কফুর্ট" to "Frankfurt am Main, DE",
+                "কোপেনহেগেন" to "Copenhagen, DK",
+                "দারুস সালাম" to "Dar es Salaam, TZ",
+                "ভেলোর" to "Vellore, IN",
+                "গুয়াংজু" to "Guangzhou, CN",
+                "শিয়ান" to "Xi’an, CN",
+                "সাইগন" to "Ho Chi Minh City, VN",
+                "পালমিরা" to "Tadmur, SY",
+                "গোয়াদর" to "Gwadar, PK",
+                "মোরাদাবাদ" to "Morādābād, IN",
+                "সাহারানপুর" to "Sahāranpur, IN",
+                "তিরুপতি" to "Tirupati, IN",
+                "নয়ডা" to "Noida, IN",
+                "মৌলভীবাজার" to "Maulavi Bāzār, BD",
+                "সুনামগঞ্জ" to "Sunāmganj, BD",
+                "পটুয়াখালী" to "Patuakhali, BD",
+                "মানিকগঞ্জ" to "Mānikganj, BD",
+                "পিরোজপুর" to "Pirojpur, BD",
+                "খাগড়াছড়ি" to "Khagrachhari, BD",
+                "রহিম ইয়ার খান" to "Rahim Yar Khan, PK",
+                "মোম্বাসা" to "Mombasa, KE",
+                "পোর্ট এলিজাবেথ" to "Gqeberha, ZA",
+                "নুর-সুলতান" to "Astana, KZ",
+                "স্লাউ" to "Slough, GB",
+                "মন্ট্রিয়াল" to "Montréal, CA",
+                "হ্যামিল্টন" to "Hamilton, CA",
+                "গুড়গাঁও" to "Gurugram, IN",
+                "কালিকট" to "Kozhikode, IN",
+                "হামবুর্গ" to "Hamburg, DE",
+                "রিও ডি জেনেরিও" to "Rio de Janeiro, BR",
             ),
         )
 
@@ -511,8 +697,16 @@ class CityOtherNamesBundleTest {
             ("en" to "Lalitpur") to listOf("Lalitpur, IN", "Pātan, NP"),
             // Tangerang, a city of two million, begins with it.
             ("en" to "Tanger") to listOf("Tangerang, ID", "Tangier, MA"),
+            // Two towns of America are listed in Persian under the very name.
+            ("fa-IR" to "ریدینگ") to listOf("Reading, US", "Reading, US", "Reading, GB"),
             // Hyderabad in India, thirty times the size, has the word in Bengali too.
             ("bn-BD" to "হায়দ্রাবাদ") to listOf("Hyderabad, IN", "Hyderabad, PK"),
+            // Cities of one country whose names are one word in the script, though English writes them apart: all show.
+            ("hi-IN" to "सिकन्दराबाद") to listOf("Secunderabad, IN", "Sikandarābād, IN"),
+            ("ur-PK" to "ردر پور") to listOf("Rudrapur, IN", "Rūdarpur, IN"),
+            ("bn-BD" to "শ্রীরামপুর") to listOf("Shrīrāmpur, IN", "Shrirampur, IN", "Srirāmpur, IN"),
+            ("ar-LY" to "بيتسبرج") to listOf("Pittsburgh, US", "Pittsburg, US", "Pittsburg, US"),
+            ("fa-IR" to "پیتسبرگ") to listOf("Pittsburgh, US", "Pittsburg, US", "Pittsburg, US"),
         )
     }
 }
