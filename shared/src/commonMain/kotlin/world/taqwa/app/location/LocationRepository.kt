@@ -1,5 +1,9 @@
 package world.taqwa.app.location
 
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.datetime.TimeZone
 import world.taqwa.app.city.CityRepository
 import world.taqwa.app.city.FixCities
@@ -54,6 +58,11 @@ class LocationRepository(
         }
     }
 
+    private val _look = MutableStateFlow(LocationLook())
+
+    /** The looks [resolveGpsLocation] makes, for Settings › Location to say what the app is doing (WP75). */
+    internal val look: StateFlow<LocationLook> = _look.asStateFlow()
+
     suspend fun permission(): LocationPermission = provider.permission()
 
     suspend fun requestPermission(): LocationPermission = provider.requestPermission()
@@ -79,9 +88,21 @@ class LocationRepository(
      * fix may be in another country, that country too ([CityRepository.forFix], rulings R256 and
      * R259, the second trust audit's G4 and G5): the engine then holds the day to both.
      */
-    suspend fun resolveGpsLocation(cityRepository: CityRepository): GeoLocation? {
-        val (latitude, longitude) = currentCoordinates() ?: return null
+    suspend fun resolveGpsLocation(cityRepository: CityRepository): GeoLocation? = looking {
+        val (latitude, longitude) = currentCoordinates() ?: return@looking null
         val zoneId = currentZoneId()
-        return gpsLocation(latitude, longitude, zoneId, cityRepository.forFix(latitude, longitude, zoneId))
+        gpsLocation(latitude, longitude, zoneId, cityRepository.forFix(latitude, longitude, zoneId))
+    }
+
+    /** One look, told in [look] from its start to its end, a cancelled or a failed one's too: no ring turns for ever. */
+    private suspend fun looking(find: suspend () -> GeoLocation?): GeoLocation? {
+        var place: GeoLocation? = null
+        _look.update { it.begun() }
+        try {
+            place = find()
+        } finally {
+            _look.update { it.ended(withPlace = place != null) }
+        }
+        return place
     }
 }
