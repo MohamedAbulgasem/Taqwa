@@ -743,6 +743,10 @@ OTHER_NAMES = {
         "106909": ["Dhuba"],  # Duba
         "108617": ["Al Namas"],  # An Nimas
         "109878": ["Al Bukairiyah"],  # Al Bukayrīyah
+        "12495725": ["Bareq"],  # Bariq
+        "100926": ["Umm Lajj"],  # Umluj
+        "13631408": ["Hotat Bani Tamim"],  # Ḥawṭah Banī Tamīm
+        "104578": ["Mahd Al Dhahab"],  # Mahd adh Dhahab
         # The Gulf.
         "292968": ["Abu Dabi"],  # Abu Dhabi
         "292672": ["Ash Shariqah"],  # Sharjah
@@ -760,12 +764,20 @@ OTHER_NAMES = {
         "291061": ["Al Rashidiya"],  # Ar Rāshidīyah
         "8226485": ["Naif"],  # Nāyf
         "8201275": ["Hor Al Anz"],  # Hawr al ‘Anz
+        "12042053": ["Mussafah"],  # Musaffah
+        "11048853": ["Dubai Investment Park"],  # Dubai Investments Park
+        "13118439": ["Lahbab (Lehbab)"],  # Lahbab
+        "292688": ["Al Ruwais", "Al Dhannah"],  # Ar Ruways
+        "292953": ["Al Dhaid"],  # Adh Dhayd
+        "292991": ["Abu Hail"],  # Abū Hayl
         "290030": ["Ad Dawhah"],  # Doha
         "289888": ["Al Rayyan"],  # Ar Rayyān
         "289847": ["Al Daayen"],  # Az̧ Z̧a‘āyin
         "289523": ["Umm Salal Mohammed"],  # Umm Şalāl Muḩammad
         "289962": ["Al Khor"],  # Al Khawr
         "411820": ["Al Sadd"],  # As Sadd
+        "411752": ["As Salatah al Jadidah"],  # As Sulţah al Jadīdah
+        "289698": ["Nuaija"],  # Nu‘ayjah
         "285629": ["Hawally"],  # Ḩawallī
         "285704": ["Salmiyah", "Al Salmiyah"],  # As Sālimīyah
         "285811": ["Fahaheel", "Al Fahaheel"],  # Al Faḩāḩīl
@@ -774,11 +786,13 @@ OTHER_NAMES = {
         "285782": ["Mahboula"],  # Al Mahbūlah
         "412800": ["Sabah Al Salem"],  # Şabāḩ as Sālim
         "285603": ["South Surra"],  # Janūb as Surrah
+        "285856": ["Al Dasma"],  # Ad Dasmah
         "290340": ["Al Manamah", "Manamah"],  # Manama
         "290247": ["Hamad Town"],  # Madīnat Ḩamad
         "385038": ["Riffa", "Al Riffa"],  # Ar Rifā‘
         "290187": ["Madīnat ‘Īsá (Isa Town)"],  # Madīnat ‘Īsá
         "290215": ["Jidhafs"],  # Jidd Ḩafş
+        "290269": ["Dar Kulaib"],  # Dār Kulayb
         "287286": ["Masqat", "Maskat"],  # Muscat
         "288967": ["As Sib", "Al Seeb"],  # Seeb
         "288764": ["Bausher", "Bawshar (Bousher)"],  # Bawshar
@@ -791,7 +805,7 @@ OTHER_NAMES = {
         "79415": ["Hodeidah", "Al Hodeidah"],  # Al Ḩudaydah
         "78754": ["Al Mukalla"],  # Mukalla
         "71334": ["Saadah"],  # Sa'dah
-        "73560": ["Lahj"],  # Laḩij
+        "73560": ["Lahj", "Lahej"],  # Laḩij
         "78751": ["Mokha", "Al Mukha"],  # Mocha
         # Iraq.
         "98182": ["Bagdad"],  # Baghdad
@@ -820,9 +834,16 @@ OTHER_NAMES = {
         "94220": ["Koy Sanjaq", "Koya"],  # Koysinceq
         "445694": ["Akre"],  # 'Ākra
         "96833": ["Khabat"],  # Xebat
-        "92430": ["Qaraqosh"],  # Al-Hamdaniya
+        "92430": ["Qaraqosh", "Bakhdida"],  # Al-Hamdaniya
         "384945": ["Darbandikhan"],  # Derbendîxan
         "448149": ["Shingal"],  # Sinjār
+        "99100": ["Mahmoudiyah"],  # Al Maḩmūdīyah
+        "98622": ["Al Shatrah"],  # Ash Shaţrah
+        "10303650": ["Semel"],  # Simele
+        "99039": ["Al Musayyib"],  # Al-Musayab
+        "99369": ["Al Hartha"],  # Al Hārithah
+        "98459": ["Al Suwaira"],  # Aş Şuwayrah
+        "99759": ["Dujail"],  # Ad Dujayl
         # Syria, Jordan and Lebanon.
         "170063": ["Halab"],  # Aleppo
         "170654": ["Dimashq", "Ash Sham"],  # Damascus: the name Syrians use
@@ -843,14 +864,28 @@ OTHER_NAMES = {
         "170892": ["Daraya"],  # Dārayyā
         "172082": ["Azaz"],  # I‘zāz
         "169304": ["Jableh"],  # Jablah
-        "172408": ["Sweida", "Suweida", "Al Suwayda"],  # As-Suwayda
+        "172408": ["Sweida", "Suweida", "Al Suwayda", "Swaida"],  # As-Suwayda
         "174448": ["Ālbū Kamāl (Abu Kamal)"],  # Ālbū Kamāl
         "173480": ["Al Mayadeen"],  # Al Mayādīn
         "163808": ["Palmyra", "Tadmor"],  # Tadmur
         "172256": ["Kobani", "Kobane", "Ain al Arab"],  # ‘Ayn al ‘Arab
         "174186": ["Efrin"],  # ‘Afrīn
         "171830": ["Banias"],  # Bāniyās
-        "169023": ["Jisr al Shughur"],  # Jisr ash Shughūr
+        "169023": ["Jisr al Shughur", "Jisr al-Shughour"],  # Jisr ash Shughūr
+        "172503": ["Al Safira"],  # As Safīrah
+        "172349": ["Al Tall"],  # At Tall
+        "172946": ["Al Rastan"],  # Ar Rastan
+        "173193": ["Al Nabek"],  # An Nabk
+        "168661": ["Kafr Nabl"],  # Kafranbel
+        "169372": ["Arbin"],  # ‘Irbīn
+        "162627": ["Yabroud"],  # Yabrūd
+        "163779": ["Talbiseh"],  # Tallbīsah
+        "173334": ["Quneitra"],  # Al Qunayţirah
+        "163811": ["Tadef"],  # Tādif
+        "163533": ["Talkalakh"],  # Tallkalakh
+        "170959": ["Da'el"],  # Dā‘il
+        "163476": ["Tell Rifaat"],  # Tall Rif‘at
+        "173322": ["Al Qusair"],  # Al Quşayr
         "250090": ["Az Zarqa", "Al Zarqa"],  # Zarqa
         "7838895": ["Rusaifa", "Ar Rusayfah"],  # Russeifa
         "250336": ["Al Ramtha"],  # Ar Ramthā
@@ -859,11 +894,15 @@ OTHER_NAMES = {
         "250774": ["Al Aqabah"],  # Aqaba
         "250582": ["Al Mafraq"],  # Mafraq
         "248875": ["Jerash"],  # Jarash
-        "250198": ["Al Tafilah"],  # Aţ Ţafīlah
+        "250198": ["Al Tafilah", "Tafileh"],  # Aţ Ţafīlah
         "6946409": ["Kerak", "Al Karak"],  # Karak City
         "246013": ["Wadi al Seer"],  # Wādī as Sīr
         "250799": ["Ajloun"],  # ‘Ajlūn
         "250718": ["Fuheis"],  # Al Fuḩayş
+        "250637": ["Al Jubeiha"],  # Al Jubayhah
+        "250461": ["Quweismeh"],  # Ḩayy al Quwaysimah
+        "250152": ["Aydoun"],  # Aydūn
+        "250267": ["Ghor es-Safi"],  # Safi
         "276781": ["Beyrouth"],  # Beirut
         "266826": ["Trablous"],  # Tripoli
         "268064": ["Sayda", "Sidon (Saida)"],  # Sidon
@@ -873,6 +912,10 @@ OTHER_NAMES = {
         "277130": ["Baalbeck"],  # Baalbek
         "273675": ["Arsal"],  # Aarsâl
         "273203": ["Jbeil"],  # Byblos
+        "268743": ["Ras Beirut"],  # Ra’s Bayrūt
+        "280155": ["Ghaziyeh"],  # Ghazieh
+        "267305": ["Shmustar"],  # Chmistâr
+        "278832": ["An Naqoura"],  # En Nâqoûra
         # Jerusalem, Palestine and Israel.
         "281184": ["Al Quds", "Quds", "Bayt al Maqdis", "Baitul Maqdis", "Baitul Muqaddas", "Jeruzalem"],  # Jerusalem
         "281133": ["Gaza City", "Ghazzah", "Ghaza"],  # Gaza
@@ -895,6 +938,10 @@ OTHER_NAMES = {
         "285111": ["Al Eizariya"],  # Al ‘Ayzarīyah
         "284324": ["Beit Jala"],  # Bayt Jālā
         "281818": ["Shuafat"],  # Shu‘fāţ
+        "284486": ["Ad Dhahiriya", "Al Dahiriya"],  # Az̧ Z̧āhirīyah
+        "284572": ["Qalandia"],  # ‘Aţārūt
+        "283621": ["Idna"],  # Idhnā
+        "6967990": ["Az Zawayda"],  # Az Zuwāydah
         "293397": ["Tel Aviv-Yafo"],  # Tel Aviv
         "294801": ["Hayfa"],  # Haifa
         "293703": ["Rishon LeZion"],  # Rishon LeTsiyyon
@@ -918,6 +965,7 @@ OTHER_NAMES = {
         "294610": ["Kfar Kanna"],  # Kafr Kannā
         "295365": ["Daliyat el Carmel"],  # Daliyat al Karmel
         "293825": ["Kiryat Shmona"],  # Qiryat Shmona
+        "295432": ["Beit Shemesh"],  # Bet Shemesh
         # Egypt.
         "360630": ["Al Qahirah", "El Qahira", "Kairo"],  # Cairo
         "361058": ["Al Iskandariyah", "El Iskandariya"],  # Alexandria
@@ -929,7 +977,7 @@ OTHER_NAMES = {
         "360761": ["El Mansoura", "Al Mansoura"],  # Al Mansurah
         "360829": ["El Mahalla El Kubra"],  # Al Maḩallah al Kubrá
         "359783": ["Asyut", "Assyout"],  # Assiut
-        "361320": ["Faiyum", "Fayoum", "El Fayoum", "Al Fayoum"],  # Al Fayyum
+        "361320": ["Faiyum", "Fayoum", "El Fayoum", "Al Fayoum", "Fayyoum"],  # Al Fayyum
         "360890": ["El Khosous"],  # Al Khuşūş
         "355449": ["Isna"],  # Esna
         "359493": ["Az Zaqaziq", "El Zagazig"],  # Zagazig
@@ -951,7 +999,7 @@ OTHER_NAMES = {
         "361291": ["Al Ghardaqah"],  # Hurghada
         "361546": ["Al Arish", "El Arish"],  # Arīsh
         "354502": ["Kafr El Sheikh"],  # Kafr ash Shaykh
-        "358840": ["Belbeis", "Bilbays"],  # Bilbeis
+        "358840": ["Belbeis", "Bilbays", "Belbis"],  # Bilbeis
         "359280": ["Benha"],  # Banhā
         "355628": ["Edku"],  # Idkū
         "352733": ["Marsa Matrouh", "Matrouh", "Marsá Maţrūḩ (Mersa Matruh)"],  # Marsá Maţrūḩ
@@ -973,6 +1021,20 @@ OTHER_NAMES = {
         "349340": ["Sharm ash Shaykh"],  # Sharm el-Sheikh
         "12640357": ["El Kharga", "Kharga"],  # Al-Khārijah
         "347863": ["Siwa Oasis"],  # Sīwah
+        "360716": ["El Matareya"],  # Al Maţarīyah
+        "362485": ["Abu Kebir"],  # Abū Kabīr
+        "358600": ["Nasser"],  # Būsh
+        "361473": ["El Badrashin"],  # Al Badrashayn
+        "362865": ["Abu El Numrus"],  # Abū an Numrus
+        "356000": ["Hosh Essa"],  # Ḩawsh ‘Īsá
+        "352679": ["Mashtool El Souk"],  # Mashtūl as Sūq
+        "358970": ["Basyoun"],  # Basyūn
+        "353223": ["Madīnat as Sādāt (Sadat City)"],  # Madīnat as Sādāt
+        "362882": ["Abu El Matamir"],  # Abū al Maţāmīr
+        "360464": ["Al Wasta"],  # Al Wāsiţah
+        "361495": ["El Ayyat"],  # Al ‘Ayyāţ
+        "350207": ["Ras Ghareb"],  # Ras Gharib
+        "12640359": ["New Minya"],  # Al-Minyā al-Jadīdah
         # Libya.
         "2210247": ["Tarabulus", "Trablus"],  # Tripoli
         "88319": ["Banghazi", "Bengasi"],  # Benghazi
@@ -996,7 +1058,7 @@ OTHER_NAMES = {
         "88962": ["Kufra", "Al Kufrah"],  # Al Jawf: the oasis people name the city by
         "2218840": ["Beni Walid"],  # Bani Walid
         "2217362": ["Gharian"],  # Gharyan
-        "2208425": ["Zwarah"],  # Zuwarah
+        "2208425": ["Zwarah", "Zuara"],  # Zuwarah
         "2219235": ["Awbari"],  # Ubari
         "2218963": ["Az Zintan", "Al Zintan"],  # Zintan
         "2215210": ["Brega", "Marsa al Brega"],  # Al Burayqah
@@ -1004,7 +1066,12 @@ OTHER_NAMES = {
         "7602388": ["Shahat"],  # Shahhat
         "2208791": ["Yefren"],  # Yafran
         "2216645": ["Houn"],  # Hūn
-        "88380": ["Zueitina"],  # Az Zuwaytīnah
+        "88380": ["Zueitina", "Zuwetina"],  # Az Zuwaytīnah
+        "2219356": ["Suani Ben Adem"],  # As Sawānī
+        "88562": ["El Tag"],  # At Tāj
+        "2218983": ["Al Zahra"],  # Az Zahrā’
+        "2218562": ["Bin Jawad"],  # Bin Jawwād
+        "2213695": ["Garabulli"],  # Qaşr al Qarabūllī
         # Algeria, Tunisia and Mauritania.
         "2507480": ["Alger", "Al Jazair", "El Djazair"],  # Algiers
         "2485926": ["Wahran"],  # Oran
@@ -1019,6 +1086,9 @@ OTHER_NAMES = {
         "2502385": ["Boussaada"],  # Bou Saâda
         "2485801": ["Wargla"],  # Ouargla
         "2478216": ["Tamanrasset"],  # Tamanghasset
+        "2491323": ["Ksar Boukhari"],  # Ksar el Boukhari
+        "2495524": ["El Guerrara"],  # Guerara
+        "2501541": ["Chelghoum Laïd"],  # Chelghoum el Aïd
         "2464470": ["Tounes"],  # Tunis
         "2467454": ["Safaqis"],  # Sfax
         "2464915": ["Soussa"],  # Sousse
@@ -1028,12 +1098,21 @@ OTHER_NAMES = {
         "2473247": ["Ariana"],  # Aryanah
         "2468369": ["Qabis"],  # Gabès
         "7870240": ["Raoued"],  # Rawad
-        "2470384": ["Djerba", "Jerba"],  # Houmt Souk: the island people name its main town by
+        "2470384": ["Djerba", "Jerba", "Houmt El Souk"],  # Houmt Souk: the island people name its main town by
         "2473634": ["Le Kef", "Al Kaf"],  # El Kef
+        "2473164": ["Sidi Hassine"],  # Sīdī Ḥusayn
+        "2472431": ["Ben Guerdane"],  # Ben Gardane
+        "2473499": ["Mohamedia"],  # La Mohammedia
+        "2464168": ["Oued Ellil"],  # Oued Lill
+        "2473483": ["Kalâa Kebira"],  # Kelaa Kebira
+        "2470191": ["Jemmal"],  # Djemmal
+        "2473639": ["Djedeida"],  # Jedeïda
+        "2473481": ["Kalâa Seghira"],  # Kalaa Srira
+        "2471637": ["Dar Chaabane"],  # Dar Chabanne
         # Morocco and the Sahara.
         "2553604": ["Dar el Beida", "Ad Dar al Bayda"],  # Casablanca
         "2548885": ["Fez"],  # Fes
-        "2530335": ["Tanger", "Tanja"],  # Tangier
+        "2530335": ["Tanger", "Tanja", "Tangiers"],  # Tangier
         "2542997": ["Marrakech", "Marrakush"],  # Marrakesh
         "2528910": ["Tetuan"],  # Tétouan
         "2558545": ["Alhucemas"],  # Al Hoceïma
@@ -1042,9 +1121,18 @@ OTHER_NAMES = {
         "2548526": ["Goulimine"],  # Guelmim
         "7280528": ["Rachidia"],  # Errachidia
         "2553455": ["Chaouen"],  # Chefchaouen
-        "2549979": ["El Kelaa des Sraghna", "Kelaat Sraghna"],  # El Kelaa des Srarhna
-        "2548830": ["Fquih Ben Salah", "Al Fqih Ben Salah"],  # Al Fqih Ben Çalah
+        "2549979": ["El Kelaa des Sraghna", "Kelaat Sraghna", "Kalaat Sraghna"],  # El Kelaa des Srarhna
+        "2548830": ["Fquih Ben Salah", "Al Fqih Ben Salah", "Fkih Ben Saleh"],  # Al Fqih Ben Çalah
         "2529649": ["Taroudannt"],  # Taroudant
+        "10920963": ["Sala Al Jadida"],  # Salé Al Jadida
+        "2548880": ["Fes el Bali"],  # Fès al Bali
+        "10374906": ["Dcheira El Jihadia"],  # Dchira El Jihadia
+        "10375044": ["Lqliâa"],  # Lqoliaa
+        "2548818": ["Fnideq"],  # Fnidek
+        "2532412": ["Souk Sebt Ouled Nemma"],  # Souq Sebt Oulad Nemma
+        "2540810": ["Ouazzane"],  # Ouezzane
+        "2555882": ["Beni Ansar"],  # Beni Enzar
+        "2560939": ["Ain Aouda"],  # Ain El Aouda
         "2462881": ["El Aaiun", "Al Ayoun", "Al Uyun"],  # Laayoune
         # Sudan and the Horn.
         "379252": ["Al Khartum", "Khartum"],  # Khartoum
@@ -1060,13 +1148,26 @@ OTHER_NAMES = {
         "380174": ["Ed Damazin", "Al Damazin"],  # Ad-Damazin
         "379303": ["Geneina", "El Geneina", "Al Geneina"],  # Al-Junaynah
         "367644": ["Sennar (Sinnar)"],  # Sennar
-        "379149": ["Al Managil", "El Managil"],  # Al Manāqil
+        "379149": ["Al Managil", "El Managil", "El Manaqil"],  # Al Manāqil
         "378699": ["En Nahud"],  # An Nuhūd
         "380173": ["Ed Damer"],  # Ad-Damir
         "373141": ["Kaduqli"],  # Kadugli
         "380129": ["Ed Dueim"],  # Ad Douiem
         "363417": ["Dunqulah"],  # Dongola
         "367544": ["Sawakin"],  # Suakin
+        "378231": ["Atbarah"],  # Atbara
+        "376450": ["Dalang"],  # Dilling
+        "379427": ["Al Hasahisa"],  # Al Hasaheisa
+        "372527": ["Khashm el Girba"],  # Khashm al Qirbah
+        "373198": ["Kebkabiya"],  # Kabkābīyah
+        "379102": ["Al Muglad"],  # Al Mijlad
+        "378493": ["Er Rahad"],  # Ar Rahad
+        "363533": ["Zalingei"],  # Zalinjay
+        "13132450": ["Al Fao"],  # Al-Fāw
+        "379416": ["El Hawata"],  # Al Ḩawātah
+        "13132451": ["El Geteina"],  # Al-Quṭaynah
+        "12493849": ["Aba Island"],  # Al Jazeera Aba
+        "371870": ["Kuraymah (Karima)"],  # Kuraymah
         "363885": ["Wau (Waw)"],  # Wau
         "53654": ["Muqdisho", "Mogadiscio", "Xamar"],  # Mogadishu
         "64021": ["Boorama"],  # Borama
@@ -1086,11 +1187,14 @@ OTHER_NAMES = {
         "52867": ["Qoryoley"],  # Qoryooley
         "56335": ["Jowhar"],  # Jawhar
         "56399": ["Jamame"],  # Jamaame
-        "65170": ["Bardera", "Bardhere"],  # Baardheere
+        "65170": ["Bardera", "Bardhere", "Bardere"],  # Baardheere
         "62691": ["Erigavo"],  # Ceerigaabo
         "52078": ["Zeila"],  # Saylac
         "63689": ["Bulo Burde"],  # Buulobarde
-        "223817": ["Jibuti", "Jabuuti"],  # Djibouti
+        "63400": ["Cabudwaaq (Abudwak)"],  # Cabudwaaq
+        "56055": ["Ras Kamboni"],  # Kaambooni
+        "223817": ["Jibuti", "Jabuuti", "Djibouti City"],  # Djibouti
+        "225284": ["Ali Sabieh"],  # Ali Sabih
         "343300": ["Asmera"],  # Asmara
         "330546": ["Mitsiwa"],  # Massawa
         "343386": ["Aseb"],  # Assab
@@ -1105,7 +1209,7 @@ OTHER_NAMES = {
         "339666": ["Debre Zeit"],  # Bishoftu
         "334609": ["Hosaena", "Hossana"],  # Hosa’ina
         "335035": ["Harer"],  # Harar
-        "343370": ["Asella"],  # Āsela
+        "343370": ["Asella", "Āsela (Assela)"],  # Āsela
         "7910079": ["Soddo", "Sodo (Wolaita Sodo)"],  # Sodo
         "344420": ["Axum"],  # Aksum
         "326406": ["Woldia"],  # Weldiya
@@ -1113,12 +1217,18 @@ OTHER_NAMES = {
         "338998": ["Dilla"],  # Dīla
         "334227": ["Shire"],  # Inda Silasē
         "335288": ["Ambo"],  # Hāgere Hiywet
+        "326282": ["Werder"],  # Warder
+        "339708": ["Debre Marqos"],  # Debre Mark’os
         "921753": ["Mutsamudu"],  # Moutsamoudou
         # West and East Africa.
         "2427123": ["Njamena"],  # N'Djamena
+        "2435854": ["Bébédjia"],  # Bébédja
+        "2426370": ["Oum Hadjer"],  # Umm Hājar
         "2449067": ["Tombouctou", "Timbuctoo"],  # Timbuktu
         "2458589": ["Jenne"],  # Djenné
+        "2452651": ["Nioro du Sahel"],  # Nioro
         "2246452": ["Ndar"],  # Saint-Louis
+        "2248698": ["Mbacké"],  # Mbaké
         "2411989": ["Serrekunda"],  # Serekunda
         "2325590": ["Osogbo (Oshogbo)"],  # Osogbo
         "2327735": ["Ogbomosho"],  # Ogbomoso
@@ -1162,6 +1272,11 @@ OTHER_NAMES = {
         "120695": ["Ghaemshahr"],  # Qā’em Shahr
         "141679": ["Bandar Anzali"],  # Bandar-e Anzalī
         "141663": ["Bandar Mahshahr"],  # Bandar-e Māhshahr
+        "140380": ["Bojnord"],  # Bojnūrd
+        "112646": ["Torbat-e Heydarieh"],  # Torbat-e Ḩeydarīyeh
+        "135423": ["Shahroud"],  # Shahrud
+        "139223": ["Chalous"],  # Chālūs
+        "124082": ["Miyaneh"],  # Mīāneh
         # Afghanistan.
         "1138958": ["Kabol"],  # Kabul
         "1133616": ["Mazar-i-Sharif", "Mazar Sharif"],  # Mazār-e Sharīf
@@ -1171,10 +1286,18 @@ OTHER_NAMES = {
         "1133453": ["Maimana"],  # Maymana
         "1123004": ["Taluqan"],  # Taloqan
         "1147242": ["Bamiyan"],  # Bāmyān
-        "1130490": ["Pul-i-Khumri", "Pol-e Khomri"],  # Pul-e Khumrī
+        "1130490": ["Pul-i-Khumri", "Pol-e Khomri", "Pul-e Khomri"],  # Pul-e Khumrī
         "1125444": ["Sheberghan"],  # Shibirghān
         "1127110": ["Sar-e Pol"],  # Sar-e Pul
         "1127768": ["Aybak"],  # Aībak
+        "1136575": ["Kholm"],  # Khulm
+        "1141540": ["Grishk", "Girishk"],  # Gereshk
+        "1128265": ["Rostaq"],  # Rustāq
+        "1137079": ["Khanashin"],  # Khān Neshīn
+        "1139085": ["Jorm"],  # Jurm
+        "1142404": ["Islam Qala"],  # Eslam Qaleh
+        "1133574": ["Mihtarlam"],  # Mehtar Lām
+        "1139807": ["Jabal Saraj"],  # Jabal os Saraj
         # Pakistan.
         "1166993": ["Pindi"],  # Rawalpindi
         "1179400": ["Lyallpur"],  # Faisalabad: former name, still used in Punjab
@@ -1192,11 +1315,20 @@ OTHER_NAMES = {
         "1169145": ["Nowshera Virkan"],  # Naushahra Virkan
         "1180983": ["Farooqabad"],  # Chuhar Kana
         "1346926": ["PECHS"],  # Pakistan Employees Cooperative Housing Society
+        "1175892": ["Jhang Sadar"],  # Jhang Sadr
+        "1184845": ["Ahmedpur East", "Ahmedpur Sharqia"],  # Ahmadpur East
+        "1163967": ["Tando Adam Khan"],  # Tando Adam
+        "1174167": ["Khanpur Katora"],  # Khanpur
+        "1163724": ["Taunsa Sharif"],  # Taunsa
+        "11467709": ["Chakswari"],  # Chaksawari
+        "1180825": ["Dhadar"],  # Dadhar
+        "1177446": ["Gawadar"],  # Gwadar
+        "1165789": ["Sehwan Sharif"],  # Sehwan
         # India.
         "1275339": ["Bombay"],  # Mumbai
         "1273294": ["Dilli"],  # Delhi
         "1277333": ["Bangalore"],  # Bengaluru
-        "1279233": ["Amdavad"],  # Ahmedabad
+        "1279233": ["Amdavad", "Ahmadabad"],  # Ahmedabad
         "1264527": ["Madras"],  # Chennai
         "1275004": ["Calcutta"],  # Kolkata
         "1259229": ["Poona"],  # Pune
@@ -1205,7 +1337,7 @@ OTHER_NAMES = {
         "1253573": ["Baroda"],  # Vadodara
         "1261731": ["Nasik"],  # Nashik
         "1272423": ["Dombivli"],  # Dombivali
-        "1253405": ["Banaras", "Benares"],  # Varanasi
+        "1253405": ["Banaras", "Benares", "Benaras"],  # Varanasi
         "1278994": ["Allahabad"],  # Prayagraj
         "1253102": ["Vizag", "Vishakhapatnam"],  # Visakhapatnam
         "1270396": ["Haora"],  # Howrah
@@ -1254,7 +1386,7 @@ OTHER_NAMES = {
         "1270351": ["Hardwar"],  # Haridwar
         "1277799": ["Bahraich"],  # Bahraigh
         "1277820": ["Berhampore"],  # Baharampur
-        "1269910": ["Hooghly"],  # Hugli
+        "1269910": ["Hooghly", "Hugli-Chuchura"],  # Hugli
         "1269723": ["English Bazar"],  # Malda
         "1256237": ["Simla"],  # Shimla
         "1271976": ["Faizabad"],  # Fyzābād
@@ -1275,6 +1407,20 @@ OTHER_NAMES = {
         "1256422": ["Serampore"],  # Shrīrāmpur
         "1277085": ["Baramulla"],  # Bāramūla
         "1255714": ["Sopore"],  # Sopur
+        "1253133": ["Vasai-Virar"],  # Virār
+        "1261162": ["Nabarangpur"],  # Nowrangapur
+        "1275248": ["Borivali"],  # Borivli
+        "1256728": ["Shahjahanpur"],  # Shāhjānpur
+        "1277539": ["Bally"],  # Bāli
+        "1278672": ["Ananthapuram"],  # Anantapur
+        "1263220": ["Midnapore"],  # Medinīpur
+        "1256639": ["Santipur"],  # Shāntipur
+        "1277100": ["Bārākpur (Barrackpore)"],  # Bārākpur
+        "1273467": ["Darjeeling"],  # Dārjiling
+        "1259163": ["Purulia"],  # Puruliya
+        "1261669": ["Nabadwip"],  # Navadwīp
+        "1266436": ["Cooch Behar"],  # Koch Bihār
+        "1275817": ["Bhubaneshwar"],  # Bhubaneswar
         # Bangladesh, Nepal and Sri Lanka.
         "1185241": ["Dacca"],  # Dhaka
         "1205733": ["Chittagong", "Chottogram"],  # Chattogram
@@ -1284,8 +1430,8 @@ OTHER_NAMES = {
         "1336137": ["Barisal"],  # Barishal
         "1185098": ["Tongi"],  # Tungi
         "1337240": ["Chapai Nawabganj"],  # Nawābganj
-        "1195434": ["Noakhali"],  # Maijdi: the district people name the city by
-        "1185166": ["Moulvibazar"],  # Maulavi Bāzār
+        "1195434": ["Noakhali", "Maijdee"],  # Maijdi: the district people name the city by
+        "1185166": ["Moulvibazar", "Maulvi Bazar"],  # Maulavi Bāzār
         "1191368": ["Shariatpur"],  # Pālang
         "1196292": ["Laxmipur"],  # Lakshmīpur
         "1185116": ["Netrokona"],  # Netrakona
@@ -1293,9 +1439,17 @@ OTHER_NAMES = {
         "1185209": ["Hobiganj"],  # Habiganj
         "1185252": ["Khagrachari"],  # Khagrachhari
         "1185207": ["Ishurdi"],  # Ishwardi
+        "1185121": ["Shahjadpur"],  # Shāhzādpur
+        "6414184": ["Fatikchhari"],  # Bibir Hat
+        "1185183": ["Laksam"],  # Lākshām
+        "1185206": ["Jaipurhat"],  # Joypur Hāt
+        "1336134": ["Cox's Bazaar"],  # Cox’s Bāzār
         "1283240": ["Katmandu"],  # Kathmandu
         "1282931": ["Pātan (Lalitpur)"],  # Pātan
+        "1283581": ["Birgunj"],  # Birgañj
         "1238992": ["Sri Jayawardenepura Kotte"],  # Sri Jayewardenepura Kotte
+        "1240935": ["Katunayake"],  # Katunayaka
+        "1225142": ["Valvettithurai"],  # Valvedditturai
         # Indonesia, Malaysia, Brunei and Singapore.
         "1622786": ["Ujung Pandang"],  # Makassar
         "1621177": ["Jogjakarta"],  # Yogyakarta
@@ -1305,9 +1459,10 @@ OTHER_NAMES = {
         "1645528": ["Denpasar (Bali)"],  # Denpasar: the island people name the city by
         "1635882": ["Lombok"],  # Mataram: the island people name the city by
         "1214204": ["Siantar"],  # Pematangsiantar
+        "1214369": ["Padangsidimpuan"],  # Padangsidempuan
         "1734759": ["Melaka"],  # Malacca
         "1735106": ["George Town (Penang)", "George Town (Pulau Pinang)"],  # George Town: the island people name the city by
-        "1732752": ["Johor Baharu"],  # Johor Bahru
+        "1732752": ["Johor Baru", "Johor Baharu"],  # Johor Bahru
         "1736376": ["Kota Baru", "Kota Baharu"],  # Kota Bharu
         "1736309": ["Alor Star"],  # Alor Setar
         "1732905": ["Kelang"],  # Klang
@@ -1315,6 +1470,8 @@ OTHER_NAMES = {
         "10063567": ["Nusajaya"],  # Iskandar Puteri
         "1732676": ["Kuala Kubu Bharu"],  # Kuala Kubu Baharu
         "1732945": ["Cukai (Chukai)"],  # Cukai
+        "1732747": ["Plentong"],  # Pelentong
+        "7795834": ["Selayang Baru Utara (Bandar Baru Selayang)"],  # Selayang Baru Utara
         "1820906": ["BSB"],  # Bandar Seri Begawan
         "1880252": ["Singapura"],  # Singapore
         # The rest of Asia.
@@ -1324,6 +1481,9 @@ OTHER_NAMES = {
         "1295765": ["Akyab"],  # Sittwe
         "1300466": ["Pegu"],  # Bago
         "1328421": ["Bassein"],  # Pathein
+        "1321218": ["Kalay"],  # Kalemyo
+        "1285693": ["Yawnghwe (Nyaungshwe)"],  # Yawnghwe
+        "1316752": ["Kyaukphyu"],  # Kyaukpyu
         "1609350": ["Krung Thep"],  # Bangkok
         "1608529": ["Korat"],  # Nakhon Ratchasima
         "1566083": ["Saigon", "HCMC"],  # Ho Chi Minh City
@@ -1342,6 +1502,7 @@ OTHER_NAMES = {
         "1529484": ["Kumul"],  # Hami
         "1529114": ["Turfan"],  # Turpan
         "2036892": ["Huhhot"],  # Hohhot
+        "1793036": ["Tengzhou"],  # Chengtangcun
         "1821274": ["Macao"],  # Macau
         "1850147": ["Tokio"],  # Tokyo
         "1838524": ["Pusan"],  # Busan
@@ -1366,10 +1527,11 @@ OTHER_NAMES = {
         "1520172": ["Petropavlovsk"],  # Petropavl
         "610612": ["Aqtau"],  # Aktau
         "1518542": ["Taldyqorghan"],  # Taldykorgan
-        "1516589": ["Zhezkazgan"],  # Zhezqazghan
+        "1516589": ["Zhezkazgan", "Jezkazgan"],  # Zhezqazghan
         "1525798": ["Balkhash"],  # Balqash
         "1521368": ["Baikonur (Baykonur)"],  # Baikonur
-        "1519948": ["Kapchagay", "Qonaev"],  # Konayev
+        "1519948": ["Kapchagay", "Qonaev", "Qonayev"],  # Konayev
+        "1519691": ["Sarkand"],  # Sarqant
         "1512569": ["Toshkent"],  # Tashkent
         "1514588": ["Andijan", "Andizhan"],  # Andijon
         "1216265": ["Samarqand"],  # Samarkand
@@ -1395,6 +1557,9 @@ OTHER_NAMES = {
         "1527199": ["Tokmok (Tokmak)"],  # Tokmok
         "1222662": ["Isfana"],  # Razzakov
         "1527719": ["Kyzyl-Kiya"],  # Kyzyl-Kyya
+        "1527513": ["Özgön"],  # Uzgen
+        "1528124": ["Kara-Köl"],  # Kara-Kul’
+        "1527260": ["Tash-Kömür"],  # Tash-Kumyr
         "1514879": ["Khudzhand", "Khojand"],  # Khujand
         "1220747": ["Qurghonteppa", "Kurgan-Tyube"],  # Bokhtar
         "1221194": ["Kulyab"],  # Kŭlob
@@ -1402,30 +1567,42 @@ OTHER_NAMES = {
         "1220798": ["Penjikent"],  # Panjakent
         "1221328": ["Khorog"],  # Khorugh
         "1282601": ["Tursunzade"],  # Tursunzoda
+        "1514883": ["Qayroqqum (Guliston)"],  # Qayroqqum
+        "1220981": ["Mujum"],  # Muchun
+        "1221614": ["Ishkoshim"],  # Ishqoshim
+        "1220571": ["Shahristan"],  # Shahriston
         "162183": ["Aşgabat", "Ashkhabad"],  # Ashgabat
         "1219649": ["Chardzhou", "Charjew", "Turkmenabad"],  # Türkmenabat
         "601734": ["Dashoguz"],  # Daşoguz
         "601594": ["Turkmenbashi"],  # Türkmenbaşy
         "161931": ["Serdar"],  # Gyzylarbat
         "1219002": ["Atamyrat"],  # Kerki
+        "162099": ["Büzmeýin"],  # Abadan
+        "601608": ["Konye-Urgench"],  # Köneürgenç
+        "601432": ["Andalyp"],  # Yylanly
+        "162199": ["Anau"],  # Änew
         # The Caucasus and Russia.
         "587084": ["Bakı"],  # Baku
         "584923": ["Sumqayit", "Sumgait"],  # Sumgayit
         "586523": ["Ganja (Gəncə)"],  # Ganja
-        "585915": ["Xırdalan"],  # Khirdalan
+        "585915": ["Xırdalan", "Khyrdalan"],  # Khirdalan
         "585514": ["Mingəçevir"],  # Mingachevir
         "584649": ["Yevlax"],  # Yevlakh
         "147429": ["Nakhchivan", "Nakhichevan"],  # Naxçıvan
         "147622": ["Lənkəran"],  # Lankaran
-        "585170": ["Şəki"],  # Sheki
+        "585170": ["Şəki", "Sheki (Shaki)"],  # Sheki
         "584717": ["Khachmaz"],  # Xaçmaz
-        "585152": ["Şəmkir"],  # Shamkhir
+        "585152": ["Şəmkir", "Shamkir"],  # Shamkhir
         "587057": ["Bərdə"],  # Barda
         "585156": ["Shamakhi (Şamaxı)"],  # Shamakhi
         "148619": ["Ağdam"],  # Aghdam
         "587384": ["Ağcabədi"],  # Aghjabadi
         "148290": ["Cəlilabad"],  # Jalilabad
         "586427": ["Goychay"],  # Göyçay
+        "148565": ["Shirvan"],  # Şirvan
+        "824003": ["Bakikhanov"],  # Bakıxanov
+        "587078": ["Bilajary"],  # Bilajari
+        "585557": ["Mashtagha"],  # Maştağa
         "611717": ["Tiflis"],  # Tbilisi
         "611847": ["Sukhumi"],  # Sokhumi
         "616052": ["Erevan"],  # Yerevan
@@ -1454,7 +1631,7 @@ OTHER_NAMES = {
         "700569": ["Mykolaiv"],  # Mykolayiv
         "689558": ["Vinnytsia"],  # Vinnytsya
         "702658": ["Lugansk"],  # Luhansk
-        "702320": ["Makeevka"],  # Makiyivka
+        "702320": ["Makeevka", "Makiivka"],  # Makiyivka
         "705812": ["Kropyvnytskyi (Kirovohrad)"],  # Kropyvnytskyi: former name
         "627907": ["Gomel"],  # Homyel'
         "627904": ["Grodno"],  # Hrodna
@@ -1471,6 +1648,7 @@ OTHER_NAMES = {
         "789228": ["Fushë Kosova", "Fushë Kosovë"],  # Kosovo Polje
         "786950": ["Podujevë"],  # Podujeva
         "789996": ["Istog"],  # Istok
+        "788470": ["Llazica"],  # Llazicë
         "3183875": ["Tiranë"],  # Tirana
         "3183719": ["Vlora"],  # Vlorë
         "3184081": ["Shkodra"],  # Shkodër
@@ -1489,6 +1667,7 @@ OTHER_NAMES = {
         "789403": ["Kočani"],  # Kochani
         "791606": ["Dibra"],  # Debar
         "792680": ["Beograd"],  # Belgrade
+        "787607": ["New Belgrade"],  # Novi Beograd
         "727011": ["Sofiya"],  # Sofia
         "725993": ["Veliko Tarnovo"],  # Veliko Tŭrnovo
         "727523": ["Rousse"],  # Ruse
@@ -1500,6 +1679,10 @@ OTHER_NAMES = {
         "255274": ["Pireas"],  # Piraeus
         "400666": ["Rodos"],  # Rhodes
         "2463679": ["Kerkyra"],  # Corfu
+        "8310138": ["Ilioupolis"],  # Ilioúpoli
+        "260172": ["Khalándrion (Chalandri)"],  # Khalándrion
+        "8358544": ["Zografou"],  # Zográfos
+        "265533": ["Egaleo"],  # Aigáleo
         "146268": ["Lefkosia", "Lefkoşa"],  # Nicosia
         "146384": ["Limassol (Lemesos)"],  # Limassol
         "146400": ["Larnaka"],  # Larnaca
@@ -1507,6 +1690,10 @@ OTHER_NAMES = {
         "146412": ["Keryneia", "Girne"],  # Kyrenia
         "146214": ["Pafos"],  # Paphos
         "146286": ["Morphou"],  # Mórfou
+        "146523": ["Lakatamia"],  # Káto Lakatámeia
+        "146796": ["Aradhippou"],  # Aradíppou
+        "146619": ["Aglandjia"],  # Aglantziá
+        "146638": ["Enkomi"],  # Égkomi
         # Germany, Austria and Switzerland.
         "2867714": ["München", "Muenchen"],  # Munich
         "2886242": ["Cologne", "Koeln"],  # Köln
@@ -1554,7 +1741,7 @@ OTHER_NAMES = {
         "2785341": ["Doornik"],  # Tournai
         "2790595": ["Moeskroen"],  # Mouscron
         "2784604": ["Vilvorde"],  # Vilvoorde
-        "2960316": ["Luxemburg", "Lëtzebuerg"],  # Luxembourg
+        "2960316": ["Luxemburg", "Lëtzebuerg", "Luxembourg City"],  # Luxembourg
         # France, Italy, Spain and Portugal.
         "2995469": ["Marseilles"],  # Marseille
         "2996944": ["Lyons"],  # Lyon
@@ -1612,6 +1799,15 @@ OTHER_NAMES = {
         "3598132": ["Ciudad de Guatemala"],  # Guatemala City
         "3576022": ["Saint John’s (St. John's)"],  # Saint John’s
         "3579925": ["St. George's"],  # Saint George's
+        "2394092": ["Godomey"],  # Godomè
+        "2306079": ["Achiaman"],  # Atsiaman
+        "2296606": ["Obuasi"],  # Obuase
+        "2294665": ["Teshie"],  # Teshi Old Town
+        "2298330": ["Madina"],  # Medina Estates
+        "1037390": ["Mozambique (Island of Mozambique)"],  # Mozambique
+        "2441217": ["Matameye"],  # Matamey
+        "2380954": ["Boghé"],  # Bogué
+        "2376115": ["Timbédra"],  # Tembedgha
         # Southern Africa.
         "993800": ["Joburg"],  # Johannesburg
         "3369157": ["Kaapstad"],  # Cape Town
@@ -1893,11 +2089,11 @@ OTHER_NAMES = {
         "6911696": ["الطينطان", "طينطان"],  # Ṭinṭâne
         "2378160": ["مقطع لحجار", "مقطع الحجار"],  # Magṭa‘ Laḥjar
         "2377450": ["انواكشوط"],  # Nouakchott
-        "2595352": ["لكصر"],  # Ksar
+        "2595352": ["لكصر", "Ksar (القصر)"],  # Ksar
         "2375558": ["الزويرات"],  # Zouérat
         "2380817": ["بوكادوم"],  # Bougadoum
         "2376719": ["سيليبابي"],  # Sélibaby
-        "2381291": ["عيون العتروس"],  # Ayoun El Atrous
+        "2381291": ["عيون العتروس", "العيون"],  # Ayoun El Atrous
         "2376189": ["تيكان"],  # Tékane
         "2553604": ["كازابلانكا"],  # Casablanca
         "2542051": ["المحمدية"],  # Mohammedia
@@ -1993,11 +2189,12 @@ OTHER_NAMES = {
         "2340451": ["غومبي"],  # Gombe
         "184622": ["ناكورو"],  # Nakuru
         "198629": ["إلدوريت"],  # Eldoret
-        "2389853": ["بانغي"],  # Bangui
+        "2389853": ["بانغي", "بنغي"],  # Bangui
         "426272": ["غيتيغا"],  # Gitega
         "425378": ["بوجمبورا"],  # Bujumbura
         "232422": ["كامبالا"],  # Kampala
         "2293521": ["Abobo (أبوبو)"],  # Abobo
+        "2285853": ["كوماسي"],  # Koumassi
         "202061": ["كيجالي"],  # Kigali
         "343300": ["أسمرا"],  # Asmara
         "344783": ["أفعبت"],  # Af’abet
@@ -2194,6 +2391,8 @@ OTHER_NAMES = {
         "1258599": ["رامبور"],  # Rāmpur
         "7279746": ["نويدا"],  # Noida
         "1260607": ["بنجيم"],  # Panjim
+        "1270022": ["Hisar (حصار)"],  # Hisar
+        "1271976": ["Fyzābād (فيض آباد)"],  # Fyzābād
         "1185186": ["كوميلا"],  # Comilla
         "1336134": ["كوكس بازار"],  # Cox’s Bāzār
         "1185241": ["داكا"],  # Dhaka
@@ -2287,6 +2486,7 @@ OTHER_NAMES = {
         "611847": ["سوخومي"],  # Sokhumi
         "611717": ["تفليس", "تبيليسي"],  # Tbilisi
         "614455": ["Gori (غوري)"],  # Gori
+        "612366": ["Poti (بوتي)"],  # Poti
         "472045": ["فورونيج"],  # Voronezh
         "498817": ["سان بطرسبرغ", "سان بطرسبورغ", "بطرسبرغ", "سان بطرسبرج", "سانت بطرسبورغ"],  # Saint Petersburg
         "1486209": ["يكاترينبورغ", "إيكاترينبورغ"],  # Yekaterinburg
@@ -2343,15 +2543,17 @@ OTHER_NAMES = {
         "2856883": ["أوسنابروك"],  # Osnabrück
         "2918632": ["غوتنغن"],  # Göttingen
         "2895992": ["إنغولشتات"],  # Ingolstadt
+        "2911293": ["إيمسبوتل"],  # Eimsbüttel
         "2711537": ["يوتوبوري", "جوتنبرج"],  # Gothenburg
         "2686657": ["أوريبرو"],  # Örebro
         "2712414": ["يافله"],  # Gävle
         "2663536": ["فيكخو"],  # Växjö
+        "2666199": ["أبسالة"],  # Uppsala
         "2624652": ["آرهوس"],  # Århus
         "2618425": ["كوبنهاجن"],  # Copenhagen
         "660158": ["إسبو"],  # Espoo
         "2747373": ["دنهاخ"],  # The Hague
-        "2746301": ["تيلبورخ", "تيلبورغ"],  # Tilburg
+        "2746301": ["تيلبورخ", "تيلبورغ", "تلبرغ"],  # Tilburg
         "2745912": ["أوتريخت"],  # Utrecht
         "2755251": ["خرونينغن"],  # Groningen
         "2750053": ["نايميخن (نيميغن)"],  # Nijmegen
@@ -2362,7 +2564,7 @@ OTHER_NAMES = {
         "2756669": ["دوردريخت"],  # Dordrecht
         "2757345": ["دلفت"],  # Delft
         "2744118": ["زاندام"],  # Zaandam
-        "2787149": ["سكاربيك", "سكربيك"],  # Schaerbeek
+        "2787149": ["سكاربيك", "سكربيك", "سخربيك"],  # Schaerbeek
         "2784821": ["فيرفييه"],  # Verviers
         "2791018": ["Molenbeek-Saint-Jean (مولنبيك)", "Molenbeek-Saint-Jean (مولينبيك)"],  # Molenbeek-Saint-Jean
         "2803138": ["أنفرس", "أنتفيرب"],  # Antwerp
@@ -2384,23 +2586,23 @@ OTHER_NAMES = {
         "2637627": ["سلاو"],  # Slough
         "2655524": ["بلاكبيرن", "بلاكبرن"],  # Blackburn
         "2651817": ["كرويدون"],  # Croydon
-        "2639577": ["Reading (ريدينغ)"],  # Reading
+        "2639577": ["Reading (ريدينغ)", "ريدنغ"],  # Reading
         "2655603": ["برمنغهام", "برمنجهام"],  # Birmingham
         "2648579": ["جلاسكو", "جلاسجو"],  # Glasgow
         "2638077": ["شيفيلد"],  # Sheffield
-        "2654675": ["بريستول (برستول)"],  # Bristol
-        "2655613": ["بيركنهيد"],  # Birkenhead
+        "2654675": ["بريستول (برستول)", "بريستول (برستل)"],  # Bristol
+        "2655613": ["بيركنهيد", "بيركينهيد"],  # Birkenhead
         "2641170": ["نوتينغهام"],  # Nottingham
-        "2646003": ["إزلنغتون"],  # Islington
+        "2646003": ["إزلنغتون", "إيزلينغتون"],  # Islington
         "2645425": ["Kingston upon Hull (كينغستون أبون هال)"],  # Kingston upon Hull
-        "2636432": ["سوانسي"],  # Swansea
+        "2636432": ["سوانسي", "سونزي"],  # Swansea
         "2637433": ["ساوثند أون سي"],  # Southend-on-Sea
         "2651347": ["دربي"],  # Derby
         "2637487": ["ساوثامبتون"],  # Southampton
-        "2633691": ["ولفرهامبتون"],  # Wolverhampton
+        "2633691": ["ولفرهامبتون", "ولفرهامبتن"],  # Wolverhampton
         "2643339": ["لوتن (لوتون)"],  # Luton
         "2657832": ["أبيردين"],  # Aberdeen
-        "2634853": ["والسال"],  # Walsall
+        "2634853": ["والسال", "والسول"],  # Walsall
         "2646277": ["إيلفورد", "إلفورد"],  # Ilford
         "2654264": ["بيرنلي"],  # Burnley
         "2647425": ["هارو"],  # Harrow
@@ -2416,6 +2618,8 @@ OTHER_NAMES = {
         "2647632": ["هاليفاكس"],  # Halifax
         "2651286": ["ديوسبري"],  # Dewsbury
         "2638664": ["ساليسبري (سالزبوري)"],  # Salisbury
+        "2639912": ["برسطن"],  # Preston
+        "2641022": ["أولدم"],  # Oldham
         "6362987": ["سبتة"],  # Ceuta
         "2509954": ["فالنسيا"],  # Valencia
         "2512989": ["بالما دي مايوركا"],  # Palma
@@ -2427,11 +2631,14 @@ OTHER_NAMES = {
         "3173435": ["ميلانو"],  # Milan
         "3176219": ["جنوى"],  # Genoa
         "3182164": ["برغامو"],  # Bergamo
+        "2525068": ["قطانية"],  # Catania
         "2964180": ["غالواي"],  # Galway
         "2962943": ["ليمريك"],  # Limerick
+        "6697759": ["جنوب دبلن"],  # South Dublin
         "2993458": ["موناكو"],  # Monaco
         "6691831": ["الفاتيكان"],  # Vatican City
         "706483": ["خاركيف"],  # Kharkiv
+        "709930": ["دنبرو"],  # Dnipro
         "3093133": ["لودز"],  # Łódź
         "618426": ["تشيسيناو"],  # Chisinau
         "786714": ["برشتينا"],  # Pristina
@@ -2444,6 +2651,7 @@ OTHER_NAMES = {
         "3161732": ["بيرغن"],  # Bergen
         "3137115": ["ستافانغر"],  # Stavanger
         "732770": ["بورغاس (بورجاس)"],  # Burgas
+        "732263": ["ديميتروفغراد"],  # Dimitrovgrad
         "2772400": ["لينتس", "لينز"],  # Linz
         "2766824": ["زالتسبورغ"],  # Salzburg
         "255683": ["باتراس"],  # Pátra
@@ -2454,7 +2662,7 @@ OTHER_NAMES = {
         # The Americas, southern Africa and the Pacific.
         "4140963": ["واشنطن", "واشنطن العاصمة", "واشنطن دي سي"],  # Washington
         "5133273": ["كوينز"],  # Queens
-        "5110266": ["برونكس", "البرونكس"],  # The Bronx
+        "5110266": ["برونكس", "البرونكس", "ذا برونكس"],  # The Bronx
         "5139568": ["ستاتن آيلاند", "جزيرة ستاتن"],  # Staten Island
         "5368361": ["لوس أنجلس", "لوس أنجليس"],  # Los Angeles
         "4887398": ["شيكاجو"],  # Chicago
@@ -2468,7 +2676,7 @@ OTHER_NAMES = {
         "5318313": ["توكسون", "توسان"],  # Tucson
         "5417598": ["كولورادو سبرينغز"],  # Colorado Springs
         "4553433": ["تولسا", "تلسا"],  # Tulsa
-        "5037649": ["مينيابوليس"],  # Minneapolis
+        "5037649": ["مينيابوليس", "منيابولس"],  # Minneapolis
         "4335045": ["نيو أورليانز"],  # New Orleans
         "5206379": ["بيتسبرج"],  # Pittsburgh
         "4920423": ["فورت وين"],  # Fort Wayne
@@ -2479,7 +2687,13 @@ OTHER_NAMES = {
         "5383465": ["بيتسبورغ (بيتسبرج)"],  # Pittsburg
         "4995197": ["هامترامك"],  # Hamtramck
         "4277241": ["بيتسبرغ (بيتسبرج)"],  # Pittsburg
+        "4259418": ["إنديانابولس"],  # Indianapolis
+        "4347778": ["بلتيمور"],  # Baltimore
+        "4951305": ["جنوب بوسطن"],  # South Boston
+        "5072006": ["لنكن (لينكون)"],  # Lincoln
+        "4719457": ["بلينو"],  # Plano
         "3530597": ["مكسيكو سيتي"],  # Mexico City
+        "3998655": ["León de los Aldama (ليون)"],  # León de los Aldama
         "3703443": ["بنما", "مدينة بنما"],  # Panama City
         "3489854": ["كينغستون", "كنغستون"],  # Kingston
         "3492908": ["سانتو دومينغو", "سانتو دومينجو"],  # Santo Domingo
@@ -2488,6 +2702,13 @@ OTHER_NAMES = {
         "993800": ["جوهانسبيرغ", "جوهانسبورغ", "جوهانسبرج"],  # Johannesburg
         "1007311": ["دوربان"],  # Durban
         "965301": ["بيترماريتسبورغ"],  # Pietermaritzburg
+        "949880": ["Thembisa (تمبيسا)"],  # Thembisa
+        "1017780": ["بوكسبورغ"],  # Boksburg
+        "940909": ["ويلكوم"],  # Welkom
+        "971421": ["نيوكاسل"],  # Newcastle
+        "986822": ["كروغرسدورب"],  # Krugersdorp
+        "939270": ["وايت بانك"],  # Emalahleni
+        "1016670": ["بوتشابلو"],  # Botshabelo
         "3688689": ["بوجوتا"],  # Bogotá
         "2147714": ["سدني"],  # Sydney
         "2158177": ["ميلبورن"],  # Melbourne
@@ -2517,7 +2738,7 @@ OTHER_NAMES = {
         "2192362": ["كرايستشيرش"],  # Christchurch
         "2179537": ["ولينغتون"],  # Wellington
         "934154": ["بورت لويس"],  # Port Louis
-        "935264": ["Saint-Denis (سان دوني)"],  # Saint-Denis
+        "935264": ["Saint-Denis (سان دوني)", "سان ديني"],  # Saint-Denis
         "934985": ["مباباني"],  # Mbabane
         "921815": ["مامودزو"],  # Mamoudzou
         "3576022": ["سانت جونز"],  # Saint John’s
@@ -2530,6 +2751,8 @@ OTHER_NAMES = {
         "2081986": ["باليكير"],  # Palikir
         "2110394": ["فونافوتي"],  # Funafuti
         "8063361": ["نغيرولمود"],  # Ngerulmud
+        "3860259": ["كوردوبا (قرطبة)"],  # Córdoba
+        "3598132": ["غواتيمالا العاصمة"],  # Guatemala City
     },
     "bn": {
         # Arabia and the Gulf.
@@ -2645,6 +2868,7 @@ OTHER_NAMES = {
         "267008": ["টায়ার"],  # Tyre
         "277130": ["বালবেক"],  # Baalbek
         "278832": ["নাকুরা"],  # En Nâqoûra
+        "273203": ["Byblos (জুবাইল)"],  # Byblos
         # Africa.
         "361320": ["ফাইয়ুম"],  # Al Fayyum
         "361055": ["ইসমাইলিয়া"],  # Ismailia
@@ -2702,13 +2926,19 @@ OTHER_NAMES = {
         "2317765": ["জারিয়া"],  # Zaria
         "993800": ["জোহান্সবার্গ"],  # Johannesburg
         "953781": ["সোয়েটো"],  # Soweto
-        "964420": ["পোর্ট এলিজাবেথ"],  # Gqeberha
+        "964420": ["পোর্ট এলিজাবেথ", "গকেবেরহা"],  # Gqeberha
         "965301": ["পিটারমারিৎজবার্গ"],  # Pietermaritzburg
         "1018725": ["ব্লুমফন্টেইন"],  # Bloemfontein
         "1006984": ["ইস্ট লন্ডন"],  # East London
         "1105777": ["সেঞ্চুরিয়ন"],  # Centurion
         "964349": ["পচেফস্ট্রুম"],  # Potchefstroom
         "990930": ["কিম্বার্লি"],  # Kimberley
+        "944385": ["ভেরেনিজিং"],  # Vereeniging
+        "940909": ["ওয়েলকম"],  # Welkom
+        "971421": ["নিউক্যাসল"],  # Newcastle
+        "958724": ["রাসটেনবার্গ"],  # Rustenburg
+        "1016670": ["বতশাবেলো"],  # Botshabelo
+        "986822": ["ক্রুগার্সডর্প"],  # Krugersdorp
         "2293538": ["আবিদজান"],  # Abidjan
         "2279755": ["ইয়ামুসুক্রো"],  # Yamoussoukro
         "160263": ["দারুস সালাম", "দার-উস-সালাম"],  # Dar es Salaam
@@ -2824,7 +3054,7 @@ OTHER_NAMES = {
         "1513604": ["খিভা"],  # Xiva
         "611717": ["তিবিলিসি", "তিবলিসি"],  # Tbilisi
         "615532": ["বাতুমি"],  # Batumi
-        "162183": ["আশগাবাত"],  # Ashgabat
+        "162183": ["আশগাবাত", "এশকাবাদ"],  # Ashgabat
         "1133616": ["মাজার-ই-শরিফ", "মাজার শরিফ"],  # Mazār-e Sharīf
         "1141269": ["গজনি", "গজনী"],  # Ghazni
         "1147290": ["বলখ", "বালখ"],  # Balkh
@@ -3053,10 +3283,12 @@ OTHER_NAMES = {
         "1181611": ["চামান"],  # Chaman
         "1164216": ["সোয়াবি"],  # Swabi
         "1177446": ["গোয়াদর", "গোয়াদার"],  # Gwadar
+        "1169027": ["New Mirpur City (মিরপুর)"],  # New Mirpur City
         "1283240": ["কাঠমাণ্ডু", "কাঠমুন্ডু"],  # Kathmandu
         "1282898": ["পোখারা"],  # Pokhara
         "1283581": ["বীরগঞ্জ"],  # Birgañj
         "1283582": ["বিরাটনগর"],  # Biratnagar
+        "1282931": ["Pātan (ললিতপুর)"],  # Pātan
         "1298824": ["রেঙ্গুন", "ইয়াঙ্গুন"],  # Yangon
         "6611854": ["নেপিডো", "নেপিদো"],  # Nay Pyi Taw
         "1295765": ["আকিয়াব", "সিত্তে", "সিতওয়ে"],  # Sittwe
@@ -3077,7 +3309,7 @@ OTHER_NAMES = {
         "2761369": ["ভিয়েনা"],  # Vienna
         "2778067": ["গ্রাৎস"],  # Graz
         "2772400": ["লিনৎস"],  # Linz
-        "2766824": ["জালৎসবুর্গ", "সালজবুর্গ"],  # Salzburg
+        "2766824": ["জালৎসবুর্গ", "সালজবুর্গ", "জালৎস্‌বুর্গ"],  # Salzburg
         "2775220": ["ইনসব্রুক"],  # Innsbruck
         "756135": ["ওয়ারশো", "ওয়ারস"],  # Warsaw
         "3094802": ["ক্রাকুফ"],  # Kraków
@@ -3109,7 +3341,7 @@ OTHER_NAMES = {
         "2645425": ["হাল", "কিংস্টন আপন হাল"],  # Kingston upon Hull
         "2639912": ["প্রেস্টন"],  # Preston
         "2636432": ["সোয়ানসি"],  # Swansea
-        "2641673": ["নিউক্যাসেল", "নিউক্যাসল আপন টাইন"],  # Newcastle upon Tyne
+        "2641673": ["নিউক্যাসেল", "নিউক্যাসল আপন টাইন", "নিউকাসল আপন টাইন"],  # Newcastle upon Tyne
         "2637487": ["সাউদাম্পটন", "সাউথ্যাম্পটন"],  # Southampton
         "2633691": ["উলভারহ্যাম্পটন"],  # Wolverhampton
         "2640194": ["প্লাইমাউথ", "প্লিমাউথ"],  # Plymouth
@@ -3137,6 +3369,10 @@ OTHER_NAMES = {
         "2647632": ["হ্যালিফ্যাক্স"],  # Halifax
         "2637490": ["সাউথহল"],  # Southall
         "2651286": ["ডিউসবুরি"],  # Dewsbury
+        "2654789": ["ব্রেন্ট"],  # Brent
+        "2655613": ["বিরকেনহেড"],  # Birkenhead
+        "2646003": ["ইজলিংটন"],  # Islington
+        "2637433": ["সাউথএন্ড-অন-সী"],  # Southend-on-Sea
         "2886242": ["কোলন", "কোলোন"],  # Köln
         "2935517": ["ডর্টমুন্ড"],  # Dortmund
         "2911298": ["হামবুর্গ", "হ্যামবার্গ"],  # Hamburg
@@ -3152,8 +3388,9 @@ OTHER_NAMES = {
         "2954172": ["আউগসবুর্গ", "অগসবার্গ"],  # Augsburg
         "2892794": ["কার্লসরুহে"],  # Karlsruhe
         "3247449": ["আখেন"],  # Aachen
-        "2874225": ["মাইনৎস"],  # Mainz
+        "2874225": ["মাইনৎস", "মেইঞ্জ"],  # Mainz
         "2907911": ["হাইডেলবার্গ"],  # Heidelberg
+        "2921466": ["গেলসেনকির্খেন"],  # Gelsenkirchen
         "2995469": ["মার্সেই", "মার্সেইল"],  # Marseille
         "2996944": ["লিওঁ", "লিয়োঁ", "লিয়ন"],  # Lyon
         "2972315": ["তুলুজ"],  # Toulouse
@@ -3162,7 +3399,15 @@ OTHER_NAMES = {
         "3031582": ["বর্দো", "Bordeaux (বোর্দো)"],  # Bordeaux
         "2990969": ["নঁত"],  # Nantes
         "2992166": ["মোঁপেলিয়ে"],  # Montpellier
-        "2747891": ["রটারডাম", "রটার্ডাম"],  # Rotterdam
+        "2983990": ["রেন"],  # Rennes
+        "2984114": ["রাঁস"],  # Reims
+        "2980291": ["সাঁতেতিয়েন"],  # Saint-Étienne
+        "2991214": ["ম্যুলুজ"],  # Mulhouse
+        "2992090": ["মোঁত্রই"],  # Montreuil
+        "3037044": ["আরজঁতই"],  # Argenteuil
+        "2982681": ["রুবে"],  # Roubaix
+        "3022530": ["ক্রেতেই"],  # Créteil
+        "2747891": ["রটারডাম", "রটার্ডাম", "রতারদাম"],  # Rotterdam
         "2747373": ["দ্য হেগ", "হেগ"],  # The Hague
         "2756253": ["আইন্ডহোভেন"],  # Eindhoven
         "2523920": ["পালেরমো", "পালের্মো"],  # Palermo
@@ -3205,7 +3450,7 @@ OTHER_NAMES = {
         "558418": ["গ্রজনি"],  # Grozny
         "2618425": ["কোপেনহেগেন"],  # Copenhagen
         "2624652": ["আরহুস", "অরহুস", "আরহাস"],  # Århus
-        "2615876": ["ওডেন্স", "ওডেনসে"],  # Odense
+        "2615876": ["ওডেন্স", "ওডেনসে", "ওদেন্সা"],  # Odense
         "2624886": ["অ্যালবোর্গ"],  # Aalborg
         "727011": ["সোফিয়া"],  # Sofia
         "728193": ["প্লভদিভ"],  # Plovdiv
@@ -3216,6 +3461,10 @@ OTHER_NAMES = {
         "618426": ["কিশিনাউ", "চিসিনাউ", "কিশিনেভ"],  # Chisinau
         "2711537": ["গোটেনবার্গ"],  # Gothenburg
         "2692969": ["মালমো"],  # Malmö
+        "2694762": ["লিনকোপিং"],  # Linköping
+        "2686657": ["ওরেব্রু"],  # Örebro
+        "2706767": ["হেলসিংবার্গ"],  # Helsingborg
+        "2676176": ["সোদেরতালিয়া"],  # Södertälje
         "593116": ["ভিলনিয়াস"],  # Vilnius
         "2657896": ["জুরিক"],  # Zürich
         "2661604": ["বাসেল"],  # Basel
@@ -3227,18 +3476,20 @@ OTHER_NAMES = {
         "3193044": ["পোদগোরিচা", "পোডগোরিকা", "পডগোরিকা"],  # Podgorica
         "2965140": ["কর্ক"],  # Cork
         "2962943": ["লিমেরিক"],  # Limerick
-        "2964180": ["গলওয়ে", "গ্যালওয়ে"],  # Galway
+        "2964180": ["গলওয়ে", "গ্যালওয়ে", "গালওয়ে"],  # Galway
+        "6697759": ["দক্ষিণ ডাবলিন"],  # South Dublin
         "3204541": ["বানজা লুকা"],  # Banja Luka
         "3133880": ["ট্রন্ডহাইম", "ট্রন্ডহেইম"],  # Trondheim
         "3185728": ["দুরেস"],  # Durrës
         "3183719": ["ভ্লোরা"],  # Vlorë
         "2960316": ["লুক্সেমবার্গ"],  # Luxembourg
-        "3041563": ["আন্দরা লা ভেলিয়া"],  # Andorra la Vella
+        "3041563": ["আন্দরা লা ভেলিয়া", "আন্দরা লা ভেয়য়া"],  # Andorra la Vella
         "2562305": ["ভালেত্তা"],  # Valletta
         "3042030": ["ফাডুৎস"],  # Vaduz
         "3168070": ["সান মারিনো"],  # San Marino
+        "632453": ["ভানতা"],  # Vantaa
         # East and south-east Asia.
-        "1856057": ["নাগোয়া"],  # Nagoya
+        "1856057": ["নাগোয়া", "নাগোইয়া"],  # Nagoya
         "1848354": ["ইয়োকোহামা"],  # Yokohama
         "2128295": ["সাপ্পোরো"],  # Sapporo
         "1863967": ["ফুকুওকা"],  # Fukuoka
@@ -3247,6 +3498,7 @@ OTHER_NAMES = {
         "1862415": ["হিরোশিমা"],  # Hiroshima
         "2111149": ["সেন্দাই"],  # Sendai
         "1856177": ["নাগাসাকি"],  # Nagasaki
+        "1857910": ["কিয়োতো"],  # Kyoto
         "1821274": ["মাকাও", "ম্যাকাও"],  # Macau
         "2028462": ["উলানবাটর", "উলান বাটর", "উলানবাটোর", "উলান বাটোর"],  # Ulan Bator
         "1735158": ["পেটালিং জায়া"],  # Petaling Jaya
@@ -3271,7 +3523,7 @@ OTHER_NAMES = {
         "1566083": ["হো চি মিন সিটি", "সাইগন"],  # Ho Chi Minh City
         "1835848": ["সিওল"],  # Seoul
         "1838524": ["পুসান"],  # Busan
-        "1843564": ["ইনচন", "ইনচেওন"],  # Incheon
+        "1843564": ["ইনচন", "ইনচেওন", "ইন্‌ছন"],  # Incheon
         "1835329": ["দেগু"],  # Daegu
         "1835553": ["সুওন"],  # Suwon
         "1846918": ["আনসান"],  # Ansan-si
@@ -3302,9 +3554,9 @@ OTHER_NAMES = {
         "1821306": ["নমপেন", "নম পেন"],  # Phnom Penh
         # America, Australia and the Pacific.
         "4140963": ["ওয়াশিংটন ডিসি"],  # Washington
-        "5133273": ["কুইন্স", "কুইনস"],  # Queens
+        "5133273": ["কুইন্স", "কুইনস", "কুইন্‌স"],  # Queens
         "5125771": ["ম্যানহাটন", "ম্যানহাটান"],  # Manhattan
-        "5110266": ["ব্রঙ্কস"],  # The Bronx
+        "5110266": ["ব্রঙ্কস", "দ্য ব্রংক্স"],  # The Bronx
         "5102466": ["প্যাটারসন"],  # Paterson
         "5110629": ["বাফেলো", "বাফালো"],  # Buffalo
         "5128581": ["নিউ ইয়র্ক শহর"],  # New York City
@@ -3317,7 +3569,7 @@ OTHER_NAMES = {
         "5809844": ["সিয়াটেল"],  # Seattle
         "4930956": ["বস্টন (বোস্টন)"],  # Boston
         "5746545": ["পোর্টল্যান্ড"],  # Portland
-        "5454711": ["আলবুকার্কি"],  # Albuquerque
+        "5454711": ["আলবুকার্কি", "অ্যালবাকের্কি"],  # Albuquerque
         "5318313": ["টুসন"],  # Tucson
         "5389489": ["স্যাক্রামেন্টো"],  # Sacramento
         "4164138": ["মিয়ামি"],  # Miami
@@ -3332,16 +3584,25 @@ OTHER_NAMES = {
         "4167147": ["অরল্যান্ডো"],  # Orlando
         "4508722": ["সিনসিনাটি"],  # Cincinnati
         "5399020": ["স্টকটন"],  # Stockton
-        "5206379": ["পিটসবার্গ", "পিট্‌সবার্গ"],  # Pittsburgh
+        "5206379": ["পিটসবার্গ", "পিট্‌সবার্গ", "পিট্সবার্গ"],  # Pittsburgh
         "5879400": ["অ্যাঙ্কোরেজ"],  # Anchorage
         "4719457": ["প্লানো"],  # Plano
         "5101798": ["নিউয়ার্ক"],  # Newark
         "4407066": ["St. Louis (সেন্ট লুইস)"],  # St. Louis
-        "5174035": ["টলেডো"],  # Toledo
+        "5174035": ["টলেডো", "টালিডো"],  # Toledo
         "5099836": ["জার্সি সিটি"],  # Jersey City
         "4273837": ["Kansas City (ক্যানসাস সিটি)"],  # Kansas City
         "4990510": ["ডিয়ারবর্ন"],  # Dearborn
         "4995197": ["হ্যামট্রামিক", "হ্যামট্রাম্যাক"],  # Hamtramck
+        "5325738": ["বেকার্সফিল্ড"],  # Bakersfield
+        "5323810": ["অ্যানাহাইম"],  # Anaheim
+        "4297983": ["লেক্সিংটন"],  # Lexington
+        "5387877": ["রিভারসাইড"],  # Riverside
+        "4683416": ["কর্পাস ক্রিস্টি"],  # Corpus Christi
+        "5392900": ["Santa Ana (সান্তা আনা)"],  # Santa Ana
+        "5505411": ["হেন্ডারসন"],  # Henderson
+        "5336899": ["চুলা ভিস্তা"],  # Chula Vista
+        "4469146": ["গ্রিনসবোরো"],  # Greensboro
         "6077243": ["মন্ট্রিয়ল", "মন্ট্রিঅল", "মন্ট্রিল", "মন্ট্রিয়াল"],  # Montréal
         "5913490": ["ক্যালগারি", "ক্যালগেরি"],  # Calgary
         "6167865": ["টরোন্টো"],  # Toronto
@@ -3355,11 +3616,12 @@ OTHER_NAMES = {
         "6058560": ["লন্ডন"],  # London
         "6066513": ["মার্কহাম"],  # Markham
         "6141256": ["সাসকাটুন", "স্যাসকাটুন"],  # Saskatoon
+        "5959974": ["গাতিনো"],  # Gatineau
         "3652462": ["কিটো", "কিতো", "কুইটো"],  # Quito
         "3657509": ["গুয়াইয়াকিল"],  # Guayaquil
         "3489854": ["কিংস্টন"],  # Kingston
         "3448439": ["সাও পাওলো"],  # São Paulo
-        "3451190": ["রিও ডি জেনেইরো", "রিও ডি জেনিরো", "রিও ডি জেনেরিও"],  # Rio de Janeiro
+        "3451190": ["রিও ডি জেনেইরো", "রিও ডি জেনিরো", "রিও ডি জেনেরিও", "রিউ দি জানেইরু"],  # Rio de Janeiro
         "3450554": ["সালভাদর"],  # Salvador
         "3688689": ["বোগোটা"],  # Bogotá
         "3674962": ["মেদেলিন"],  # Medellín
@@ -3374,7 +3636,7 @@ OTHER_NAMES = {
         "2165087": ["গোল্ড কোস্ট"],  # Gold Coast
         "2155472": ["নিউক্যাসল (নিউক্যাসেল)"],  # Newcastle
         "2165798": ["জিলং"],  # Geelong
-        "2171507": ["ওলংগং"],  # Wollongong
+        "2171507": ["ওলংগং", "উলনগং"],  # Wollongong
         "3441575": ["মোন্তেভিদেও", "মন্টেভিডিও", "মন্টিভিডিও"],  # Montevideo
         "3598132": ["গুয়াতেমালা নগরী", "গুয়াতেমালা সিটি"],  # Guatemala City
         "3617763": ["মানাগুয়া"],  # Managua
@@ -3391,16 +3653,16 @@ OTHER_NAMES = {
         "2139521": ["নুমেয়া"],  # Nouméa
         "3382160": ["কাইয়েন"],  # Cayenne
         "2108502": ["হোনিয়ারা"],  # Honiara
-        "3576022": ["সেন্ট জনস"],  # Saint John’s
+        "3576022": ["সেন্ট জনস", "সেন্ট জন্স", "সেন্ট জন্‌স"],  # Saint John’s
         "3573890": ["পোর্ট অফ স্পেন"],  # Port of Spain
         "4035413": ["আপিয়া"],  # Apia
         "2110257": ["তারাওয়া"],  # Tarawa
         "2135171": ["Port-Vila (পোর্ট ভিলা)"],  # Port-Vila
-        "4033936": ["পাপেতে"],  # Papeete
+        "4033936": ["পাপেতে", "পাপেএতে"],  # Papeete
         "2113779": ["মাজুরো"],  # Majuro
         "3577887": ["কিংসটাউন"],  # Kingstown
         "4032402": ["Nuku‘alofa (নুকু'আলোফা)"],  # Nuku‘alofa
-        "3576812": ["কাসট্রিজ"],  # Castries
+        "3576812": ["কাসট্রিজ", "কাস্তেরিস"],  # Castries
         "3575635": ["রোসেউ"],  # Roseau
         "3582672": ["বেলমোপান"],  # Belmopan
         "3575551": ["বাসেতেরে"],  # Basseterre
@@ -3409,6 +3671,7 @@ OTHER_NAMES = {
         "2110394": ["ফুনাফুতি", "ফুনাফুটি"],  # Funafuti
         "7626461": ["ইয়ারেন"],  # Yaren
         "8063361": ["এনগেরুলমুদ"],  # Ngerulmud
+        "3718426": ["পর্তোপ্রাঁস"],  # Port-au-Prince
     },
     "fa": {
         # Iran.
@@ -3429,6 +3692,7 @@ OTHER_NAMES = {
         "1138336": ["کندهار"],  # Kandahār
         "1127768": ["سمنگان"],  # Aībak
         "1137079": ["خان نشین"],  # Khān Neshīn
+        "1136863": ["خاش"],  # Khāsh
         # Arabia and the Gulf.
         "104515": ["مکه مکرمه"],  # Makkah
         "109223": ["مدینه منوره"],  # Madinah
@@ -3441,6 +3705,7 @@ OTHER_NAMES = {
         "109323": ["الخبر"],  # Khobar
         "105299": ["جازان"],  # Jizan
         "108927": ["قطیف"],  # Al Qaţīf
+        "108648": ["Qurayyat (القریات)"],  # Qurayyat
         "291074": ["رأس‌الخیمه", "رأس الخیمه"],  # Ras Al Khaimah
         "292878": ["فجیره"],  # Fujairah
         "11524601": ["جبل علی"],  # Jebel Ali
@@ -3458,6 +3723,7 @@ OTHER_NAMES = {
         "385038": ["رفاع"],  # Ar Rifā‘
         "290104": ["ستره"],  # Sitrah
         "288955": ["سویق"],  # As Suwayq
+        "79836": ["بیضا"],  # Al Bayda
         # Iraq, Syria, Jordan, Lebanon and Palestine.
         "281184": ["بیت‌المقدس", "اورشلیم (قدس شریف)"],  # Jerusalem
         "293768": ["Ramla (رمله)"],  # Ramla
@@ -3505,7 +3771,8 @@ OTHER_NAMES = {
         "2210247": ["تریپولی"],  # Tripoli
         "2377450": ["نواکشوت"],  # Nouakchott
         "2377457": ["نواذیبو"],  # Nouadhibou
-        "964420": ["پورت الیزابت"],  # Gqeberha
+        "2376898": ["روسو"],  # Rosso
+        "964420": ["پورت الیزابت", "گبخا"],  # Gqeberha
         "1018725": ["بلومفونتین"],  # Bloemfontein
         "1006984": ["ایست لندن"],  # East London
         "2389853": ["بانگی"],  # Bangui
@@ -3514,6 +3781,7 @@ OTHER_NAMES = {
         "343137": ["آواسا"],  # Awasa
         "339219": ["دسیه"],  # Dessie
         "934985": ["امبابانه"],  # Mbabane
+        "935264": ["سن-دنی"],  # Saint-Denis
         # Turkey and the Caucasus.
         "314830": ["غازی عینتاب", "غازی‌عنتاب", "عینتاب"],  # Gaziantep
         "747323": ["اسن‌یورت"],  # Esenyurt
@@ -3554,12 +3822,14 @@ OTHER_NAMES = {
         "1527299": ["تالاس"],  # Talas
         "1528735": ["باتکن"],  # Batken
         "1528124": ["Kara-Kul’ (قره‌کول)"],  # Kara-Kul’
+        "1528249": ["جلال‌آباد"],  # Manas
         "1513131": ["Navoiy (نوایی)"],  # Navoiy
         "1514210": ["چیرچیق"],  # Chirchiq
         "1514581": ["آنگرن"],  # Angren
         "601294": ["نوکوس"],  # Nukus
         "1512979": ["کوکند"],  # Qo‘qon
         "1513064": ["آلمالیق"],  # Olmaliq
+        "1513966": ["گلستان"],  # Guliston
         "162183": ["اشک‌آباد"],  # Ashgabat
         "1219649": ["چارجو"],  # Türkmenabat
         "1218667": ["ماری (مرو)"],  # Mary
@@ -3568,6 +3838,7 @@ OTHER_NAMES = {
         "1282601": ["ترسون‌زاده"],  # Tursunzoda
         "1221328": ["خارغ"],  # Khorugh
         "1221614": ["اشکاشم"],  # Ishqoshim
+        "1514883": ["قیراقوم (گلستان)"],  # Qayroqqum
         # South Asia.
         "1164909": ["سیالکوت"],  # Sialkot
         "1183880": ["بهاولپور"],  # Bahawalpur
@@ -3631,6 +3902,7 @@ OTHER_NAMES = {
         "1734199": ["تاواو"],  # Tawau
         "1735106": ["پنانگ", "پینانگ"],  # George Town
         "1151254": ["پوکت"],  # Phuket
+        "1843564": ["اینچان"],  # Incheon
         # Europe and Russia.
         "703448": ["کیف"],  # Kyiv
         "706483": ["خارکیف", "خارکف"],  # Kharkiv
@@ -3647,7 +3919,7 @@ OTHER_NAMES = {
         "2947416": ["بوخوم"],  # Bochum
         "2805753": ["ووپرتال"],  # Wuppertal
         "2949186": ["بیلفلد", "بیله‌فلد"],  # Bielefeld
-        "2954172": ["آگسبورگ", "آوگسبورگ"],  # Augsburg
+        "2954172": ["آگسبورگ", "آوگسبورگ", "آوکسبورک"],  # Augsburg
         "2891122": ["کیل"],  # Kiel
         "2879139": ["لایپزیش"],  # Leipzig
         "2867543": ["مونستر"],  # Münster
@@ -3664,6 +3936,7 @@ OTHER_NAMES = {
         "2857458": ["اولدنبورگ"],  # Oldenburg
         "2849483": ["رگنسبورگ"],  # Regensburg
         "2805615": ["وورتسبورگ"],  # Würzburg
+        "2911285": ["واندسبک"],  # Wandsbek
         "2778067": ["گراتس"],  # Graz
         "2766824": ["سالزبورگ", "زالتسبورگ"],  # Salzburg
         "2775220": ["اینسبروک"],  # Innsbruck
@@ -3706,6 +3979,8 @@ OTHER_NAMES = {
         "2800481": ["شارلروا"],  # Charleroi
         "2800931": ["بروژ"],  # Brugge
         "2792482": ["لوون"],  # Leuven
+        "2787149": ["اسکاربیک"],  # Schaerbeek
+        "2791018": ["سن-ژان-مولنبیک"],  # Molenbeek-Saint-Jean
         "2745912": ["اوترخت"],  # Utrecht
         "2747891": ["روتردام"],  # Rotterdam
         "2755251": ["گرونینگن"],  # Groningen
@@ -3722,15 +3997,19 @@ OTHER_NAMES = {
         "2648579": ["گلاسکو"],  # Glasgow
         "2650225": ["ادینبورگ"],  # Edinburgh
         "2654993": ["برادفورد"],  # Bradford
-        "2645425": ["کینگستن هال (کینگستون آپون هال)"],  # Kingston upon Hull
+        "2645425": ["کینگستن هال (کینگستون آپون هال)", "کینگستن هال (کینگستون اپان هال)"],  # Kingston upon Hull
         "2641673": ["نیوکسل"],  # Newcastle upon Tyne
         "2643339": ["لوتون"],  # Luton
-        "2647425": ["هارو"],  # Harrow
+        "2647425": ["هارو", "هرو"],  # Harrow
         "2641181": ["نوریچ"],  # Norwich
         "2642607": ["میدلزبرو"],  # Middlesbrough
         "2646914": ["های ویکام"],  # High Wycombe
         "2639272": ["روچدیل"],  # Rochdale
         "2637490": ["ساوتال"],  # Southall
+        "2654789": ["Brent (برنت)"],  # Brent
+        "2637627": ["Slough (اسلاو)"],  # Slough
+        "2656046": ["Bedford (بدفورد)"],  # Bedford
+        "2647632": ["هلیفکس"],  # Halifax
         "498817": ["سن پترزبورگ"],  # Saint Petersburg
         "551487": ["کازان"],  # Kazan
         "472757": ["ولگوگراد"],  # Volgograd
@@ -3749,10 +4028,14 @@ OTHER_NAMES = {
         "3014728": ["گرنوبل"],  # Grenoble
         "2992090": ["Montreuil (مونتروی)"],  # Montreuil
         "727523": ["روسه"],  # Ruse
+        "728378": ["Pazardzhik (پازارجیک)"],  # Pazardzhik
         "2962943": ["لیمریک"],  # Limerick
+        "6697759": ["دوبلین جنوبی"],  # South Dublin
         "2960316": ["لوگزامبورگ"],  # Luxembourg
         "785082": ["تتوو"],  # Tetovo
+        "785058": ["ولس"],  # Veles
         "3073371": ["کولین"],  # Kolín
+        "3168070": ["سان مارینو"],  # San Marino
         # America and Australia.
         "4140963": ["واشینگتن", "واشنگتن", "واشنگتن دی سی", "واشینگتن دی سی"],  # Washington
         "5392171": ["سن خوزه"],  # San Jose
@@ -3769,6 +4052,8 @@ OTHER_NAMES = {
         "4883817": ["Aurora (آرورا)"],  # Aurora
         "5383465": ["پیتز برگ (پیتسبرگ)"],  # Pittsburg
         "4277241": ["پیتسبورگ (پیتسبرگ)"],  # Pittsburg
+        "5139568": ["استتن آیلند"],  # Staten Island
+        "4297983": ["لکسینگتون"],  # Lexington
         "5907364": ["برمپتون"],  # Brampton
         "5913490": ["کلگری"],  # Calgary
         "6159905": ["سوری"],  # Surrey
@@ -3780,18 +4065,26 @@ OTHER_NAMES = {
         "6141256": ["ساسکاتون"],  # Saskatoon
         "6182962": ["وینزر"],  # Windsor
         "6090785": ["ونکوور شمالی", "نورث ونکوور"],  # North Vancouver
+        "6173577": ["وان"],  # Vaughan
+        "5959974": ["گتینو"],  # Gatineau
         "3451190": ["ریو دو ژانیرو", "ریودوژانیرو"],  # Rio de Janeiro
         "3435910": ["بوینس آیرس", "بوینوس آیرس"],  # Buenos Aires
+        "3860259": ["کوردوبا"],  # Córdoba
         "2174003": ["بریزبین"],  # Brisbane
         "2063523": ["پرت"],  # Perth
         "10630449": ["سان شاین کوست"],  # Sunshine Coast
-        "2165798": ["جیلونگ"],  # Geelong
+        "2165798": ["جیلونگ", "جیلانگ"],  # Geelong
+        "8310663": ["سنترال کست"],  # Central Coast
         "2088122": ["پورت مورزبی"],  # Port Moresby
         "3378644": ["جرج‌تاون"],  # Georgetown
         "3576022": ["سنت جانز"],  # Saint John’s
         "3573890": ["پورت آو اسپاین", "پورت آو اسپین"],  # Port of Spain
         "3579925": ["سنت جورج"],  # Saint George's
         "7626461": ["یارن"],  # Yaren
+        "3625549": ["Valencia (والنسیا)"],  # Valencia
+        "3621849": ["سان خوزه (سن خوزه)"],  # San José
+        "4033936": ["پاپه ته"],  # Papeete
+        "3575551": ["باستر"],  # Basseterre
     },
     "fr": {
         # Arabia, Iraq and the Levant.
@@ -3901,7 +4194,9 @@ OTHER_NAMES = {
         "964420": ["पोर्ट एलिजाबेथ"],  # Gqeberha
         "1018725": ["ब्लोमफोंटेन"],  # Bloemfontein
         "1006984": ["ईस्ट लंदन"],  # East London
+        "1020098": ["बेनोनी"],  # Benoni
         "2293538": ["आबिदजान"],  # Abidjan
+        "2279755": ["यामूसोकुरो"],  # Yamoussoukro
         "160263": ["दार एस सलाम", "दारुस्सलाम"],  # Dar es Salaam
         "160196": ["डोडोमा"],  # Dodoma
         "148730": ["ज़ांज़ीबार", "जंजीबार"],  # Zanzibar
@@ -3913,23 +4208,30 @@ OTHER_NAMES = {
         "2507480": ["अल्जियर्स"],  # Algiers
         "2506999": ["अनाबा"],  # Annaba
         "232422": ["कंपाला"],  # Kampala
-        "2427123": ["नजामेना", "एनजामेना"],  # N'Djamena
+        "2427123": ["नजामेना", "एनजामेना", "अन जामेना"],  # N'Djamena
         "1070940": ["अंतानानारिवो", "एंटानानारिवो"],  # Antananarivo
         "2210247": ["ट्रिपोली"],  # Tripoli
-        "2220957": ["याउंडे"],  # Yaoundé
+        "2220957": ["याउंडे", "याओऊंडे"],  # Yaoundé
         "1040652": ["मापुटो"],  # Maputo
         "927967": ["लिलोंग्वे"],  # Lilongwe
-        "2389853": ["बांगुई"],  # Bangui
+        "2389853": ["बांगुई", "बैंगुई (बांगी)"],  # Bangui
         "2464470": ["तूनिस"],  # Tunis
         "223817": ["जिबूती"],  # Djibouti
         "373303": ["जुबा"],  # Juba
         "2374775": ["बिसाऊ"],  # Bissau
         "3352136": ["विंडहुक"],  # Windhoek
         "932505": ["मसेरू", "मासेरू"],  # Maseru
-        "2462881": ["लायून"],  # Laayoune
+        "2462881": ["लायून", "लायूं"],  # Laayoune
         "2309527": ["मालाबो"],  # Malabo
         "934154": ["पोर्ट लुइस"],  # Port Louis
         "2410763": ["साओ टोमे"],  # São Tomé
+        "2357048": ["ऊगादोगो"],  # Ouagadougou
+        "2260535": ["ब्राज़िविले"],  # Brazzaville
+        "2377450": ["नवाक्शूत"],  # Nouakchott
+        "2399697": ["लिबरेविले"],  # Libreville
+        "935264": ["सेंट-डेनिस"],  # Saint-Denis
+        "934985": ["मबैब्ने"],  # Mbabane
+        "2413876": ["बाञ्जुल"],  # Banjul
         # Turkey, Iran, Afghanistan, Central Asia and the Caucasus.
         "745044": ["इस्तानबुल", "इस्तांबूल"],  # Istanbul
         "750269": ["बर्सा"],  # Bursa
@@ -3952,10 +4254,13 @@ OTHER_NAMES = {
         "1135689": ["कुंदूज़"],  # Kunduz
         "1147242": ["बामियान"],  # Bāmyān
         "1142264": ["फ़राह"],  # Farah
+        "1142170": ["फ़ैज़ाबाद"],  # Fayzabad
         "616052": ["येरवान"],  # Yerevan
         "611717": ["तिब्लिसी"],  # Tbilisi
         "162183": ["अश्गाबात", "अशगाबाद"],  # Ashgabat
+        "1218667": ["Mary (मरी)"],  # Mary
         "1221874": ["दुशांबे"],  # Dushanbe
+        "1528249": ["जलालाबाद"],  # Manas
         # India.
         "1275339": ["मुंबई", "बंबई", "बम्बई", "बॉम्बे"],  # Mumbai
         "1275004": ["कलकत्ता", "कोलकत्ता"],  # Kolkata
@@ -4069,6 +4374,7 @@ OTHER_NAMES = {
         "1337233": ["बगुड़ा"],  # Bogra
         "1336137": ["बारीसाल"],  # Barishal
         "1187530": ["सोनारगाँव"],  # Sonārgaon
+        "1185106": ["Jamālpur (जमालपुर)"],  # Jamālpur
         "1174872": ["करांची"],  # Karachi
         "1166993": ["रावलपिण्डी"],  # Rawalpindi
         "1165221": ["शेखूपुरा"],  # Shekhupura
@@ -4080,7 +4386,7 @@ OTHER_NAMES = {
         "1169278": ["नारोवाल"],  # Narowal
         "1169372": ["ननकाना साहिब"],  # Nankana Sahib
         "1168555": ["पाकपत्तन"],  # Pakpattan
-        "1283240": ["काठमाण्डू", "काठमांडौ", "काठमाण्डौ", "काठमांडो"],  # Kathmandu
+        "1283240": ["काठमाण्डू", "काठमांडौ", "काठमाण्डौ", "काठमांडो", "काठमाण्डु"],  # Kathmandu
         "1282931": ["पाटन (ललितपुर)"],  # Pātan
         "1283581": ["वीरगंज"],  # Birgañj
         "1283582": ["बिराटनगर"],  # Biratnagar
@@ -4119,11 +4425,11 @@ OTHER_NAMES = {
         "1214520": ["मेदन"],  # Medan
         "6295587": ["बाताम"],  # Batam
         "1636722": ["मलंग"],  # Malang
-        "1821306": ["नोम पेन्ह", "नोम पेन"],  # Phnom Penh
+        "1821306": ["नोम पेन्ह", "नोम पेन", "नामपेन्ह"],  # Phnom Penh
         "1859642": ["कावासाकी"],  # Kawasaki
         "1857910": ["क्योटो"],  # Kyoto
         "1856177": ["Nagasaki (नागासाकी)"],  # Nagasaki
-        "2028462": ["उलानबटोर", "उलान बटोर"],  # Ulan Bator
+        "2028462": ["उलानबटोर", "उलान बटोर", "उलान बतोर"],  # Ulan Bator
         "1651944": ["वियनतियाने"],  # Vientiane
         "1820906": ["बंदर सेरी बेगावान"],  # Bandar Seri Begawan
         # Europe and Russia.
@@ -4142,17 +4448,19 @@ OTHER_NAMES = {
         "2640729": ["आक्सफोर्ड"],  # Oxford
         "2637490": ["साउथहॉल"],  # Southall
         "2646517": ["हाउंसलो"],  # Hounslow
+        "2654789": ["ब्रेंट"],  # Brent
         "2988507": ["पैरिस"],  # Paris
-        "2995469": ["मार्सिले"],  # Marseille
+        "2995469": ["मार्सिले", "मार्सैय"],  # Marseille
         "2972315": ["टूलूज़"],  # Toulouse
         "2973783": ["स्ट्रासबर्ग"],  # Strasbourg
         "3014728": ["ग्रेनोब्ल"],  # Grenoble
+        "3031582": ["बोरदु"],  # Bordeaux
         "2657896": ["ज्यूरिख", "ज़्यूरिक"],  # Zürich
         "2660646": ["जिनेवा", "Geneva (जेनेवा)"],  # Geneva
         "2661604": ["बासेल"],  # Basel
         "2659994": ["लोज़ान"],  # Lausanne
         "3164603": ["Venice (वेनिस)"],  # Venice
-        "3176959": ["फ्लोरेंस"],  # Florence
+        "3176959": ["फ्लोरेंस", "फ़्लोरेन्स"],  # Florence
         "3172394": ["नेपल्स"],  # Naples
         "3165524": ["ट्यूरिन"],  # Turin
         "2523920": ["पलेर्मो", "पालेर्मो"],  # Palermo
@@ -4160,6 +4468,7 @@ OTHER_NAMES = {
         "3181928": ["Bologna (बोलोग्ना)"],  # Bologna
         "3182351": ["बारी"],  # Bari
         "3164527": ["वेरोना"],  # Verona
+        "2525068": ["केटानिया"],  # Catania
         "2886242": ["कोलोन"],  # Köln
         "2825297": ["स्टटगार्ट", "स्टटगर्ट", "स्टुटगार्ट", "श्टुटगार्ट"],  # Stuttgart
         "2910831": ["हनोवर", "हैनोवर"],  # Hannover
@@ -4169,26 +4478,36 @@ OTHER_NAMES = {
         "2911298": ["हाम्बुर्ग"],  # Hamburg
         "2867714": ["म्युनिख", "म्यूनिक"],  # Munich
         "2925533": ["फ्रेंकफर्ट"],  # Frankfurt am Main
-        "2934246": ["डसेलडोर्फ"],  # Düsseldorf
+        "2934246": ["डसेलडोर्फ", "डुसेलडॉर्फ़"],  # Düsseldorf
         "2928810": ["एस्सेन"],  # Essen
         "2879139": ["लाइपज़िग"],  # Leipzig
         "2891122": ["कील"],  # Kiel
+        "2805753": ["वुपरटाल"],  # Wuppertal
+        "2954172": ["आउग्सबर्ग"],  # Augsburg
+        "2809346": ["विसबैडेन"],  # Wiesbaden
+        "2892794": ["कार्ल्सरुहे"],  # Karlsruhe
+        "2921466": ["गेलसेनकिर्चेन"],  # Gelsenkirchen
+        "3247449": ["आखन"],  # Aachen
+        "2874225": ["मैन्ज़"],  # Mainz
         "2960316": ["लक्ज़मबर्ग", "लक्समबर्ग"],  # Luxembourg
         "2509954": ["वालेंसिया", "वैलेंसिया"],  # Valencia
-        "2510911": ["सेविला"],  # Sevilla
+        "2510911": ["सेविला", "सेविले"],  # Sevilla
         "2517117": ["ग्रेनाडा"],  # Granada
         "3117735": ["मैड्रिड", "मेड्रिड"],  # Madrid
         "3128760": ["बार्सेलोना"],  # Barcelona
         "2514256": ["मलागा"],  # Málaga
         "3128026": ["बिलबाओ"],  # Bilbao
+        "2512989": ["पाल्मा"],  # Palma
+        "3106672": ["वायादोलिद नगर"],  # Valladolid
+        "3121424": ["खीशोन शहर"],  # Gijón
         "2735943": ["पोर्टो"],  # Porto
         "683506": ["बुकारेस्ट"],  # Bucharest
         "625144": ["मिंस्क"],  # Minsk
         "756135": ["वारसा"],  # Warsaw
-        "3094802": ["क्राकोव", "क्राको"],  # Kraków
+        "3094802": ["क्राकोव", "क्राको", "क्रकाउ"],  # Kraków
         "2761369": ["विएना"],  # Vienna
         "2772400": ["लिंज़"],  # Linz
-        "2766824": ["साल्ज़बर्ग"],  # Salzburg
+        "2766824": ["साल्ज़बर्ग", "साल्त्सबर्ग"],  # Salzburg
         "2673730": ["स्टाकहोम"],  # Stockholm
         "2711537": ["गोथेनबर्ग"],  # Gothenburg
         "706483": ["खारकीव"],  # Kharkiv
@@ -4196,15 +4515,17 @@ OTHER_NAMES = {
         "702550": ["लवीव"],  # Lviv
         "701822": ["मारियुपोल"],  # Mariupol
         "2618425": ["कोपेनहेगन"],  # Copenhagen
+        "2615876": ["ओडिन्से"],  # Odense
         "2800866": ["ब्रसेल्स"],  # Brussels
         "2797656": ["गेन्ट"],  # Gent
-        "2747891": ["रॉटरडैम", "रॉटरडम"],  # Rotterdam
+        "2791018": ["मोलनबेक"],  # Molenbeek-Saint-Jean
+        "2747891": ["रॉटरडैम", "रॉटरडम", "रॉटर्डम"],  # Rotterdam
         "2759794": ["एम्स्टर्डम", "एम्सटर्डम", "एम्सटरडैम", "एम्स्टर्डैम"],  # Amsterdam
         "2747373": ["द हेग"],  # The Hague
         "3191281": ["साराजेवो", "सरायेवो"],  # Sarajevo
         "264371": ["एथेन्स"],  # Athens
         "3186886": ["जगरेब"],  # Zagreb
-        "618426": ["चिसीनाउ", "किशिनेव"],  # Chisinau
+        "618426": ["चिसीनाउ", "किशिनेव", "किशिनौ"],  # Chisinau
         "786714": ["प्रिस्टीना"],  # Pristina
         "593116": ["विलनियस", "विल्नियस"],  # Vilnius
         "3060972": ["ब्राटिस्लावा"],  # Bratislava
@@ -4218,6 +4539,9 @@ OTHER_NAMES = {
         "782756": ["कोर्चा"],  # Korçë
         "3168070": ["सैन मारिनो"],  # San Marino
         "6691831": ["वैटिकन सिटी", "वेटिकन सिटी"],  # Vatican City
+        "792680": ["बॅलग्रेड"],  # Belgrade
+        "6697759": ["दक्षिणी डबलिन"],  # South Dublin
+        "3413829": ["रेक्याविक"],  # Reykjavík
         # America, Australia and the Pacific.
         "4140963": ["वॉशिंगटन", "वाशिंगटन डीसी", "वॉशिंगटन डीसी", "वॉशिंगटन डी॰ सी॰"],  # Washington
         "5128581": ["न्यूयार्क", "न्यूयॉर्क सिटी", "न्यूयॉर्क शहर"],  # New York City
@@ -4232,7 +4556,7 @@ OTHER_NAMES = {
         "5391811": ["सैन डियागो"],  # San Diego
         "4684888": ["डलास"],  # Dallas
         "4160021": ["जैक्सनविल"],  # Jacksonville
-        "4460243": ["चार्लोट"],  # Charlotte
+        "4460243": ["चार्लोट", "शार्लेट"],  # Charlotte
         "5391959": ["सेन फ्रांसिस्को"],  # San Francisco
         "5809844": ["सिएटल", "सियाटल"],  # Seattle
         "5419384": ["डेनवर"],  # Denver
@@ -4241,14 +4565,14 @@ OTHER_NAMES = {
         "4990729": ["डेट्रॉइट", "डेट्रायट", "डेट्रॉयट"],  # Detroit
         "4347778": ["बाल्टिमोर"],  # Baltimore
         "5389489": ["सैक्रामेंटो"],  # Sacramento
-        "5367929": ["लॉन्ग बीच"],  # Long Beach
+        "5367929": ["लॉन्ग बीच", "लाँग बीच", "लॉंग बीच"],  # Long Beach
         "4174757": ["टैम्पा"],  # Tampa
         "4167147": ["ओरलैंडो"],  # Orlando
         "4407066": ["सेंट लुईस"],  # St. Louis
         "5780993": ["Salt Lake City (साल्ट लेक सिटी)"],  # Salt Lake City
         "6325494": ["क्यूबेक सिटी"],  # Québec
         "6324729": ["हैलिफ़ैक्स"],  # Halifax
-        "6167865": ["टोरंटो"],  # Toronto
+        "6167865": ["टोरंटो", "टोरण्टो"],  # Toronto
         "6077243": ["मॉन्ट्रियाल"],  # Montréal
         "5946768": ["एडमोंटन"],  # Edmonton
         "6075357": ["मिसिसागा"],  # Mississauga
@@ -4269,7 +4593,7 @@ OTHER_NAMES = {
         "2179537": ["वेलिंगटन"],  # Wellington
         "3441575": ["मोंटेवीडियो"],  # Montevideo
         "3718426": ["पोर्ट-ओ-प्रिंस"],  # Port-au-Prince
-        "3598132": ["ग्वाटेमाला सिटी", "ग्वाटेमाला शहर"],  # Guatemala City
+        "3598132": ["ग्वाटेमाला सिटी", "ग्वाटेमाला शहर", "गुआतेमाला नगर"],  # Guatemala City
         "3617763": ["मानागुआ"],  # Managua
         "3489854": ["किंग्स्टन", "किंगस्टन"],  # Kingston
         "3600949": ["टेगुसिगाल्पा"],  # Tegucigalpa
@@ -4282,6 +4606,10 @@ OTHER_NAMES = {
         "3582672": ["बेलमोपान"],  # Belmopan
         "2081986": ["पालिकिर"],  # Palikir
         "7626461": ["यारेन"],  # Yaren
+        "3860259": ["Córdoba (कोर्दोबा)"],  # Córdoba
+        "3383330": ["पारामरिबो"],  # Paramaribo
+        "3382160": ["कायेन"],  # Cayenne
+        "3576022": ["सेन्ट जोन्स"],  # Saint John’s
     },
     "id": {
         # Arabia, Iraq and the Levant.
@@ -4293,6 +4621,7 @@ OTHER_NAMES = {
         "99532": ["Bashrah"],  # Basrah
         "170654": ["Damsyik"],  # Damascus
         "281133": ["Kota Gaza"],  # Gaza
+        "273203": ["Byblos (Jubail)"],  # Byblos
         # Africa.
         "361058": ["Aleksandria", "Iskandaria"],  # Alexandria
         "360502": ["Luksor"],  # Luxor
@@ -4305,12 +4634,11 @@ OTHER_NAMES = {
         "1275004": ["Kalkuta"],  # Kolkata
         "1809858": ["Kanton"],  # Guangzhou
         "1734759": ["Malaka"],  # Malacca
-        "1732752": ["Johor Baru"],  # Johor Bahru
         "1238992": ["Sri Jayawardenapura Kotte"],  # Sri Jayewardenepura Kotte
         # Indonesia.
         "1642911": ["DKI Jakarta"],  # Jakarta
         "1641134": ["Krawang"],  # Karawang
-        "1214369": ["Sidempuan", "Padangsidimpuan"],  # Padangsidempuan
+        "1214369": ["Sidempuan"],  # Padangsidempuan
         "1213547": ["Tanjungbalai (Tanjung Balai Asahan)"],  # Tanjungbalai
         "1214189": ["Percut Sei Tuan"],  # Percut
         "1639850": ["Semarapura"],  # Klungkung
@@ -4341,8 +4669,8 @@ OTHER_NAMES = {
         "1606376": ["Setul"],  # Satun
         "1604870": ["Jala"],  # Yala
         "1215502": ["Bandar Aceh", "Acheh"],  # Banda Aceh
+        "1241622": ["Kandy (Kandi)"],  # Kandy
         # Malaysia.
-        "1732752": ["Johor Baru"],  # Johor Bahru
         "1732869": ["Muar (Bandar Maharani)"],  # Muar
         "1732687": ["Batu Pahat (Bandar Penggaram)"],  # Batu Pahat
         # The rest of the world.
@@ -4366,6 +4694,7 @@ OTHER_NAMES = {
         "94591": ["Hanekin"],  # Khānaqīn
         "97783": ["Beyci"],  # Bayjī
         "90026": ["Tuzhurmatu"],  # Ţūz Khūrmātū
+        "99226": ["İskenderiye"],  # Nāḩiyat al Iskandarīyah
         "173377": ["Al Qāmishlī (Kamışlı)"],  # Al Qāmishlī
         "170794": ["Deyr ez-Zor"],  # Deir ez-Zor
         "174018": ["El Bab"],  # Al Bāb
@@ -4387,11 +4716,15 @@ OTHER_NAMES = {
         "350203": ["Reşit"],  # Rosetta
         "349340": ["Şarm El-Şeyh"],  # Sharm el-Sheikh
         "2210247": ["Trablusgarp"],  # Tripoli
+        "89055": ["El Beyda (El Bayda)"],  # Al Bayḑā’
         "2485926": ["Vahran"],  # Oran
         "2475687": ["Tlemsen"],  # Tlemcen
         "2467454": ["Sfaks"],  # Sfax
         "2473449": ["Kayrevan"],  # Kairouan
         "2470384": ["Cerbe"],  # Houmt Souk
+        "2464915": ["Susa"],  # Sousse
+        "2473540": ["La Marsa (El-Marsa)"],  # La Marsa
+        "2473499": ["La Mohammedia (Muhammediye)"],  # La Mohammedia
         "2553604": ["Darülbeyda"],  # Casablanca
         "2542997": ["Merakeş"],  # Marrakesh
         "2542715": ["Miknas"],  # Meknes
@@ -4409,6 +4742,7 @@ OTHER_NAMES = {
         "1159301": ["Zahidan"],  # Zahedan
         "126972": ["Hoy"],  # Khūy
         "122285": ["Nişabur"],  # Neyshābūr
+        "32900": ["Golestān (Gülistan)"],  # Golestān
         "1133616": ["Mezar-ı Şerif"],  # Mazār-e Sharīf
         "1141269": ["Gazne"],  # Ghazni
         "1125444": ["Şibirgan"],  # Shibirghān
@@ -4478,7 +4812,7 @@ OTHER_NAMES = {
         "107781": ["زلفی"],  # Az Zulfī
         "103369": ["بیشہ"],  # Bīshah
         "105299": ["جازان"],  # Jizan
-        "108648": ["القریات"],  # Qurayyat
+        "108648": ["القریات", "Qurayyat (قریات)"],  # Qurayyat
         "108927": ["القطیف", "قطیف"],  # Al Qaţīf
         "110325": ["دوادمی", "الدوادمی"],  # Ad Dawādimī
         "12495725": ["بارق"],  # Bariq
@@ -4486,6 +4820,7 @@ OTHER_NAMES = {
         "109253": ["اللیث"],  # Al Līth
         "110312": ["درعیہ", "الدرعیہ"],  # Ad Dir‘īyah
         "108841": ["العلا"],  # Al-`Ula
+        "101516": ["تیما"],  # Taymā’
         "292223": ["دوبئی"],  # Dubai
         "292968": ["ابو ظہبی"],  # Abu Dhabi
         "292261": ["دیرہ", "ڈیرہ دبئی"],  # Dayrah
@@ -4562,6 +4897,7 @@ OTHER_NAMES = {
         "92138": ["القائم"],  # Al Qā’im
         "96205": ["حلبجہ"],  # Halabja
         "448149": ["سنجار"],  # Sinjār
+        "99226": ["اسکندریہ"],  # Nāḩiyat al Iskandarīyah
         "172955": ["رقہ", "الرقہ"],  # Ar Raqqah
         "163345": ["طرطوس"],  # Ţarţūs
         "170592": ["دوما"],  # Dūmā
@@ -4658,7 +4994,7 @@ OTHER_NAMES = {
         "2244322": ["طوبیٰ", "توبا"],  # Touba
         "2244802": ["تھیس"],  # Thiès
         "2250805": ["کاولاک"],  # Kaolack
-        "2293538": ["آبیجان"],  # Abidjan
+        "2293538": ["آبیجان", "آبیدجان"],  # Abidjan
         "2279755": ["یاموسوکرو"],  # Yamoussoukro
         "2460596": ["بماکو", "باماکو"],  # Bamako
         "2339354": ["ایبادان"],  # Ibadan
@@ -4676,6 +5012,15 @@ OTHER_NAMES = {
         "953781": ["سویٹو", "سوویٹو"],  # Soweto
         "1006984": ["ایسٹ لندن"],  # East London
         "1017780": ["بوکسبرگ"],  # Boksburg
+        "954013": ["سوشانگووے"],  # Soshanguve
+        "944385": ["ویرینگنگ"],  # Vereeniging
+        "940909": ["ویلکوم"],  # Welkom
+        "971421": ["Newcastle (نیو کیسل)", "نیوکیسل"],  # Newcastle
+        "986822": ["کروگرزڈورپ"],  # Krugersdorp
+        "939270": ["وٹبینک"],  # Emalahleni
+        "936374": ["روڈیپورٹ"],  # Roodepoort
+        "1016670": ["بوٹشا بیلو"],  # Botshabelo
+        "1016181": ["بریکپن"],  # Brakpan
         "2274895": ["منروویا"],  # Monrovia
         "2427123": ["اینجامینا", "انجمینا"],  # N'Djamena
         "245785": ["ابشہ"],  # Abéché
@@ -4694,13 +5039,14 @@ OTHER_NAMES = {
         "160196": ["ڈوڈوما"],  # Dodoma
         "2394819": ["کوتونوؤ", "کوٹونو"],  # Cotonou
         "343300": ["اسمارہ"],  # Asmara
-        "3352136": ["ونڈہوک"],  # Windhoek
+        "3352136": ["ونڈہوک", "وینڈ ہوک"],  # Windhoek
         "933773": ["گیبرون"],  # Gaborone
         "935264": ["Saint-Denis (سینٹ ڈینس)"],  # Saint-Denis
         "2473540": ["المرسی"],  # La Marsa
         "2472431": ["بن قردان"],  # Ben Gardane
         "921815": ["مامودزو"],  # Mamoudzou
         "241131": ["وکٹوریہ"],  # Victoria
+        "934985": ["مبابنے"],  # Mbabane
         # Turkey, Iran and Afghanistan.
         "745044": ["استانبول"],  # Istanbul
         "304531": ["مرسین"],  # Mersin
@@ -4874,6 +5220,7 @@ OTHER_NAMES = {
         "1275198": ["برہم پور"],  # Brahmapur
         "1275701": ["وجے پورہ"],  # Vijayapura
         "1258012": ["Rūdarpur (ردر پور)"],  # Rūdarpur
+        "1271976": ["Fyzābād (فیض آباد)"],  # Fyzābād
         # Bangladesh, Nepal, Sri Lanka, the Maldives and Myanmar.
         "1185241": ["ڈھاکا"],  # Dhaka
         "1205733": ["چٹوگرام"],  # Chattogram
@@ -4906,6 +5253,7 @@ OTHER_NAMES = {
         "1853909": ["اوساکا"],  # Osaka
         "1848354": ["یوکوہاما"],  # Yokohama
         "1856057": ["ناگویا"],  # Nagoya
+        "1857910": ["کیوتو"],  # Kyoto
         "1833747": ["اولسان"],  # Ulsan
         "1835848": ["سؤل", "سیئول"],  # Seoul
         "2028462": ["اولان باتور"],  # Ulan Bator
@@ -4967,6 +5315,8 @@ OTHER_NAMES = {
         "147429": ["نخجوان"],  # Naxçıvan
         "1527199": ["توکموک"],  # Tokmok
         "1820906": ["بندر سری بیگوان"],  # Bandar Seri Begawan
+        "1871859": ["پھیانگ یانگ"],  # Pyongyang
+        "1819609": ["Kowloon (کولون)", "کاؤلون"],  # Kowloon
         # Europe and Russia.
         "625144": ["منسک", "مینسک"],  # Minsk
         "618426": ["کیشیناو"],  # Chisinau
@@ -4981,6 +5331,7 @@ OTHER_NAMES = {
         "3067696": ["پراگ"],  # Prague
         "756135": ["وارسا"],  # Warsaw
         "3081368": ["وروتسواف"],  # Wrocław
+        "3094802": ["کراکوف"],  # Kraków
         "2618425": ["کوپن ہیگن"],  # Copenhagen
         "2624652": ["آرہوس", "Århus (آرہس)"],  # Århus
         "2615876": ["اوڈنس"],  # Odense
@@ -4992,17 +5343,20 @@ OTHER_NAMES = {
         "2946447": ["بون"],  # Bonn
         "2947416": ["بوخم"],  # Bochum
         "2886242": ["کولن"],  # Köln
-        "2911298": ["ہامبرگ"],  # Hamburg
+        "2911298": ["ہامبرگ", "ہمبورگ"],  # Hamburg
         "2825297": ["اسٹٹگارٹ", "اشٹوٹگارٹ"],  # Stuttgart
         "2928810": ["ایسن"],  # Essen
         "2910831": ["ہینوور", "ہانوور"],  # Hannover
         "2879139": ["لیپزگ", "لائپزگ"],  # Leipzig
         "2954172": ["اوگسبورگ"],  # Augsburg
-        "2809346": ["ویزباڈن"],  # Wiesbaden
-        "2892794": ["کارلسروئے"],  # Karlsruhe
+        "2809346": ["ویزباڈن", "وایزباڈن"],  # Wiesbaden
+        "2892794": ["کارلسروئے", "کارلزروے"],  # Karlsruhe
         "3247449": ["آخن"],  # Aachen
         "2907911": ["ہائیڈلبرگ"],  # Heidelberg
+        "2944388": ["بریمین"],  # Bremen
+        "2921466": ["گلیزن کیرچن"],  # Gelsenkirchen
         "2761369": ["ویانا"],  # Vienna
+        "2772400": ["لینتس", "لینتز"],  # Linz
         "2267057": ["لزبن"],  # Lisbon
         "792680": ["بلغراد", "بلگریڈ"],  # Belgrade
         "787657": ["نیش"],  # Niš
@@ -5028,12 +5382,12 @@ OTHER_NAMES = {
         "2652221": ["کوونٹری", "کووینٹری"],  # Coventry
         "2651347": ["ڈربی"],  # Derby
         "2640354": ["پیٹربرو", "پیٹربورو", "پیٹربرا"],  # Peterborough
-        "2646458": ["ہڈرزفیلڈ"],  # Huddersfield
+        "2646458": ["ہڈرزفیلڈ", "ہودرزفیلڈ"],  # Huddersfield
         "2642607": ["مڈلزبرو", "مڈلزبرا"],  # Middlesbrough
         "2633691": ["وولورہیمپٹن"],  # Wolverhampton
         "2640729": ["اوکسفرڈ", "آکسفورڈ"],  # Oxford
         "2655984": ["بیلفاسٹ"],  # Belfast
-        "2641673": ["نیو کیسل", "نیوکاسل", "نیو کاسل", "نیوکاسل اپون ٹائن"],  # Newcastle upon Tyne
+        "2641673": ["نیو کیسل", "نیوکاسل", "نیو کاسل", "نیوکاسل اپون ٹائن", "نیوکاسل اپون ٹائین"],  # Newcastle upon Tyne
         "2639577": ["ریڈنگ"],  # Reading
         "2634677": ["واٹفورڈ"],  # Watford
         "2650225": ["ایڈنبرگ"],  # Edinburgh
@@ -5050,7 +5404,7 @@ OTHER_NAMES = {
         "2651817": ["کروئیڈن", "کروئڈن", "کرائیڈن"],  # Croydon
         "2634853": ["والسال"],  # Walsall
         "2636531": ["سنڈرلینڈ"],  # Sunderland
-        "2646277": ["الفورڈ"],  # Ilford
+        "2646277": ["الفورڈ", "ایلفورد"],  # Ilford
         "2633352": ["یارک"],  # York
         "2654264": ["Burnley (برنلے)", "Burnley (برنلی)"],  # Burnley
         "2647425": ["ہیرو"],  # Harrow
@@ -5071,6 +5425,7 @@ OTHER_NAMES = {
         "2651286": ["ڈیوزبری"],  # Dewsbury
         "2645889": ["کیتھلے"],  # Keighley
         "2641810": ["نیلسن"],  # Nelson
+        "2654789": ["برینٹ"],  # Brent
         "2747891": ["روٹرڈیم", "راٹرڈیم", "روٹرڈم"],  # Rotterdam
         "2747373": ["دی ہیگ", "ہیگ"],  # The Hague
         "2759794": ["ایمسٹرڈم"],  # Amsterdam
@@ -5092,9 +5447,11 @@ OTHER_NAMES = {
         "6362987": ["سبتہ"],  # Ceuta
         "3128760": ["بارسلونا"],  # Barcelona
         "2510911": ["سیویل"],  # Sevilla
+        "2512989": ["پالما"],  # Palma
+        "6544100": ["ایکسامپل"],  # Eixample
         "706483": ["خارکیف"],  # Kharkiv
         "703448": ["کیئف"],  # Kyiv
-        "698740": ["اوڈیسا"],  # Odesa
+        "698740": ["اوڈیسا", "اودیسہ"],  # Odesa
         "709930": ["دنیپرو"],  # Dnipro
         "3054643": ["بڈاپسٹ"],  # Budapest
         "1496747": ["نووسیبرسک"],  # Novosibirsk
@@ -5107,26 +5464,31 @@ OTHER_NAMES = {
         "566532": ["دربند"],  # Derbent
         "2673730": ["اسٹاک ہوم"],  # Stockholm
         "2711537": ["گوٹنبرگ"],  # Gothenburg
-        "2666199": ["اپسالا"],  # Uppsala
-        "2706767": ["ہیلسنگبوری"],  # Helsingborg
+        "2666199": ["اپسالا", "اپسالہ"],  # Uppsala
+        "2706767": ["ہیلسنگبوری", "ہیلسنگبورگ"],  # Helsingborg
         "2995469": ["مارسئی"],  # Marseille
         "2996944": ["لیوں"],  # Lyon
         "2972315": ["ٹولوز"],  # Toulouse
         "2990969": ["نانت"],  # Nantes
-        "2973783": ["اسٹراسبرگ", "اسٹراسبورگ", "سٹراسبرگ"],  # Strasbourg
+        "2973783": ["اسٹراسبرگ", "اسٹراسبورگ", "سٹراسبرگ", "اسٹراس برک"],  # Strasbourg
         "2991214": ["میلوز"],  # Mulhouse
         "2992090": ["مونتریویل"],  # Montreuil
+        "2980291": ["ساں-ایتین"],  # Saint-Étienne
+        "2982681": ["روبی"],  # Roubaix
+        "3022530": ["کریتیل"],  # Créteil
         "3191281": ["سراجیوو"],  # Sarajevo
         "3188582": ["توزلا"],  # Tuzla
         "3186886": ["زگریب"],  # Zagreb
         "658225": ["ہیلسنکی"],  # Helsinki
         "660158": ["ایسپو"],  # Espoo
         "632453": ["وانتا"],  # Vantaa
-        "786714": ["پرسٹینا", "پریسٹینا"],  # Pristina
+        "786714": ["پرسٹینا", "پریسٹینا", "پرشتینہ"],  # Pristina
         "2803138": ["انٹورپ"],  # Antwerp
         "2797656": ["گینٹ"],  # Gent
         "2792413": ["لیئج"],  # Liège
         "2803201": ["آندرلیخت"],  # Anderlecht
+        "2787149": ["سخاربیک"],  # Schaerbeek
+        "2791018": ["سینت یانس مولنبیک"],  # Molenbeek-Saint-Jean
         "3060972": ["براتیسلاوا"],  # Bratislava
         "2657896": ["زیورچ"],  # Zürich
         "2661604": ["باسل"],  # Basel
@@ -5139,6 +5501,8 @@ OTHER_NAMES = {
         "2993458": ["موناکو"],  # Monaco
         "3041563": ["انڈورا لا ویلا"],  # Andorra la Vella
         "3042030": ["واڈوز", "فادوتس"],  # Vaduz
+        "593116": ["ویلنیوس"],  # Vilnius
+        "3133880": ["تھرونہائم", "ٹرونڈہائم"],  # Trondheim
         # America, Australia and the Pacific.
         "4140963": ["واشنگٹن ڈی سی"],  # Washington
         "5110302": ["بروکلن", "بروکلین"],  # Brooklyn
@@ -5161,15 +5525,20 @@ OTHER_NAMES = {
         "5454711": ["البوکرکی"],  # Albuquerque
         "5389489": ["سکرامنٹو، کیلی فورنیا (سیکرامنٹو)"],  # Sacramento
         "4180439": ["ایٹلانٹا"],  # Atlanta
-        "5139568": ["سٹیٹن آئی لینڈ", "اسٹیٹن آئی لینڈ"],  # Staten Island
+        "5139568": ["سٹیٹن آئی لینڈ", "اسٹیٹن آئی لینڈ", "سٹیٹن جزیرہ"],  # Staten Island
         "5417598": ["کولوراڈو سپرنگس"],  # Colorado Springs
         "4174757": ["ٹمپا"],  # Tampa
         "4553433": ["تالسا"],  # Tulsa
         "4335045": ["نیو اورلینز"],  # New Orleans
         "4297999": ["لیکسنگٹن"],  # Lexington-Fayette
-        "5399020": ["اسٹاکٹن"],  # Stockton
+        "5399020": ["اسٹاکٹن", "سٹاکٹن"],  # Stockton
         "5099836": ["جرسی سٹی"],  # Jersey City
         "4990510": ["ڈیئربورن"],  # Dearborn
+        "5308655": ["فوئینکس"],  # Phoenix
+        "4691930": ["فورٹ وورتھ"],  # Fort Worth
+        "4951305": ["ساؤتھ بوسٹن"],  # South Boston
+        "5387877": ["ریورسائیڈ"],  # Riverside
+        "5336899": ["چولا وسٹا"],  # Chula Vista
         "6077243": ["مونٹریال", "مانٹریال"],  # Montréal
         "6159905": ["سرے"],  # Surrey
         "6167865": ["ٹورنٹو"],  # Toronto
@@ -5177,10 +5546,14 @@ OTHER_NAMES = {
         "6075357": ["مسی ساگا", "مسیساگا"],  # Mississauga
         "5907364": ["بریمپٹن"],  # Brampton
         "6325494": ["کیوبیک سٹی"],  # Québec
+        "6050610": ["لاویل", "لاوال"],  # Laval
+        "5950268": ["ایٹوبیکو"],  # Etobicoke
         "3530597": ["میکسیکو شہر", "میکسیکو سٹی"],  # Mexico City
+        "3998655": ["León de los Aldama (لیون)"],  # León de los Aldama
         "2158177": ["میلبورن", "ملبورن"],  # Melbourne
         "2078025": ["ایڈیلیڈ"],  # Adelaide
         "2165087": ["گولڈ کوسٹ"],  # Gold Coast
+        "8310663": ["سینٹرل کوسٹ"],  # Central Coast
         "3448439": ["ساؤ پاؤلو"],  # São Paulo
         "3451190": ["ریو ڈی جنیرو", "ریو ڈی جینیرو"],  # Rio de Janeiro
         "3469058": ["برازیلیا"],  # Brasília
@@ -5194,7 +5567,7 @@ OTHER_NAMES = {
         "3489854": ["کنگسٹن"],  # Kingston
         "4568127": ["سان جوآن"],  # San Juan
         "3703443": ["پاناما سٹی", "پاناما شہر"],  # Panama City
-        "3621849": ["سان ہوزے"],  # San José
+        "3621849": ["سان ہوزے", "سان خوسے"],  # San José
         "3374036": ["برج ٹاؤن"],  # Bridgetown
         "2108502": ["Honiara (ہونیارا)"],  # Honiara
         "3576022": ["سینٹ جانز", "سینٹ جونز"],  # Saint John’s
@@ -5205,6 +5578,9 @@ OTHER_NAMES = {
         "3579925": ["سینٹ جارجز"],  # Saint George's
         "2081986": ["پالیکیر"],  # Palikir
         "2110394": ["فونافوتی"],  # Funafuti
+        "2187404": ["Manukau City (مانوکاؤ سٹی)"],  # Manukau City
+        "3575551": ["باسیٹرے"],  # Basseterre
+        "8063361": ["نگئولمود"],  # Ngerulmud
     },
 }
 

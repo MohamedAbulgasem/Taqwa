@@ -287,11 +287,14 @@ class CityOtherNamesBundleTest {
             "Cleveland, US", // in Ohio; and a town of Tennessee.
             "Dallas, US", // in Texas; and a town of Oregon.
             "Depok, ID", // in West Java; and a town by Yogyakarta.
+            "Henderson, US", // in Nevada; and towns of Kentucky and North Carolina.
             "Jacksonville, US", // in Florida; and towns of North Carolina, Arkansas and Illinois.
             "Jodhpur, IN", // in Rajasthan; and a town of Gujarat.
             "Kawasaki, JP", // by Tokyo; and a town of Fukuoka.
             "Kharagpur, IN", // in West Bengal; and a town of Bihar.
             "Kota, IN", // in Rajasthan; and a town of Chhattisgarh.
+            "Lexington, US", // in Kentucky; and a town of South Carolina.
+            "Lincoln, US", // in Nebraska; and a town of California.
             "Long Beach, US", // in California; and towns of New York and Mississippi.
             "Louisville, US", // in Kentucky; and a town of Colorado.
             "Manhattan, US", // in New York; and the town in Kansas.
@@ -301,6 +304,7 @@ class CityOtherNamesBundleTest {
             "Newport, GB", // in Wales; and the towns of England.
             "Portland, US", // in Oregon; and the towns in Maine and Texas.
             "Rāmpur, IN", // in Uttar Pradesh; and a town 189 km from it, and one of Odisha.
+            "Riverside, US", // in California; and a town of Ohio.
             "San José, CR", // the capital; and a town of Alajuela.
             "Saugor, IN", // Sagar in Madhya Pradesh; and a town of Karnataka.
             "Sendai, JP", // in Miyagi; and a town of Kagoshima.
@@ -441,6 +445,20 @@ class CityOtherNamesBundleTest {
                 "Port Elizabeth" to "Gqeberha, ZA",
                 "Joburg" to "Johannesburg, ZA",
                 "Kaapstad" to "Cape Town, ZA",
+                "Darjeeling" to "Dārjiling, IN",
+                "Shahjahanpur" to "Shāhjānpur, IN",
+                "Cooch Behar" to "Koch Bihār, IN",
+                "Barrackpore" to "Bārākpur, IN",
+                "Quneitra" to "Al Qunayţirah, SY",
+                "Kafr Nabl" to "Kafranbel, SY",
+                "Ouazzane" to "Ouezzane, MA",
+                "Bojnord" to "Bojnūrd, IR",
+                "Al Ruwais" to "Ar Ruways, AE",
+                "Mussafah" to "Musaffah, AE",
+                "Al Muglad" to "Al Mijlad, SD",
+                "Luxembourg City" to "Luxembourg, LU",
+                "Djibouti City" to "Djibouti, DJ",
+                "Makiivka" to "Makiyivka, UA",
             ),
             // The names under English work under the other languages too: the German ones, say, under Turkish and Arabic.
             "tr-TR" to listOf(
@@ -457,6 +475,7 @@ class CityOtherNamesBundleTest {
                 "Semerkand" to "Samarkand, UZ",
                 "İpek" to "Pejë, XK",
                 "Köprülü" to "Veles, MK",
+                "Susa" to "Sousse, TN",
             ),
             "fr-FR" to listOf(
                 "Al-Qods" to "Jerusalem, IL",
@@ -529,6 +548,10 @@ class CityOtherNamesBundleTest {
                 "تورونتو" to "Toronto, CA",
                 "خميني شهر" to "Khomeynī Shahr, IR",
                 "كهرمان مرعش" to "Kahramanmaraş, TR",
+                "قطانية" to "Catania, IT",
+                "أبسالة" to "Uppsala, SE",
+                "ويلكوم" to "Welkom, ZA",
+                "جنوب دبلن" to "South Dublin, IE",
             ),
             "ur-PK" to listOf(
                 "مکہ مکرمہ" to "Makkah, SA",
@@ -568,6 +591,12 @@ class CityOtherNamesBundleTest {
                 "سامراء" to "Sāmarrā’, IQ",
                 "گولڈ کوسٹ" to "Gold Coast, AU",
                 "ایسٹ لندن" to "East London, ZA",
+                "کاؤلون" to "Kowloon, HK",
+                "سان خوسے" to "San José, CR",
+                "ویلنیوس" to "Vilnius, LT",
+                "ایٹوبیکو" to "Etobicoke, CA",
+                "ریورسائیڈ" to "Riverside, US",
+                "پالما" to "Palma, ES",
             ),
             "fa-IR" to listOf(
                 "مکه مکرمه" to "Makkah, SA",
@@ -594,6 +623,10 @@ class CityOtherNamesBundleTest {
                 "مگادیشو" to "Mogadishu, SO",
                 "واشنگتن دی سی" to "Washington, US",
                 "قرطبه" to "Córdoba, ES",
+                "لکسینگتون" to "Lexington, US",
+                "سان مارینو" to "San Marino, SM",
+                "باستر" to "Basseterre, KN",
+                "کوردوبا" to "Córdoba, AR",
             ),
             "hi-IN" to listOf(
                 "मुंबई" to "Mumbai, IN",
@@ -630,6 +663,11 @@ class CityOtherNamesBundleTest {
                 "सिएटल" to "Seattle, US",
                 "पुदुचेरी" to "Puducherry, IN",
                 "हरात" to "Herāt, AF",
+                "काठमाण्डु" to "Kathmandu, NP",
+                "नामपेन्ह" to "Phnom Penh, KH",
+                "पाल्मा" to "Palma, ES",
+                "आखन" to "Aachen, DE",
+                "लाँग बीच" to "Long Beach, US",
             ),
             "bn-BD" to listOf(
                 "মুম্বাই" to "Mumbai, IN",
@@ -676,6 +714,12 @@ class CityOtherNamesBundleTest {
                 "কালিকট" to "Kozhikode, IN",
                 "হামবুর্গ" to "Hamburg, DE",
                 "রিও ডি জেনেরিও" to "Rio de Janeiro, BR",
+                "কিয়োতো" to "Kyoto, JP",
+                "লেক্সিংটন" to "Lexington, US",
+                "ইজলিংটন" to "Islington, GB",
+                "রিভারসাইড" to "Riverside, US",
+                "রুবে" to "Roubaix, FR",
+                "ভানতা" to "Vantaa, FI",
             ),
         )
 
@@ -707,6 +751,20 @@ class CityOtherNamesBundleTest {
             ("bn-BD" to "শ্রীরামপুর") to listOf("Shrīrāmpur, IN", "Shrirampur, IN", "Srirāmpur, IN"),
             ("ar-LY" to "بيتسبرج") to listOf("Pittsburgh, US", "Pittsburg, US", "Pittsburg, US"),
             ("fa-IR" to "پیتسبرگ") to listOf("Pittsburgh, US", "Pittsburg, US", "Pittsburg, US"),
+            // Shirvan in the north-east of Iran has the very name; Azerbaijan's is listed as Şirvan.
+            ("en" to "Shirvan") to listOf("Shīrvān, IR", "Şirvan, AZ"),
+            // Tajikistan's Qayroqqum is called Guliston now, as the city of Uzbekistan is.
+            ("en" to "Guliston") to listOf("Guliston, UZ", "Qayroqqum, TJ"),
+            // Afghanistan's city is listed under the name; India's, which reads the same, had none.
+            ("ur-PK" to "فیض آباد") to listOf("Fayzabad, AF", "Fyzābād, IN"),
+            // And in Hindi it is the other way round.
+            ("hi-IN" to "फ़ैज़ाबाद") to listOf("Fyzābād, IN", "Fayzabad, AF"),
+            // Bihar's Jamalpur is listed under it.
+            ("hi-IN" to "जमालपुर") to listOf("Jamālpur, IN", "Jamālpur, BD"),
+            // Spain's is meant first; Argentina's, nine times its size, comes after it.
+            ("ar-LY" to "قرطبة") to listOf("Córdoba, ES", "Córdoba, AR"),
+            // A town of Iraq bears the name of Egypt's.
+            ("tr-TR" to "İskenderiye") to listOf("Alexandria, EG", "Nāḩiyat al Iskandarīyah, IQ"),
         )
     }
 }
