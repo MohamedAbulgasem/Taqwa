@@ -111,6 +111,14 @@
     - A Font's letterSpacing is drawn when it is positive (the Gregorian line's 0.1 em), but a
       negative one is not: the glyphs keep their untracked advances, and the whole line lands 4 to
       5 px right of its centre on a 126 to 135 px clock. So the clocks carry none.
+    - A tracked line is cut at its left edge. The runtime rounds the letterSpacing to whole px, leaves
+      half of it out before the first letter, and clips the line as if it had not, on a whole px: at
+      25.875 px and 0.113 em the I of ISHA lost 1 px of its stem's 3.8 (22 December 2026). So the
+      iqama's phrase is written at the size where an I and an S lose nothing and scaled to its own
+      (face-centre.py PHRASE_STEPS). The everyday lines (ISHA 20:24, DIM 18 OCT) lose it still.
+    - A text's baseline lies on a whole px of its part's box. A part scaled about its baseline
+      (pivotY) therefore needs that line on such a px, to lie where a text written at the size
+      it is drawn at would.
     - A picture is a PNG: Watch Face Push's validator finds no picture in a vector drawable and
       refuses the face (tools/watchface/validate.sh runs it), so every picture is drawn by
       tools/face-art.py.
@@ -1954,30 +1962,20 @@
                     <Transform target="alpha" value='(([COMPLICATION.7.TYPE] == "RANGED_VALUE" &amp;&amp; subText([COMPLICATION.7.TITLE], 0, 1) == "R") &amp;&amp; !([COMPLICATION.0.TYPE] == "RANGED_VALUE" &amp;&amp; [COMPLICATION.0.RANGED_VALUE_MIN] &gt;= 5000)) ? 255 : 0' />
                 </Group>
                 <!-- from an adhan to its iqama (IQAMA_WINDOW), in its and the prayer line's places: the phrase, slot 6's
-                     title ("ASR IQAMA"), in the accent on the prayer line's baseline, half a unit smaller from 16
-                     characters, 70% always-on; and the minutes left in ink, one size up under 14 characters and at
-                     today's size from there ("in under a minute"), at mist's level always-on -->
+                     title ("ASR IQAMA"), in the accent on the prayer line's baseline, 70% always-on (left to right
+                     scaled to its size, three quarters of a unit less from 16 characters: face-centre.py PHRASE_STEPS);
+                     and the minutes left in ink, one size up under 14 characters and at today's size from there
+                     ("in under a minute"), at mist's level always-on -->
                 <Group name="iqama_ltr" x="0" y="0" width="450" height="450">
-                    <Group name="iqama_phrase_ltr_own" x="0" y="0" width="450" height="450">
-                        <PartText x="45" y="310" width="360" height="40">
-                            <Transform target="y" value='([CONFIGURATION.style] == "arch") ? (([COMPLICATION.4.TYPE] == "SHORT_TEXT" || [COMPLICATION.4.TYPE] == "RANGED_VALUE" || [COMPLICATION.4.TYPE] == "GOAL_PROGRESS" || [COMPLICATION.4.TYPE] == "MONOCHROMATIC_IMAGE" || [COMPLICATION.4.TYPE] == "SMALL_IMAGE" || [COMPLICATION.5.TYPE] == "SHORT_TEXT" || [COMPLICATION.5.TYPE] == "RANGED_VALUE" || [COMPLICATION.5.TYPE] == "GOAL_PROGRESS" || [COMPLICATION.5.TYPE] == "MONOCHROMATIC_IMAGE" || [COMPLICATION.5.TYPE] == "SMALL_IMAGE") ? 294 : 310) : (([COMPLICATION.4.TYPE] == "SHORT_TEXT" || [COMPLICATION.4.TYPE] == "RANGED_VALUE" || [COMPLICATION.4.TYPE] == "GOAL_PROGRESS" || [COMPLICATION.4.TYPE] == "MONOCHROMATIC_IMAGE" || [COMPLICATION.4.TYPE] == "SMALL_IMAGE" || [COMPLICATION.5.TYPE] == "SHORT_TEXT" || [COMPLICATION.5.TYPE] == "RANGED_VALUE" || [COMPLICATION.5.TYPE] == "GOAL_PROGRESS" || [COMPLICATION.5.TYPE] == "MONOCHROMATIC_IMAGE" || [COMPLICATION.5.TYPE] == "SMALL_IMAGE") ? 292 : 310)' />
-                            <Variant mode="AMBIENT" target="alpha" value="179" />
-                            <Text align="CENTER" ellipsis="TRUE">
-                                <Font family="manrope_extrabold" size="25.875" color="[CONFIGURATION.accent.0]" letterSpacing="0.113"><Template><![CDATA[%s]]><Parameter expression="[COMPLICATION.6.TITLE]" /></Template></Font>
-                            </Text>
-                        </PartText>
-                        <Transform target="alpha" value="(textLength([COMPLICATION.6.TITLE]) &lt;= 15) ? 255 : 0" />
-                    </Group>
-                    <Group name="iqama_phrase_ltr_long" x="0" y="0" width="450" height="450">
-                        <PartText x="45" y="311" width="360" height="38">
-                            <Transform target="y" value='([CONFIGURATION.style] == "arch") ? (([COMPLICATION.4.TYPE] == "SHORT_TEXT" || [COMPLICATION.4.TYPE] == "RANGED_VALUE" || [COMPLICATION.4.TYPE] == "GOAL_PROGRESS" || [COMPLICATION.4.TYPE] == "MONOCHROMATIC_IMAGE" || [COMPLICATION.4.TYPE] == "SMALL_IMAGE" || [COMPLICATION.5.TYPE] == "SHORT_TEXT" || [COMPLICATION.5.TYPE] == "RANGED_VALUE" || [COMPLICATION.5.TYPE] == "GOAL_PROGRESS" || [COMPLICATION.5.TYPE] == "MONOCHROMATIC_IMAGE" || [COMPLICATION.5.TYPE] == "SMALL_IMAGE") ? 296 : 311) : (([COMPLICATION.4.TYPE] == "SHORT_TEXT" || [COMPLICATION.4.TYPE] == "RANGED_VALUE" || [COMPLICATION.4.TYPE] == "GOAL_PROGRESS" || [COMPLICATION.4.TYPE] == "MONOCHROMATIC_IMAGE" || [COMPLICATION.4.TYPE] == "SMALL_IMAGE" || [COMPLICATION.5.TYPE] == "SHORT_TEXT" || [COMPLICATION.5.TYPE] == "RANGED_VALUE" || [COMPLICATION.5.TYPE] == "GOAL_PROGRESS" || [COMPLICATION.5.TYPE] == "MONOCHROMATIC_IMAGE" || [COMPLICATION.5.TYPE] == "SMALL_IMAGE") ? 293 : 311)' />
-                            <Variant mode="AMBIENT" target="alpha" value="179" />
-                            <Text align="CENTER" ellipsis="TRUE">
-                                <Font family="manrope_extrabold" size="24.75" color="[CONFIGURATION.accent.0]" letterSpacing="0.113"><Template><![CDATA[%s]]><Parameter expression="[COMPLICATION.6.TITLE]" /></Template></Font>
-                            </Text>
-                        </PartText>
-                        <Transform target="alpha" value="(textLength([COMPLICATION.6.TITLE]) &gt; 15) ? 255 : 0" />
-                    </Group>
+                    <PartText x="45" y="310" width="360" height="41" pivotX="0.5" pivotY="0.7312">
+                        <Transform target="y" value='([CONFIGURATION.style] == "arch") ? (([COMPLICATION.4.TYPE] == "SHORT_TEXT" || [COMPLICATION.4.TYPE] == "RANGED_VALUE" || [COMPLICATION.4.TYPE] == "GOAL_PROGRESS" || [COMPLICATION.4.TYPE] == "MONOCHROMATIC_IMAGE" || [COMPLICATION.4.TYPE] == "SMALL_IMAGE" || [COMPLICATION.5.TYPE] == "SHORT_TEXT" || [COMPLICATION.5.TYPE] == "RANGED_VALUE" || [COMPLICATION.5.TYPE] == "GOAL_PROGRESS" || [COMPLICATION.5.TYPE] == "MONOCHROMATIC_IMAGE" || [COMPLICATION.5.TYPE] == "SMALL_IMAGE") ? 294 : 310) : (([COMPLICATION.4.TYPE] == "SHORT_TEXT" || [COMPLICATION.4.TYPE] == "RANGED_VALUE" || [COMPLICATION.4.TYPE] == "GOAL_PROGRESS" || [COMPLICATION.4.TYPE] == "MONOCHROMATIC_IMAGE" || [COMPLICATION.4.TYPE] == "SMALL_IMAGE" || [COMPLICATION.5.TYPE] == "SHORT_TEXT" || [COMPLICATION.5.TYPE] == "RANGED_VALUE" || [COMPLICATION.5.TYPE] == "GOAL_PROGRESS" || [COMPLICATION.5.TYPE] == "MONOCHROMATIC_IMAGE" || [COMPLICATION.5.TYPE] == "SMALL_IMAGE") ? 292 : 310)' />
+                        <Transform target="scaleX" value="textLength([COMPLICATION.6.TITLE]) &lt;= 15 ? 1.0455 : 0.9773" />
+                        <Transform target="scaleY" value="textLength([COMPLICATION.6.TITLE]) &lt;= 15 ? 1.0455 : 0.9773" />
+                        <Variant mode="AMBIENT" target="alpha" value="179" />
+                        <Text align="CENTER" ellipsis="TRUE">
+                            <Font family="manrope_extrabold" size="24.75" color="[CONFIGURATION.accent.0]" letterSpacing="0.113"><Template><![CDATA[%s]]><Parameter expression="[COMPLICATION.6.TITLE]" /></Template></Font>
+                        </Text>
+                    </PartText>
                     <Group name="iqama_count_ltr_larger" x="0" y="0" width="450" height="450">
                         <PartText x="45" y="342" width="360" height="46">
                             <Transform target="y" value='([CONFIGURATION.style] == "arch") ? (([COMPLICATION.4.TYPE] == "SHORT_TEXT" || [COMPLICATION.4.TYPE] == "RANGED_VALUE" || [COMPLICATION.4.TYPE] == "GOAL_PROGRESS" || [COMPLICATION.4.TYPE] == "MONOCHROMATIC_IMAGE" || [COMPLICATION.4.TYPE] == "SMALL_IMAGE" || [COMPLICATION.5.TYPE] == "SHORT_TEXT" || [COMPLICATION.5.TYPE] == "RANGED_VALUE" || [COMPLICATION.5.TYPE] == "GOAL_PROGRESS" || [COMPLICATION.5.TYPE] == "MONOCHROMATIC_IMAGE" || [COMPLICATION.5.TYPE] == "SMALL_IMAGE") ? 324 : 342) : (([COMPLICATION.4.TYPE] == "SHORT_TEXT" || [COMPLICATION.4.TYPE] == "RANGED_VALUE" || [COMPLICATION.4.TYPE] == "GOAL_PROGRESS" || [COMPLICATION.4.TYPE] == "MONOCHROMATIC_IMAGE" || [COMPLICATION.4.TYPE] == "SMALL_IMAGE" || [COMPLICATION.5.TYPE] == "SHORT_TEXT" || [COMPLICATION.5.TYPE] == "RANGED_VALUE" || [COMPLICATION.5.TYPE] == "GOAL_PROGRESS" || [COMPLICATION.5.TYPE] == "MONOCHROMATIC_IMAGE" || [COMPLICATION.5.TYPE] == "SMALL_IMAGE") ? 322 : 342)' />

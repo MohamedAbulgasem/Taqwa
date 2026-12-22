@@ -262,12 +262,18 @@ def gap(width):
     return run("manrope_light", width / (n * STOP_ADVANCE), CLEAR, literal="." * n)
 
 
-def part_text(box, runs, ind, align="CENTER", aod=None, y=None, ellipsis=False):
-    """A PartText of one Text of the runs; box is (x, top, width, height); y its Transform, if it moves."""
+def part_text(box, runs, ind, align="CENTER", aod=None, y=None, ellipsis=False, scale=None):
+    """A PartText of one Text of the runs; box is (x, top, width, height); y its Transform, if it moves;
+    scale how much larger or smaller it is drawn, about its middle and its first run's baseline."""
     bx, top, w, h = box
-    out = '%s<PartText x="%d" y="%d" width="%d" height="%d">\n' % (ind, bx, top, w, h)
+    pivot = ""
+    if scale is not None:
+        pivot = ' pivotX="0.5" pivotY="%s"' % f(round((h / 2 + baseline_below_middle(runs)[0]) / h, 4))
+    out = '%s<PartText x="%d" y="%d" width="%d" height="%d"%s>\n' % (ind, bx, top, w, h, pivot)
     if y is not None:
         out += '%s    <Transform target="y" %s />\n' % (ind, attr("value", y))
+    if scale is not None:
+        out += "".join('%s    <Transform target="%s" %s />\n' % (ind, t, attr("value", scale)) for t in ("scaleX", "scaleY"))
     if aod is not None:
         out += variant(aod, ind + "    ")
     out += '%s    <Text align="%s"%s>\n' % (ind, align, ' ellipsis="TRUE"' if ellipsis else '')
@@ -365,13 +371,17 @@ def ring(ind):
 
 # ---- Slot 0: the prayer line, "ASR 16:10"
 
+# The prayer's name on the prayer line, by direction: (family, size px, letterSpacing em or None).
+LABEL_FONT = {False: ("manrope_extrabold", 11.5 * K, 1.3 / 11.5), True: ("noto_sans_arabic_subset_v2_bold", 13 * K, None)}
+
+
 def prayer(ind):
     i2, i3 = ind + "        ", ind + "            "
     title, text = "[COMPLICATION.TITLE]", "[COMPLICATION.TEXT]"
     out = ""
     for rtl in (False, True):
         for arab in (False, True):
-            label_family, label_size, label_ls = CENTRE_LINE_FONT["phrase"][rtl]
+            label_family, label_size, label_ls = LABEL_FONT[rtl]
             time_family = "noto_sans_arabic_subset_v2_semibold" if arab else "manrope_semibold"
             time_size = 13.5 * K
 
@@ -409,22 +419,31 @@ HAS_CENTRE = '[CONFIGURATION.style] == "ring" || [CONFIGURATION.style] == "arch"
 
 # The centre's two lines in the phone's own words on Arch, Ring and Sun: the Gregorian date (slot 2's
 # text, "SUN 18 OCT") in ink and the countdown (slot 6's text, "in 1 h 12 min") in mist; and the two an
-# iqama's window has (IQAMA_WINDOW): the phrase (slot 6's title, "ASR IQAMA") in the accent, in the
-# prayer's label's own font, and the minutes left (slot 6's text, "in 7 min") in ink, one size up on the
-# countdown. Their fonts, as (family, size px, letterSpacing em or None) by direction, and their box's
-# x and width, the same on every style; tools/watchface/date-fit.py measures every form the phone
-# writes in them.
+# iqama's window has (IQAMA_WINDOW): the phrase (slot 6's title, "ASR IQAMA") in the accent, which is
+# written at this size and drawn at the prayer's name's own (PHRASE_STEPS), and the minutes left (slot
+# 6's text, "in 7 min") in ink, one size up on the countdown. Their fonts, as (family, size px,
+# letterSpacing em or None) by direction, and their box's x and width, the same on every style;
+# tools/watchface/date-fit.py measures every form the phone writes in them.
 CENTRE_LINE_FONT = {
     "greg": {False: ("manrope_extrabold", 13 * K, 1.3 / 13), True: ("noto_sans_arabic_subset_v2_bold", 14 * K, None)},
     "count": {False: ("manrope_semibold", 12 * K, None), True: ("noto_sans_arabic_subset_v2_semibold", 12.5 * K, None)},
-    "phrase": {False: ("manrope_extrabold", 11.5 * K, 1.3 / 11.5), True: ("noto_sans_arabic_subset_v2_bold", 13 * K, None)},
+    "phrase": {False: ("manrope_extrabold", 11 * K, 1.3 / 11.5), True: LABEL_FONT[True]},
     "minutes": {False: ("manrope_semibold", 13.5 * K, None), True: ("noto_sans_arabic_subset_v2_semibold", 14 * K, None)},
 }
-# The phrase's size by its length, as Arch's Hijri steps are: (most characters, or None for the rest; px),
-# by direction. A phrase of 16 characters or more is half a unit smaller: at the label's own size
-# French's IQAMA DU MAGHRIB would reach 1.5 px farther from the face's centre than French's everyday
-# countdown, and the window's lines leave Sun's and Ring's rings as clear as they are (date-fit.py).
-PHRASE_STEPS = {False: [(15, 11.5 * K), (None, 11 * K)], True: [(None, 13 * K)]}
+# The size the phrase is drawn at by its length, as Arch's Hijri steps are: (most characters, or None
+# for the rest; px), by direction. It is the prayer's name's, and from 16 characters three quarters of
+# a unit less: at the name's size French's IQAMA DU MAGHRIB would reach farther from the face's centre
+# than French's everyday countdown, and the window's lines leave Sun's and Ring's rings as clear as
+# they are (date-fit.py).
+#
+# Left to right it is written at 11 units and scaled to that size, because the runtime clips a tracked
+# line. It rounds the tracking to whole px (here 3), leaves the half of it (1) out before the first
+# letter, and clips the line as if it had not, on a whole px: so the first letter loses 1 px, less the
+# fraction of a px by which its own left margin passes a whole one. At 11.5 units an I and an S lose
+# nearly all of it, of an I's stem a quarter, and in French, Indonesian and Malay every phrase begins
+# with an I; at 11 units their margins end 0.02 px under a whole px, and nothing is lost (measured on
+# emulator-5558's frames, 22 December 2026). The everyday lines' first letters lose it still.
+PHRASE_STEPS = {False: [(15, 11.5 * K), (None, 10.75 * K)], True: [(None, 13 * K)]}
 LINE_BOX = (45, 360)
 
 # Arch's Gregorian line right to left takes its size by its length and its month (Ruling 51a, the
@@ -476,7 +495,7 @@ def centre_line(name, rtl, size=None, colour=None):
     tops_for() gives them, and the box's height (the Latin boxes' as measured in Task 6, a window's
     as its font needs). The phrase sits on the prayer line's baseline, and the minutes on the
     countdown's, where that was measured. size: another size than CENTRE_LINE_FONT's, the baseline
-    kept (one of ARCH_GREGORIAN_STEPS' or PHRASE_STEPS'); colour: another colour than the line's own."""
+    kept (one of ARCH_GREGORIAN_STEPS'); colour: another colour than the line's own."""
     family, own, spacing = CENTRE_LINE_FONT[name][rtl]
     size = own if size is None else size
     said, param, line, latin_h = {"greg": ("#FF" + INK, "[COMPLICATION.TEXT]", "g", 42),
@@ -490,7 +509,24 @@ def centre_line(name, rtl, size=None, colour=None):
         placed = {key: box_for(top + line_at, [r]) for key, top in count_tops.items()}
         return r, {key: top for key, (top, _) in placed.items()}, placed[("ring", False)][1]
     tops, h = tops_for(name, [r], line)
+    if name == "phrase":
+        # The runtime puts a text's baseline on a whole px of its box (29.48 on 29 and 29.91 on 30, on
+        # emulator-5558's frames). So the phrase takes the box of the prayer's name, whose baseline comes
+        # on its 30th px, made as much taller as puts the phrase's, written smaller, on that px too.
+        tops, h = tops_for(name, [LABEL_FONT[rtl]], line)
+        name_on = rnd(h / 2 + baseline_below_middle([LABEL_FONT[rtl]])[0])
+        while rnd(h / 2 + baseline_below_middle([r])[0]) < name_on:
+            h += 1
     return r, tops, (h if rtl or latin_h is None else latin_h)
+
+
+def phrase_scale(rtl):
+    """How much larger or smaller than it is written the phrase is drawn (PHRASE_STEPS), or None."""
+    written = CENTRE_LINE_FONT["phrase"][rtl][1]
+    out = f(PHRASE_STEPS[rtl][-1][1] / written)
+    for most, size in reversed(PHRASE_STEPS[rtl][:-1]):
+        out = "textLength([COMPLICATION.6.TITLE]) <= %d ? %s : %s" % (most, f(size / written), out)
+    return None if out == "1" else out
 
 
 def dates(ind):
@@ -568,28 +604,23 @@ def dates(ind):
 def countdown(ind):
     i1, i2, i3 = ind + "    ", ind + "        ", ind + "            "
 
-    def line(name, rtl, j, aod, **own):
+    def line(name, rtl, j, aod, scale=None, **own):
         r, tops, h = centre_line(name, rtl, **own)
-        return part_text((LINE_BOX[0], tops[("ring", False)], LINE_BOX[1], h), [r], j, aod=aod, y=follow(tops), ellipsis=True)
+        return part_text((LINE_BOX[0], tops[("ring", False)], LINE_BOX[1], h), [r], j, aod=aod, y=follow(tops), ellipsis=True,
+                         scale=scale)
 
     out = "%s<!-- the countdown, \"in 1 h 12 min\", in mist; 85%% always-on -->\n" % i1
     for rtl in (False, True):
         way = "rtl" if rtl else "ltr"
         out += group("count_" + way, line("count", rtl, i2, A_COUNT), i1, show="%s && !%s" % (RTL if rtl else "!" + RTL, IQAMA_WINDOW))
     out += ("%s<!-- from an adhan to its iqama (IQAMA_WINDOW), in its and the prayer line's places: the phrase, slot 6's\n"
-            "%s     title (\"ASR IQAMA\"), in the accent on the prayer line's baseline, half a unit smaller from 16\n"
-            "%s     characters, 70%% always-on; and the minutes left in ink, one size up under %d characters and at\n"
-            "%s     today's size from there (\"in under a minute\"), at mist's level always-on -->\n" % (i1, i1, i1, WINDOW_LONG, i1))
+            "%s     title (\"ASR IQAMA\"), in the accent on the prayer line's baseline, 70%% always-on (left to right\n"
+            "%s     scaled to its size, three quarters of a unit less from 16 characters: face-centre.py PHRASE_STEPS);\n"
+            "%s     and the minutes left in ink, one size up under %d characters and at today's size from there\n"
+            "%s     (\"in under a minute\"), at mist's level always-on -->\n" % (i1, i1, i1, i1, WINDOW_LONG, i1))
     for rtl in (False, True):
         way = "rtl" if rtl else "ltr"
-        body = ""
-        if len(PHRASE_STEPS[rtl]) == 1:
-            body += line("phrase", rtl, i2, A_LABEL)
-        else:
-            (most, size), (_, smaller) = PHRASE_STEPS[rtl]
-            for name, test, own in (("own", "<= %d" % most, size), ("long", "> %d" % most, smaller)):
-                body += group("iqama_phrase_%s_%s" % (way, name), line("phrase", rtl, i3, A_LABEL, size=own), i2,
-                              show="textLength([COMPLICATION.6.TITLE]) %s" % test)
+        body = line("phrase", rtl, i2, A_LABEL, scale=phrase_scale(rtl))
         for name, test in WINDOW_COUNTS:
             part = (line("minutes", rtl, i3, INK_TO_MIST) if name == "larger" else
                     line("count", rtl, i3, INK_TO_MIST, colour="#FF" + INK))

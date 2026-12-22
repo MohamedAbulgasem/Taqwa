@@ -35,6 +35,8 @@ import tempfile
 import unittest
 import xml.etree.ElementTree as ET
 
+from PIL import ImageFont
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 _spec = importlib.util.spec_from_file_location("date_fit", os.path.join(HERE, "date-fit.py"))
 D = importlib.util.module_from_spec(_spec)
@@ -378,15 +380,27 @@ class Drawn(collections.namedtuple("Drawn", "part alpha angle groups sources")):
     def words(self):
         return [value(p, self.sources) for p in self.reads()]
 
+    def scale(self):
+        """How much larger or smaller the part is drawn than it is written, the same both ways."""
+        across, down = (self.get(t) if any(m.get("target") == t for m in self.part.findall("Transform")) else 1.0
+                        for t in ("scaleX", "scaleY"))
+        if across != down:
+            raise ValueError("a part scaled %g across and %g down" % (across, down))
+        return across
+
     def font(self):
-        """The part's one Font (family, size, colour, letterSpacing), for a part of one voice."""
+        """The part's one Font (family, size as drawn, colour, letterSpacing), for a part of one voice."""
         (font,) = self.part.iter("Font")
-        return font.get("family"), float(font.get("size")), font.get("color"), font.get("letterSpacing")
+        return font.get("family"), round(float(font.get("size")) * self.scale(), 2), font.get("color"), font.get("letterSpacing")
 
     def baseline(self):
-        """The line of a straight PartText of one Font: its box's middle and what the font's metrics add."""
-        family, size, _, _ = self.font()
-        return self.get("y") + float(self.part.get("height")) / 2 + D.FC.baseline_below_middle([(family, size)])[0]
+        """The line of a straight PartText of one Font: its box's middle and what the font's metrics add,
+        scaled about the part's pivot."""
+        (font,) = self.part.iter("Font")
+        height = float(self.part.get("height"))
+        written = height / 2 + D.FC.baseline_below_middle([(font.get("family"), float(font.get("size")))])[0]
+        pivot = height * float(self.part.get("pivotY", 0.5))
+        return self.get("y") + pivot + self.scale() * (written - pivot)
 
 
 def drawn(sources, ambient=False, path=D.FC.FACE_XML):
@@ -565,22 +579,47 @@ class TheWindowsLines(unittest.TestCase):
         larger = {"moon": (12.5, 13.5)}
         for case, ambient in everywhere():
             today = reading(drawn(moment(**case), ambient), COUNT)[0].font()
-            self.assertEqual(today[1], ((11, 12) if case["style"] == "moon" else (12, 12.5))[case["rtl"]] * K)
+            self.assertEqual(today[1], round(((11, 12) if case["style"] == "moon" else (12, 12.5))[case["rtl"]] * K, 2))
             for words, size in (("in 30 min", larger.get(case["style"], (13.5, 14))[case["rtl"]] * K), ("x" * 13, larger.get(case["style"], (13.5, 14))[case["rtl"]] * K),
                                 ("x" * 14, today[1]), (SOON, today[1])):
                 with self.subTest(ambient=ambient, words=words, **case):
                     (count,) = reading(drawn(moment(iqama=10, count=words, **case), ambient), COUNT)
-                    self.assertEqual((count.font()[0], count.font()[1]), (today[0], size))
+                    self.assertEqual((count.font()[0], count.font()[1]), (today[0], round(size, 2)))
 
     def test_on_the_centre_the_phrase_is_the_labels_font_on_the_prayer_lines_own_baseline(self):
         for case, ambient in everywhere(CENTRE):
             with self.subTest(ambient=ambient, **case):
                 (phrase,) = reading(drawn(moment(iqama=10, **case), ambient), PHRASE)
                 label = next(f for f in reading(drawn(moment(**case), ambient), LABEL, 0)[0].part.iter("Font") if f.get("color") == ACCENT)
-                self.assertEqual(phrase.font(), (label.get("family"), float(label.get("size")), ACCENT, label.get("letterSpacing")))
+                self.assertEqual(phrase.font(), (label.get("family"), round(float(label.get("size")), 2), ACCENT, label.get("letterSpacing")))
                 everyday = reading(drawn(moment(**case), ambient), LABEL, 0)[0]
                 below = D.FC.baseline_below_middle([(label.get("family"), float(label.get("size")))])[0]
-                self.assertAlmostEqual(phrase.baseline(), everyday.get("y") + float(everyday.part.get("height")) / 2 + below)
+                line = everyday.get("y") + float(everyday.part.get("height")) / 2 + below
+                self.assertLess(abs(phrase.baseline() - line), 0.1)
+
+    def test_a_phrase_of_sixteen_characters_is_three_quarters_of_a_unit_smaller_on_the_same_line(self):
+        for case, ambient in everywhere(CENTRE):
+            for words, size in (("IQAMA DE L’ISHA", 11.5), ("IQAMA DU MAGHRIB", 10.75)):
+                with self.subTest(ambient=ambient, words=words, **case):
+                    (phrase,) = reading(drawn(moment(iqama=10, **dict(case, **{PHRASE: words})), ambient), PHRASE)
+                    self.assertEqual(phrase.font()[1], round((13 if case["rtl"] else size) * K, 2))
+                    (usual,) = reading(drawn(moment(iqama=10, **case), ambient), PHRASE)
+                    self.assertAlmostEqual(phrase.baseline(), usual.baseline(), 2)
+
+    def test_the_runtime_clips_nothing_off_a_phrases_first_i_or_s(self):
+        # It rounds a line's tracking to whole px, leaves half of it out before the first letter, and
+        # clips the line as if it had not, on a whole px: so it cuts that half, less the fraction of a
+        # px by which the letter's own left margin passes a whole one (seen on emulator-5558: at the
+        # label's 25.875 px an I lost 1 px of its stem's 3.8, at 24 px 0.15).
+        (phrase,) = reading(drawn(moment(iqama=10)), PHRASE)
+        (font,) = phrase.part.iter("Font")
+        written, tracking = float(font.get("size")), float(font.get("letterSpacing"))
+        big = ImageFont.truetype(os.path.join(D.FONT_DIR, font.get("family") + ".ttf"), 2000)
+        for letter in "IS":   # every phrase in French, Indonesian and Malay, ISHA's and Turkish SABAH's
+            mask, offset = big.getmask2(letter, anchor="ls")
+            margin = (offset[0] + mask.getbbox()[0]) / 2000 * written
+            with self.subTest(letter=letter, margin=margin):
+                self.assertLess(math.floor(round(tracking * written) / 2) - margin % 1, 0.05)
 
     def test_on_the_centre_the_countdown_keeps_its_baseline_in_a_box_as_tall_as_its_letters(self):
         for case, ambient in everywhere(CENTRE):
@@ -677,7 +716,7 @@ class TheMoonsBezel(unittest.TestCase):
             with self.subTest(rtl=rtl, digits=digits):
                 (phrase,) = reading(drawn(moment("moon", rtl, digits, iqama=10)), PHRASE)
                 label = next(f for f in reading(drawn(moment("moon", rtl, digits)), LABEL, 0)[0].part.iter("Font") if f.get("color") == ACCENT)
-                self.assertEqual(phrase.font(), (label.get("family"), float(label.get("size")), ACCENT, label.get("letterSpacing")))
+                self.assertEqual(phrase.font(), (label.get("family"), round(float(label.get("size")), 2), ACCENT, label.get("letterSpacing")))
                 (curve,) = phrase.part.iter("TextCircular")
                 self.assertAlmostEqual(float(curve.get("width")) / 2,
                                        MF.M.R_PRAYER + MF.M.RUN_LIFT[(rtl, "phrase")] * float(label.get("size")), 3)
