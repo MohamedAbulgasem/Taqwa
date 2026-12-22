@@ -34,7 +34,7 @@
 
 | File | What changes |
 |---|---|
-| `shared/src/commonMain/kotlin/world/taqwa/app/prayer/IqamaTimes.kt` | new: a day's iqamas from its times and the reminder's settings |
+| `shared/src/commonMain/kotlin/world/taqwa/app/notifications/IqamaTimes.kt` | new: a day's iqamas from its times and the reminder's settings; beside the planner and not in `prayer`, which `tools/timetables` compiles whole without the reminder's settings |
 | `watchcore/src/commonMain/kotlin/world/taqwa/app/watch/WatchFeed.kt` | `WatchIqama`, `WatchIqamaWords`, two fields |
 | `watchcore/src/commonMain/kotlin/world/taqwa/app/watch/WatchRules.kt` | `WatchIqamaMoment`, `iqama`, `iqamaMinutes`, `spokenIqama` |
 | `shared/.../watchfeed/WatchWords.kt`, `WatchFeedBuilder.kt`, `PhoneForms.kt`, `di/AppContainer.kt` | the words, the two keys, the face's forms, the reminder's settings as an input |
@@ -51,7 +51,7 @@ Tasks 2 and 4 are cut from Task 1's head and do not touch each other's files. Ta
 ### Task 1: The feed, the words and the rule (WP64)
 
 **Files:**
-- Create: `shared/src/commonMain/kotlin/world/taqwa/app/prayer/IqamaTimes.kt`, `shared/src/commonTest/kotlin/world/taqwa/app/prayer/IqamaTimesTest.kt`
+- Create: `shared/src/commonMain/kotlin/world/taqwa/app/notifications/IqamaTimes.kt`, `shared/src/commonTest/kotlin/world/taqwa/app/notifications/IqamaTimesTest.kt`
 - Modify: `WatchFeed.kt`, `WatchRules.kt`, `WatchWords.kt`, `WatchFeedBuilder.kt`, `PhoneForms.kt`, `AppContainer.kt` (`watchFeedFor` only), `Feed.swift`, `WatchRules.swift`
 - Test: `WatchRulesTest`, `WatchFeedBuilderTest`, `WatchWordsResourcesTest`, `WatchFeedGoldenTest`, `WatchFeedSampleTest`, `FaceFormsTest`, `VectorsTest`, `SwiftPortVectorsTest`; Swift `FeedVectorsTests`, `RulesVectorsTests`, `PhoneGoldensTests`
 
@@ -60,7 +60,7 @@ Tasks 2 and 4 are cut from Task 1's head and do not touch each other's files. Ta
 - Produces (later tasks rely on these names):
 
 ```kotlin
-// shared, prayer/IqamaTimes.kt
+// shared, notifications/IqamaTimes.kt
 object IqamaTimes {
     /** Each prayer's iqama on [date], for the prayers that have one; empty when the reminder is off. */
     fun of(times: DayPrayerTimes, date: LocalDate, nextFajr: Instant, notifications: NotificationSettings): Map<Prayer, Instant>
@@ -131,7 +131,7 @@ fun spokenIqama(feed: WatchFeed, prayer: WatchPrayer, secondsLeft: Long): String
 - [ ] **Step 2: The moving values.** `drain` is `ring` run backwards, held to the range at both ends and equal to the range's end to the bit at the adhan. `minutes` never writes 0. Tests evaluate each at every edge of every minute and at 0, 200 and 999 ms into the second, as the existing ones do, against `WatchRules.iqama`, `iqamaMinutes` and `spokenIqama`, in Western, Arabic-Indic, extended Arabic-Indic and Bengali digits.
 - [ ] **Step 3: The three forms.** `NextPrayerSourceTest`: on API 33 inside a window each type is the table's row; on API 30 the three are what they are today at every instant of a day with the keys; a feed swapped inside a window for one without the keys answers with no window. The picker's previews do not change.
 - [ ] **Step 4: A window on the emulator.** The `DEBUG_FEED` broadcast takes `--ei iqama <minutes>`, which gives every prayer of the stored sample that gap (Friday's Dhuhr none) and the sample's language's words (the English and Arabic of the spec's table, as `TestFeeds.withIqama` has them), given after the sample's own move, which shifts only `times` and `midnight` (`SampleFeed.kt:154`); `IQAMA=10 tools/watchface/feed.sh 16:13` and `IQAMA=10 [SAMPLE=…] tools/watchface/shoot.sh <dir> <name> 16:13` use it. Without it, nothing changes. `SampleFeedTest` holds the default.
-- [ ] **Step 5: Run `:wearApp:testDebugUnitTest` and `:wearApp:testReleaseUnitTest`**, lint, and commit.
+- [ ] **Step 5: Run `:wearApp:testDebugUnitTest` and `:wearApp:testReleaseUnitTest`** (the release one exists only with `-Pandroid.onlyEnableUnitTestForTheTestedBuildType=false -Ptaqwa.unsignedRelease=true`), lint, and commit.
 
 ---
 

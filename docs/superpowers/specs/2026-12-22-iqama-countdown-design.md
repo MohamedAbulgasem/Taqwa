@@ -26,12 +26,12 @@ After the adhan a person has a few minutes to make wudu, stop work and get to th
 - Seconds, a running timer, or a clock time for the iqama ("IQAMA 18:52"). The phone's reminder quotes none, because it is minutes after the adhan and not the mosque's own time.
 - Any change to the reminder's own rules, defaults or screens.
 
-What would make it a failure although it works: an iqama shown early or on a Friday's Dhuhr; a face that says IQAMA to someone who never turned the reminder on; words cut off in a language; a watch that is lit more, always-on, than it is today.
+What would make it a failure although it works: an iqama shown early or on a Friday's Dhuhr; a face that says IQAMA to someone who never turned the reminder on; words cut off in a language; a watch that is lit more, always-on, than it is today, with one exception, the Apple Watch's rectangular place (below).
 
 ## Constraints
 
 - **The watch never works a time out.** The phone sends the iqama's instants; the watch compares them with the clock.
-- **Never early.** Whole minutes, floored, and never "0 min". Always-on, the drawn arc may run a minute behind; it may never run ahead.
+- **Never early.** Whole minutes, floored, and never "0 min". Always-on, the words and the drawn arc may say up to a minute more than is left; they never say less.
 - **The feed stays version 1.** A watch not yet updated ignores the new keys and goes on as today; a phone not yet updated sends none and the watch shows no window.
 - **Ramadan ground is read, not edited**: `NotificationPlanner`, the settings screens and their strings, the Prayer screen, the phone's widgets, the Hijri lines.
 - No version numbers, store copy or privacy policy here. The privacy policy needs a line before release; see "Before release".
@@ -77,9 +77,9 @@ A person who wants it on the wrist without a sound sets the reminder's sound to 
 The window's words are the same in every style: the prayer line becomes one phrase in the accent, and the countdown under it goes from mist to ink and one size up. In the last minute its words are longer ("in under a minute"), so they are ink at today's size: one size up they would touch Sun's and Ring's rings in Indonesian, Urdu and Bengali. The clock, the dates and the wearer's own slots do not move.
 
 - **Arch**: both ends of the light climb back up the crown into the lamp. **Ring**: the arc unwinds to twelve with its point of light on the end; right to left it unwinds the other way. Both need no new drawing: they draw the share the source sends.
-- **Moon**: during the window its chapter arc uses the minute hand's scale, 6° a minute, from the minute hand to the iqama's minute, where the pointer sits. The hand walks into the pointer, like a diver's bezel. On the hour scale ten minutes would be 5°, too little to read. The faint arc behind the hour hand rests meanwhile, since it belongs to the hour scale.
+- **Moon**: during the window its chapter arc uses the minute hand's scale, 6° a minute, from the minute hand to the iqama's minute, where the pointer sits. The hand walks into the pointer, like a diver's bezel. On the hour scale ten minutes would be 5°, too little to read. The faint arc behind the hour hand rests meanwhile, since it belongs to the hour scale. The countdown sits slightly further in, because in Urdu, Hindi and Arabic it would run into the phrase.
 - **Sun**: a day is too long a dial for ten minutes, so the sun (or the crescent) at now gets a thin ring round it, and that ring drains. The marker's place on the dial does not jump at the adhan or at the iqama. No prayer's mark on the dial is lit in the accent meanwhile: the next thing is the iqama, and the ring round the sun says so.
-- **Always-on**: the thin arc at 60%, the phrase at 70%, the minutes at mist's level, as today's lines dim. No point of light and no glow, as today. The minutes are exact at each frame. The arc's value lags a minute always-on, so it may show a minute more than is left.
+- **Always-on**: the thin arc at 60%, the phrase at 70%, the minutes at mist's level, as today's lines dim. No point of light and no glow, as today. From the second frame after the wrist goes down, the system draws the words and the arc with the minute before's values, so both may say up to a minute more than is left, never less. Today's countdown does the same, and the face file cannot change it. The window itself ends on time.
 - **Lit share**: an always-on frame in the window lights no more than the same style's worst frame today. If the bigger minutes line would raise a style's worst, always-on keeps today's size for it.
 
 ### Taqwa on other Galaxy faces
@@ -93,9 +93,11 @@ The one complication Taqwa has takes the window's form wherever it is placed:
 | Place | Window |
 |---|---|
 | Circular | the gauge drains; IQAMA over `7 min` |
-| Corner | the ring round the mark drains; `IQAMA in 7 min` along the edge |
+| Corner | the ring round the mark drains; `IQAMA in 7 min` along the edge, and `IQAMA 7 min` in French, Turkish, Indonesian and Malay, where the longer line may not fit |
 | Rectangular, and the Smart Stack card | MAGHRIB IQAMA, then `in 7 min` in ink; the period bar drains |
 | Inline | `MAGHRIB IQAMA in 7 min` |
+
+With the wrist down the rectangular place keeps its minutes in ink, as the page Mohamed chose from draws them. Before watchOS dims it, that lights 2.23% of a 40 mm screen in English at the start of a window, against 1.93% in today's worst minute (2.62% against 1.91% in French). It is the one place allowed to be lit more than today; turning those minutes grey would undo it.
 
 It steps on the minute, from the minute entries the timeline already makes for the coming hour. The Smart Stack lifts Taqwa from half an hour before the adhan, as today, and now holds it until the iqama. A reload that comes late (past the hour) shows the next prayer without a countdown, as today, and says nothing about an iqama.
 
