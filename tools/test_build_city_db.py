@@ -551,6 +551,147 @@ class UrduRebuild(unittest.TestCase):
         self.assertIn("1 (", str(stop.exception))
 
 
+# --- The other languages (WP73): the hand-checked names over GeoNames' and Wikidata's, and the files written again ---
+
+FILES = os.path.join(os.path.dirname(TOOLS), "shared", "src", "commonMain", "composeResources", "files")
+
+
+def file_text(lang):
+    with open(os.path.join(FILES, f"city-names-{lang}.csv"), encoding="utf-8", newline="") as fh:
+        return fh.read()
+
+
+def file_names(lang):
+    return dict(line.split(",", 1) for line in file_text(lang).split("\n")[1:] if line)
+
+
+def city_ids():
+    with open(os.path.join(FILES, "cities.csv"), encoding="utf-8") as fh:
+        return {r["id"] for r in csv.DictReader(fh)}
+
+
+class HandFixesOfEveryLanguage(unittest.TestCase):
+    """The tables and the files beside them, in the eight languages that are not Urdu (UrduFileIsWhatTheToolWrites)."""
+
+    LANGS = ["ar", "bn", "fa", "fr", "hi", "id", "ms", "tr"]
+
+    def test_no_id_stands_twice_in_a_table(self):
+        # Python keeps the later of two entries for one id and says nothing.
+        import ast
+        with open(os.path.join(TOOLS, "build-city-db.py"), encoding="utf-8") as fh:
+            tree = ast.parse(fh.read())
+        for node in tree.body:
+            if isinstance(node, ast.Assign) and node.targets[0].id in ("NAME_FIXES", "NAME_DROPS"):
+                for lang, table in zip(node.value.keys, node.value.values):
+                    ids = [k.value for k in table.keys]
+                    self.assertEqual(sorted(i for i in set(ids) if ids.count(i) > 1), [], (node.targets[0].id, lang.value))
+
+    def test_every_fix_and_drop_is_for_a_city_the_app_lists(self):
+        ids = city_ids()
+        for table in (bcd.NAME_FIXES, bcd.NAME_DROPS):
+            for lang in self.LANGS:
+                self.assertEqual([i for i in table.get(lang, {}) if i not in ids], [], lang)
+
+    def test_the_file_holds_every_fix_and_no_drop(self):
+        for lang in self.LANGS:
+            names = file_names(lang)
+            self.assertEqual({i: names.get(i) for i, n in bcd.NAME_FIXES.get(lang, {}).items() if names.get(i) != n}, {}, lang)
+            self.assertEqual([i for i in bcd.NAME_DROPS.get(lang, {}) if i in names], [], lang)
+
+    def test_a_fix_never_repeats_the_english_name_where_the_file_leaves_it_out(self):
+        # A Persian, Hindi or Malay name that is the English one is no name: the city has no row and shows its English one.
+        with open(os.path.join(FILES, "cities.csv"), encoding="utf-8") as fh:
+            english = {r["id"]: r["name"] for r in csv.DictReader(fh)}
+        for lang in ("fa", "hi"):
+            same = [i for i, n in bcd.NAME_FIXES[lang].items() if bcd.wikidata_label(lang, n, english[i])[0] is None]
+            self.assertEqual(same, [], lang)
+        self.assertEqual([i for i, n in bcd.NAME_FIXES["ms"].items() if n == english[i]], [])
+
+    def test_a_dropped_name_does_not_come_back_from_geonames(self):
+        out, saved = io.StringIO(), (bcd.NAME_DROPS, bcd.NAME_FIXES)
+        bcd.NAME_DROPS, bcd.NAME_FIXES = {"bn": {"2": "Shibganj: in Latin letters", "9": "Nowhere: gone"}}, {}
+        try:
+            with contextlib.redirect_stderr(out):
+                names = bcd.finished_names("bn", {"1": "ঢাকা", "2": "Shibganj"}, {"1", "2"})
+        finally:
+            bcd.NAME_DROPS, bcd.NAME_FIXES = saved
+        self.assertEqual(names, {"1": "ঢাকা"})
+        self.assertEqual(out.getvalue(), "name drop bn 9 not applied: the city is not in the bundle\n")
+
+
+class FilesAreWhatTheToolWrites(unittest.TestCase):
+    """GeoNames' files are not in the repository, so a change to NAME_FIXES, NAME_DROPS or a letter rule reaches the files of
+    its languages by --geonames-only, which writes them again from themselves, and Persian's, Hindi's and Malay's by
+    --wikidata-only. Each writes what the repository holds, byte for byte: a hand edit of a file, or a fix no file has
+    yet, fails here."""
+
+    def rewritten(self, *args, changed=None):
+        """What the run on [args] leaves in a scratch copy of the files, by name; [changed] is put into the copy first."""
+        with tempfile.TemporaryDirectory() as scratch:
+            for name in ["cities.csv"] + [f"city-names-{lang}.csv" for lang in bcd.LANGS + bcd.WIKIDATA_LANGS]:
+                with open(os.path.join(FILES, name), "rb") as src, open(os.path.join(scratch, name), "wb") as dst:
+                    dst.write(src.read())
+            for name, text in (changed or {}).items():
+                with open(os.path.join(scratch, name), "w", encoding="utf-8", newline="") as fh:
+                    fh.write(text)
+            stopped = None
+            try:
+                run(scratch, *args)
+            except SystemExit as stop:
+                stopped = stop
+            left = {}
+            for name in sorted(os.listdir(scratch)):
+                with open(os.path.join(scratch, name), encoding="utf-8", newline="") as fh:
+                    left[name] = fh.read()
+            return left, stopped
+
+    def bundled(self):
+        left = {}
+        for name in sorted(["cities.csv"] + [f"city-names-{lang}.csv" for lang in bcd.LANGS + bcd.WIKIDATA_LANGS]):
+            with open(os.path.join(FILES, name), encoding="utf-8", newline="") as fh:
+                left[name] = fh.read()
+        return left
+
+    def assert_same(self, left, right):
+        self.assertEqual(sorted(left), sorted(right))
+        self.assertEqual([name for name in left if left[name] != right[name]], [])
+
+    def test_the_geonames_only_run_writes_the_files_byte_for_byte(self):
+        left, stopped = self.rewritten("--geonames-only")
+        self.assertIsNone(stopped)
+        self.assert_same(left, self.bundled())
+
+    def test_the_wikidata_only_run_writes_the_files_byte_for_byte(self):
+        cwd = os.getcwd()
+        os.chdir(os.path.dirname(TOOLS))  # the snapshots' paths are from the repository's root
+        try:
+            left, stopped = self.rewritten("--wikidata-only")
+        finally:
+            os.chdir(cwd)
+        self.assertIsNone(stopped)
+        self.assert_same(left, self.bundled())
+
+    def test_the_geonames_only_run_puts_a_wrong_name_right_and_touches_no_other(self):
+        text = file_text("ar")
+        wrong = text.replace("\n6167865,تورنتو\n", "\n6167865,تورونتو\n")  # Toronto, as GeoNames has it
+        self.assertNotEqual(wrong, text)
+        left, stopped = self.rewritten("--geonames-only", changed={"city-names-ar.csv": wrong})
+        self.assertIsNone(stopped)
+        self.assert_same(left, self.bundled())
+
+    def test_an_urdu_name_nobody_decided_stops_the_run_before_any_file_is_written(self):
+        had = {"city-names-ur.csv": "id,name\n1174872,القاهرة\n", "city-names-ar.csv": "id,name\n6167865,تورونتو\n"}
+        left, stopped = self.rewritten("--geonames-only", changed=had)
+        self.assertIn("1174872 (", str(stopped))
+        self.assert_same(left, {**self.bundled(), **had})
+
+    def test_an_option_the_tool_does_not_know_writes_nothing(self):
+        for args in (["--geonames"], ["--geonames-only", "ar"], ["--geonames-only", "--urdu-only"]):
+            left, stopped = self.rewritten(*args)
+            self.assertIn("--geonames-only", str(stopped), args)
+            self.assert_same(left, self.bundled())
+
+
 class ImportDoesNothing(unittest.TestCase):
     def test_importing_writes_no_file(self):
         self.assertTrue(callable(bcd.main))

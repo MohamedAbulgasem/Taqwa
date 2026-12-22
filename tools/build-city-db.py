@@ -40,6 +40,11 @@ The Urdu file alone can be written again from itself, after a change to the Urdu
 NAME_FIXES["ur"], also with nothing downloaded:
 
     tools/build-city-db.py --urdu-only
+
+So can the files of all six of GeoNames' languages (LANGS), after a change to NAME_FIXES, NAME_DROPS or a letters' rule. A
+name taken out of either table comes back only with a build from GeoNames, as these runs know only what the files hold:
+
+    tools/build-city-db.py --geonames-only
 """
 import csv, io, math, os, re, string, sys, tempfile, unicodedata, urllib.request, zipfile
 
@@ -717,7 +722,8 @@ def alt_names_lines(local: str | None):
 # be another city's name (Thai Nguyen labelled with Taiyuan's, Bukama with Nakama's), a former name the city's English
 # name no longer is (Manas labelled Jalal-Abad), a part of the city or a place beside it, or a spelling too far from
 # the name to read as it. Each was judged on 5 December 2026 from the item's labels, its fawiki or hiwiki title and the
-# city's English name; where the right name was certain it is in NAME_FIXES instead. No id may be in both.
+# city's English name; where the right name was certain it is in NAME_FIXES instead. No id may be in both. A name GeoNames
+# would give a city is dropped the same way (finished_names).
 NAME_DROPS = {
     "fa": {
         "41428": "Padegan-e Manjil: the label names a marines' training centre",
@@ -1138,9 +1144,13 @@ def urdu_name(name: str) -> str:
 
 
 def finished_names(lang: str, names: dict, bundled) -> dict:
-    """[names], geonameId -> the name GeoNames gave, as [lang]'s file holds them: Urdu's in Urdu's letters, then the
-    hand-checked names of NAME_FIXES over them, which win over whatever GeoNames offered."""
+    """[names], geonameId -> the name GeoNames gave, as [lang]'s file holds them: Urdu's in Urdu's letters, without the names of
+    NAME_DROPS, and the hand-checked names of NAME_FIXES over them, which win over whatever GeoNames offered."""
     out = {gid: urdu_name(name) for gid, name in names.items()} if lang == "ur" else dict(names)
+    for gid in NAME_DROPS.get(lang, {}):
+        if gid not in bundled:
+            print(f"name drop {lang} {gid} not applied: the city is not in the bundle", file=sys.stderr)
+        out.pop(gid, None)
     for gid, name in NAME_FIXES.get(lang, {}).items():
         if gid in bundled:
             out[gid] = name
@@ -1201,9 +1211,9 @@ def is_marked(name: str) -> bool:
 def main() -> None:
     check_name_fixes()
 
-    # Nothing is downloaded or written on an argument this script does not know: a flag that is not --wikidata-only or
-    # --urdu-only, or more than one argument, or an alternate-names file that is not there.
-    offline = sys.argv[1:] in (["--wikidata-only"], ["--urdu-only"])
+    # Nothing is downloaded or written on an argument this script does not know: a flag that is not --wikidata-only,
+    # --urdu-only or --geonames-only, or more than one argument, or an alternate-names file that is not there.
+    offline = sys.argv[1:] in (["--wikidata-only"], ["--urdu-only"], ["--geonames-only"])
     if len(sys.argv) > 2 or (len(sys.argv) == 2 and not offline
                              and (sys.argv[1].startswith("-") or not os.path.isfile(sys.argv[1]))):
         sys.exit(__doc__)
@@ -1214,9 +1224,13 @@ def main() -> None:
         if sys.argv[1] == "--wikidata-only":
             write_wikidata_names({r["id"]: (r["name"], float(r["lat"]), float(r["lon"])) for r in bundled_rows})
         else:
-            with open(f"{OUT_DIR}/city-names-ur.csv", encoding="utf-8") as fh:
-                names = {r["id"]: r["name"] for r in csv.DictReader(fh)}
-            write_names("ur", finished_names("ur", names, {r["id"] for r in bundled_rows}))
+            finished = {}
+            for lang in ["ur"] if sys.argv[1] == "--urdu-only" else LANGS:
+                with open(f"{OUT_DIR}/city-names-{lang}.csv", encoding="utf-8") as fh:
+                    names = {r["id"]: r["name"] for r in csv.DictReader(fh)}
+                finished[lang] = finished_names(lang, names, {r["id"] for r in bundled_rows})
+            for lang, names in finished.items():
+                write_names(lang, names)
         sys.exit(0)
 
     # --- admin1 code -> readable region name, e.g. "GB.ENG" -> "England" ---
