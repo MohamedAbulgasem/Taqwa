@@ -142,6 +142,116 @@ class ComplicationFieldsTest {
         }
     }
 
+    // ---- From an adhan to its iqama
+
+    /** The sample from a phone whose Iqama reminder is on: Asr's iqama is at 16:20, ten minutes after its adhan. */
+    private val reminded = TestFeeds.withIqama(feed)
+
+    @Test
+    fun theIqamaThreeMinutesAfterAsrsAdhan() {
+        val iqama = assertNotNull(ComplicationFields.iqama(reminded, at(0, 16, 13)))
+
+        // The two titles, in capitals as the prayers' are, and the minutes, bare and in the phone's countdown.
+        assertEquals("IQAMA", iqama.label)
+        assertEquals("ASR IQAMA", iqama.title)
+        assertEquals("7 min", iqama.minutes)
+        assertEquals("in 7 min", iqama.countdown)
+        // A screen reader is told the phrase as the phone wrote it, never the capitals, and no clock time.
+        assertEquals("Asr iqama", iqama.name)
+        assertEquals("Asr iqama in 7 minutes", iqama.spoken)
+        // The window, and the seven tenths of it that are left.
+        assertEquals(at(0, 16, 10), iqama.adhanAt)
+        assertEquals(at(0, 16, 20), iqama.iqamaAt)
+        assertEquals(0.7f, iqama.left, 1e-6f)
+        assertEquals(at(0, 12, 33), iqama.dhuhrAt)
+        // The ring's range is the window in the dial's minutes, 217 to 227 after Dhuhr, each raised by
+        // 10,000, and its value where the light has drained to: three minutes in, three short of the end.
+        assertEquals(10_217f, iqama.rangeStart)
+        assertEquals(10_227f, iqama.rangeEnd)
+        assertEquals(10_224f, iqama.rangeNow, 1e-3f)
+    }
+
+    @Test
+    fun theWindowOpensAtTheAdhansSecondAndIsOverAtTheIqamas() {
+        assertNull(ComplicationFields.iqama(reminded, at(0, 16, 9, 59)))
+
+        val adhan = assertNotNull(ComplicationFields.iqama(reminded, at(0, 16, 10)))
+        assertEquals("10 min", adhan.minutes)
+        assertEquals(1f, adhan.left)
+        assertEquals(adhan.rangeEnd, adhan.rangeNow, 0f, "full at the adhan")
+
+        // The last minute: the small slot never says 0, and the words say it is less than a minute.
+        val last = assertNotNull(ComplicationFields.iqama(reminded, at(0, 16, 19, 1)))
+        assertEquals("1 min", last.minutes)
+        assertEquals("in under a minute", last.countdown)
+        assertEquals("Asr iqama in under a minute", last.spoken)
+
+        assertNull(ComplicationFields.iqama(reminded, at(0, 16, 20)))
+    }
+
+    @Test
+    fun theIqamaInArabicKeepsThePhonesWordsAndDigits() {
+        val saudi = TestFeeds.withIqama(TestFeeds.other("ar-sa"))
+        val iqama = assertNotNull(ComplicationFields.iqama(saudi, at(0, 16, 13)))
+
+        // Arabic has no capitals, so the titles are the phone's own words.
+        assertEquals("الإقامة", iqama.label)
+        assertEquals("إقامة العصر", iqama.title)
+        assertEquals("٧ د", iqama.minutes)
+        assertEquals("بعد ٧ د", iqama.countdown)
+        assertEquals("إقامة العصر بعد ٧ دقائق", iqama.spoken)
+    }
+
+    @Test
+    fun theIqamasCapitalsFollowTheFeedsLanguage() {
+        // Turkish: the capital of i is İ, in the iqama's titles as in the prayers' names.
+        val words = checkNotNull(reminded.ui.iqama).copy(label = "Kamet", asr = "İkindi kameti")
+        fun titleIn(language: String) =
+            assertNotNull(ComplicationFields.iqama(reminded.copy(ui = reminded.ui.copy(language = language, iqama = words)), at(0, 16, 13))).title
+
+        assertEquals("İKİNDİ KAMETİ", titleIn("tr-TR"))
+        assertEquals("İKINDI KAMETI", titleIn("en"))
+    }
+
+    @Test
+    fun thereIsNoIqamaWhereTheRulesHaveNone() {
+        // A phone whose reminder is off, Friday's Dhuhr, and a spent feed, whose last Isha has no
+        // prayer after it to go back to.
+        assertNull(ComplicationFields.iqama(feed, at(0, 16, 13)))
+        assertNull(ComplicationFields.iqama(reminded, at(5, 12, 35)))
+        assertNotNull(ComplicationFields.iqama(reminded, at(6, 12, 35)))
+        assertNull(ComplicationFields.iqama(reminded, at(29, 20, 25)))
+    }
+
+    @Test
+    fun aWindowIsKnownByItsRangeAloneAndNoPeriodIsTakenForOne() {
+        // How the Taqwa face tells a window from a period: a window's range starts at 5,000 or more
+        // (WINDOW_MARK) and no period's does. A year of the sample's dates, the night whose Maghrib
+        // falls after the next Fajr, an Isha whose iqama is the next day's, and Tromsø's May, at every
+        // start and midnight, where the numbers change, and a minute after each.
+        val turn = feed.days.size * 86_400L
+        val aYear = feed.copy(days = (0..365 / feed.days.size).flatMap { TestFeeds.moved(feed, it * turn).days })
+        assertTrue(aYear.days.size >= 365)
+        val lateIsha = TestFeeds.withDay(feed, 1) { it.copy(times = it.times.copy(isha = it.midnight + 23 * 3_600L + 55 * 60L)) }
+        for (plain in listOf(aYear, TestFeeds.lateMaghribNight(), lateIsha, TestFeeds.phone("tromso-may-en"))) {
+            val feed = TestFeeds.withIqama(plain)
+            var windows = 0
+            for (day in feed.days) {
+                val turns = with(day.times) { listOf(day.midnight, fajr, dhuhr, asr, maghrib, isha) }
+                for (now in turns.flatMap { listOf(it, it + 60) }) {
+                    val period = ComplicationFields.nextPrayer(feed, now) ?: continue
+                    assertTrue(period.dialStart < 5_000f && period.dialEnd < 5_000f, "a period of ${period.dialStart}..${period.dialEnd} at $now")
+                    val window = ComplicationFields.iqama(feed, now) ?: continue
+                    windows++
+                    assertTrue(window.rangeStart >= 5_000f, "a window from ${window.rangeStart} at $now")
+                    // Less the mark, it is the window on the same dial as the period it opens.
+                    assertEquals(period.dialStart, window.rangeStart - ComplicationFields.WINDOW_MARK, 1e-3f, "at $now")
+                }
+            }
+            assertTrue(windows > feed.days.size, "$windows windows in ${feed.days.size} days")
+        }
+    }
+
     // ---- The day
 
     @Test

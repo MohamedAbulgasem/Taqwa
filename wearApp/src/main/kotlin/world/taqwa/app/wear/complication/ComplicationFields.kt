@@ -41,6 +41,9 @@ import world.taqwa.app.watch.of
  *   a twelve-hour phone's with its day period as the Prayer screen writes it, `4:10 PM`, between a
  *   first-strong isolate and its pop so that the sentence around it cannot reorder it; [time] as it
  *   is on 24 hours, and from a feed written before the phone sent its twelve-hour times.
+ * @property iqama The iqama counted to first, in the step of a plan that is the window from an adhan to
+ *   its iqama (`ComplicationTimelines.nextPrayer`): the sources then show and say it, and the rest of
+ *   these fields wait for the step after it. Null in every other step.
  */
 data class NextPrayerFields(
     val label: String,
@@ -54,6 +57,7 @@ data class NextPrayerFields(
     val twelveHour: Boolean,
     val dhuhrAt: Long,
     val spokenTime: String = time,
+    val iqama: IqamaFields? = null,
 ) {
     /**
      * The period's start as minutes from [dhuhrAt], which is where the ring begins: negative before
@@ -73,6 +77,57 @@ data class NextPrayerFields(
 
     /** The moment itself in those minutes, as the ring's value has it when the entry is made: [progress] of the way from [dialStart] to [dialEnd]. */
     val dialNow: Float get() = (dialStart + progress * (dialEnd - dialStart)).coerceIn(dialStart, dialEnd)
+}
+
+/**
+ * What the next-prayer source says from a prayer's adhan to its iqama, as [ComplicationFields.iqama]
+ * works it out from the feed of a phone whose Iqama reminder is on (the iqama countdown design of
+ * 22 December 2026): the ring that filled up to the adhan drains to the iqama, and the words are the
+ * iqama's.
+ *
+ * @property label The bare word in capitals, `IQAMA`, for the small slots: capitals as
+ *   [NextPrayerFields.label] has them, in the feed's own language, and none where the script has none.
+ * @property title The prayer's iqama in the same capitals, `MAGHRIB IQAMA`, for the long text.
+ * @property name The prayer's iqama exactly as the phone wrote it (`Maghrib iqama`), for a screen reader,
+ *   as [NextPrayerFields.name] is.
+ * @property minutes The whole minutes left, bare, `7 min`: what a small slot has room for. Never 0; the
+ *   last minute says 1 (`WatchRules.iqamaMinutes`).
+ * @property countdown The same minutes as the feed counts down, `in 7 min`, and `in under a minute`.
+ * @property spoken What a screen reader is told, `Maghrib iqama in 7 minutes` (`WatchRules.spokenIqama`). It
+ *   has no clock time: the iqama is the adhan and some minutes, and not the mosque's own time.
+ * @property left The share of the window still to come, 1 at the adhan and 0 at the iqama.
+ * @property adhanAt When the window opened, in epoch seconds: the prayer's adhan.
+ * @property iqamaAt When it closes, in epoch seconds: the instant the phone's reminder rings.
+ * @property dhuhrAt The Dhuhr of the date the moment is on, [NextPrayerFields.dhuhrAt] itself.
+ */
+data class IqamaFields(
+    val label: String,
+    val title: String,
+    val name: String,
+    val minutes: String,
+    val countdown: String,
+    val spoken: String,
+    val left: Float,
+    val adhanAt: Long,
+    val iqamaAt: Long,
+    val dhuhrAt: Long,
+) {
+    /**
+     * The adhan as minutes from [dhuhrAt], as [NextPrayerFields.dialStart] counts them, raised by
+     * [ComplicationFields.WINDOW_MARK], which tells the Taqwa face that this ring drains. Its range is
+     * [rangeStart] to [rangeEnd], so any face draws the share of the window that is left, and the Sun
+     * style finds the clock's own place on its dial, which is start + end - value less the mark.
+     */
+    val rangeStart: Float get() = ComplicationFields.WINDOW_MARK + (adhanAt - dhuhrAt).toFloat() / 60f
+
+    /**
+     * The iqama in the same minutes: [rangeStart] and the window's length, added as the ring's dynamic
+     * value adds them (`CountdownExpression.drain`), so that the value begins at this end exactly.
+     */
+    val rangeEnd: Float get() = rangeStart + (iqamaAt - adhanAt).toFloat() / 60f
+
+    /** Where the ring has drained to, as its value has it when the entry is made: [left] of the way from [rangeStart] to [rangeEnd]. */
+    val rangeNow: Float get() = (rangeStart + left * (rangeEnd - rangeStart)).coerceIn(rangeStart, rangeEnd)
 }
 
 /**
@@ -202,6 +257,30 @@ object ComplicationFields {
             twelveHour = feed.ui.twelveHour,
             dhuhrAt = feed.days[WatchRules.today(feed, now) ?: return null].times.dhuhr,
             spokenTime = WatchRules.spokenClock(day, WatchTime.of(prayer)),
+        )
+    }
+
+    /**
+     * The iqama [now] counts to, or null where it is in no window from an adhan to its iqama:
+     * [WatchRules.iqama] says which, and there is none in the feed of a phone whose Iqama reminder is
+     * off, as it is until the user turns it on.
+     */
+    fun iqama(feed: WatchFeed, now: Long): IqamaFields? {
+        val moment = WatchRules.iqama(feed, now) ?: return null
+        val words = feed.ui.iqama ?: return null
+        val name = words.of(moment.prayer)
+        val locale = Locale.forLanguageTag(feed.ui.language)
+        return IqamaFields(
+            label = words.label.uppercase(locale),
+            title = name.uppercase(locale),
+            name = name,
+            minutes = WatchRules.iqamaMinutes(feed, moment.secondsLeft),
+            countdown = WatchRules.countdown(feed, moment.secondsLeft),
+            spoken = WatchRules.spokenIqama(feed, moment.prayer, moment.secondsLeft) ?: return null,
+            left = moment.left,
+            adhanAt = moment.from,
+            iqamaAt = moment.at,
+            dhuhrAt = feed.days[WatchRules.today(feed, now) ?: return null].times.dhuhr,
         )
     }
 
@@ -517,6 +596,14 @@ object ComplicationFields {
 
     /** A hundredth of a minute: the least a stretch of the dial is given. */
     private const val SLIVER = 0.01
+
+    /**
+     * What the range of a window from an adhan to its iqama is raised by ([IqamaFields.rangeStart]),
+     * which is how the Taqwa face knows one from a period: a window's range starts at 5,000 or more
+     * and no period's does, a day being 1,440 minutes (`ComplicationFieldsTest` holds both). The share
+     * a face draws is the same with it. A Float still tells a sixteenth of a second apart up there.
+     */
+    const val WINDOW_MARK: Int = 10_000
 
     /** The base of [packDial]'s two fields in a number: 2^12, so that two of them fill a Float's 24 bits. */
     const val DIAL_BASE: Int = 4096
