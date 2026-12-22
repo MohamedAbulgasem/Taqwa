@@ -268,7 +268,7 @@ id,name
 307864,Kilis
 308464,Kayseri
 309527,Karaman
-309647,Provinsi Ağrı
+309647,Ağrı
 310859,Kahramanmaras
 311046,Izmir
 311073,Isparta
@@ -632,7 +632,7 @@ id,name
 738927,Tekirdağ
 739600,Sinop
 740264,Samsun
-740483,Provinsi Rize
+740483,Rize
 741100,Ordu
 743166,Kırklareli
 743882,Kastamonu
@@ -651,7 +651,7 @@ id,name
 750269,Bursa
 750516,Bolu
 750598,Bilecik
-750938,Provinsi Bayburt
+750938,Bayburt
 751057,Bartın
 751817,Artvin
 751952,Ardahan
@@ -1175,7 +1175,7 @@ id,name
 1562820,Viet Tri
 1563281,Tuy Hoa
 1563287,Tuyen Quang
-1563926,Thanh pho Tra Vinh
+1563926,Tra Vinh
 1565022,Thu Dau Mot
 1566083,Kota Hồ Chí Minh
 1566166,Thanh Hoa
@@ -1332,7 +1332,7 @@ id,name
 1627185,Sijunjung
 1627253,Sidoarjo
 1627267,Sidareja
-1627549,Kabupaten Serang
+1627549,Serang
 1627896,Semarang
 1627957,Selong
 1628858,Sanana
@@ -1397,14 +1397,14 @@ id,name
 1636544,Kota Manado
 1636657,Malinau
 1636670,Maliana
-1636722,Kabupaten Malang
+1636722,Malang
 1636806,Majene
 1636808,Majenang
 1636816,Majalengka
 1636884,Kota Magelang
 1636930,Kota Madiun
 1637001,Luwuk
-1637090,Kabupaten Lumajang
+1637090,Lumajang
 1637158,Kota Lubuklinggau
 1637510,Loa Janan
 1637730,Likisa
@@ -1419,7 +1419,7 @@ id,name
 1639337,Kroya
 1639356,Krian
 1639500,Kotamobagu
-1639900,Kabupaten Klaten
+1639900,Klaten
 1639925,Klangenan
 1640138,Ketanggungan
 1640296,Kepanjen
@@ -1520,7 +1520,7 @@ id,name
 1668347,Kota Taibao
 1668355,Kota Tainan
 1668399,Kota Taichung
-1671467,Distrik Neihu
+1671467,Neihu
 1673820,Kaohsiung
 1674199,Kota Yilan
 1675151,Kota Hsinchu
@@ -1558,7 +1558,7 @@ id,name
 1698829,Kota Naga
 1698839,Kota Naga
 1699802,Kota Meycauayan
-1700360,Kota Mati
+1700360,Mati
 1701668,Manila
 1701966,Mandaluyong
 1702540,Malolos City
@@ -1987,7 +1987,7 @@ id,name
 2315728,Gemena
 2316702,Boma
 2317285,Basankusu
-2317397,Provinsi Bandundu
+2317397,Bandundu
 2317569,Zungeru
 2318044,Yola
 2318123,Yenagoa
@@ -2184,7 +2184,7 @@ id,name
 2475744,Tizi Ouzou
 2475860,Tissemsilt
 2476028,Tipasa
-2476301,Provinsi Tindouf
+2476301,Tindouf
 2476403,Timimoun
 2476897,Tiaret
 2477461,Tebessa
@@ -2286,22 +2286,22 @@ id,name
 2610319,Viborg
 2610613,Vejle
 2611396,Torshavn
-2613102,Munisipalitas Sønderborg
+2613102,Sønderborg
 2614481,Roskilde
-2614600,Munisipalitas Rødovre
+2614600,Rødovre
 2615876,Odense
 2618425,Kopenhagen
 2620320,Hillerød
-2620425,Munisipalitas Herning
+2620425,Herning
 2620473,Helsingør
-2621356,Munisipalitas Glostrup
+2621356,Glostrup
 2622447,Esbjerg
 2624112,Birkerød
-2624341,Munisipalitas Ballerup
+2624341,Ballerup
 2624652,Aarhus
-2624843,Munisipalitas Allerød
+2624843,Allerød
 2624886,Ålborg
-2624906,Munisipalitas Albertslund
+2624906,Albertslund
 2633274,Akureyri
 2633691,Wolverhampton
 2633866,Wimbledon
@@ -3272,7 +3272,7 @@ id,name
 3620680,Bluefields
 3621849,San José
 3622228,Puntarenas
-3622247,Provinsi Limón
+3622247,Limón
 3623076,Liberia
 3623486,Heredia
 3624370,Cartago
@@ -3931,4 +3931,4 @@ id,name
 12076997,Jose C. Paz
 12640344,Kompienga
 13535606,Nga Nam
-13680164,Ibu Kota Negara Nusantara
+13680164,Nusantara

@@ -754,6 +754,42 @@ class CityNamesBundleTest {
         }
     }
 
+    /**
+     * Each name is in the letters of its own language. GeoNames had Arabic names typed on a Persian keyboard (فوکویاما), names
+     * in Latin letters in the Arabic and Bengali files, a hidden mark of the writing's direction behind some, and a comma with
+     * a comment behind it. A few names hold digits (Marseille 10ème), an initial's full stop, a slash or brackets of their own.
+     */
+    @Test
+    fun theNamesOfTheOtherLanguagesHoldOnlyLettersTheyWrite() {
+        val latin = Regex("[\\p{IsLatin}0-9 '\u2018\u2019./()-]+")
+        val letters = mapOf(
+            "ar" to Regex("[\u0621-\u063A\u0641-\u064A\u064B-\u0652\u0670\u0671\u0660-\u0669 .()-]+"),
+            "bn" to Regex("[\u0980-\u09FF\u200C '.-]+"),
+            "fr" to latin, "id" to latin, "tr" to latin,
+        )
+        for ((language, written) in letters) {
+            assertEquals(emptyList(), namePairs(language).filterNot { (_, name) -> written.matches(name) }, language)
+        }
+    }
+
+    /**
+     * A town has its own name, not its district's or its province's: قضاء تلكيف is not what a person types for Tel Keppe, and it
+     * is found only by its later word. Kentron keeps the word: its bare name would come before Kent's for a person who types that.
+     */
+    @Test
+    fun noNameKeepsTheWordForADistrictOrAProvince() {
+        for ((language, words) in listOf(
+            "ar" to listOf("قضاء", "محافظة", "شعبية", "بلدية", "ولاية", "مقاطعة"),
+            "bn" to listOf("জেলা", "উপজেলা", "তহসিল", "প্রদেশ", "বিভাগ"),
+            "fr" to listOf("Arrondissement", "Province", "District", "Comté"),
+            "id" to listOf("Provinsi", "Kabupaten", "Distrik", "Munisipalitas"),
+            "tr" to listOf("ili", "Belediyesi", "Bölgesi"),
+        )) {
+            val kept = namePairs(language).filter { (id, name) -> name.split(' ').any { it in words } && id != KENTRON }
+            assertEquals(emptyList(), kept, language)
+        }
+    }
+
     private companion object {
         /** Urdu's alphabet, with its forms that carry a hamza (أ inside a word, ؤ, ئ, ۂ) and the round taa. */
         const val URDU_LETTERS = "ءآأؤئابپتٹثجچحخدڈذرڑزژسشصضطظعغفقکگلمنںوہۂۃھیے"
@@ -918,5 +954,8 @@ class CityNamesBundleTest {
                 6648023, // Shuifu: had Xiangjiaba's
             ),
         )
+
+        /** Kentron, the middle of Yerevan, in the Arabic file. */
+        const val KENTRON = 7670941
     }
 }
