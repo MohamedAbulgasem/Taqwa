@@ -481,7 +481,7 @@ class UrduFileIsWhatTheToolWrites(unittest.TestCase):
 
     def test_the_named_cases(self):
         for gid, name in {"1172451": "لاہور", "127319": "خرمشہر", "617638": "اورہیئ", "170017": "حماہ", "110690": "ابہا",
-                          "1572151": "نھا ٹرانگ"}.items():
+                          "1572151": "نھا ٹرانگ", "1183880": "بہاولپور", "1183883": "بہاولنگر"}.items():
             self.assertEqual(self.names[gid], name, self.cities[gid])
 
 

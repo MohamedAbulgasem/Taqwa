@@ -618,6 +618,37 @@ NAME_FIXES = {
         "1162959": "عمرکوٹ",  # Umarkot: GeoNames had the Sindhi امرڪوٽ, the town's older name
         "1182122": "بونی",  # Buni: GeoNames had Bunī
         "5554072": "جونیاؤ",  # Juneau: GeoNames had a zero-width non-joiner in it, which nobody types
+        "1183883": "بہاولنگر",  # Bahawalnagar: GeoNames had بہاولپور, the name of Bahawalpur, 166 km away
+        # Two of India's 50 largest here, spelt with a dental d where Hindi has a retroflex one, वड़ोदरा and डोंबिवली: neither was
+        # found by its usual name.
+        "1253573": "وڈودرا",  # Vadodara: GeoNames had وادودارا
+        "1272423": "ڈومبیولی",  # Dombivali: GeoNames had دومبیولی
+        # Cities among the 50 largest here of Pakistan, then of India, that GeoNames has no Urdu name for, so nobody who typed
+        # one in Urdu found it. The other Sahiwal in Punjab (1166547) is left without one on purpose: the list puts it before
+        # the city of that name, 163 km away, and two rows both reading ساہیوال could not be told apart.
+        "1163965": "ٹنڈو الہ یار",  # Tando Allahyar
+        "1166652": "صادق آباد",  # Sadiqabad
+        "1168718": "اوکاڑہ",  # Okara
+        "1169116": "نواب شاہ",  # Nawabshah
+        "1172128": "لاڑکانہ",  # Larkana
+        "1174625": "قصور",  # Kasur
+        "1175088": "کامونکی",  # Kamoke
+        "1175748": "چک جھمرہ",  # Chak Jhumra
+        "1177384": "حافظ آباد",  # Hafizabad
+        "1180281": "ڈیرہ اسماعیل خان",  # Dera Ismail Khan
+        "1182092": "بورے والا",  # Burewala
+        "1183105": "بٹگرام",  # Battagram
+        "1183880": "بہاولپور",  # Bahawalpur
+        "1184370": "عارف والا",  # Arifwala
+        "1185056": "ایبٹ آباد",  # Abbottabad
+        "11785389": "واہ کینٹ",  # Wah Cantt
+        "1253133": "ویرار",  # Virar
+        "1255364": "سورت",  # Surat
+        "1258847": "راجکوٹ",  # Rajkot
+        "1264728": "لدھیانہ",  # Ludhiana
+        "1267995": "کانپور",  # Kanpur
+        "1268295": "کلیان",  # Kalyan
+        "1271951": "فرید آباد",  # Faridabad
     },
     # Malay: the eleven names the website's 73 cities carry in site/cities.tsv that are not the English name, each
     # checked on 4 December 2026 against the city's Wikidata label and Wikipedia title (Kaherah, Iskandariah and Singapura
