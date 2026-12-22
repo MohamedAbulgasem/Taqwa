@@ -1143,10 +1143,28 @@ def urdu_name(name: str) -> str:
     return unicodedata.normalize("NFC", " ".join(s.split()))
 
 
+# --- Arabic's letters ---
+# A few of GeoNames' Arabic names were typed on a Persian keyboard (فوکویاما), whose yeh and kaf an Arabic reader sees at
+# once, and some end in a hidden mark that sets the writing's direction. arabic_name puts both right. Vowel marks stay: they
+# are right, and the one in عمّان tells Amman from Oman.
+ARABIC_FOLD = {chr(0x06CC): chr(0x064A), chr(0x06A9): chr(0x0643)}
+
+
+def arabic_name(name: str) -> str:
+    """[name] with Arabic's yeh and kaf for a Persian keyboard's, no hidden direction mark and plain spaces."""
+    s = "".join(c for c in name if c not in DIRECTION_MARKS).translate(str.maketrans(ARABIC_FOLD))
+    return " ".join(s.split())
+
+
+LETTER_RULES = {"ar": arabic_name, "ur": urdu_name}
+
+
 def finished_names(lang: str, names: dict, bundled) -> dict:
-    """[names], geonameId -> the name GeoNames gave, as [lang]'s file holds them: Urdu's in Urdu's letters, without the names of
-    NAME_DROPS, and the hand-checked names of NAME_FIXES over them, which win over whatever GeoNames offered."""
-    out = {gid: urdu_name(name) for gid, name in names.items()} if lang == "ur" else dict(names)
+    """[names], geonameId -> the name GeoNames gave, as [lang]'s file holds them: Arabic's and Urdu's in their own letters,
+    without the names of NAME_DROPS, and the hand-checked names of NAME_FIXES over them, which win over whatever GeoNames
+    offered."""
+    rule = LETTER_RULES.get(lang, str)
+    out = {gid: rule(name) for gid, name in names.items()}
     for gid in NAME_DROPS.get(lang, {}):
         if gid not in bundled:
             print(f"name drop {lang} {gid} not applied: the city is not in the bundle", file=sys.stderr)
@@ -1190,6 +1208,8 @@ def check_name_fixes() -> None:
                 sys.exit(f"name fix {lang} {gid} ({name!r}) is not written as WIKIDATA_LANGS' names are")
             if lang == "ur" and (urdu_name(name) != name or not URDU_ALLOWED.issuperset(name)):
                 sys.exit(f"name fix {lang} {gid} ({name!r}) is not written in Urdu's letters")
+            if lang == "ar" and arabic_name(name) != name:
+                sys.exit(f"name fix {lang} {gid} ({name!r}) is not written in Arabic's letters")
     for lang, drops in NAME_DROPS.items():
         for gid in drops:
             if gid in NAME_FIXES.get(lang, {}):

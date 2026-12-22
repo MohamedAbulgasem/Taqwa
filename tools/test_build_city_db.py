@@ -555,6 +555,32 @@ class UrduRebuild(unittest.TestCase):
 
 FILES = os.path.join(os.path.dirname(TOOLS), "shared", "src", "commonMain", "composeResources", "files")
 
+# The Arabic names the letter rule alone (arabic_name) puts right, as GeoNames had them: first those typed with a Persian
+# keyboard's yeh and kaf, then those with a hidden left-to-right mark behind them (two of them with two).
+ARABIC_HAD = {
+    "92511": "قلعة سکر",  # Qal'at Sukkar
+    "121110": "بیرانشهر",  # Piranshahr
+    "293962": "أور یهودا",  # Or Yehuda
+    "1129516": "قرقین",  # Qarqin
+    "1142170": "فیض آباد",  # Fayzabad
+    "1147066": "برکی برک",  # Baraki Barak
+    "1147242": "بامیان",  # Bamyan
+    "1148658": "اندخوی",  # Andkhoy
+    "1185116": "نترکونا",  # Netrakona
+    "1269843": "حیدر آباد",  # Hyderabad
+    "1514588": "أندیجان",  # Andijon
+    "1853992": "أونومیتشي",  # Onomichi
+    "1856698": "میوشي",  # Miyoshi
+    "1857334": "میهارا",  # Mihara
+    "1863018": "هاتسوکایجي",  # Hatsukaichi
+    "1863917": "فوکویاما",  # Fukuyama
+    "2804922": "تسایتز",  # Zeitz
+    "2997577": "لوریان",  # Lorient
+}
+ARABIC_HAD_A_MARK = """54225 58933 64021 89087 101312 106297 108918 282993 293254 293655 293896 294373 294387 294604 295130
+    295571 295655 355174 2229798 2473247 2490098 2497060 2508228 7280528 8374209 8374220 8542188""".split()
+LRM = chr(0x200E)
+
 
 def file_text(lang):
     with open(os.path.join(FILES, f"city-names-{lang}.csv"), encoding="utf-8", newline="") as fh:
@@ -568,6 +594,40 @@ def file_names(lang):
 def city_ids():
     with open(os.path.join(FILES, "cities.csv"), encoding="utf-8") as fh:
         return {r["id"] for r in csv.DictReader(fh)}
+
+
+class ArabicLetters(unittest.TestCase):
+    def test_a_persian_keyboards_yeh_and_kaf_become_arabics(self):
+        self.assertEqual(bcd.arabic_name("فوکویاما"), "فوكوياما")
+        self.assertEqual(bcd.arabic_name("اندخوی"), "اندخوي")
+
+    def test_a_hidden_direction_mark_is_left_out(self):
+        self.assertEqual(bcd.arabic_name("معسكر" + LRM), "معسكر")
+        self.assertEqual(bcd.arabic_name("طريف" + LRM + LRM), "طريف")
+        self.assertEqual(bcd.arabic_name("كفر" + LRM + " " + LRM + "قاسم"), "كفر قاسم")
+
+    def test_what_arabic_writes_stays(self):
+        # A taa marbuta, an alef maksura, each hamza, and the vowel marks, which tell عمّان (Amman) from عمان (Oman).
+        for right in ("حماة", "وهران", "مرسى مطروح", "أم البواقي", "إربد", "آسفي", "عمّان", "ناصر (بوش)", "رَأْس ٱلْخَيْمَة"):
+            self.assertEqual(bcd.arabic_name(right), right)
+
+    def test_geonames_own_spellings_come_out_of_the_tool_as_the_file(self):
+        names = file_names("ar")
+        had = {**ARABIC_HAD, **{gid: names[gid] + LRM for gid in ARABIC_HAD_A_MARK}}
+        self.assertEqual([gid for gid, name in had.items() if names[gid] == name], [])
+        out = bcd.finished_names("ar", {**names, **had}, city_ids())
+        self.assertEqual({gid: name for gid, name in out.items() if names.get(gid) != name}, {})
+        self.assertEqual(len(out), len(names))
+
+    def test_a_hand_fix_must_be_in_arabics_letters_too(self):
+        saved = bcd.NAME_FIXES
+        try:
+            for wrong in ("فوکویاما", "طريف" + LRM):
+                bcd.NAME_FIXES = {"ar": {"1": wrong}}
+                with self.assertRaises(SystemExit, msg=wrong):
+                    bcd.check_name_fixes()
+        finally:
+            bcd.NAME_FIXES = saved
 
 
 class HandFixesOfEveryLanguage(unittest.TestCase):
