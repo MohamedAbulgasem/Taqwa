@@ -752,7 +752,6 @@ class CityNamesBundleTest {
             1259110 to "قادیان", // Qadian, by its plain name
             1179790 to "ڈنگہ",
             1184075 to "بدوملہی",
-            1253914 to "اجین",
             1254649 to "تنجاور",
             1259784 to "فیک", // Phek: "throw"
             1266976 to "کھڑگپور",
@@ -773,6 +772,64 @@ class CityNamesBundleTest {
             5293996 to "ایل میراج", // El Mirage: the Prophet's Ascension
             5325423 to "ازوسا، کیلیفورنیا", // Azusa: Gladstone
             5784607 to "ویسٹ ویلی سٹی، یوٹاہ", // West Valley City: Chesterfield
+            72968 to "مأرب", // Marib: "Arabicised"
+            147105 to "شوشا", // Shusha: Susa
+            1061912 to "ماینتیرانو", // Maintirano: "in Trano"
+            2065594 to "ماؤنٹ ایسا", // Mount Isa: the Prophet Jesus's
+            2977921 to "سینٹ-نازیر", // Saint-Nazaire: "views"
+            2981512 to "سینٹ-اویرتیں", // Saint-Avertin: "women"
+            3840300 to "پریسیڈینسیا روکے سانس پینیا", // Presidencia Roque Saenz Pena: "presidency"
+        )
+        assertEquals(expected, expected.mapValues { (id, _) -> file[id] })
+    }
+
+    /**
+     * Urdu writes every letter that Arabic and Persian do, so a city keeps its own: Ajman its ain, Hawalli its hah. Where a city of
+     * the Arab lands has these letters alike in its Arabic and its Persian name, or a city of Iran or Afghanistan has them in its
+     * Persian one, its Urdu name has them too. Written from the English they come out as other letters of the same sound, and
+     * whoever types the city's name does not find it.
+     */
+    @Test
+    fun arabAndPersianNamesKeepTheirOwnLettersInUrdu() {
+        val urdu = namePairs("ur").toMap()
+        val arabic = namePairs("ar").toMap()
+        val persian = namePairs("fa").toMap()
+        fun own(name: String) = name.substringBefore('،').filter { it in ARABIC_LETTERS_OF_THEIR_OWN }.toList().sorted()
+        val rows = resource("cities.csv").readLines().drop(1).filter { it.isNotBlank() }.map { it.split(',') }
+        val checked = rows.map { it[0].toInt() to it[4] }.filter { (id, country) ->
+            id in urdu && id in persian &&
+                (country in setOf("IR", "AF") || country in ARAB_LANDS && arabic[id]?.let(::own) == own(persian.getValue(id)))
+        }.map { it.first }
+        assertTrue(checked.size > 200, "${checked.size} names compared")
+        val other = checked.filter { own(urdu.getValue(it)) != own(persian.getValue(it)) && it !in WITH_OTHER_LETTERS }
+        assertEquals(emptyList(), other.map { "$it ${urdu[it]}, Persian ${persian[it]}" })
+    }
+
+    /** Names that had been read from the English letter by letter, by the name each city is called by. */
+    @Test
+    fun citiesReadFromTheEnglishHaveTheirOwnNames() {
+        val file = namePairs("ur").toMap()
+        val expected = mapOf(
+            1270022 to "حصار", // Hisar
+            1276867 to "برپیٹا", // Barpeta
+            1185281 to "باگیرہاٹ", // Bagerhat
+            1283582 to "براٹ نگر", // Biratnagar
+            1215957 to "ترمذ", // Termez, of the Sunan
+            1514588 to "اندیجان", // Andijan
+            1133574 to "مہترلام", // Mehtarlam
+            611717 to "تبلیسی", // Tbilisi
+            585187 to "صابر آباد", // Sabirabad
+            749780 to "چناق قلعہ", // Canakkale
+            298333 to "شانلی اورفہ", // Sanliurfa
+            609655 to "قاراغاندی", // Karaganda
+            3194828 to "موستار", // Mostar
+            3193044 to "پودگوریتسا", // Podgorica
+            1735158 to "پیتالینگ جایا", // Petaling Jaya
+            1790630 to "شیان", // Xi'an
+            3161732 to "برگن", // Bergen
+            3133895 to "ترومسو", // Tromso
+            2188164 to "لوئر ہٹ", // Lower Hutt
+            6185377 to "یلو نائف", // Yellowknife
         )
         assertEquals(expected, expected.mapValues { (id, _) -> file[id] })
     }
@@ -826,6 +883,21 @@ class CityNamesBundleTest {
         val INDIA_IN_ENGLISH = setOf(
             1258393, 12165956, 12501153, 11679708, 13308246, 1259239, 1254320, 8223943, 1267885, 12501195, 10263066,
             1258662, // a second row for Ramagundam, which has its name (8347656)
+        )
+
+        /** The letters Urdu shares with Arabic and Persian that have a second letter of the same sound. */
+        const val ARABIC_LETTERS_OF_THEIR_OWN = "عحطصثذضظقغخ"
+
+        val ARAB_LANDS = setOf(
+            "AE", "BH", "DZ", "EG", "IQ", "JO", "KW", "LB", "LY", "MA", "MR", "OM", "PS", "QA", "SA", "SD", "SY", "TN", "YE",
+        )
+
+        /** Cities of those lands that Urdu calls by another name, or writes in another way. */
+        val WITH_OTHER_LETTERS = setOf(
+            7303419, // East Jerusalem: یروشلم, not القدس
+            353229, // the Tenth of Ramadan, its number in figures
+            2470656, // La Goulette, by its French name
+            1148311, // Asadabad in Afghanistan, spelt as in Arabic
         )
 
         /** Urdu's alphabet, with its forms that carry a hamza (أ inside a word, ؤ, ئ, ۂ) and the round taa. */

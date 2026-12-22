@@ -353,7 +353,8 @@ class CitySearchBundleTest {
     @Test
     fun aWordThatIsAnotherPlacesNameNoLongerFindsTheseCities() = runTest {
         // Bhuj had Bhojpur's name; Constantine and Constanta both had Constantinople's; Jaora read as "a pair", Phek as
-        // "throw", and El Mirage as the Prophet's Ascension.
+        // "throw", El Mirage as the Prophet's Ascension, Marib as "Arabicised", Mount Isa as the Prophet Jesus's and
+        // Saint-Avertin as "women".
         for ((word, wrong, right) in listOf(
             Triple("بھوجپور", BHUJ, "بھج"),
             Triple("قسطنطینہ", CONSTANTINE, "قسنطینہ"),
@@ -361,10 +362,27 @@ class CitySearchBundleTest {
             Triple("جوڑا", JAORA, "جاورہ"),
             Triple("پھینک", PHEK, "فیک"),
             Triple("معراج", EL_MIRAGE, "ایل میراج"),
+            Triple("معرب", MARIB, "مأرب"),
+            Triple("عیسیٰ", MOUNT_ISA, "ماؤنٹ ایسا"),
+            Triple("عورتیں", SAINT_AVERTIN, "سینٹ-اویرتیں"),
         )) {
             assertTrue(wrong !in ids("ur-PK", word), word)
             assertTrue(wrong in ids("ur-PK", right), right)
         }
+    }
+
+    @Test
+    fun aCityWithAnArabicOrPersianNameIsFoundByItsOwnLetters() = runTest {
+        // Each was written from the English, with another letter of the same sound, so the name on the city's own signs found
+        // nothing: Ajman, Hawalli, Tartus, Al Bahah, Kenitra, Termez, Mehtarlam, Hisar.
+        for ((id, name) in listOf(
+            292932 to "عجمان", 285629 to "حولی", 163345 to "طرطوس", 109953 to "الباحہ", 2544571 to "قنیطرہ", 1215957 to "ترمذ",
+            1133574 to "مہترلام", 1270022 to "حصار",
+        )) {
+            assertTrue(id in ids("ur-PK", name), name)
+        }
+        // And from an Arabic keyboard, with its yeh and its heh.
+        assertTrue(285629 in ids("ur-PK", "حولي"))
     }
 
     @Test
@@ -431,6 +449,9 @@ class CitySearchBundleTest {
         const val JAORA = 1269217
         const val PHEK = 1259784
         const val EL_MIRAGE = 5293996
+        const val MARIB = 72968
+        const val MOUNT_ISA = 2065594
+        const val SAINT_AVERTIN = 2981512
 
         /** The plain he, the do-chashmi he, the plain he with a hamza and the round taa: every he an Urdu name holds. */
         const val HES = "\u06C1\u06BE\u06C2\u06C3"
