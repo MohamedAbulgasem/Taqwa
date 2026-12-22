@@ -182,14 +182,14 @@ round screen:
 
 | Style | The everyday face | In a window of 10 minutes | The same, were the minutes a size up |
 |---|---|---|---|
-| Arch | 12.87 (18:58) | 12.85 (19:06) | 12.99 |
-| Ring | 15.13 (18:58) | 14.93 (19:05) | 15.07 |
-| Sun | 13.99 (18:08) | 13.81 (19:08) | 13.94 |
-| Moon | 11.84 (20:25) | 9.94 (16:10) | 10.08 |
+| Arch | 12.87 (18:58) | 12.82 (19:06) | 12.99 |
+| Ring | 15.13 (18:58) | 14.90 (19:05) | 15.07 |
+| Sun | 13.99 (18:08) | 13.78 (19:08) | 13.94 |
+| Moon | 11.84 (20:25) | 9.93 (16:10) | 10.08 |
 
 The phrase lights more than the prayer and its time do, so where an iqama is long after its adhan a
 window can still be a little the brighter: 30 minutes after Maghrib, the longest the phone offers,
-Arch lights 13.11 (19:08) and Ring 15.26 (19:06).
+Arch lights 13.09 (19:08) and Ring 15.24 (19:06).
 
 ## The watch app's screens (plan 3)
 
