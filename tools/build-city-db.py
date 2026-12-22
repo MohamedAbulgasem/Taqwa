@@ -607,11 +607,11 @@ NAME_FIXES = {
         # two sounds, as in its Hindi name ओरहेई; Abha and Sabha are Arabic, أبها and سبها, whose he is always the plain
         # one; and the four Indian names have a breathed consonant in Hindi: माधोपुर, सेंधवा, सेवढ़ा, भैंसदेही.
         "110690": "ابہا",  # Abha: GeoNames had ابھا
-        "617638": "اورہیئ",  # Orhei: GeoNames had اورھیئ
+        "617638": "اورہی",  # Orhei: GeoNames had اورھیئ
         "1256828": "سیوندھا",  # Seondha: GeoNames had سیوندہا
         "1256854": "سیندھوا",  # Sendhwa: GeoNames had سیندہوا
         "1256949": "سوائی مادھوپور",  # Sawai Madhopur: GeoNames had مادہوپور
-        "1276265": "بھاینسدیہی",  # Bhainsdehi: GeoNames had بہاینسدیہی
+        "1276265": "بھینسدیہی",  # Bhainsdehi: GeoNames had بہاینسدیہی
         "2212775": "سبہا",  # Sabha: GeoNames had سبھا
         # Another alphabet's letters, which no one letter of Urdu's stands for.
         "148942": "وواوا",  # Vwawa: GeoNames had it half in Devanagari, ووावا
@@ -650,6 +650,194 @@ NAME_FIXES = {
         "1267995": "کانپور",  # Kanpur
         "1268295": "کلیان",  # Kalyan
         "1271951": "فرید آباد",  # Faridabad
+        # From here on: names of 22 December 2026, by the title of the city's, its district's or its station's article on Urdu
+        # Wikipedia, the number of articles there that write the name, the city's name in the app's Hindi, Arabic, Persian or
+        # Bengali file, and the usual name as the writer knew it before looking anything up. Most rest on two of these, some
+        # fifty on one, eight of them on the last alone, all made of known words (مصطفی آباد). Where two spellings are in use
+        # this is the more usual one. A native reader has not been over them.
+        # Another place's name, or another word altogether.
+        "1275812": "بھج",  # Bhuj: GeoNames had بھوجپور, Bhojpur
+        "1269217": "جاورہ",  # Jaora: GeoNames had جوڑا, "a pair"
+        "1279307": "افضل گڑھ",  # Afzalgarh: GeoNames had افضال گڑھ, Afzaal for Afzal
+        "8223971": "کاتومنارکویل",  # Kattumannarkoil: GeoNames had کاتومنارکویل تعقلہ, its taluk
+        "1259110": "قادیان",  # Qadian: GeoNames had قادیان دار الامان, with a title after it
+        "1278539": "انور",  # Annur: GeoNames had انور تعقلہ, its taluk
+        "1278808": "آمیٹ",  # Amet: GeoNames had امیت, Amit, a man's name
+        "1259784": "فیک",  # Phek: GeoNames had پھینک, "throw"
+        "2501152": "قسنطینہ",  # Constantine: GeoNames had قسطنطینہ, Constantinople
+        "680963": "کونستانتسا",  # Constanţa: GeoNames had قسطنطینہ, Constantinople as well
+        "2317397": "باندوندو",  # Bandundu Province: GeoNames had باندوندو صوبہ, the province
+        "1563926": "ترا وینہ",  # Trà Vinh: GeoNames had تھان فو ترا وِنہ, with Vietnamese's word for "city" before it
+        "5784607": "ویسٹ ویلی سٹی، یوٹاہ",  # West Valley City: GeoNames had چیسٹرفیلڈ، یوٹاہ, Chesterfield, in it
+        "2636177": "ٹانٹن",  # Taunton: GeoNames had ولٹن، سومرسیٹ, Wilton, by it
+        "5325423": "ازوسا، کیلیفورنیا",  # Azusa: GeoNames had گلیڈسٹون، کیلیفورنیا, Gladstone, in it
+        "2651048": "ڈوور",  # Dover: GeoNames had آبنائے ڈوور, the Strait of Dover
+        "3174051": "مانتووا",  # Mantua: GeoNames had صوبہ مانتووا, the province
+        "4514746": "ہیوبر ہائٹس، اوہائیو",  # Huber Heights: GeoNames had وین ٹاؤن شپ، مونٹگمری کاؤنٹی، اوہائیو, Wayne Township
+        "2639563": "ریڈکار",  # Redcar: GeoNames had ویسٹ فیلڈ، ریڈکار, Westfield, in it
+        "5293996": "ایل میراج",  # El Mirage: GeoNames had ال معراج, the Prophet's Ascension
+        "4839222": "ناگاٹک، کنیکٹیکٹ",  # Naugatuck: GeoNames had یونین سٹی، کنیکٹیکٹ, Union City, in it
+        "585379": "حاجی زین العابدین",  # Haji Zeynalabdin: GeoNames had ہاکی زین العابدین, Hockey Zeynalabdin
+        "295365": "دالیۃ الکرمل",  # Daliyat al Karmel: GeoNames had کرمل شہر, Carmel City, a council that is no more
+        "5397664": "ساؤتھ لیک تاہو",  # South Lake Tahoe: GeoNames had ساوتھ شور لیک تاہو, South Shore Lake Tahoe
+        "2634617": "ویڈنسبری",  # Wednesbury: GeoNames had چرچ ہل، ویسٹ مڈلینڈز, Church Hill, in it
+        "4574989": "کلیمسن، جنوبی کیرولائنا",  # Clemson: GeoNames had کالہون، جنوبی کیرولائنا, Calhoun, in it
+        # Pakistan's cities, misspelt: nobody who typed the city's own name found it.
+        "1163198": "تورڈھیر",  # Tordher: GeoNames had توردھر
+        "1169027": "میرپور",  # New Mirpur City: GeoNames had نیا میرپر شہر
+        "1179790": "ڈنگہ",  # Dinga: GeoNames had ڈینگا
+        "1167031": "رتوڈیرو",  # Ratodero: GeoNames had رتودیرو
+        "1163021": "اوباڑو",  # Ubauro: GeoNames had اباؤرو
+        "1169334": "نارنگ منڈی",  # Narang Mandi: GeoNames had نارنگ
+        "1167821": "پشین",  # Pishin: GeoNames had پشی
+        "1184075": "بدوملہی",  # Baddomalhi: GeoNames had بادومالہی
+        # India's cities, misspelt, most of them read from the English letter by letter: a hard g as a jeem, a retroflex t or
+        # d as a dental one, a doubled consonant written twice, an alef for every a.
+        "1269317": "جام نگر",  # Jamnagar: GeoNames had جمنگر
+        "1273313": "دہرہ دون",  # Dehradun: GeoNames had ڈیرہ دون
+        "1272013": "ایروڈ",  # Erode: GeoNames had اروڑ
+        "1253914": "اجین",  # Ujjain: GeoNames had اوجین
+        "1265767": "کوکٹ پلی",  # Kukatpally: GeoNames had کوکاڑ پالی
+        "1254649": "تنجاور",  # Thanjavur: GeoNames had تھانجاور
+        "1278483": "آرہ",  # Arrah: GeoNames had اراہ
+        "1263311": "مئو",  # Mau: GeoNames had ماؤ
+        "8347656": "راماگنڈم",  # Ramagundam: GeoNames had راماگڈم
+        "1253084": "وجے نگرم",  # Vizianagaram: GeoNames had وجایانگرم
+        "1266976": "کھڑگپور",  # Kharagpur: GeoNames had خراگپور
+        "8740322": "رودر پور",  # Rudrapur: GeoNames had رودارپور
+        "1274337": "چھترپور",  # Chhatarpur: GeoNames had چھاتارپور
+        "1276393": "بتیا",  # Bettiah: GeoNames had بیتیاہ
+        "1269939": "ہوشنگ آباد",  # Narmadapuram: GeoNames had ہوشانجاباد
+        "1260546": "پنڈھرپور",  # Pandharpur: GeoNames had پانڈھراپور
+        "1253437": "وانم باڑی",  # Vaniyambadi: GeoNames had وانییامبادی
+        "1276988": "برگڑھ",  # Bargarh: GeoNames had برگرہ
+        "1273626": "ڈالٹن گنج",  # Medininagar: GeoNames had دالٹنجانج
+        "1260040": "پٹوکوٹئی",  # Pattukkottai: GeoNames had پاتتوکوتتای
+        "1266154": "کوپل",  # Koppal: GeoNames had کوپپال
+        "1276783": "بسوا کلیان",  # Basavakalyan: GeoNames had باساواکالیان
+        "1275481": "بیسل پور",  # Bīsalpur: GeoNames had بسالپور
+        "1261613": "نول گڑھ",  # Nawalgarh: GeoNames had ناوالگڑھ
+        "1271083": "گوہد",  # Gohad: GeoNames had جوہاد
+        "1269936": "ہوسکوٹے",  # Hoskote: GeoNames had ہوسکوتی
+        "1268189": "کنک پورہ",  # Kanakapura: GeoNames had کاناکاپورا
+        "1272225": "ڈمراؤں",  # Dumraon: GeoNames had دومراون
+        "1259811": "پھلٹن",  # Phaltan: GeoNames had پھلتان
+        "1273374": "دونڈ",  # Daund: GeoNames had ڈونڈ
+        "1271113": "گڈا",  # Godda: GeoNames had جودا
+        "1263230": "میدک",  # Medak: GeoNames had میڈک
+        "1279068": "آلند",  # Aland: GeoNames had الینڈ
+        "1260833": "پیٹھن",  # Paithan: GeoNames had پئے ٹھن
+        "1257928": "سبل گڑھ",  # Sabalgarh: GeoNames had سبلگاڑھ
+        "1263807": "منیر",  # Maner: GeoNames had منےر
+        "1265591": "کنیگل",  # Kunigal: GeoNames had کونیجال
+        "1266975": "کھڑگپور",  # Kharagpur: GeoNames had خاراجپور
+        "1263528": "مڑھورا",  # Marhaura: GeoNames had مرہاورا
+        "1279066": "آلندی",  # Alandi: GeoNames had النڈی
+        "1269943": "ہوسدرگ",  # Hosadurga: GeoNames had ہوسادورجا
+        "1268761": "جنر",  # Junnar: GeoNames had جنار
+        "1269057": "جیورگی",  # Jevargi: GeoNames had جیوارجی
+        "1273850": "کرنل گنج",  # Colonelganj: GeoNames had کولونل گنج
+        "1264323": "مہوا",  # Mahwa: GeoNames had ماہوا
+        "1266414": "کوڈرما",  # Kodarma: GeoNames had کودارما
+        "1278964": "آلوٹ",  # Alot: GeoNames had الاوٹ
+        "1254282": "ٹوڈا رائے سنگھ",  # Todaraisingh: GeoNames had توڑارائےسنگھ
+        "1254283": "ٹوڈا بھیم",  # Todabhim: GeoNames had توڑابھیم
+        "1261828": "نارائن گڑھ",  # Naraingarh: GeoNames had ناراینگڑھ
+        "1259148": "پشکر",  # Pushkar: GeoNames had پوشکار
+        "1274642": "چنا گری",  # Channagiri: GeoNames had چانناجیری
+        "1274195": "بڑہل گنج",  # Chillupār: GeoNames had برہل گنج
+        "1260156": "پٹودی",  # Pataudi: GeoNames had پاتاودی
+        "1265709": "کلو",  # Kulu: GeoNames had کللو
+        "1262510": "منڈگوڈ",  # Mundgod: GeoNames had موندجود
+        "1265607": "کندگول",  # Kundgol: GeoNames had کوندجول
+        "1270824": "گبی",  # Gubbi: GeoNames had جوببی
+        "1261402": "نیلگری",  # Nilagiri: GeoNames had نیلاجیری
+        "1264504": "مگہر",  # Maghar: GeoNames had ماگھر، بھارت
+        "1277776": "بیہر",  # Baihar: GeoNames had بیہڑ
+        "1266126": "کورٹگیرے",  # Koratagere: GeoNames had کوراتاجیری
+        # The rest of the world, misspelt: a letter that the city's name does not have, or one short, against Wikipedia's
+        # title or two of the app's other languages.
+        "3625549": "والینسیا، کارابوبو",  # Valencia: GeoNames had والیںسیا، کارابوبو
+        "1833747": "السان",  # Ulsan: GeoNames had الزان
+        "1786746": "ییچون، جیانگشی",  # Yichun: GeoNames had ییشون، جیانگشی
+        "1732752": "جوہر بہرو",  # Johor Bahru: GeoNames had جوہر بھرو
+        "3522790": "ناوکالپان",  # Naucalpan de Juárez: GeoNames had کاوکالپان
+        "3081368": "وروتسواو",  # Wrocław: GeoNames had وروسلاف
+        "1736376": "کوتا بہارو",  # Kota Bharu: GeoNames had کوٹا بھارو
+        "5350937": "فریسنو، کیلیفورنیا",  # Fresno: GeoNames had فرنسو، کیلیفورنیا
+        "2319480": "اویو",  # Uyo: GeoNames had یوو
+        "963241": "رینڈبرگ",  # Randburg: GeoNames had راندبورج
+        "1725115": "بینان",  # Biñan: GeoNames had بنگان
+        "3868626": "والپارائیسو",  # Valparaíso: GeoNames had بآلپارایسو
+        "3557689": "گوانتانامو",  # Guantánamo: GeoNames had گوانتاناموں
+        "333772": "جیما",  # Jimma: GeoNames had جیمما
+        "701822": "ماریوپول",  # Mariupol: GeoNames had مروپل
+        "5380184": "اوکسنارڈ",  # Oxnard: GeoNames had وزنارد
+        "759734": "ژیشوف",  # Rzeszów: GeoNames had رزیشو
+        "3083271": "تورون",  # Toruń: GeoNames had تورینی
+        "1295765": "سیتوے",  # Sittwe: GeoNames had ویتوی
+        "1680932": "توگوئگاراؤ",  # Tuguegarao: GeoNames had تجیگاراؤ
+        "2033413": "ییچون، ہیلونگجیانگ",  # Yichun: GeoNames had یکھن، ہیلونگجیانگ
+        "2537406": "سطات",  # Settat: GeoNames had سلطات
+        "3137115": "ستاوانگیر",  # Stavanger: GeoNames had سٹاونجر
+        "5346827": "ایسکونڈیڈو",  # Escondido: GeoNames had یسکوندیدو
+        "2377457": "نواذیبو",  # Nouadhibou: GeoNames had نوادھیبو
+        "1512473": "اورگنچ",  # Urganch: GeoNames had ارجنچ
+        "2624886": "آلبورگ",  # Aalborg: GeoNames had آلبو
+        "2234359": "بیرتوا",  # Bertoua: GeoNames had بیتؤا
+        "3654215": "میلاگرو",  # Milagro: GeoNames had میلاجرو
+        "3433424": "ایسیڈرو کاسانووا",  # Isidro Casanova: GeoNames had اسیڈرہ کیسونوا
+        "2743477": "زوولے",  # Zwolle: GeoNames had زوولہ
+        "1848445": "یاتسوشیرو، کوماموتو",  # Honmachi: GeoNames had یتسہیرو، کمموٹو
+        "585514": "منگچویر",  # Mingachevir: GeoNames had منجاچویر
+        "1684553": "تاگایتے",  # Tagaytay: GeoNames had تاجایتے
+        "616530": "وانادزور",  # Vanadzor: GeoNames had ونادیزور
+        "371712": "کواجوک",  # Kuacjok: GeoNames had کوئچ جوک
+        "1734098": "کینینگاو",  # Keningau: GeoNames had کینینجاو
+        "4501018": "کیمڈن، نیو جرسی",  # Camden: GeoNames had کیڈمن، نیو جرسی
+        "6822202": "یوریہونجو، اکیتا",  # Yurihonjō: GeoNames had یوریہونجو، اکتا
+        "4229476": "وارنر روبنز، جارجیا",  # Warner Robins: GeoNames had وارنز روبنز، جارجیا
+        "5385941": "رینچو کورڈووا، کیلیفورنیا",  # Rancho Cordova: GeoNames had ریںچو کورڈووا، کیلیفورنیا
+        "3073699": "کلادنو",  # Kladno: GeoNames had کلاندو
+        "4975802": "پورٹلینڈ، مینے",  # Portland: GeoNames had ورٹلینڈ، مینے
+        "4671524": "اتاسکوسیتا، ٹیکساس",  # Atascocita: GeoNames had اتاسکوشیا، ٹیکساس
+        "3188402": "والیوو",  # Valjevo: GeoNames had وایئوو
+        "8096217": "ایسٹویل",  # Eastvale: GeoNames had یاستوالی
+        "784227": "ورانیے",  # Vranje: GeoNames had وارنیے
+        "3994616": "نوئوو کاساس گرانڈیس",  # Nuevo Casas Grandes: GeoNames had نویوو کاساس جراندیس
+        "2242001": "کاشیتو",  # Caxito: GeoNames had کاکسیٹو
+        "459279": "یلگاوا",  # Jelgava: GeoNames had جلگاوا
+        "5386082": "رینچو سانتا مارگریٹا، کیلیفورنیا",  # Rancho Santa Margarita: GeoNames had ریںچو سانتا مارگریٹا، کیلیفورنیا
+        "2179670": "ہوانگانوی",  # Whanganui: GeoNames had وحانجانوی
+        "1848705": "یاماگا، کوماموتو",  # Yamaga: GeoNames had یمگا، کمموٹو
+        "2110460": "یوزاوا، اکیتا",  # Yuzawa: GeoNames had یوزاوا، اکتا
+        "787487": "اوخرید",  # Ohrid: GeoNames had آکریڈا
+        "2020812": "لیسوزاوودسک",  # Lesozavodsk: GeoNames had لیسوزاوو
+        "2610319": "ویبورگ، ڈنمارک",  # Viborg: GeoNames had ویبو، ڈنمارک
+        "5392034": "سان گیبرئیل",  # San Gabriel: GeoNames had ساں جبرئیل
+        "1735086": "نیبونگ تیبال",  # Nibong Tebal: GeoNames had نیبونج تیبال
+        "1734599": "کوالا کنگسر",  # Kuala Kangsar: GeoNames had کوالا کانجسار
+        "2388625": "بوکارانگا",  # Bocaranga: GeoNames had بوکارانجا
+        "1736902": "بیتونگ، ساراواک",  # Betong: GeoNames had بیتونج ، ساراواک
+        "3915350": "گوایارامیرین",  # Guayaramerín: GeoNames had جوایارامیرین
+        "3430668": "میرامار",  # Miramar: GeoNames had میراماور
+        "2357062": "اورودارا",  # Orodara: GeoNames had ورودارا
+        "5781993": "سپرنگویل، یوٹاہ",  # Springville: GeoNames had سپرنگزویل، یوٹاہ
+        "261249": "کاماتیرو",  # Kamaterón: GeoNames had کاماریرو
+        "4116315": "جیکسن ویل، آرکنساس",  # Jacksonville: GeoNames had جککسونویل، ارکنساس
+        "2171845": "سیسنوک",  # Cessnock: GeoNames had کیسنوک
+        "4160023": "جیکسن ویل بیچ، فلوریڈا",  # Jacksonville Beach: GeoNames had جککسونویل بیچ، فلوریڈا
+        "2058430": "وائالا، جنوبی آسٹریلیا",  # Whyalla: GeoNames had ہوائالا، جنوبی آسٹریلیا
+        "108918": "قیصومہ",  # Qaisumah: GeoNames had قیوصومہ
+        "2646042": "ارلام",  # Irlam: GeoNames had یرلام
+        "3587091": "چالاتینانگو",  # Chalatenango: GeoNames had شالاتنانگو، شالاتنانگو
+        "311314": "انجیرلیوا",  # İncirliova: GeoNames had انحیرلیوا
+        "784424": "وینیتسا",  # Vinica: GeoNames had ویسیکا
+        "174991": "ارارات",  # Ararat: GeoNames had اراراۃ
+        "4905263": "پالوس ہلز، الینوائے",  # Palos Hills: GeoNames had پپالوس ہلز، الینوائے
+        "5345860": "ایل سیگوندو",  # El Segundo: GeoNames had ال سیجوندو
+        "727886": "پروومے",  # Parvomay: GeoNames had پرووومے
+        "2163055": "ہورشام، وکٹوریہ",  # Horsham: GeoNames had ہوشیم، وکٹوریہ
     },
     # Malay: the eleven names the website's 73 cities carry in site/cities.tsv that are not the English name, each
     # checked on 4 December 2026 against the city's Wikidata label and Wikipedia title (Kaherah, Iskandariah and Singapura
@@ -1314,7 +1502,8 @@ def main() -> None:
         ):
             picked[f[2]][f[1]] = (name, preferred, marked)
 
-    # Every language's names first, then the files: an Urdu name nobody has decided stops the build before any is written.
+    # Every language's names first, then their files: an Urdu name nobody has decided stops the build before a names file is
+    # written (cities.csv, above, already is).
     # Persian's, Hindi's and Malay's fixes are applied to the Wikidata names below.
     finished = {lang: finished_names(lang, {gid: seen[0] for gid, seen in picked[lang].items()}, bundled) for lang in LANGS}
     for lang in LANGS:

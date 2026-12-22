@@ -137,7 +137,8 @@ class CityNamesBundleTest {
      * lost the table would title Algiers' Arabic page with the country's name twice. Its Persian and Hindi
      * entries (5 Dec 2026) win over the Wikidata label those two files are built from: the website's names for
      * its 73 cities, which are the fawiki or hiwiki title or the label less a qualifier, and Dushanbe's. Its later Urdu
-     * entries (22 Dec 2026) were decided by how Urdu writes the name, with nothing looked up.
+     * entries (22 Dec 2026) were decided by how Urdu writes the name, with nothing looked up; two of them, Orhei and
+     * Bhainsdehi, were put right the same day against Wikipedia's title and the app's other languages.
      */
     @Test
     fun theNamesFixedOverGeoNamesStayFixed() {
@@ -340,7 +341,7 @@ class CityNamesBundleTest {
                 170017 to "حماہ",
                 173334 to "القنیطرہ",
                 173811 to "الحسکہ",
-                617638 to "اورہیئ",
+                617638 to "اورہی",
                 1162959 to "عمرکوٹ",
                 1163965 to "ٹنڈو الہ یار",
                 1166652 to "صادق آباد",
@@ -371,7 +372,7 @@ class CityNamesBundleTest {
                 1268295 to "کلیان",
                 1271951 to "فرید آباد",
                 1272423 to "ڈومبیولی",
-                1276265 to "بھاینسدیہی",
+                1276265 to "بھینسدیہی",
                 2212775 to "سبہا",
                 2477461 to "تبسہ",
                 2479536 to "سکیکدہ",
@@ -727,6 +728,63 @@ class CityNamesBundleTest {
             name.split(' ', '-').any { it.startsWith('\u0623') || it.startsWith("\u0627\u0644\u0623") }
         }
         assertEquals(emptyList(), arabic)
+    }
+
+    // WP72 (Urdu city names: the older faults, and Pakistan's own cities), a delimited block.
+
+    /**
+     * Cities whose Urdu name was another place's or another word, or misspelt so that nobody who typed it right found them,
+     * by the name each has since 22 December 2026 (`NAME_FIXES`, whose comments say what each had). The first nine are the
+     * ones the review of the first Urdu package listed.
+     */
+    @Test
+    fun citiesThatHadAnotherPlacesUrduNameHaveTheirOwn() {
+        val file = namePairs("ur").toMap()
+        val expected = mapOf(
+            1169027 to "میرپور", // Mirpur, Azad Kashmir
+            1275812 to "بھج", // Bhuj: Bhojpur
+            1167821 to "پشین",
+            1269217 to "جاورہ", // Jaora: "a pair"
+            1273313 to "دہرہ دون",
+            1269317 to "جام نگر",
+            174991 to "ارارات",
+            1276988 to "برگڑھ",
+            1259110 to "قادیان", // Qadian, by its plain name
+            1179790 to "ڈنگہ",
+            1184075 to "بدوملہی",
+            1253914 to "اجین",
+            1254649 to "تنجاور",
+            1259784 to "فیک", // Phek: "throw"
+            1266976 to "کھڑگپور",
+            1271113 to "گڈا",
+            1278808 to "آمیٹ", // Amet: a man's name
+            295365 to "دالیۃ الکرمل",
+            585379 to "حاجی زین العابدین", // Haji Zeynalabdin: "hockey"
+            680963 to "کونستانتسا", // Constanta, and Constantine below: Constantinople
+            2501152 to "قسنطینہ",
+            1732752 to "جوہر بہرو",
+            1833747 to "السان",
+            2636177 to "ٹانٹن", // Taunton: Wilton
+            2639563 to "ریڈکار", // Redcar: Westfield
+            2651048 to "ڈوور", // Dover: the strait
+            3174051 to "مانتووا", // Mantua: its province
+            4514746 to "ہیوبر ہائٹس، اوہائیو", // Huber Heights: Wayne Township
+            4574989 to "کلیمسن، جنوبی کیرولائنا", // Clemson: Calhoun
+            5293996 to "ایل میراج", // El Mirage: the Prophet's Ascension
+            5325423 to "ازوسا، کیلیفورنیا", // Azusa: Gladstone
+            5784607 to "ویسٹ ویلی سٹی، یوٹاہ", // West Valley City: Chesterfield
+        )
+        assertEquals(expected, expected.mapValues { (id, _) -> file[id] })
+    }
+
+    /** Two cities of one region under one Urdu name could not be told apart, and one of them would give the other's prayer times. */
+    @Test
+    fun noTwoCitiesOfOneRegionReadAlikeInUrdu() {
+        val rows = resource("cities.csv").readLines().drop(1).filter { it.isNotBlank() }.map { it.split(',') }.associateBy { it[0].toInt() }
+        val alike = namePairs("ur").groupBy { (id, name) ->
+            Triple(rows.getValue(id)[4], rows.getValue(id)[2], CityText.fold(name, "ur").replace(" ", ""))
+        }.filterValues { it.size > 1 }
+        assertEquals(emptyMap(), alike)
     }
 
     private companion object {

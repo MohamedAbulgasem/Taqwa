@@ -338,6 +338,35 @@ class CitySearchBundleTest {
         assertEquals(listOf(SAHIWAL_NAMESAKE, SAHIWAL), ids("en", "sahiwal"))
     }
 
+    // WP72 (Urdu city names: the older faults, and Pakistan's own cities), a delimited block.
+
+    @Test
+    fun theWordForMirpurFindsMirpurInKashmirBeforeMirpurKhasInSindh() = runTest {
+        // Mirpur, the home town of many of Britain's Pakistani families, was «نیا میرپر شہر»: the word found Sindh's alone, 964
+        // km away.
+        val found = ids("ur-PK", "میرپور")
+        assertEquals(MIRPUR_KASHMIR, found.firstOrNull(), "$found")
+        assertTrue(MIRPUR_KHAS in found, "$found")
+        assertEquals(MIRPUR_KHAS, ids("ur-PK", "میرپور خاص").firstOrNull())
+    }
+
+    @Test
+    fun aWordThatIsAnotherPlacesNameNoLongerFindsTheseCities() = runTest {
+        // Bhuj had Bhojpur's name; Constantine and Constanta both had Constantinople's; Jaora read as "a pair", Phek as
+        // "throw", and El Mirage as the Prophet's Ascension.
+        for ((word, wrong, right) in listOf(
+            Triple("بھوجپور", BHUJ, "بھج"),
+            Triple("قسطنطینہ", CONSTANTINE, "قسنطینہ"),
+            Triple("قسطنطینہ", CONSTANTA, "کونستانتسا"),
+            Triple("جوڑا", JAORA, "جاورہ"),
+            Triple("پھینک", PHEK, "فیک"),
+            Triple("معراج", EL_MIRAGE, "ایل میراج"),
+        )) {
+            assertTrue(wrong !in ids("ur-PK", word), word)
+            assertTrue(wrong in ids("ur-PK", right), right)
+        }
+    }
+
     private companion object {
         const val NO_MATCH = 4
 
@@ -382,6 +411,14 @@ class CitySearchBundleTest {
         const val BAHAWALNAGAR = 1183883
         const val SAHIWAL = 1166548
         const val SAHIWAL_NAMESAKE = 1166547
+        const val MIRPUR_KASHMIR = 1169027
+        const val MIRPUR_KHAS = 1170295
+        const val BHUJ = 1275812
+        const val CONSTANTINE = 2501152
+        const val CONSTANTA = 680963
+        const val JAORA = 1269217
+        const val PHEK = 1259784
+        const val EL_MIRAGE = 5293996
 
         /** The plain he, the do-chashmi he, the plain he with a hamza and the round taa: every he an Urdu name holds. */
         const val HES = "\u06C1\u06BE\u06C2\u06C3"
