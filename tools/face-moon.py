@@ -374,7 +374,8 @@ def languages(name, ltr, rtl, ind, rtl_arab=None, when=None):
 
 def font(family, size, colour, template, ind, spacing=None, words="%s"):
     """One Font of a text whose words are the expression template, written into words where its %s
-    is (padded(): with PAD on a curve)."""
+    is (padded(): with PAD on a curve). The spaced ones, the countdown and the weekday, are spaced by less
+    than 2 px, and the runtime cuts nothing off them, so they need no glow (face_centre.clip_room())."""
     ls = '' if spacing is None else ' letterSpacing="%s"' % f(spacing)
     return ('%s<Font family="%s" size="%s" color="%s"%s>\n'
             '%s    <Template><![CDATA[%s]]><Parameter expression="%s" /></Template>\n%s</Font>\n'

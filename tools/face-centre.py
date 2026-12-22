@@ -142,9 +142,10 @@ IQAMA_WINDOW_HERE = "([COMPLICATION.RANGED_VALUE_MIN] >= %d)" % WINDOW_FROM
 # is (16 at the least): one size up those would touch Sun's and Ring's rings in Indonesian, Urdu and
 # Bengali. The fit tools hold every language's forms to both (tools/watchface/date-fit.py, moon-fit.py).
 #
-# Always-on every form keeps today's size, for the design's lit share: one size up, a window's brightest
-# minutes lit more of a wrist-down watch than the day's brightest everyday ones (tools/watchface/
-# README.md has the measures). So always-on a short form is drawn smaller, about its baseline (smaller()).
+# Always-on every form keeps today's size, for the design's lit share: a size up, a window's brightest
+# minutes could light more of a wrist-down watch (on Arch 10 minutes after the adhan, on Ring and Sun
+# with a longer gap) than the day's brightest everyday ones (tools/watchface/README.md has the measures).
+# So always-on a short form is drawn smaller, about its baseline (smaller()).
 # It stays one text: as two, one for each mode, the sizes lay over each other for half a second at every
 # drop and raise of the wrist, while the runtime fades from one mode to the other (seen on the Moon,
 # emulator-5558).
@@ -276,14 +277,30 @@ def box_for(baseline, runs, slack=4, which=0):
 
 # ---- Fonts and runs
 
+def clip_room(size, spacing):
+    """The radius (px) of the clear glow that a run whose letters are spaced apart is written in: half of
+    its spacing, rounded up (0 for any other run). Without it the runtime cuts into the letters. It leaves
+    that half out before a run's first letter and clips the run as if it had not, on whole px: the I of
+    ISHA lost 1 px of its stem's 3.8. And where it draws a line up from where the metrics have it
+    (drawn_on()), it clips the tops too: the dots of a Turkish ÖÖ lost some of theirs. A glow moves that
+    clip out by its radius and moves no letter, a clear one shows nothing, and a line is no wider for its
+    box with it than without. (Measured on emulator-5572's frames, 22 December 2026: the cut and its mend
+    with the screen at 408, 438, 454 and 480 px.)"""
+    return int(math.ceil(size * spacing / 2)) if spacing and spacing > 0 else 0
+
+
 def run(family, size, colour, template=None, literal=None, spacing=None, params=()):
-    """One Font run: a literal text, or a Template whose %s are the expressions in params."""
+    """One Font run: a literal text, or a Template whose %s are the expressions in params. One whose
+    letters are spaced apart stands in a clear glow (clip_room())."""
     ls = '' if not spacing else ' letterSpacing="%s"' % f(spacing)
     if template is not None:
         body = "<Template><![CDATA[%s]]>%s</Template>" % (
             template, "".join('<Parameter %s />' % attr("expression", p) for p in params))
     else:
         body = "<![CDATA[%s]]>" % literal
+    room = clip_room(size, spacing)
+    if room:
+        body = '<OutGlow radius="%d" color="%s">%s</OutGlow>' % (room, CLEAR, body)
     return (family, size, '<Font family="%s" size="%s" color="%s"%s>%s</Font>' % (family, f(size), colour, ls, body))
 
 
@@ -471,13 +488,11 @@ CENTRE_LINE_FONT = {
 # than French's everyday countdown, and the window's lines leave Sun's and Ring's rings as clear as
 # they are (date-fit.py).
 #
-# Left to right it is written at 11 units and scaled to that size, because the runtime clips a tracked
-# line. It rounds the tracking to whole px (here 3), leaves the half of it (1) out before the first
-# letter, and clips the line as if it had not, on a whole px: so the first letter loses 1 px, less the
-# fraction of a px by which its own left margin passes a whole one. At 11.5 units an I and an S lose
-# nearly all of it, of an I's stem a quarter, and in French, Indonesian and Malay every phrase begins
-# with an I; at 11 units their margins end 0.02 px under a whole px, and nothing is lost (measured on
-# emulator-5558's frames, 22 December 2026). The everyday lines' first letters lose it still.
+# Left to right it is written at 11 units and scaled to that size. That was for the runtime's cut
+# (clip_room()), which at 11 units takes nothing off an I or an S on a 454 px screen, and every phrase
+# in French, Indonesian and Malay begins with an I; but it took up to 0.6 px off a D, an F, an M, an A
+# and a Y there. The clear glow keeps every first letter whole, so the size only keeps the phrase's
+# letters where they were.
 PHRASE_STEPS = {False: [(15, 11.5 * K), (None, 10.75 * K)], True: [(None, 13 * K)]}
 LINE_BOX = (45, 360)
 

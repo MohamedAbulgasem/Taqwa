@@ -19,6 +19,8 @@ the face as committed and on faces made wrong on purpose:
   window (docs/superpowers/specs/2026-12-22-iqama-countdown-design.md): drawn() reads watchface.xml
   as the runtime does at a moment (moment(), the mock day's), in every style, direction and digit
   set, awake and always-on, with the wearer's slots empty and filled, and the tests hold what shows;
+- every run whose letters are spaced apart stands in a clear glow, which keeps the runtime from
+  cutting into them (face-centre.py clip_room()), and no glow of the face shows anything;
 - date-fit.py and moon-fit.py find that window's lines to fit in the phone's words for English and
   Arabic, and fail on words made wrong on purpose: a phrase too long for its box, for the rings or
   for the Moon's date window, a letter the face lacks, minutes too long to be drawn a size up; and
@@ -41,8 +43,6 @@ import tempfile
 import unittest
 import unittest.mock
 import xml.etree.ElementTree as ET
-
-from PIL import ImageFont
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 _spec = importlib.util.spec_from_file_location("date_fit", os.path.join(HERE, "date-fit.py"))
@@ -629,8 +629,9 @@ class TheWindowsLines(unittest.TestCase):
                     self.assertEqual((count.font()[0], count.font()[1]), (today[0], size))
 
     def test_always_on_the_countdown_keeps_todays_size_so_that_a_window_lights_no_more(self):
-        # A size up, a window's brightest always-on minutes lit more of the screen than the day's
-        # brightest everyday ones (tools/watchface/README.md has the measures).
+        # A size up, a window's brightest minutes could light more of a wrist-down watch (on Arch 10
+        # minutes after the adhan, on Ring and Sun with a longer gap) than the day's brightest everyday
+        # ones (tools/watchface/README.md has the measures).
         for case, ambient in everywhere():
             if not ambient:
                 continue
@@ -674,21 +675,6 @@ class TheWindowsLines(unittest.TestCase):
                     (usual,) = reading(drawn(moment(iqama=10, **case), ambient), PHRASE)
                     self.assertAlmostEqual(phrase.baseline(), usual.baseline(), 2)
 
-    def test_the_runtime_clips_nothing_off_a_phrases_first_i_or_s(self):
-        # It rounds a line's tracking to whole px, leaves half of it out before the first letter, and
-        # clips the line as if it had not, on a whole px: so it cuts that half, less the fraction of a
-        # px by which the letter's own left margin passes a whole one (seen on emulator-5558: at the
-        # label's 25.875 px an I lost 1 px of its stem's 3.8, at 24 px 0.15).
-        (phrase,) = reading(drawn(moment(iqama=10)), PHRASE)
-        (font,) = phrase.part.iter("Font")
-        written, tracking = float(font.get("size")), float(font.get("letterSpacing"))
-        big = ImageFont.truetype(os.path.join(D.FONT_DIR, font.get("family") + ".ttf"), 2000)
-        for letter in "IS":   # every phrase in French, Indonesian and Malay, ISHA's and Turkish SABAH's
-            mask, offset = big.getmask2(letter, anchor="ls")
-            margin = (offset[0] + mask.getbbox()[0]) / 2000 * written
-            with self.subTest(letter=letter, margin=margin):
-                self.assertLess(math.floor(round(tracking * written) / 2) - margin % 1, 0.05)
-
     def test_on_the_centre_the_countdown_keeps_its_baseline_in_a_box_as_tall_as_its_letters(self):
         for case, ambient in everywhere(CENTRE):
             today = reading(drawn(moment(**case), ambient), COUNT)[0]
@@ -731,6 +717,63 @@ class TheWindowsLines(unittest.TestCase):
         for start, end in ((-2880, -1500), (ISHA - 1440, FAJR), (FAJR, SUNRISE), (ISHA, FAJR + 1440), (1500, 2880), (4999, 5009)):
             with self.subTest(start=start):
                 self.assertEqual(reading(drawn(moment(start=start, end=end)), PHRASE), [])
+
+
+class TheSpacedLetters(unittest.TestCase):
+    """The runtime cuts into a run whose letters are spaced apart. It leaves half of the letterSpacing out
+    before the first letter and clips the run as if it had not, on whole px, so the letter loses up to the
+    whole px in that half: the I of ISHA 1 of its stem's 3.8. And it makes the room for the letters' tops
+    from where the metrics have the baseline, but draws that on the nearest whole px, so where that is up
+    the tops lose part of a px: the dots of Turkish's ÖÖ. A glow moves the clip out by its radius, and a
+    clear one draws nothing, on a black ground or a light one. (Measured on emulator-5572's frames, with
+    its screen at 408, 438, 454 and 480 px, 22 December 2026.) So such a run stands in a clear glow."""
+    WIDEST = 480   # px, of the watches' screens: a run's spacing grows with them
+
+    def spaced(self):
+        """Every run of the face whose letters are spaced apart: (its PartText, its Font, the spacing in px at 450)."""
+        for part in ET.parse(D.FC.FACE_XML).getroot().iter("PartText"):
+            for font in part.iter("Font"):
+                spacing = float(font.get("size")) * float(font.get("letterSpacing", 0))
+                if spacing > 0:
+                    yield part, font, spacing
+
+    def room(self, font):
+        """How far out the run's glow moves the clip, px."""
+        return sum(math.ceil(float(glow.get("radius"))) for glow in font.findall("OutGlow"))
+
+    def test_no_run_loses_the_edge_of_its_first_letter(self):
+        for part, font, spacing in self.spaced():
+            words = [p.get("expression")[:40] for p in font.iter("Parameter")]
+            with self.subTest(size=font.get("size"), spacing=font.get("letterSpacing"), words=words):
+                self.assertGreaterEqual(self.room(font), math.floor(spacing * self.WIDEST / 450 / 2))
+
+    def test_no_line_loses_the_tops_of_its_letters(self):
+        for part, font, _ in self.spaced():
+            if part.find("Text") is None:   # a curve, whose letters stand out from a circle
+                continue
+            below, _ = D.FC.baseline_below_middle([(font.get("family"), float(font.get("size")))])
+            written = float(part.get("height")) / 2 + below
+            with self.subTest(size=font.get("size"), height=part.get("height"), written=round(written, 3)):
+                self.assertGreaterEqual(self.room(font), written - math.floor(written + 0.5))
+
+    def glows_of(self, font):
+        """The run's glows, each held to be clear, the Font's only child, and round all of its words: one
+        Template, or the word itself where the run's word is fixed (run(literal=...))."""
+        glows = [child for child in font if child.tag != "Template"]
+        for glow in glows:
+            self.assertEqual((glow.tag, glow.get("color")), ("OutGlow", D.FC.CLEAR))
+            self.assertEqual([c.tag for c in font], ["OutGlow"])
+            self.assertEqual([c.tag for c in glow], [] if (glow.text or "").strip() else ["Template"])
+            self.assertEqual((font.text or "").strip() + (glow.tail or "").strip(), "")
+        return len(glows)
+
+    def test_a_glow_is_clear_and_holds_its_runs_words(self):
+        self.assertGreater(sum(self.glows_of(f) for f in ET.parse(D.FC.FACE_XML).getroot().iter("Font")), 0)
+
+    def test_a_fixed_words_glow_holds_the_word(self):
+        """The face spaces no fixed word today; one written with run() has its glow all the same."""
+        _, _, font = D.FC.run("manrope_semibold", 20, D.FC.ACCENT, literal="IFTAR", spacing=0.12)
+        self.assertEqual(self.glows_of(ET.fromstring(font)), 1)
 
 
 class TheMoonsBezel(unittest.TestCase):

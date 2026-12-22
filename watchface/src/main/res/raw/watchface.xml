@@ -111,15 +111,20 @@
     - A Font's letterSpacing is drawn when it is positive (the Gregorian line's 0.1 em), but a
       negative one is not: the glyphs keep their untracked advances, and the whole line lands 4 to
       5 px right of its centre on a 126 to 135 px clock. So the clocks carry none.
-    - A tracked line is cut at its left edge. The runtime rounds the letterSpacing to whole px, leaves
-      half of it out before the first letter, and clips the line as if it had not, on a whole px: at
-      25.875 px and 0.113 em the I of ISHA lost 1 px of its stem's 3.8 (22 December 2026). So the
-      iqama's phrase is written at the size where an I and an S lose nothing and scaled to its own
-      (face-centre.py PHRASE_STEPS). The everyday lines (ISHA 20:24, DIM 18 OCT) lose it still.
+    - A run whose letters are spaced apart is cut at its left edge. The runtime leaves half of a
+      positive letterSpacing out before the run's first letter, and clips the run as if it had not, on
+      whole px: spaced 2.3 to 4.1 px on the screen the I of ISHA lost 1 px of its stem's 3.8, spaced
+      6.6 to 8.1 it lost 3, and up to 2.05 none. Another run before it, or a character of no ink, does
+      not help, nor do an Outline and a Shadow; an OutGlow does, which moves the clip out by its
+      radius, and one in a clear colour shows nothing, on black, grey or white, moves no letter and
+      makes no line wider for its box. So face-centre.py's run() writes every spaced run in one
+      (clip_room(); 22 December 2026). On a curve a first letter loses nothing, but a last one can: the
+      T of the Moon's JUMAT, 0.4 px.
     - A text's baseline is drawn on the nearest whole px of its part's box, but the room for the
       tops of its letters is made from where the font's metrics have it. Where that moves the line
       up, their top row can be missing: at 31.5 px the 6 of "بعد 6 د" lost it in a box 72 px tall,
       0.02 px up, and not in one of 73, 0.48 px down (22 December 2026; face-centre.py centre_line()).
+      The same clear glow gives it back: to the dots of the twelve-hour clock's ÖÖ on Ring and the Sun.
       A part scaled about its baseline (pivotY) needs that line on such a px, to lie where a text
       written at the size it is drawn at would.
     - A picture is a PNG: Watch Face Push's validator finds no picture in a vector drawable and
@@ -1299,17 +1304,17 @@
                             <PartText x="0" y="0" width="450" height="450">
                                 <Variant mode="AMBIENT" target="alpha" value="179" />
                                 <TextCircular centerX="225" centerY="225" width="308.88" height="308.88" startAngle="-89.5" endAngle="90.5" direction="CLOCKWISE" align="CENTER">
-                                    <Font family="manrope_extrabold" size="25.875" color="[CONFIGURATION.accent.0]" letterSpacing="0.2123"><Template><![CDATA[%s͏͏͏͏͏͏͏͏͏͏͏͏]]><Parameter expression="[COMPLICATION.TITLE]" /></Template></Font>
+                                    <Font family="manrope_extrabold" size="25.875" color="[CONFIGURATION.accent.0]" letterSpacing="0.2123"><OutGlow radius="3" color="#00000000"><Template><![CDATA[%s͏͏͏͏͏͏͏͏͏͏͏͏]]><Parameter expression="[COMPLICATION.TITLE]" /></Template></OutGlow></Font>
                                     <Font family="manrope_light" size="14.9401" color="#00000000"><![CDATA[......]]></Font>
-                                    <Font family="manrope_extrabold" size="29.25" color="#00000000" letterSpacing="0.0456"><Template><![CDATA[%s]]><Parameter expression="[COMPLICATION.TEXT]" /></Template></Font>
+                                    <Font family="manrope_extrabold" size="29.25" color="#00000000" letterSpacing="0.0456"><OutGlow radius="1" color="#00000000"><Template><![CDATA[%s]]><Parameter expression="[COMPLICATION.TEXT]" /></Template></OutGlow></Font>
                                 </TextCircular>
                             </PartText>
                             <PartText x="0" y="0" width="450" height="450">
                                 <Variant mode="AMBIENT" target="alpha" value="151" />
                                 <TextCircular centerX="225" centerY="225" width="312.246" height="312.246" startAngle="-89.5" endAngle="90.5" direction="CLOCKWISE" align="CENTER">
-                                    <Font family="manrope_extrabold" size="25.875" color="#00000000" letterSpacing="0.2123"><Template><![CDATA[%s͏͏͏͏͏͏͏͏͏͏͏͏]]><Parameter expression="[COMPLICATION.TITLE]" /></Template></Font>
+                                    <Font family="manrope_extrabold" size="25.875" color="#00000000" letterSpacing="0.2123"><OutGlow radius="3" color="#00000000"><Template><![CDATA[%s͏͏͏͏͏͏͏͏͏͏͏͏]]><Parameter expression="[COMPLICATION.TITLE]" /></Template></OutGlow></Font>
                                     <Font family="manrope_light" size="14.9401" color="#00000000"><![CDATA[......]]></Font>
-                                    <Font family="manrope_extrabold" size="29.25" color="#FFF1F3F1" letterSpacing="0.0456"><Template><![CDATA[%s]]><Parameter expression="[COMPLICATION.TEXT]" /></Template></Font>
+                                    <Font family="manrope_extrabold" size="29.25" color="#FFF1F3F1" letterSpacing="0.0456"><OutGlow radius="1" color="#00000000"><Template><![CDATA[%s]]><Parameter expression="[COMPLICATION.TEXT]" /></Template></OutGlow></Font>
                                 </TextCircular>
                             </PartText>
                             <Transform target="alpha" value='(!([COMPLICATION.7.TYPE] == "RANGED_VALUE" &amp;&amp; subText([COMPLICATION.7.TITLE], 0, 1) == "R") &amp;&amp; !([COMPLICATION.RANGED_VALUE_MIN] &gt;= 5000)) ? 255 : 0' />
@@ -1318,7 +1323,7 @@
                             <PartText x="0" y="0" width="450" height="450">
                                 <Variant mode="AMBIENT" target="alpha" value="179" />
                                 <TextCircular centerX="225" centerY="225" width="307.8" height="307.8" startAngle="-90" endAngle="90" direction="CLOCKWISE" align="CENTER">
-                                    <Font family="manrope_extrabold" size="29.25" color="#00000000" letterSpacing="0.0456"><Template><![CDATA[%s]]><Parameter expression="[COMPLICATION.TEXT]" /></Template></Font>
+                                    <Font family="manrope_extrabold" size="29.25" color="#00000000" letterSpacing="0.0456"><OutGlow radius="1" color="#00000000"><Template><![CDATA[%s]]><Parameter expression="[COMPLICATION.TEXT]" /></Template></OutGlow></Font>
                                     <Font family="manrope_light" size="13.277" color="#00000000"><![CDATA[.....]]></Font>
                                     <Font family="noto_sans_arabic_subset_v2_bold" size="29.25" color="[CONFIGURATION.accent.0]"><Template><![CDATA[͏͏͏͏͏͏͏͏͏͏͏͏%s]]><Parameter expression="[COMPLICATION.TITLE]" /></Template></Font>
                                 </TextCircular>
@@ -1326,7 +1331,7 @@
                             <PartText x="0" y="0" width="450" height="450">
                                 <Variant mode="AMBIENT" target="alpha" value="151" />
                                 <TextCircular centerX="225" centerY="225" width="310.3155" height="310.3155" startAngle="-90" endAngle="90" direction="CLOCKWISE" align="CENTER">
-                                    <Font family="manrope_extrabold" size="29.25" color="#FFF1F3F1" letterSpacing="0.0456"><Template><![CDATA[%s]]><Parameter expression="[COMPLICATION.TEXT]" /></Template></Font>
+                                    <Font family="manrope_extrabold" size="29.25" color="#FFF1F3F1" letterSpacing="0.0456"><OutGlow radius="1" color="#00000000"><Template><![CDATA[%s]]><Parameter expression="[COMPLICATION.TEXT]" /></Template></OutGlow></Font>
                                     <Font family="manrope_light" size="13.277" color="#00000000"><![CDATA[.....]]></Font>
                                     <Font family="noto_sans_arabic_subset_v2_bold" size="29.25" color="#00000000"><Template><![CDATA[͏͏͏͏͏͏͏͏͏͏͏͏%s]]><Parameter expression="[COMPLICATION.TITLE]" /></Template></Font>
                                 </TextCircular>
@@ -1337,7 +1342,7 @@
                             <PartText x="0" y="0" width="450" height="450">
                                 <Variant mode="AMBIENT" target="alpha" value="179" />
                                 <TextCircular centerX="225" centerY="225" width="307.8" height="307.8" startAngle="-90" endAngle="90" direction="CLOCKWISE" align="CENTER">
-                                    <Font family="noto_sans_arabic_subset_v2_bold" size="29.25" color="#00000000" letterSpacing="0.0456"><Template><![CDATA[%s]]><Parameter expression="[COMPLICATION.TEXT]" /></Template></Font>
+                                    <Font family="noto_sans_arabic_subset_v2_bold" size="29.25" color="#00000000" letterSpacing="0.0456"><OutGlow radius="1" color="#00000000"><Template><![CDATA[%s]]><Parameter expression="[COMPLICATION.TEXT]" /></Template></OutGlow></Font>
                                     <Font family="manrope_light" size="14.0381" color="#00000000"><![CDATA[.....]]></Font>
                                     <Font family="noto_sans_arabic_subset_v2_bold" size="29.25" color="[CONFIGURATION.accent.0]"><Template><![CDATA[͏͏͏͏͏͏͏͏͏͏͏͏%s]]><Parameter expression="[COMPLICATION.TITLE]" /></Template></Font>
                                 </TextCircular>
@@ -1345,7 +1350,7 @@
                             <PartText x="0" y="0" width="450" height="450">
                                 <Variant mode="AMBIENT" target="alpha" value="151" />
                                 <TextCircular centerX="225" centerY="225" width="307.8" height="307.8" startAngle="-90" endAngle="90" direction="CLOCKWISE" align="CENTER">
-                                    <Font family="noto_sans_arabic_subset_v2_bold" size="29.25" color="#FFF1F3F1" letterSpacing="0.0456"><Template><![CDATA[%s]]><Parameter expression="[COMPLICATION.TEXT]" /></Template></Font>
+                                    <Font family="noto_sans_arabic_subset_v2_bold" size="29.25" color="#FFF1F3F1" letterSpacing="0.0456"><OutGlow radius="1" color="#00000000"><Template><![CDATA[%s]]><Parameter expression="[COMPLICATION.TEXT]" /></Template></OutGlow></Font>
                                     <Font family="manrope_light" size="14.0381" color="#00000000"><![CDATA[.....]]></Font>
                                     <Font family="noto_sans_arabic_subset_v2_bold" size="29.25" color="#00000000"><Template><![CDATA[͏͏͏͏͏͏͏͏͏͏͏͏%s]]><Parameter expression="[COMPLICATION.TITLE]" /></Template></Font>
                                 </TextCircular>
@@ -1371,7 +1376,7 @@
                                 <Transform target="y" value='([CONFIGURATION.style] == "arch") ? (([COMPLICATION.4.TYPE] == "SHORT_TEXT" || [COMPLICATION.4.TYPE] == "RANGED_VALUE" || [COMPLICATION.4.TYPE] == "GOAL_PROGRESS" || [COMPLICATION.4.TYPE] == "MONOCHROMATIC_IMAGE" || [COMPLICATION.4.TYPE] == "SMALL_IMAGE" || [COMPLICATION.5.TYPE] == "SHORT_TEXT" || [COMPLICATION.5.TYPE] == "RANGED_VALUE" || [COMPLICATION.5.TYPE] == "GOAL_PROGRESS" || [COMPLICATION.5.TYPE] == "MONOCHROMATIC_IMAGE" || [COMPLICATION.5.TYPE] == "SMALL_IMAGE") ? 291 : 307) : (([COMPLICATION.4.TYPE] == "SHORT_TEXT" || [COMPLICATION.4.TYPE] == "RANGED_VALUE" || [COMPLICATION.4.TYPE] == "GOAL_PROGRESS" || [COMPLICATION.4.TYPE] == "MONOCHROMATIC_IMAGE" || [COMPLICATION.4.TYPE] == "SMALL_IMAGE" || [COMPLICATION.5.TYPE] == "SHORT_TEXT" || [COMPLICATION.5.TYPE] == "RANGED_VALUE" || [COMPLICATION.5.TYPE] == "GOAL_PROGRESS" || [COMPLICATION.5.TYPE] == "MONOCHROMATIC_IMAGE" || [COMPLICATION.5.TYPE] == "SMALL_IMAGE") ? 289 : 307)' />
                                 <Variant mode="AMBIENT" target="alpha" value="179" />
                                 <Text align="CENTER">
-                                    <Font family="manrope_extrabold" size="25.875" color="[CONFIGURATION.accent.0]" letterSpacing="0.113"><Template><![CDATA[%s]]><Parameter expression="[COMPLICATION.TITLE]" /></Template></Font>
+                                    <Font family="manrope_extrabold" size="25.875" color="[CONFIGURATION.accent.0]" letterSpacing="0.113"><OutGlow radius="2" color="#00000000"><Template><![CDATA[%s]]><Parameter expression="[COMPLICATION.TITLE]" /></Template></OutGlow></Font>
                                     <Font family="manrope_light" size="13.1078" color="#00000000"><![CDATA[.....]]></Font>
                                     <Font family="manrope_semibold" size="30.375" color="#00000000"><Template><![CDATA[%s]]><Parameter expression="[COMPLICATION.TEXT]" /></Template></Font>
                                 </Text>
@@ -1380,7 +1385,7 @@
                                 <Transform target="y" value='([CONFIGURATION.style] == "arch") ? (([COMPLICATION.4.TYPE] == "SHORT_TEXT" || [COMPLICATION.4.TYPE] == "RANGED_VALUE" || [COMPLICATION.4.TYPE] == "GOAL_PROGRESS" || [COMPLICATION.4.TYPE] == "MONOCHROMATIC_IMAGE" || [COMPLICATION.4.TYPE] == "SMALL_IMAGE" || [COMPLICATION.5.TYPE] == "SHORT_TEXT" || [COMPLICATION.5.TYPE] == "RANGED_VALUE" || [COMPLICATION.5.TYPE] == "GOAL_PROGRESS" || [COMPLICATION.5.TYPE] == "MONOCHROMATIC_IMAGE" || [COMPLICATION.5.TYPE] == "SMALL_IMAGE") ? 289 : 305) : (([COMPLICATION.4.TYPE] == "SHORT_TEXT" || [COMPLICATION.4.TYPE] == "RANGED_VALUE" || [COMPLICATION.4.TYPE] == "GOAL_PROGRESS" || [COMPLICATION.4.TYPE] == "MONOCHROMATIC_IMAGE" || [COMPLICATION.4.TYPE] == "SMALL_IMAGE" || [COMPLICATION.5.TYPE] == "SHORT_TEXT" || [COMPLICATION.5.TYPE] == "RANGED_VALUE" || [COMPLICATION.5.TYPE] == "GOAL_PROGRESS" || [COMPLICATION.5.TYPE] == "MONOCHROMATIC_IMAGE" || [COMPLICATION.5.TYPE] == "SMALL_IMAGE") ? 287 : 305)' />
                                 <Variant mode="AMBIENT" target="alpha" value="151" />
                                 <Text align="CENTER">
-                                    <Font family="manrope_extrabold" size="25.875" color="#00000000" letterSpacing="0.113"><Template><![CDATA[%s]]><Parameter expression="[COMPLICATION.TITLE]" /></Template></Font>
+                                    <Font family="manrope_extrabold" size="25.875" color="#00000000" letterSpacing="0.113"><OutGlow radius="2" color="#00000000"><Template><![CDATA[%s]]><Parameter expression="[COMPLICATION.TITLE]" /></Template></OutGlow></Font>
                                     <Font family="manrope_light" size="13.1078" color="#00000000"><![CDATA[.....]]></Font>
                                     <Font family="manrope_semibold" size="30.375" color="#FFF1F3F1"><Template><![CDATA[%s]]><Parameter expression="[COMPLICATION.TEXT]" /></Template></Font>
                                 </Text>
@@ -1392,7 +1397,7 @@
                                 <Transform target="y" value='([CONFIGURATION.style] == "arch") ? (([COMPLICATION.4.TYPE] == "SHORT_TEXT" || [COMPLICATION.4.TYPE] == "RANGED_VALUE" || [COMPLICATION.4.TYPE] == "GOAL_PROGRESS" || [COMPLICATION.4.TYPE] == "MONOCHROMATIC_IMAGE" || [COMPLICATION.4.TYPE] == "SMALL_IMAGE" || [COMPLICATION.5.TYPE] == "SHORT_TEXT" || [COMPLICATION.5.TYPE] == "RANGED_VALUE" || [COMPLICATION.5.TYPE] == "GOAL_PROGRESS" || [COMPLICATION.5.TYPE] == "MONOCHROMATIC_IMAGE" || [COMPLICATION.5.TYPE] == "SMALL_IMAGE") ? 279 : 295) : (([COMPLICATION.4.TYPE] == "SHORT_TEXT" || [COMPLICATION.4.TYPE] == "RANGED_VALUE" || [COMPLICATION.4.TYPE] == "GOAL_PROGRESS" || [COMPLICATION.4.TYPE] == "MONOCHROMATIC_IMAGE" || [COMPLICATION.4.TYPE] == "SMALL_IMAGE" || [COMPLICATION.5.TYPE] == "SHORT_TEXT" || [COMPLICATION.5.TYPE] == "RANGED_VALUE" || [COMPLICATION.5.TYPE] == "GOAL_PROGRESS" || [COMPLICATION.5.TYPE] == "MONOCHROMATIC_IMAGE" || [COMPLICATION.5.TYPE] == "SMALL_IMAGE") ? 277 : 295)' />
                                 <Variant mode="AMBIENT" target="alpha" value="179" />
                                 <Text align="CENTER">
-                                    <Font family="manrope_extrabold" size="25.875" color="[CONFIGURATION.accent.0]" letterSpacing="0.113"><Template><![CDATA[%s]]><Parameter expression="[COMPLICATION.TITLE]" /></Template></Font>
+                                    <Font family="manrope_extrabold" size="25.875" color="[CONFIGURATION.accent.0]" letterSpacing="0.113"><OutGlow radius="2" color="#00000000"><Template><![CDATA[%s]]><Parameter expression="[COMPLICATION.TITLE]" /></Template></OutGlow></Font>
                                     <Font family="manrope_light" size="13.1078" color="#00000000"><![CDATA[.....]]></Font>
                                     <Font family="noto_sans_arabic_subset_v2_semibold" size="30.375" color="#00000000"><Template><![CDATA[%s]]><Parameter expression="[COMPLICATION.TEXT]" /></Template></Font>
                                 </Text>
@@ -1401,7 +1406,7 @@
                                 <Transform target="y" value='([CONFIGURATION.style] == "arch") ? (([COMPLICATION.4.TYPE] == "SHORT_TEXT" || [COMPLICATION.4.TYPE] == "RANGED_VALUE" || [COMPLICATION.4.TYPE] == "GOAL_PROGRESS" || [COMPLICATION.4.TYPE] == "MONOCHROMATIC_IMAGE" || [COMPLICATION.4.TYPE] == "SMALL_IMAGE" || [COMPLICATION.5.TYPE] == "SHORT_TEXT" || [COMPLICATION.5.TYPE] == "RANGED_VALUE" || [COMPLICATION.5.TYPE] == "GOAL_PROGRESS" || [COMPLICATION.5.TYPE] == "MONOCHROMATIC_IMAGE" || [COMPLICATION.5.TYPE] == "SMALL_IMAGE") ? 279 : 295) : (([COMPLICATION.4.TYPE] == "SHORT_TEXT" || [COMPLICATION.4.TYPE] == "RANGED_VALUE" || [COMPLICATION.4.TYPE] == "GOAL_PROGRESS" || [COMPLICATION.4.TYPE] == "MONOCHROMATIC_IMAGE" || [COMPLICATION.4.TYPE] == "SMALL_IMAGE" || [COMPLICATION.5.TYPE] == "SHORT_TEXT" || [COMPLICATION.5.TYPE] == "RANGED_VALUE" || [COMPLICATION.5.TYPE] == "GOAL_PROGRESS" || [COMPLICATION.5.TYPE] == "MONOCHROMATIC_IMAGE" || [COMPLICATION.5.TYPE] == "SMALL_IMAGE") ? 277 : 295)' />
                                 <Variant mode="AMBIENT" target="alpha" value="151" />
                                 <Text align="CENTER">
-                                    <Font family="manrope_extrabold" size="25.875" color="#00000000" letterSpacing="0.113"><Template><![CDATA[%s]]><Parameter expression="[COMPLICATION.TITLE]" /></Template></Font>
+                                    <Font family="manrope_extrabold" size="25.875" color="#00000000" letterSpacing="0.113"><OutGlow radius="2" color="#00000000"><Template><![CDATA[%s]]><Parameter expression="[COMPLICATION.TITLE]" /></Template></OutGlow></Font>
                                     <Font family="manrope_light" size="13.1078" color="#00000000"><![CDATA[.....]]></Font>
                                     <Font family="noto_sans_arabic_subset_v2_semibold" size="30.375" color="#FFF1F3F1"><Template><![CDATA[%s]]><Parameter expression="[COMPLICATION.TEXT]" /></Template></Font>
                                 </Text>
@@ -1604,7 +1609,7 @@
                             <Transform target="y" value='([CONFIGURATION.style] == "arch") ? (([COMPLICATION.4.TYPE] == "SHORT_TEXT" || [COMPLICATION.4.TYPE] == "RANGED_VALUE" || [COMPLICATION.4.TYPE] == "GOAL_PROGRESS" || [COMPLICATION.4.TYPE] == "MONOCHROMATIC_IMAGE" || [COMPLICATION.4.TYPE] == "SMALL_IMAGE" || [COMPLICATION.5.TYPE] == "SHORT_TEXT" || [COMPLICATION.5.TYPE] == "RANGED_VALUE" || [COMPLICATION.5.TYPE] == "GOAL_PROGRESS" || [COMPLICATION.5.TYPE] == "MONOCHROMATIC_IMAGE" || [COMPLICATION.5.TYPE] == "SMALL_IMAGE") ? 132 : 132) : (([COMPLICATION.4.TYPE] == "SHORT_TEXT" || [COMPLICATION.4.TYPE] == "RANGED_VALUE" || [COMPLICATION.4.TYPE] == "GOAL_PROGRESS" || [COMPLICATION.4.TYPE] == "MONOCHROMATIC_IMAGE" || [COMPLICATION.4.TYPE] == "SMALL_IMAGE" || [COMPLICATION.5.TYPE] == "SHORT_TEXT" || [COMPLICATION.5.TYPE] == "RANGED_VALUE" || [COMPLICATION.5.TYPE] == "GOAL_PROGRESS" || [COMPLICATION.5.TYPE] == "MONOCHROMATIC_IMAGE" || [COMPLICATION.5.TYPE] == "SMALL_IMAGE") ? 114 : 125)' />
                             <Variant mode="AMBIENT" target="alpha" value="151" />
                             <Text align="CENTER" ellipsis="TRUE">
-                                <Font family="manrope_extrabold" size="29.25" color="#FFF1F3F1" letterSpacing="0.1"><Template><![CDATA[%s]]><Parameter expression="[COMPLICATION.TEXT]" /></Template></Font>
+                                <Font family="manrope_extrabold" size="29.25" color="#FFF1F3F1" letterSpacing="0.1"><OutGlow radius="2" color="#00000000"><Template><![CDATA[%s]]><Parameter expression="[COMPLICATION.TEXT]" /></Template></OutGlow></Font>
                             </Text>
                         </PartText>
                         <Transform target="alpha" value='(!([COMPLICATION.7.TYPE] == "RANGED_VALUE" &amp;&amp; subText([COMPLICATION.7.TITLE], 0, 1) == "R")) ? 255 : 0' />
@@ -1976,7 +1981,7 @@
                         <Transform target="scaleY" value="textLength([COMPLICATION.6.TITLE]) &lt;= 15 ? 1.0455 : 0.9773" />
                         <Variant mode="AMBIENT" target="alpha" value="179" />
                         <Text align="CENTER" ellipsis="TRUE">
-                            <Font family="manrope_extrabold" size="24.75" color="[CONFIGURATION.accent.0]" letterSpacing="0.113"><Template><![CDATA[%s]]><Parameter expression="[COMPLICATION.6.TITLE]" /></Template></Font>
+                            <Font family="manrope_extrabold" size="24.75" color="[CONFIGURATION.accent.0]" letterSpacing="0.113"><OutGlow radius="2" color="#00000000"><Template><![CDATA[%s]]><Parameter expression="[COMPLICATION.6.TITLE]" /></Template></OutGlow></Font>
                         </Text>
                     </PartText>
                     <Group name="iqama_count_ltr_larger" x="0" y="0" width="450" height="450">
@@ -2074,7 +2079,7 @@
                         <PartText x="0" y="0" width="450" height="450">
                             <Variant mode="AMBIENT" target="alpha" value="179" />
                             <TextCircular centerX="225" centerY="225" width="308.88" height="308.88" startAngle="-90" endAngle="90" direction="CLOCKWISE" align="CENTER">
-                                <Font family="manrope_extrabold" size="25.875" color="[CONFIGURATION.accent.0]" letterSpacing="0.2123"><Template><![CDATA[%s͏͏͏͏͏͏͏͏͏͏͏͏]]><Parameter expression="[COMPLICATION.6.TITLE]" /></Template></Font>
+                                <Font family="manrope_extrabold" size="25.875" color="[CONFIGURATION.accent.0]" letterSpacing="0.2123"><OutGlow radius="3" color="#00000000"><Template><![CDATA[%s͏͏͏͏͏͏͏͏͏͏͏͏]]><Parameter expression="[COMPLICATION.6.TITLE]" /></Template></OutGlow></Font>
                             </TextCircular>
                         </PartText>
                         <Group name="moon_iqama_count_ltr_larger" x="0" y="0" width="450" height="450">
@@ -2612,7 +2617,7 @@
                         <Text align="CENTER">
                             <Font family="manrope_light" size="123.75" color="#FFF1F3F1"><Template><![CDATA[%s%s:%s%s]]><Parameter expression='[HOUR_1_12] &gt;= 10 ? subText(([COMPLICATION.7.TYPE] == "RANGED_VALUE" ? [COMPLICATION.7.TEXT] : "0123456789"), floor([HOUR_1_12] / 10), floor([HOUR_1_12] / 10) + 1) : ""' /><Parameter expression='subText(([COMPLICATION.7.TYPE] == "RANGED_VALUE" ? [COMPLICATION.7.TEXT] : "0123456789"), [HOUR_1_12] % 10, [HOUR_1_12] % 10 + 1)' /><Parameter expression='subText(([COMPLICATION.7.TYPE] == "RANGED_VALUE" ? [COMPLICATION.7.TEXT] : "0123456789"), floor([MINUTE] / 10), floor([MINUTE] / 10) + 1)' /><Parameter expression='subText(([COMPLICATION.7.TYPE] == "RANGED_VALUE" ? [COMPLICATION.7.TEXT] : "0123456789"), [MINUTE] % 10, [MINUTE] % 10 + 1)' /></Template></Font>
                             <Font family="manrope_light" size="12.2093" color="#00000000"><![CDATA[...]]></Font>
-                            <Font family="manrope_extrabold" size="24.75" color="#00000000" letterSpacing="0.0545"><Template><![CDATA[%s]]><Parameter expression='([COMPLICATION.7.TYPE] == "RANGED_VALUE" ? ([AMPM_STATE] == 0 ? subText([COMPLICATION.7.TITLE], 3, textLength([COMPLICATION.7.TITLE])) : subText([COMPLICATION.7.TEXT], 10, textLength([COMPLICATION.7.TEXT]))) : [AMPM_STRING])' /></Template></Font>
+                            <Font family="manrope_extrabold" size="24.75" color="#00000000" letterSpacing="0.0545"><OutGlow radius="1" color="#00000000"><Template><![CDATA[%s]]><Parameter expression='([COMPLICATION.7.TYPE] == "RANGED_VALUE" ? ([AMPM_STATE] == 0 ? subText([COMPLICATION.7.TITLE], 3, textLength([COMPLICATION.7.TITLE])) : subText([COMPLICATION.7.TEXT], 10, textLength([COMPLICATION.7.TEXT]))) : [AMPM_STRING])' /></Template></OutGlow></Font>
                         </Text>
                     </PartText>
                     <PartText x="25" y="116" width="400" height="174">
@@ -2621,7 +2626,7 @@
                         <Text align="CENTER">
                             <Font family="manrope_light" size="123.75" color="#00F1F3F1"><Template><![CDATA[%s%s:%s%s]]><Parameter expression='[HOUR_1_12] &gt;= 10 ? subText(([COMPLICATION.7.TYPE] == "RANGED_VALUE" ? [COMPLICATION.7.TEXT] : "0123456789"), floor([HOUR_1_12] / 10), floor([HOUR_1_12] / 10) + 1) : ""' /><Parameter expression='subText(([COMPLICATION.7.TYPE] == "RANGED_VALUE" ? [COMPLICATION.7.TEXT] : "0123456789"), [HOUR_1_12] % 10, [HOUR_1_12] % 10 + 1)' /><Parameter expression='subText(([COMPLICATION.7.TYPE] == "RANGED_VALUE" ? [COMPLICATION.7.TEXT] : "0123456789"), floor([MINUTE] / 10), floor([MINUTE] / 10) + 1)' /><Parameter expression='subText(([COMPLICATION.7.TYPE] == "RANGED_VALUE" ? [COMPLICATION.7.TEXT] : "0123456789"), [MINUTE] % 10, [MINUTE] % 10 + 1)' /></Template></Font>
                             <Font family="manrope_light" size="12.2093" color="#00000000"><![CDATA[...]]></Font>
-                            <Font family="manrope_extrabold" size="24.75" color="#FFF1F3F1" letterSpacing="0.0545"><Template><![CDATA[%s]]><Parameter expression='([COMPLICATION.7.TYPE] == "RANGED_VALUE" ? ([AMPM_STATE] == 0 ? subText([COMPLICATION.7.TITLE], 3, textLength([COMPLICATION.7.TITLE])) : subText([COMPLICATION.7.TEXT], 10, textLength([COMPLICATION.7.TEXT]))) : [AMPM_STRING])' /></Template></Font>
+                            <Font family="manrope_extrabold" size="24.75" color="#FFF1F3F1" letterSpacing="0.0545"><OutGlow radius="1" color="#00000000"><Template><![CDATA[%s]]><Parameter expression='([COMPLICATION.7.TYPE] == "RANGED_VALUE" ? ([AMPM_STATE] == 0 ? subText([COMPLICATION.7.TITLE], 3, textLength([COMPLICATION.7.TITLE])) : subText([COMPLICATION.7.TEXT], 10, textLength([COMPLICATION.7.TEXT]))) : [AMPM_STRING])' /></Template></OutGlow></Font>
                         </Text>
                     </PartText>
                 <Transform target="alpha" value='((([COMPLICATION.7.TYPE] == "RANGED_VALUE" &amp;&amp; subText([COMPLICATION.7.TITLE], 1, 2) == "1") || (!([COMPLICATION.7.TYPE] == "RANGED_VALUE") &amp;&amp; ![IS_24_HOUR_MODE])) &amp;&amp; !([COMPLICATION.7.TYPE] == "RANGED_VALUE" &amp;&amp; subText([COMPLICATION.7.TITLE], 2, 3) == "A") &amp;&amp; !([COMPLICATION.7.TYPE] == "RANGED_VALUE" &amp;&amp; subText([COMPLICATION.7.TITLE], 0, 1) == "R")) ? 255 : 0' />
@@ -2654,7 +2659,7 @@
                         <Text align="CENTER">
                             <Font family="noto_sans_arabic_subset_v2_light" size="123.75" color="#FFF1F3F1"><Template><![CDATA[%s%s:%s%s]]><Parameter expression='[HOUR_1_12] &gt;= 10 ? subText(([COMPLICATION.7.TYPE] == "RANGED_VALUE" ? [COMPLICATION.7.TEXT] : "0123456789"), floor([HOUR_1_12] / 10), floor([HOUR_1_12] / 10) + 1) : ""' /><Parameter expression='subText(([COMPLICATION.7.TYPE] == "RANGED_VALUE" ? [COMPLICATION.7.TEXT] : "0123456789"), [HOUR_1_12] % 10, [HOUR_1_12] % 10 + 1)' /><Parameter expression='subText(([COMPLICATION.7.TYPE] == "RANGED_VALUE" ? [COMPLICATION.7.TEXT] : "0123456789"), floor([MINUTE] / 10), floor([MINUTE] / 10) + 1)' /><Parameter expression='subText(([COMPLICATION.7.TYPE] == "RANGED_VALUE" ? [COMPLICATION.7.TEXT] : "0123456789"), [MINUTE] % 10, [MINUTE] % 10 + 1)' /></Template></Font>
                             <Font family="manrope_light" size="12.2093" color="#00000000"><![CDATA[...]]></Font>
-                            <Font family="manrope_extrabold" size="24.75" color="#00000000" letterSpacing="0.0545"><Template><![CDATA[%s]]><Parameter expression='([COMPLICATION.7.TYPE] == "RANGED_VALUE" ? ([AMPM_STATE] == 0 ? subText([COMPLICATION.7.TITLE], 3, textLength([COMPLICATION.7.TITLE])) : subText([COMPLICATION.7.TEXT], 10, textLength([COMPLICATION.7.TEXT]))) : [AMPM_STRING])' /></Template></Font>
+                            <Font family="manrope_extrabold" size="24.75" color="#00000000" letterSpacing="0.0545"><OutGlow radius="1" color="#00000000"><Template><![CDATA[%s]]><Parameter expression='([COMPLICATION.7.TYPE] == "RANGED_VALUE" ? ([AMPM_STATE] == 0 ? subText([COMPLICATION.7.TITLE], 3, textLength([COMPLICATION.7.TITLE])) : subText([COMPLICATION.7.TEXT], 10, textLength([COMPLICATION.7.TEXT]))) : [AMPM_STRING])' /></Template></OutGlow></Font>
                         </Text>
                     </PartText>
                     <PartText x="25" y="70" width="400" height="266">
@@ -2663,7 +2668,7 @@
                         <Text align="CENTER">
                             <Font family="noto_sans_arabic_subset_v2_light" size="123.75" color="#00F1F3F1"><Template><![CDATA[%s%s:%s%s]]><Parameter expression='[HOUR_1_12] &gt;= 10 ? subText(([COMPLICATION.7.TYPE] == "RANGED_VALUE" ? [COMPLICATION.7.TEXT] : "0123456789"), floor([HOUR_1_12] / 10), floor([HOUR_1_12] / 10) + 1) : ""' /><Parameter expression='subText(([COMPLICATION.7.TYPE] == "RANGED_VALUE" ? [COMPLICATION.7.TEXT] : "0123456789"), [HOUR_1_12] % 10, [HOUR_1_12] % 10 + 1)' /><Parameter expression='subText(([COMPLICATION.7.TYPE] == "RANGED_VALUE" ? [COMPLICATION.7.TEXT] : "0123456789"), floor([MINUTE] / 10), floor([MINUTE] / 10) + 1)' /><Parameter expression='subText(([COMPLICATION.7.TYPE] == "RANGED_VALUE" ? [COMPLICATION.7.TEXT] : "0123456789"), [MINUTE] % 10, [MINUTE] % 10 + 1)' /></Template></Font>
                             <Font family="manrope_light" size="12.2093" color="#00000000"><![CDATA[...]]></Font>
-                            <Font family="manrope_extrabold" size="24.75" color="#FFF1F3F1" letterSpacing="0.0545"><Template><![CDATA[%s]]><Parameter expression='([COMPLICATION.7.TYPE] == "RANGED_VALUE" ? ([AMPM_STATE] == 0 ? subText([COMPLICATION.7.TITLE], 3, textLength([COMPLICATION.7.TITLE])) : subText([COMPLICATION.7.TEXT], 10, textLength([COMPLICATION.7.TEXT]))) : [AMPM_STRING])' /></Template></Font>
+                            <Font family="manrope_extrabold" size="24.75" color="#FFF1F3F1" letterSpacing="0.0545"><OutGlow radius="1" color="#00000000"><Template><![CDATA[%s]]><Parameter expression='([COMPLICATION.7.TYPE] == "RANGED_VALUE" ? ([AMPM_STATE] == 0 ? subText([COMPLICATION.7.TITLE], 3, textLength([COMPLICATION.7.TITLE])) : subText([COMPLICATION.7.TEXT], 10, textLength([COMPLICATION.7.TEXT]))) : [AMPM_STRING])' /></Template></OutGlow></Font>
                         </Text>
                     </PartText>
                 <Transform target="alpha" value='((([COMPLICATION.7.TYPE] == "RANGED_VALUE" &amp;&amp; subText([COMPLICATION.7.TITLE], 1, 2) == "1") || (!([COMPLICATION.7.TYPE] == "RANGED_VALUE") &amp;&amp; ![IS_24_HOUR_MODE])) &amp;&amp; ([COMPLICATION.7.TYPE] == "RANGED_VALUE" &amp;&amp; subText([COMPLICATION.7.TITLE], 2, 3) == "A") &amp;&amp; !([COMPLICATION.7.TYPE] == "RANGED_VALUE" &amp;&amp; subText([COMPLICATION.7.TITLE], 0, 1) == "R")) ? 255 : 0' />
@@ -2723,7 +2728,7 @@
                         <Text align="CENTER">
                             <Font family="manrope_light" size="105.75" color="#FFF1F3F1"><Template><![CDATA[%s%s:%s%s]]><Parameter expression='[HOUR_1_12] &gt;= 10 ? subText(([COMPLICATION.7.TYPE] == "RANGED_VALUE" ? [COMPLICATION.7.TEXT] : "0123456789"), floor([HOUR_1_12] / 10), floor([HOUR_1_12] / 10) + 1) : ""' /><Parameter expression='subText(([COMPLICATION.7.TYPE] == "RANGED_VALUE" ? [COMPLICATION.7.TEXT] : "0123456789"), [HOUR_1_12] % 10, [HOUR_1_12] % 10 + 1)' /><Parameter expression='subText(([COMPLICATION.7.TYPE] == "RANGED_VALUE" ? [COMPLICATION.7.TEXT] : "0123456789"), floor([MINUTE] / 10), floor([MINUTE] / 10) + 1)' /><Parameter expression='subText(([COMPLICATION.7.TYPE] == "RANGED_VALUE" ? [COMPLICATION.7.TEXT] : "0123456789"), [MINUTE] % 10, [MINUTE] % 10 + 1)' /></Template></Font>
                             <Font family="manrope_light" size="15.6501" color="#00000000"><![CDATA[..]]></Font>
-                            <Font family="manrope_extrabold" size="21.15" color="#00000000" letterSpacing="0.0638"><Template><![CDATA[%s]]><Parameter expression='([COMPLICATION.7.TYPE] == "RANGED_VALUE" ? ([AMPM_STATE] == 0 ? subText([COMPLICATION.7.TITLE], 3, textLength([COMPLICATION.7.TITLE])) : subText([COMPLICATION.7.TEXT], 10, textLength([COMPLICATION.7.TEXT]))) : [AMPM_STRING])' /></Template></Font>
+                            <Font family="manrope_extrabold" size="21.15" color="#00000000" letterSpacing="0.0638"><OutGlow radius="1" color="#00000000"><Template><![CDATA[%s]]><Parameter expression='([COMPLICATION.7.TYPE] == "RANGED_VALUE" ? ([AMPM_STATE] == 0 ? subText([COMPLICATION.7.TITLE], 3, textLength([COMPLICATION.7.TITLE])) : subText([COMPLICATION.7.TEXT], 10, textLength([COMPLICATION.7.TEXT]))) : [AMPM_STRING])' /></Template></OutGlow></Font>
                         </Text>
                     </PartText>
                     <PartText x="25" y="142" width="400" height="150">
@@ -2732,7 +2737,7 @@
                         <Text align="CENTER">
                             <Font family="manrope_light" size="105.75" color="#00F1F3F1"><Template><![CDATA[%s%s:%s%s]]><Parameter expression='[HOUR_1_12] &gt;= 10 ? subText(([COMPLICATION.7.TYPE] == "RANGED_VALUE" ? [COMPLICATION.7.TEXT] : "0123456789"), floor([HOUR_1_12] / 10), floor([HOUR_1_12] / 10) + 1) : ""' /><Parameter expression='subText(([COMPLICATION.7.TYPE] == "RANGED_VALUE" ? [COMPLICATION.7.TEXT] : "0123456789"), [HOUR_1_12] % 10, [HOUR_1_12] % 10 + 1)' /><Parameter expression='subText(([COMPLICATION.7.TYPE] == "RANGED_VALUE" ? [COMPLICATION.7.TEXT] : "0123456789"), floor([MINUTE] / 10), floor([MINUTE] / 10) + 1)' /><Parameter expression='subText(([COMPLICATION.7.TYPE] == "RANGED_VALUE" ? [COMPLICATION.7.TEXT] : "0123456789"), [MINUTE] % 10, [MINUTE] % 10 + 1)' /></Template></Font>
                             <Font family="manrope_light" size="15.6501" color="#00000000"><![CDATA[..]]></Font>
-                            <Font family="manrope_extrabold" size="21.15" color="#FFF1F3F1" letterSpacing="0.0638"><Template><![CDATA[%s]]><Parameter expression='([COMPLICATION.7.TYPE] == "RANGED_VALUE" ? ([AMPM_STATE] == 0 ? subText([COMPLICATION.7.TITLE], 3, textLength([COMPLICATION.7.TITLE])) : subText([COMPLICATION.7.TEXT], 10, textLength([COMPLICATION.7.TEXT]))) : [AMPM_STRING])' /></Template></Font>
+                            <Font family="manrope_extrabold" size="21.15" color="#FFF1F3F1" letterSpacing="0.0638"><OutGlow radius="1" color="#00000000"><Template><![CDATA[%s]]><Parameter expression='([COMPLICATION.7.TYPE] == "RANGED_VALUE" ? ([AMPM_STATE] == 0 ? subText([COMPLICATION.7.TITLE], 3, textLength([COMPLICATION.7.TITLE])) : subText([COMPLICATION.7.TEXT], 10, textLength([COMPLICATION.7.TEXT]))) : [AMPM_STRING])' /></Template></OutGlow></Font>
                         </Text>
                     </PartText>
                 <Transform target="alpha" value='((([COMPLICATION.7.TYPE] == "RANGED_VALUE" &amp;&amp; subText([COMPLICATION.7.TITLE], 1, 2) == "1") || (!([COMPLICATION.7.TYPE] == "RANGED_VALUE") &amp;&amp; ![IS_24_HOUR_MODE])) &amp;&amp; !([COMPLICATION.7.TYPE] == "RANGED_VALUE" &amp;&amp; subText([COMPLICATION.7.TITLE], 2, 3) == "A") &amp;&amp; !([COMPLICATION.7.TYPE] == "RANGED_VALUE" &amp;&amp; subText([COMPLICATION.7.TITLE], 0, 1) == "R")) ? 255 : 0' />
@@ -2765,7 +2770,7 @@
                         <Text align="CENTER">
                             <Font family="noto_sans_arabic_subset_v2_light" size="105.75" color="#FFF1F3F1"><Template><![CDATA[%s%s:%s%s]]><Parameter expression='[HOUR_1_12] &gt;= 10 ? subText(([COMPLICATION.7.TYPE] == "RANGED_VALUE" ? [COMPLICATION.7.TEXT] : "0123456789"), floor([HOUR_1_12] / 10), floor([HOUR_1_12] / 10) + 1) : ""' /><Parameter expression='subText(([COMPLICATION.7.TYPE] == "RANGED_VALUE" ? [COMPLICATION.7.TEXT] : "0123456789"), [HOUR_1_12] % 10, [HOUR_1_12] % 10 + 1)' /><Parameter expression='subText(([COMPLICATION.7.TYPE] == "RANGED_VALUE" ? [COMPLICATION.7.TEXT] : "0123456789"), floor([MINUTE] / 10), floor([MINUTE] / 10) + 1)' /><Parameter expression='subText(([COMPLICATION.7.TYPE] == "RANGED_VALUE" ? [COMPLICATION.7.TEXT] : "0123456789"), [MINUTE] % 10, [MINUTE] % 10 + 1)' /></Template></Font>
                             <Font family="manrope_light" size="15.6501" color="#00000000"><![CDATA[..]]></Font>
-                            <Font family="manrope_extrabold" size="21.15" color="#00000000" letterSpacing="0.0638"><Template><![CDATA[%s]]><Parameter expression='([COMPLICATION.7.TYPE] == "RANGED_VALUE" ? ([AMPM_STATE] == 0 ? subText([COMPLICATION.7.TITLE], 3, textLength([COMPLICATION.7.TITLE])) : subText([COMPLICATION.7.TEXT], 10, textLength([COMPLICATION.7.TEXT]))) : [AMPM_STRING])' /></Template></Font>
+                            <Font family="manrope_extrabold" size="21.15" color="#00000000" letterSpacing="0.0638"><OutGlow radius="1" color="#00000000"><Template><![CDATA[%s]]><Parameter expression='([COMPLICATION.7.TYPE] == "RANGED_VALUE" ? ([AMPM_STATE] == 0 ? subText([COMPLICATION.7.TITLE], 3, textLength([COMPLICATION.7.TITLE])) : subText([COMPLICATION.7.TEXT], 10, textLength([COMPLICATION.7.TEXT]))) : [AMPM_STRING])' /></Template></OutGlow></Font>
                         </Text>
                     </PartText>
                     <PartText x="25" y="103" width="400" height="228">
@@ -2774,7 +2779,7 @@
                         <Text align="CENTER">
                             <Font family="noto_sans_arabic_subset_v2_light" size="105.75" color="#00F1F3F1"><Template><![CDATA[%s%s:%s%s]]><Parameter expression='[HOUR_1_12] &gt;= 10 ? subText(([COMPLICATION.7.TYPE] == "RANGED_VALUE" ? [COMPLICATION.7.TEXT] : "0123456789"), floor([HOUR_1_12] / 10), floor([HOUR_1_12] / 10) + 1) : ""' /><Parameter expression='subText(([COMPLICATION.7.TYPE] == "RANGED_VALUE" ? [COMPLICATION.7.TEXT] : "0123456789"), [HOUR_1_12] % 10, [HOUR_1_12] % 10 + 1)' /><Parameter expression='subText(([COMPLICATION.7.TYPE] == "RANGED_VALUE" ? [COMPLICATION.7.TEXT] : "0123456789"), floor([MINUTE] / 10), floor([MINUTE] / 10) + 1)' /><Parameter expression='subText(([COMPLICATION.7.TYPE] == "RANGED_VALUE" ? [COMPLICATION.7.TEXT] : "0123456789"), [MINUTE] % 10, [MINUTE] % 10 + 1)' /></Template></Font>
                             <Font family="manrope_light" size="15.6501" color="#00000000"><![CDATA[..]]></Font>
-                            <Font family="manrope_extrabold" size="21.15" color="#FFF1F3F1" letterSpacing="0.0638"><Template><![CDATA[%s]]><Parameter expression='([COMPLICATION.7.TYPE] == "RANGED_VALUE" ? ([AMPM_STATE] == 0 ? subText([COMPLICATION.7.TITLE], 3, textLength([COMPLICATION.7.TITLE])) : subText([COMPLICATION.7.TEXT], 10, textLength([COMPLICATION.7.TEXT]))) : [AMPM_STRING])' /></Template></Font>
+                            <Font family="manrope_extrabold" size="21.15" color="#FFF1F3F1" letterSpacing="0.0638"><OutGlow radius="1" color="#00000000"><Template><![CDATA[%s]]><Parameter expression='([COMPLICATION.7.TYPE] == "RANGED_VALUE" ? ([AMPM_STATE] == 0 ? subText([COMPLICATION.7.TITLE], 3, textLength([COMPLICATION.7.TITLE])) : subText([COMPLICATION.7.TEXT], 10, textLength([COMPLICATION.7.TEXT]))) : [AMPM_STRING])' /></Template></OutGlow></Font>
                         </Text>
                     </PartText>
                 <Transform target="alpha" value='((([COMPLICATION.7.TYPE] == "RANGED_VALUE" &amp;&amp; subText([COMPLICATION.7.TITLE], 1, 2) == "1") || (!([COMPLICATION.7.TYPE] == "RANGED_VALUE") &amp;&amp; ![IS_24_HOUR_MODE])) &amp;&amp; ([COMPLICATION.7.TYPE] == "RANGED_VALUE" &amp;&amp; subText([COMPLICATION.7.TITLE], 2, 3) == "A") &amp;&amp; !([COMPLICATION.7.TYPE] == "RANGED_VALUE" &amp;&amp; subText([COMPLICATION.7.TITLE], 0, 1) == "R")) ? 255 : 0' />
