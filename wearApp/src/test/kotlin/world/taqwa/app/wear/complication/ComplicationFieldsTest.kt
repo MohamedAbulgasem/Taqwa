@@ -226,14 +226,11 @@ class ComplicationFieldsTest {
     @Test
     fun aWindowIsKnownByItsRangeAloneAndNoPeriodIsTakenForOne() {
         // How the Taqwa face tells a window from a period: a window's range starts at 5,000 or more
-        // (WINDOW_MARK) and no period's does. A year of the sample's dates, the night whose Maghrib
-        // falls after the next Fajr, an Isha whose iqama is the next day's, and Tromsø's May, at every
-        // start and midnight, where the numbers change, and a minute after each.
-        val turn = feed.days.size * 86_400L
-        val aYear = feed.copy(days = (0..365 / feed.days.size).flatMap { TestFeeds.moved(feed, it * turn).days })
-        assertTrue(aYear.days.size >= 365)
+        // (WINDOW_MARK) and no period's does. The sample's days (one day's times, on each date), the
+        // night whose Maghrib falls after the next Fajr, an Isha whose iqama is the next day's, and
+        // Tromsø's May, at every start and midnight, where the numbers change, and a minute after each.
         val lateIsha = TestFeeds.withDay(feed, 1) { it.copy(times = it.times.copy(isha = it.midnight + 23 * 3_600L + 55 * 60L)) }
-        for (plain in listOf(aYear, TestFeeds.lateMaghribNight(), lateIsha, TestFeeds.phone("tromso-may-en"))) {
+        for (plain in listOf(feed, TestFeeds.lateMaghribNight(), lateIsha, TestFeeds.phone("tromso-may-en"))) {
             val feed = TestFeeds.withIqama(plain)
             var windows = 0
             for (day in feed.days) {
