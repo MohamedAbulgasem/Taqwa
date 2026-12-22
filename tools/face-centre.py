@@ -67,10 +67,13 @@ every length here is that drawing's x 2.25.
 """
 import math
 import os
+import re
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 FACE_XML = os.path.join(ROOT, "watchface", "src", "main", "res", "raw", "watchface.xml")
+FIELDS_KT = os.path.join(ROOT, "wearApp", "src", "main", "kotlin", "world", "taqwa", "app", "wear",
+                         "complication", "ComplicationFields.kt")
 
 K = 2.25
 C = 225.0
@@ -114,13 +117,23 @@ ARCH = '[CONFIGURATION.style] == "arch"'
 #
 # Inside a window :wearApp's next-prayer source sends slot 0 the range from the adhan to the iqama and
 # a value that runs back from the iqama to the adhan, so that every share the face draws drains,
-# titled IQAMA. It raises the three numbers by WINDOW_MARK (its ComplicationFields.WINDOW_MARK), and
-# that is how the face knows a window: any other range is a prayer's period in minutes from the
-# date's Dhuhr, within a day or so of 0, so none starts at WINDOW_FROM or above. It is one slot and one
-# comparison of numbers: slot 0's title against slot 6's would also differ while one of the two is
-# empty or a step behind, and show a window to someone who asked for none. It switches an alpha or a
-# value, never a Condition (the face header). tools/face-moon.py and tools/face-sun.py read it too.
-WINDOW_MARK, WINDOW_FROM = 10000, 5000
+# titled IQAMA. It raises the three numbers by WINDOW_MARK, and that is how the face knows a window:
+# any other range is a prayer's period in minutes from the date's Dhuhr, within a day or so of 0, so
+# none starts at WINDOW_FROM, half way up, or above. It is one slot and one comparison of numbers:
+# slot 0's title against slot 6's would also differ while one of the two is empty or a step behind,
+# and show a window to someone who asked for none. It switches an alpha or a value, never a Condition
+# (the face header). tools/face-moon.py and tools/face-sun.py read it too.
+def window_mark(path=FIELDS_KT):
+    """ComplicationFields.WINDOW_MARK, as the Kotlin source declares it."""
+    with open(path, encoding="utf-8") as fh:
+        m = re.search(r"const val WINDOW_MARK: Int = ([\d_]+)\b", fh.read())
+    if not m:
+        sys.exit("face-centre.py: no 'const val WINDOW_MARK: Int = <number>' in %s" % os.path.relpath(path, ROOT))
+    return int(m.group(1).replace("_", ""))
+
+
+WINDOW_MARK = window_mark()
+WINDOW_FROM = WINDOW_MARK // 2
 IQAMA_WINDOW = '([COMPLICATION.0.TYPE] == "RANGED_VALUE" && [COMPLICATION.0.RANGED_VALUE_MIN] >= %d)' % WINDOW_FROM
 # The same in slot 0's own Complication, where its data has no slot number.
 IQAMA_WINDOW_HERE = "([COMPLICATION.RANGED_VALUE_MIN] >= %d)" % WINDOW_FROM

@@ -469,15 +469,15 @@ def moment(style="ring", rtl=False, digits=WESTERN, slots=False, at=16 * 3600 + 
            count=None, late=0.0, **more):
     """What the face reads at the second at of the mock day, in the period from start to end (minutes from
     Dhuhr); with iqama, the minutes from the adhan to its iqama, inside its window, as :wearApp's
-    next-prayer source sends it: slot 0's three numbers 10,000 up, its value running back from the
+    next-prayer source sends it: slot 0's three numbers WINDOW_MARK up, its value running back from the
     iqama to the adhan, titled IQAMA, and the phrase over the minutes in slot 6. late: how many
     minutes behind the ranged value is, as always-on it is one."""
     now = at / 60.0 - (12 * 60 + 33)
     said = {"title": "MAGHRIB", "text": "19:04", "label": "MAGHRIB", "count": "in 2 h 50 min"}
     low, high, here = start, end, now - late
     if iqama is not None:
-        low, high = start + 10000, start + iqama + 10000
-        here = low + high - (now - late + 10000)
+        low, high = start + D.FC.WINDOW_MARK, start + iqama + D.FC.WINDOW_MARK
+        here = low + high - (now - late + D.FC.WINDOW_MARK)
         said = {"title": "IQAMA", "text": "6 min", "label": "ASR IQAMA", "count": "in 6 min"}
     if count is not None:
         said["count"] = count
@@ -548,6 +548,31 @@ class TheReaderOfTheFace(unittest.TestCase):
         for el in ET.parse(D.FC.FACE_XML).getroot().iter():
             set_by = [tag for tag in ("Transform", "Variant") if any(e.get("target") == "alpha" for e in el.findall(tag))]
             self.assertLess(len(set_by), 2, el.get("name") or el.tag)
+
+
+class TheWindowsMark(unittest.TestCase):
+    """What a window's numbers are raised by is the watch app's own (ComplicationFields.WINDOW_MARK), and
+    the face reads it from there, so that a change to it is a face out of date and not a face that
+    puts the Sun somewhere else."""
+
+    def mark(self, kotlin):
+        with tempfile.TemporaryDirectory() as folder:
+            path = os.path.join(folder, "ComplicationFields.kt")
+            with open(path, "w", encoding="utf-8") as fh:
+                fh.write(kotlin)
+            return D.FC.window_mark(path)
+
+    def test_it_is_the_number_the_watch_app_declares(self):
+        self.assertEqual(self.mark("object ComplicationFields {\n    const val WINDOW_MARK: Int = 20_480\n"), 20480)
+        self.assertEqual(D.FC.WINDOW_MARK, D.FC.window_mark())
+
+    def test_a_source_that_declares_none_stops_the_generator(self):
+        with self.assertRaises(SystemExit) as stopped:
+            self.mark("    const val DIAL_BASE: Int = 4096\n")
+        self.assertIn("WINDOW_MARK", str(stopped.exception))
+
+    def test_a_window_is_known_half_way_up_to_it(self):
+        self.assertEqual(D.FC.WINDOW_FROM * 2, D.FC.WINDOW_MARK)
 
 
 class TheWindowsLines(unittest.TestCase):
