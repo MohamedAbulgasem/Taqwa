@@ -376,14 +376,22 @@ class CityRepositoryTest {
     }
 
     @Test
-    fun theOtherNamesAreReadOnceForALanguage() = runTest {
+    fun theOtherNamesAreReadByTheFirstSearchInALanguageAndByNothingElse() = runTest {
         val r = world()
+        // What a launch asks for: a city's name, and the city of a fix. Neither needs the other names, so neither reads them.
+        r.displayName(104515)
+        r.nearest(21.4, 39.8)
+        r.forFix(21.4, 39.8, "Asia/Riyadh")
+        r.byId(104515)
+        assertEquals(0, otherNamesRead, "read by something other than a search")
         r.search("mecca")
         r.search("bombay")
         r.setLanguage("en-US")
         r.search("mecca")
         assertEquals(1, otherNamesRead)
         r.setLanguage("ar")
+        r.displayName(104515)
+        assertEquals(1, otherNamesRead, "read for a city's name in a new language")
         r.search("mecca")
         r.setLanguage("ar-EG")
         r.search("mecca")

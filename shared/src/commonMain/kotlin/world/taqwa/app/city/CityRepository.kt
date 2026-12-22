@@ -15,8 +15,9 @@ import kotlin.concurrent.Volatile
  *
  * Alongside the English list it holds **at most one** per-language name map — the one for the
  * language last given to [setLanguage] — loaded lazily and dropped when the language changes
- * (design spec §3), and with it the other names [search] reads in that language (Mecca, Bombay,
- * «چنئی»), English's and its own. A reader in Arabic pays for Arabic; nobody pays for the other eight.
+ * (design spec §3), and with it, once someone has searched, the other names [search] reads in that
+ * language (Mecca, Bombay, «چنئی»), English's and its own. A reader in Arabic pays for Arabic;
+ * nobody pays for the other eight.
  *
  * Every public method hops to [Dispatchers.Default] before touching the data. Both callers —
  * `App.kt`'s `useGpsFix()` and `CitySearchScreen` — launch from `rememberCoroutineScope()`, i.e.
@@ -52,8 +53,11 @@ class CityRepository(
      */
     private var foldedNames: Map<Int, String> = emptyMap()
 
-    /** The other names [search] reads in that language, parsed and dropped with the two maps above. */
-    private var otherNames: OtherNames = NO_OTHER_NAMES
+    /**
+     * The other names [search] reads in that language: null until the first search in it, since nothing else needs
+     * them. A launch, which asks for the nearest city or for one city's name, neither reads nor holds them.
+     */
+    private var otherNames: OtherNames? = null
 
     /** What [data] last returned, with its language: read without the lock by [loadedDisplayName]. */
     @Volatile
@@ -77,20 +81,21 @@ class CityRepository(
         languageTag.substringBefore('-').lowercase().takeIf { it in SUPPORTED_LANGUAGES } ?: ""
 
     /**
-     * The city list and the current language's names — display forms, folded forms and the other names
-     * a search reads — parsed on first use under one lock acquisition: [Mutex] is not reentrant, so
-     * these cannot be nested helpers.
+     * The city list and the current language's names — display forms, folded forms and, [forSearch], the
+     * other names — parsed on first use under one lock acquisition: [Mutex] is not reentrant, so these
+     * cannot be nested helpers.
      */
-    private suspend fun data(): Loaded = cacheLock.withLock {
+    private suspend fun data(forSearch: Boolean = false): Loaded = cacheLock.withLock {
         val cities = cache ?: parse(loadCsv()).also { cache = it }
         val language = wantedLanguage
         if (loadedLanguage != language) {
             localizedNames = if (language.isEmpty()) emptyMap() else parseNames(loadNames(language))
             foldedNames = localizedNames.mapValues { (_, name) -> CityText.fold(name, language) }
-            otherNames = parseOtherNames(loadOtherNames(), language, cities)
+            otherNames = null
             loadedLanguage = language
         }
-        Loaded(cities, localizedNames, foldedNames, otherNames, language).also { snapshot = it }
+        if (forSearch && otherNames == null) otherNames = parseOtherNames(loadOtherNames(), language, cities)
+        Loaded(cities, localizedNames, foldedNames, otherNames ?: NO_OTHER_NAMES, language).also { snapshot = it }
     }
 
     /** The structures a search needs, resolved together under one lock acquisition. */
@@ -130,7 +135,7 @@ class CityRepository(
     suspend fun search(query: String, limit: Int = 30): List<City> {
         if (CityText.fold(query).isEmpty()) return emptyList()
         return withContext(Dispatchers.Default) {
-            val loaded = data()
+            val loaded = data(forSearch = true)
             // Folded as the loaded language's names are (CityText.fold with the language): under Persian an Arabic
             // keyboard's letters and a name typed without its non-joiner find it.
             val q = CityText.fold(query, loaded.language)
