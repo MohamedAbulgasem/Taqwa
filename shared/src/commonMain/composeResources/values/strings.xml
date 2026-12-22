@@ -292,6 +292,11 @@
     <string name="location_privacy_note">Coordinates are stored on your device and used only to calculate times. Only your own devices can see your location.</string>
     <string name="location_denied_note">Location access is currently denied. You can grant it in your device settings, or choose a city instead.</string>
     <string name="location_denied_note_ios">Location access is currently denied. You can grant it in your device settings, or choose a city instead.</string>
+    <!-- Settings › Location, under the "Use my location" card: while the app looks for the phone's
+         position, and when it found none (until the next tap). The city is the row below,
+         location_choose_city_instead. -->
+    <string name="location_looking">Looking for your location…</string>
+    <string name="location_not_found">Couldn’t find your location. Try again, or choose a city instead.</string>
 
     <!-- City search -->
     <string name="city_search_title">Choose a city</string>

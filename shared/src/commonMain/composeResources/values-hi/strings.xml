@@ -295,6 +295,8 @@
     <string name="location_privacy_note">निर्देशांक आपके डिवाइस पर ही सेव रहते हैं और सिर्फ़ समय निकालने के लिए इस्तेमाल होते हैं। आपकी लोकेशन सिर्फ़ आपके अपने डिवाइस देख सकते हैं।</string>
     <string name="location_denied_note">अभी जगह की जानकारी की अनुमति नहीं दी गई है। आप इसे अपने डिवाइस की सेटिंग में दे सकते हैं, या इसके बजाय कोई शहर चुन सकते हैं।</string>
     <string name="location_denied_note_ios">अभी स्थान की अनुमति नहीं दी गई है। आप इसे अपने डिवाइस की सेटिंग में दे सकते हैं, या इसके बजाय कोई शहर चुन सकते हैं।</string>
+    <string name="location_looking">आपकी लोकेशन ढूँढी जा रही है…</string>
+    <string name="location_not_found">आपकी लोकेशन नहीं मिल सकी। फिर से कोशिश करें, या इसके बजाय कोई शहर चुनें।</string>
 
     <!-- City search -->
     <string name="city_search_title">शहर चुनें</string>

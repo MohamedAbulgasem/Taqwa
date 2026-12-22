@@ -23,11 +23,14 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.layoutId
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.TextStyle
@@ -38,6 +41,7 @@ import androidx.compose.ui.unit.dp
 import world.taqwa.app.design.LocalTaqwaColors
 import world.taqwa.app.design.MixedScriptText
 import world.taqwa.app.design.TaqwaText
+import world.taqwa.app.design.focusedStateChangesAreSpoken
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
@@ -210,6 +214,13 @@ fun TaqwaRow(
     } else {
         Modifier.semantics(mergeDescendants = true) {
             role = Role.Switch
+            if (toggle.busy != null) {
+                // Neither on nor off until the answer, and nothing to double-tap. Android says "In progress" of the
+                // range, in the phone's language; the iPhone says nothing of it, so there the words are the value.
+                progressBarRangeInfo = ProgressBarRangeInfo.Indeterminate
+                if (!focusedStateChangesAreSpoken) stateDescription = toggle.busy
+                return@semantics
+            }
             toggleableState = ToggleableState(toggle.checked)
             onClick {
                 toggle.onCheckedChange(!toggle.checked)
@@ -223,7 +234,7 @@ fun TaqwaRow(
         {
             // Hidden from semantics: the row speaks for it, and a second, nameless switch node
             // would put a screen reader's focus on an empty box.
-            Box(Modifier.clearAndSetSemantics {}) { TaqwaToggle(toggle.checked, toggle.onCheckedChange) }
+            Box(Modifier.clearAndSetSemantics {}) { TaqwaToggle(toggle.checked, toggle.onCheckedChange, busy = toggle.busy != null) }
         }
     }
     Layout(

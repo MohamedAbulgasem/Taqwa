@@ -261,6 +261,8 @@
     <string name="location_privacy_note">مختصات روی دستگاه شما ذخیره می‌شود و فقط برای محاسبهٔ اوقات به کار می‌رود. مکان شما را فقط دستگاه‌های خودتان می‌توانند ببینند.</string>
     <string name="location_denied_note">دسترسی به مکان در حال حاضر رد شده است. می‌توانید آن را در تنظیمات دستگاه مجاز کنید، یا به‌جای آن شهری انتخاب کنید.</string>
     <string name="location_denied_note_ios">دسترسی به مکان در حال حاضر رد شده است. می‌توانید آن را در تنظیمات دستگاه مجاز کنید، یا به‌جای آن شهری انتخاب کنید.</string>
+    <string name="location_looking">در حال یافتن مکان شما…</string>
+    <string name="location_not_found">مکان شما پیدا نشد. دوباره امتحان کنید، یا به‌جای آن شهری انتخاب کنید.</string>
 
     <!-- City search -->
     <string name="city_search_title">انتخاب شهر</string>

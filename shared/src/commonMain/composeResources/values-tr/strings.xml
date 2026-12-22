@@ -266,6 +266,8 @@
     <string name="location_privacy_note">Koordinatlar cihazınızda saklanır ve yalnızca vakitleri hesaplamak için kullanılır. Konumunuzu yalnızca kendi cihazlarınız görebilir.</string>
     <string name="location_denied_note">Konum erişimi şu anda reddedilmiş durumda. Cihaz ayarlarınızdan izin verebilir ya da bunun yerine bir şehir seçebilirsiniz.</string>
     <string name="location_denied_note_ios">Konum erişimi şu anda reddedilmiş durumda. Cihaz ayarlarınızdan izin verebilir ya da bunun yerine bir şehir seçebilirsiniz.</string>
+    <string name="location_looking">Konumunuz aranıyor…</string>
+    <string name="location_not_found">Konumunuz bulunamadı. Yeniden deneyin ya da bunun yerine bir şehir seçin.</string>
 
     <!-- Şehir arama -->
     <string name="city_search_title">Şehir seç</string>

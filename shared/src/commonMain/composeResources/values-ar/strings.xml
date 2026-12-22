@@ -261,6 +261,8 @@
     <string name="location_privacy_note">تُحفظ الإحداثيات على جهازك وتُستخدم لحساب المواقيت فقط. لا ترى موقعك إلا أجهزتك أنت.</string>
     <string name="location_denied_note">الوصول إلى الموقع مرفوض حاليًا. يمكنك السماح به من إعدادات جهازك، أو اختيار مدينة بدلًا من ذلك.</string>
     <string name="location_denied_note_ios">الوصول إلى الموقع مرفوض حاليًا. يمكنك السماح به من إعدادات جهازك، أو اختيار مدينة بدلًا من ذلك.</string>
+    <string name="location_looking">جارٍ تحديد موقعك…</string>
+    <string name="location_not_found">تعذّر تحديد موقعك. حاول مجددًا، أو اختر مدينة بدلًا من ذلك.</string>
 
     <!-- City search -->
     <string name="city_search_title">اختر مدينة</string>

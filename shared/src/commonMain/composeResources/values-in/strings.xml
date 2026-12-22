@@ -253,6 +253,8 @@
     <string name="location_privacy_note">Koordinat disimpan di perangkat Anda dan hanya dipakai untuk menghitung waktu salat. Hanya perangkat Anda sendiri yang dapat melihat lokasi Anda.</string>
     <string name="location_denied_note">Akses lokasi saat ini ditolak. Anda bisa mengizinkannya di pengaturan perangkat, atau pilih kota saja.</string>
     <string name="location_denied_note_ios">Akses lokasi saat ini ditolak. Anda bisa mengizinkannya di pengaturan perangkat, atau pilih kota saja.</string>
+    <string name="location_looking">Mencari lokasi Anda…</string>
+    <string name="location_not_found">Lokasi Anda tidak dapat ditemukan. Coba lagi, atau pilih kota saja.</string>
 
     <!-- City search -->
     <string name="city_search_title">Pilih kota</string>

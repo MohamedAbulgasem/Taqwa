@@ -259,6 +259,8 @@
     <string name="location_privacy_note">Koordinat disimpan pada peranti anda dan hanya digunakan untuk mengira waktu. Hanya peranti anda sendiri yang boleh melihat lokasi anda.</string>
     <string name="location_denied_note">Akses lokasi kini ditolak. Anda boleh membenarkannya dalam tetapan peranti anda, atau pilih bandar sebaliknya.</string>
     <string name="location_denied_note_ios">Akses lokasi kini ditolak. Anda boleh membenarkannya dalam seting peranti anda, atau pilih bandar sebaliknya.</string>
+    <string name="location_looking">Mencari lokasi anda…</string>
+    <string name="location_not_found">Lokasi anda tidak dapat ditemui. Cuba lagi, atau pilih bandar sebaliknya.</string>
 
     <!-- City search -->
     <string name="city_search_title">Pilih bandar</string>
