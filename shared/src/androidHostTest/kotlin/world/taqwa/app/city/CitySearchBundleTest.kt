@@ -328,6 +328,14 @@ class CitySearchBundleTest {
         assertEquals(listOf(BAHAWALNAGAR), ids("ur-PK", "بہاولنگر"))
     }
 
+    @Test
+    fun theWordForSahiwalFindsTheCityAndNotItsNamesake() = runTest {
+        // Punjab has a second Sahiwal, 163 km away, which the list puts before the city. Two rows reading ساہیوال, Punjab,
+        // could not be told apart, and the first would give the other place's prayer times: only the city has the name.
+        assertEquals(listOf(SAHIWAL), ids("ur-PK", "ساہیوال"))
+        assertEquals(listOf(SAHIWAL_NAMESAKE, SAHIWAL), ids("en", "sahiwal"))
+    }
+
     private companion object {
         const val NO_MATCH = 4
 
@@ -370,6 +378,8 @@ class CitySearchBundleTest {
         const val JUNEAU = 5554072
         const val BAHAWALPUR = 1183880
         const val BAHAWALNAGAR = 1183883
+        const val SAHIWAL = 1166548
+        const val SAHIWAL_NAMESAKE = 1166547
 
         /** The plain he, the do-chashmi he, the plain he with a hamza and the round taa: every he an Urdu name holds. */
         const val HES = "\u06C1\u06BE\u06C2\u06C3"
@@ -479,7 +489,7 @@ class CitySearchBundleTest {
 
         /** Among the 50 largest, with no Urdu name in the list, each for its reason. */
         val WITHOUT_A_SETTLED_URDU_NAME = setOf(
-            1166547, // the other Sahiwal in Punjab, which the list puts before the city: two ساہیوال could not be told apart
+            SAHIWAL_NAMESAKE, // the city has the name: theWordForSahiwalFindsTheCityAndNotItsNamesake
             1171305, // Malir Cantonment: written both ملیر کینٹ and ملیر چھاؤنی
             1258393, // Rasapudipalem, 12165956 Kallakurichi, 1261162 Nowrangapur: no Urdu spelling to go by
             12165956,

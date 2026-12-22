@@ -618,7 +618,8 @@ NAME_FIXES = {
         "1162959": "عمرکوٹ",  # Umarkot: GeoNames had the Sindhi امرڪوٽ, the town's older name
         "1182122": "بونی",  # Buni: GeoNames had Bunī
         "5554072": "جونیاؤ",  # Juneau: GeoNames had a zero-width non-joiner in it, which nobody types
-        "1183883": "بہاولنگر",  # Bahawalnagar: GeoNames had بہاولپور, the name of Bahawalpur, 166 km away
+        # Another city's name: Bahawalpur's, 166 km away, which has it below.
+        "1183883": "بہاولنگر",  # Bahawalnagar: GeoNames had بہاولپور
         # Two of India's 50 largest here, spelt with a dental d where Hindi has a retroflex one, वड़ोदरा and डोंबिवली: neither was
         # found by its usual name.
         "1253573": "وڈودرا",  # Vadodara: GeoNames had وادودارا
