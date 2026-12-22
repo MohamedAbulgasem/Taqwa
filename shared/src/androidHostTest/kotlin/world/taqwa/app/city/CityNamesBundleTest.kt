@@ -777,6 +777,21 @@ class CityNamesBundleTest {
         assertEquals(expected, expected.mapValues { (id, _) -> file[id] })
     }
 
+    /**
+     * Every city of Pakistan in the list has an Urdu name but these. A row whose point is not the town's keeps its English name
+     * alone, since an Urdu name would lead a reader to another place's prayer times.
+     */
+    @Test
+    fun pakistansCitiesHaveUrduNamesButThese() {
+        assertEquals(PAKISTAN_IN_ENGLISH, largestWithNoUrduName("PK", Int.MAX_VALUE))
+    }
+
+    private fun largestWithNoUrduName(country: String, size: Int): Set<Int> {
+        val named = namePairs("ur").map { it.first }.toSet()
+        return resource("cities.csv").readLines().drop(1).map { it.split(',') }.filter { it.size > 4 && it[4] == country }
+            .take(size).map { it[0].toInt() }.filter { it !in named }.toSet()
+    }
+
     /** Two cities of one region under one Urdu name could not be told apart, and one of them would give the other's prayer times. */
     @Test
     fun noTwoCitiesOfOneRegionReadAlikeInUrdu() {
@@ -788,6 +803,19 @@ class CityNamesBundleTest {
     }
 
     private companion object {
+        /** Pakistan's rows with no Urdu name, each for its reason. */
+        val PAKISTAN_IN_ENGLISH = setOf(
+            1166547, // the smaller Sahiwal in Punjab, which the city would be mistaken for
+            // A town's name on a point that is not the town's, 60 to 940 km away: Bahawalnagar, Arifwala, Shorkot, Hadali,
+            // Mehrabpur, Fazilpur, Kot Ghulam Muhammad, Mangla.
+            1332083, 11250625, 1164987, 1177397, 1170564, 1179255, 1173272, 1171050,
+            // A second row under the name of a town that has it: Malakwal, Kamra, Khairpur.
+            6457378, 1175082, 1174357,
+            // Part of a city, a village or a hamlet, with no Urdu spelling to go by.
+            1172993, 1106880, 1177064, 7046010, 1181887, 1175098, 1385128,
+            7101024, // Dayal, 4 km from Dadyal (ڈڈیال) in Azad Kashmir: perhaps that town misspelt, but GeoNames has it apart
+        )
+
         /** Urdu's alphabet, with its forms that carry a hamza (أ inside a word, ؤ, ئ, ۂ) and the round taa. */
         const val URDU_LETTERS = "ءآأؤئابپتٹثجچحخدڈذرڑزژسشصضطظعغفقکگلمنںوہۂۃھیے"
 

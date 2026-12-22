@@ -691,6 +691,218 @@ NAME_FIXES = {
         "1169334": "نارنگ منڈی",  # Narang Mandi: GeoNames had نارنگ
         "1167821": "پشین",  # Pishin: GeoNames had پشی
         "1184075": "بدوملہی",  # Baddomalhi: GeoNames had بادومالہی
+        # Pakistan's cities that GeoNames has no Urdu name for, in the list's order. Twenty are left without one: a row that is
+        # not where the town is, a second row for a town that has its name, or no Urdu spelling to go by (CityNamesBundleTest).
+        "1171305": "ملیر کینٹ",  # Malir Cantonment
+        "1165569": "شاہ کوٹ",  # Shahkot
+        "1172657": "کنری",  # Kunri
+        "1179837": "ڈگری",  # Digri
+        "1165108": "شکارپور",  # Shikarpur
+        "1164045": "تلہار",  # Talhar
+        "1167648": "قادر پور راں",  # Qadirpur Ran
+        "1180752": "داجل",  # Dajal
+        "12524485": "حب",  # Hub
+        "8986037": "دھیرکوٹ",  # Dhirkot
+        "1174376": "گڑھی خیرو",  # Garhi Khairo
+        "1162004": "خیرپور میرس",  # Khairpur Mir's
+        "1163967": "ٹنڈو آدم",  # Tando Adam
+        "1176241": "جام پور",  # Jampur
+        "1173491": "کوہاٹ",  # Kohat
+        "1172035": "لیہ",  # Layyah
+        "1164970": "شجاع آباد",  # Shujaabad
+        "1179406": "ایمن آباد",  # Eminabad
+        "1177073": "ہارون آباد",  # Harunabad
+        "1176368": "جلالپور جٹاں",  # Jalalpur Jattan
+        "1171965": "لودھراں",  # Lodhran
+        "1170013": "مورو",  # Moro
+        "1174167": "خان پور",  # Khanpur
+        "1184249": "اٹک",  # Attock City
+        "1170989": "مانجھند",  # Manjhand
+        "1170486": "میاں چنوں",  # Mian Channun
+        "1182815": "بھکر",  # Bhakkar
+        "1169278": "نارووال",  # Narowal
+        "1171123": "منڈی بہاؤالدین",  # Mandi Bahauddin
+        "1170425": "میانوالی",  # Mianwali
+        "1180374": "دوڑ",  # Daur
+        "1180436": "ڈسکہ",  # Daska Kalan
+        "1165388": "شکر گڑھ",  # Shakargarh
+        "1168555": "پاکپتن",  # Pakpattan
+        "1163272": "ٹوبہ ٹیک سنگھ",  # Toba Tek Singh
+        "1176997": "حویلی لکھا",  # Haveli Lakha
+        "1165638": "شہداد کوٹ",  # Shahdad Kot
+        "1181439": "چارسدہ",  # Charsadda
+        "1178456": "گھوٹکی",  # Ghotki
+        "1184055": "بدین",  # Badin
+        "1163724": "تونسہ شریف",  # Taunsa
+        "1182829": "پھول نگر",  # Phool Nagar
+        "1163952": "ٹنڈو محمد خان",  # Tando Muhammad Khan
+        "1176022": "جوہر آباد",  # Jauharabad
+        "1162813": "وہاڑی",  # Vihari
+        "1181163": "چیچہ وطنی",  # Chichawatni
+        "1397479": "ڈیرہ مراد جمالی",  # Dera Murad Jamali
+        "1173378": "کوٹ ادو",  # Kot Addu
+        "1166146": "سانگلہ ہل",  # Sangla Hill
+        "1173687": "خوشاب",  # Khushāb
+        "1168412": "پنو عاقل",  # Pano Aqil
+        "1165744": "شبقدر",  # Shabqadar
+        "1181636": "چکوال",  # Chakwal
+        "1170157": "ماڈل ٹاؤن",  # Model Town
+        "1167534": "قبو سعید خان",  # Qubo Saeed Khan
+        "1175021": "کندھ کوٹ",  # Kandhkot
+        "1164216": "صوابی",  # Swabi
+        "1173692": "کھرڑیانوالہ",  # Khurarianwala
+        "11179544": "ڈہرکی",  # Daharki
+        "1163414": "ٹھل",  # Thul
+        "11124382": "نوشہرہ",  # Nowshera Kalan
+        "1179223": "فورٹ عباس",  # Fort Abbas
+        "1179331": "فتح جنگ",  # Fatehjang
+        "11535259": "الہ آباد",  # Alahabad
+        "1173920": "کھیوڑہ",  # Khewra
+        "1164069": "تلہ گنگ",  # Talagang
+        "1175453": "کاہنہ نو",  # Kahna Nau
+        "1162275": "ظاہر پیر",  # Zahir Pir
+        "1176800": "حجرہ شاہ مقیم",  # Hujra Shah Muqim
+        "1168633": "پہاڑپور",  # Paharpur
+        "1163224": "ٹوپی",  # Topi
+        "1170294": "میرپور ماتھیلو",  # Mirpur Mathelo
+        "1183090": "بٹ خیلہ",  # Bat Khela
+        "1166381": "سکرنڈ",  # Sakrand
+        "1167507": "ربوہ",  # Rabwah
+        "1175446": "کہروڑ پکا",  # Kahror Pakka
+        "1180983": "فاروق آباد",  # Chuhar Kana
+        "1170398": "منچن آباد",  # Minchinabad
+        "1170951": "مانسہرہ",  # Mansehra
+        "1183224": "بصیر پور",  # Basirpur
+        "1162868": "اوستہ محمد",  # Usta Muhammad
+        "1168015": "پنڈی گھیب",  # Pindi Gheb
+        "1168166": "پھالیہ",  # Phalia
+        "1166164": "سانگھڑ",  # Sanghar
+        "1179346": "فاروقہ",  # Faruka
+        "1177107": "ہری پور",  # Haripur
+        "1161991": "پیر جو گوٹھ",  # Pir Jo Goth
+        "1168680": "پبی",  # Pabbi
+        "1167669": "قبولہ",  # Qabula
+        "1167873": "پیر محل",  # Pir Mahal
+        "1170219": "مٹھی",  # Mithi
+        "1172964": "کوٹ مومن",  # Kot Mumin
+        "1167380": "راجن پور",  # Rajanpur
+        "1162105": "ژوب",  # Zhob
+        "1176445": "جہانیاں",  # Jahanian
+        "1168749": "نوشکی",  # Nushki
+        "1176035": "جتوئی",  # Jatoi Shimali
+        "1169620": "مصطفی آباد",  # Mustafabad
+        "1340665": "کامرہ",  # Kamra
+        "1174984": "کنگن پور",  # Kanganpur
+        "1171757": "مچھ",  # Mach
+        "1175010": "کنڈیارو",  # Kandiaro
+        "1179305": "فتح پور",  # Fatehpur
+        "1164419": "سکھیکی منڈی",  # Sukheke Mandi
+        "1184569": "امان گڑھ",  # Amangarh
+        "1179450": "دنیا پور",  # Dunyapur
+        "1162500": "واشک",  # Washuk
+        "1169145": "نوشہرہ ورکاں",  # Naushahra Virkan
+        "1181910": "چک",  # Chak
+        "1172488": "لدھے والا وڑائچ",  # Ladhewala Waraich
+        "1174301": "کھلابٹ",  # Khalabat
+        "1357699": "باڈہ",  # New Badah
+        "1163905": "ٹانک",  # Tank
+        "1171868": "لورالائی",  # Loralai
+        "1172339": "لکی مروت",  # Lakki
+        "1177203": "ہنگو",  # Hangu
+        "1448637": "رسالپور",  # Risalpur Cantonment
+        "1163927": "تنگی",  # Tangi
+        "1174217": "خانقاہ ڈوگراں",  # Khangah Dogran
+        "1162855": "اتمانزئی",  # Utmanzai
+        "1162261": "زیدہ",  # Zaida
+        "1174653": "کشمور",  # Kashmor
+        "1184655": "علی پور",  # Alipur
+        "1183992": "باغ",  # Bāgh
+        "1169187": "نوڈیرو",  # Naudero
+        "1412008": "سیٹھارجہ",  # Setharja Old
+        "1165260": "شرقپور شریف",  # Sharqpur Sharif
+        "1179423": "درشخیلہ",  # Dursh Khela
+        "1174355": "خیرپور ٹامیوالی",  # Khairpur Tamewah
+        "1174062": "خاران",  # Kharan
+        "1162572": "واربرٹن",  # Chak Five Hundred Seventy-five
+        "1168889": "نوکنڈی",  # Nok Kundi
+        "1341204": "نوشہرہ کینٹ",  # Nowshera Cantonment
+        "1170584": "میہڑ",  # Mehar
+        "1174344": "خیرپور ناتھن شاہ",  # Khairpur Nathan Shah
+        "1168036": "پنڈ دادن خان",  # Pind Dadan Khan
+        "1179757": "دیر",  # Upper Dir
+        "1178560": "غوث پور",  # Ghauspur
+        "1184752": "اکوڑہ خٹک",  # Akora Khattak
+        "1175180": "کلورکوٹ",  # Kalur Kot
+        "1182998": "بیلہ",  # Bela
+        "1164076": "تھل",  # Thal
+        "1178841": "گڑھ مہاراجہ",  # Garh Maharaja
+        "1176444": "جہانیاں شاہ",  # Jahanian Shah
+        "1170706": "مستونگ",  # Mastung
+        "1171006": "منہالہ",  # Manhala
+        "1171165": "مانانوالہ",  # Mananwala
+        "1164064": "تلمبہ",  # Talamba
+        "1175870": "جھاوریاں",  # Jhawarian
+        "1169254": "نصیر آباد",  # Nasirabad
+        "1182637": "بھمبر",  # Bhimber
+        "1164716": "سیتا روڈ",  # Sita Road
+        "1176470": "جگلوٹ",  # Jaglot
+        "1181352": "چونڈہ",  # Chawinda
+        "1175296": "قلات",  # Kalat
+        "1180419": "داؤد خیل",  # Daud Khel
+        "1170222": "مٹھہ ٹوانہ",  # Mitha Tiwana
+        "1174720": "کروڑ لعل عیسن",  # Karor
+        "1173302": "کوٹ ڈیجی",  # Kot Diji
+        "1175712": "جیوانی",  # Jiwani
+        "1170436": "میاں صاحب",  # Mian Sahib
+        "1356491": "احمد پور سیال",  # Ahmadpur Sial
+        "1172779": "کلاچی",  # Kulachi
+        "1168544": "پلندری",  # Pallandri
+        "1172888": "کوٹ سمابہ",  # Kot Samaba
+        "1174171": "خان پور مہر",  # Khanpur Mahar
+        "1176889": "ہنگورجا",  # Hingorja
+        "1169367": "نوکوٹ",  # Naukot
+        "1172595": "کری دولال",  # Kuri Dulal
+        "1182688": "بھون",  # Bhaun
+        "11467709": "چکسواری",  # Chaksawari
+        "1173025": "کوٹلی لوہاراں",  # Kotli Loharan
+        "1165507": "شاہ پور چاکر",  # Shahpur Chakar
+        "1181022": "چھور",  # Chhor
+        "7091688": "اوگی",  # Oghi
+        "1168652": "پڈ عیدن",  # Pad Idan
+        "1172059": "لاوہ",  # Lawa
+        "1164245": "سرخ پور",  # Surkhpur
+        "1412851": "سوک کلاں",  # Sook Kalan
+        "1179902": "ڈھورو نارو",  # Dhoro Naro
+        "1174211": "خان گڑھ",  # Khangarh
+        "1166066": "سرائے نورنگ",  # Sarai Naurang
+        "1178587": "گھارو",  # Gharo
+        "1346926": "پاکستان ایمپلائز کوآپریٹو ہاؤسنگ سوسائٹی",  # Pakistan Employees Cooperative Housing Society
+        "1175762": "جھول",  # Jhol
+        "1182607": "بھٹ شاہ",  # Bhit Shah
+        "1170677": "مٹیاری",  # Matiari
+        "1162589": "وارہ",  # Warah
+        "1108161": "چوہڑ جمالی",  # Chuhar Jamali
+        "1172513": "لاچی",  # Lachi
+        "9969716": "تفتان",  # Taftan
+        "1176218": "جنڈ",  # Jand
+        "1180295": "ڈیرہ بگٹی",  # Dera Bugti
+        "1163595": "ٹھارو شاہ",  # Tharu Shah
+        "1169143": "نوشہرو فیروز",  # Naushahro Firoz
+        "1184644": "علی پور",  # Alipur
+        "1184020": "بفہ",  # Baffa
+        "1179185": "گڈانی",  # Gadani
+        "1182577": "بھوپالوالہ",  # Bhopalwala
+        "1180825": "ڈھاڈر",  # Dadhar
+        "1182775": "بھان سعید آباد",  # Bhan
+        "1167501": "رادھن",  # Goth Radhan
+        "1386329": "اسلام گڑھ",  # Islamgarh
+        "1162862": "اوتھل",  # Uthal
+        "1175283": "کالیکے منڈی",  # Kaleke Mandi
+        "1165486": "شہر سلطان",  # Shahr Sultan
+        "1175232": "کلر کہار",  # Kallar Kahar
+        "1180133": "دھنوٹ",  # Dhanot
+        "1177089": "ہرنولی",  # Harnoli
+        "1166062": "سرائے سدھو",  # Sarai Sidhu
         # India's cities, misspelt, most of them read from the English letter by letter: a hard g as a jeem, a retroflex t or
         # d as a dental one, a doubled consonant written twice, an alef for every a.
         "1269317": "جام نگر",  # Jamnagar: GeoNames had جمنگر
