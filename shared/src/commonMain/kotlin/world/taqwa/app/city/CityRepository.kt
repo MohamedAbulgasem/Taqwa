@@ -112,7 +112,10 @@ class CityRepository(
      * order, so a search reads them beside it as it goes down, for one comparison a city: no lookup, and nothing held for
      * the many cities that have none.
      */
-    private class OtherNames(val rows: IntArray, val names: Array<String>)
+    private class OtherNames(val rows: IntArray, val names: Array<String>) {
+        /** The row of the [index]th name's city, or -1, which is no city's, past the last name. */
+        fun rowOf(index: Int): Int = if (index < rows.size) rows[index] else -1
+    }
 
     /**
      * A city matches when its English name, its name in the loaded language **or** one of its other
@@ -147,6 +150,8 @@ class CityRepository(
             val spacelessStarts = ArrayList<City>()
             val others = loaded.others
             var other = 0
+            // Where the next other name belongs, kept here so that a city without one costs a comparison and no more.
+            var otherRow = others.rowOf(other)
             for ((row, city) in loaded.cities.withIndex()) {
                 // Both sides are already folded — the query once, above; the names once, at parse
                 // time — so the scan is comparisons, and makes no string for a city it passes.
@@ -156,9 +161,10 @@ class CityRepository(
                     english == NAME_START || local == null -> english
                     else -> minOf(english, tier(local, q, squeezed))
                 }
-                while (other < others.rows.size && others.rows[other] == row) {
+                while (otherRow == row) {
                     if (best != NAME_START) best = minOf(best, tier(others.names[other], q, squeezed))
                     other++
+                    otherRow = others.rowOf(other)
                 }
                 when (best) {
                     NAME_START -> {
@@ -180,13 +186,17 @@ class CityRepository(
      * Comparisons only, with no new string: it runs for every city on every keystroke.
      */
     private fun tier(name: String, q: String, squeezed: String): Int {
-        if (name.startsWith(q)) return NAME_START
+        // Neither side begins with a space (CityText.fold trims both ends), so a name that begins with another letter than
+        // the query can only answer it by a later word. That is most names, and one look at the letter settles it.
+        val sameLetter = name.isNotEmpty() && name[0] == q[0]
+        if (sameLetter && name.startsWith(q)) return NAME_START
         // Each later word follows exactly one space: CityText.fold collapses runs and trims both ends.
         var space = name.indexOf(' ')
         while (space >= 0) {
             if (name.startsWith(q, space + 1)) return WORD_START
             space = name.indexOf(' ', space + 1)
         }
+        if (!sameLetter) return NO_MATCH
         // The name read with its spaces skipped, against the query without its own.
         var i = 0
         for (ch in squeezed) {
