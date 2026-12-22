@@ -110,6 +110,18 @@ class CityOtherNamesBundleTest {
         }
     }
 
+    /**
+     * A row of the list can stand far from the place its name is known for. The well-known name is then no row's, and typing
+     * it finds nothing: a person who took the row would have another place's prayer times.
+     */
+    @Test
+    fun aNameWhosePlaceNoRowOfTheListStandsAtFindsNothing() = runTest {
+        val shown = NOWHERE.mapNotNull { (languageTag, query) ->
+            found(languageTag, query).takeIf { it.isNotEmpty() }?.let { "$languageTag «$query» finds $it" }
+        }
+        assertEquals(emptyList(), shown)
+    }
+
     @Test
     fun aRowFoundByAnotherNameReadsAsItAlwaysDid() = runTest {
         // The city's own name in the app's language, its region and country: nothing says which name found it.
@@ -479,6 +491,14 @@ class CityOtherNamesBundleTest {
                 "রেঙ্গুন" to "Yangon, MM",
                 "ইস্তানবুল" to "Istanbul, TR",
             ),
+        )
+
+        /** The names left out because the row that bears them is somewhere else, in the language they are typed in. */
+        val NOWHERE = listOf(
+            // The row stands by Hafar al-Batin; the city is at Khamis Mushait, 1,174 km away.
+            "ar-LY" to "مدينة الملك فيصل العسكرية",
+            // The row is in Rajshahi Division; the Mohammadpur people know is in Dhaka, 225 km away.
+            "bn-BD" to "মোহাম্মদপুর",
         )
 
         /** The names another city shares, or begins with, each with the head of its list down to the city meant. */

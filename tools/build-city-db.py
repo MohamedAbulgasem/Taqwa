@@ -686,6 +686,8 @@ NAME_FIXES = {
 # (München, Den Haag), a former official name still in use (Bombay, Kiev), a short one (Pindi, NYC), the island or the
 # valley people name a town by (Penang, Swat), and, in the other scripts, the second spelling a reader types. Not here: a
 # nickname, a name of history only, and a name by which one side of a dispute denies the other's; in doubt it is left out.
+# Nor the well-known name of a place that no row stands at: King Faisal Military City is at Khamis Mushait, the row of that
+# name 1,174 km from it, and who took the row would have another place's prayer times.
 # A city with no name in a language may have it here: its row still shows the English one, until a native reader has read
 # the name and it goes to NAME_FIXES, which the app shows.
 #
@@ -1653,7 +1655,6 @@ OTHER_NAMES = {
         "108048": ["السليل"],  # As Sulayyil
         "104578": ["مهد الذهب"],  # Mahd adh Dhahab
         "104923": ["خليص"],  # Khulayş
-        "104828": ["مدينة الملك فيصل العسكرية"],  # King Faisal Military City
         "8469668": ["المدينة العالمية"],  # International City
         "13118447": ["مدينة محمد بن زايد"],  # Mohammed Bin Zayed City
         "8476509": ["المجاز"],  # Al Majaz
@@ -2155,7 +2156,6 @@ OTHER_NAMES = {
         "1337245": ["মাদারীপুর"],  # Madaripur
         "7696679": ["পল্লবী"],  # Pallabi
         "11395976": ["মিরপুর"],  # Mirpur Model Thana
-        "1194041": ["মোহাম্মদপুর"],  # Mohammadpur
         "1462674": ["হাটহাজারী"],  # Hāthazāri
         "1192366": ["নওগাঁ"],  # Pār Naogaon
         "7483743": ["পুঠিয়া"],  # Puthia
