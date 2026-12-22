@@ -178,7 +178,8 @@ window's stay English: for an Arabic window use `SAMPLE=ar-ly12` or `ar-sa`.
 Awake, the minutes left are a size up. Always-on they keep today's size, so that a window lights no
 more of a wrist-down watch than the everyday face does (the design's lit share). The brightest
 always-on minutes of the mock day, in English on the emulator (`lit.py undither`), in per cent of the
-round screen:
+round screen, measured before the clear glow round spaced letters (`clip_room()`), which adds 0.02 at
+most:
 
 | Style | The everyday face | In a window of 10 minutes | The same, were the minutes a size up |
 |---|---|---|---|
