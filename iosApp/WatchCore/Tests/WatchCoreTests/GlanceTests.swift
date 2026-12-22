@@ -916,6 +916,35 @@ final class GlanceTests: XCTestCase {
         ])
     }
 
+    /// A far-north night on Saturday 24 October: Maghrib at 23:50 with its iqama at 00:05, and an Isha at
+    /// 00:45, after Sunday's Fajr at 00:38, which the turn of the date therefore drops. The turn comes
+    /// inside Maghrib's window and changes what is counted to, so the hold is worked out in two stretches.
+    func testAWindowTheDatesTurnCutsIsHeldOnce() throws {
+        let cape = try golden("phone-capetown-iqama-en")
+        let saturday = cape.days[2].times
+        let sunday = cape.days[3].times
+        let late = replacing(
+            cape, day: 2,
+            times: WatchTimes(
+                fajr: saturday.fajr, sunrise: saturday.sunrise, dhuhr: saturday.dhuhr, asr: saturday.asr,
+                maghrib: capeTown(23, 50, day: 7), isha: capeTown(24, 45, day: 7), fajrEnd: saturday.fajrEnd, asrEnd: saturday.asrEnd
+            ),
+            iqama: WatchIqama(maghrib: capeTown(24, 5, day: 7))
+        )
+        let feed = replacing(
+            late, day: 3,
+            times: WatchTimes(
+                fajr: capeTown(24, 38, day: 7), sunrise: sunday.sunrise, dhuhr: sunday.dhuhr, asr: sunday.asr,
+                maghrib: sunday.maghrib, isha: sunday.isha, fajrEnd: sunday.fajrEnd, asrEnd: sunday.asrEnd
+            ),
+            iqama: WatchIqama(fajr: capeTown(24, 53, day: 7))
+        )
+
+        XCTAssertEqual(Glances.relevanceWindows(feed, now: capeTown(23, 50, day: 7), count: 2), [
+            capeTown(23, 50, day: 7)...capeTown(24, 5, day: 7), capeTown(24, 8, day: 7)...capeTown(24, 53, day: 7),
+        ])
+    }
+
     func testTheSmartStackHoldsTaqwaUntilTheIqama() throws {
         let timeline = Glances.timeline(try golden("phone-capetown-iqama-en"), newerVersionSeen: false, now: capeTown(15, 30, day: 7))
         func entry(_ hours: Int64, _ minutes: Int64) throws -> GlanceEntry {
