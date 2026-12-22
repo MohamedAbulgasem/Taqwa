@@ -552,6 +552,9 @@ class CityOtherNamesBundleTest {
                 "أبسالة" to "Uppsala, SE",
                 "ويلكوم" to "Welkom, ZA",
                 "جنوب دبلن" to "South Dublin, IE",
+                "أونيتشا" to "Onitsha, NG",
+                "كارشياكا" to "Karşıyaka, TR",
+                "إيذج" to "Īz̄eh, IR",
             ),
             "ur-PK" to listOf(
                 "مکہ مکرمہ" to "Makkah, SA",
@@ -597,6 +600,14 @@ class CityOtherNamesBundleTest {
                 "ایٹوبیکو" to "Etobicoke, CA",
                 "ریورسائیڈ" to "Riverside, US",
                 "پالما" to "Palma, ES",
+                "چندی گڑھ" to "Chandigarh, IN",
+                "بارہ مولہ" to "Bāramūla, IN",
+                "مرشد آباد" to "Murshidābād, IN",
+                "سید پور" to "Saidpur, BD",
+                "بدر" to "Badr Ḩunayn, SA",
+                "ثول" to "Thuwal, SA",
+                "کلبا" to "Kalbā, AE",
+                "مردف" to "Mirdif, AE",
             ),
             "fa-IR" to listOf(
                 "مکه مکرمه" to "Makkah, SA",
@@ -627,6 +638,9 @@ class CityOtherNamesBundleTest {
                 "سان مارینو" to "San Marino, SM",
                 "باستر" to "Basseterre, KN",
                 "کوردوبا" to "Córdoba, AR",
+                "کرخ" to "Karukh, AF",
+                "تمیرتاو" to "Temirtau, KZ",
+                "تخماق" to "Tokmok, KG",
             ),
             "hi-IN" to listOf(
                 "मुंबई" to "Mumbai, IN",
@@ -668,6 +682,9 @@ class CityOtherNamesBundleTest {
                 "पाल्मा" to "Palma, ES",
                 "आखन" to "Aachen, DE",
                 "लाँग बीच" to "Long Beach, US",
+                "किशनगंज" to "Kishanganj, IN",
+                "सितरा" to "Sitrah, BH",
+                "उनैज़ाह" to "Unaizah, SA",
             ),
             "bn-BD" to listOf(
                 "মুম্বাই" to "Mumbai, IN",
@@ -720,6 +737,12 @@ class CityOtherNamesBundleTest {
                 "রিভারসাইড" to "Riverside, US",
                 "রুবে" to "Roubaix, FR",
                 "ভানতা" to "Vantaa, FI",
+                "পুচং" to "Puchong, MY",
+                "সেরাঙ্গুন" to "Serangoon, SG",
+                "বদর" to "Badr Ḩunayn, SA",
+                "নেল্লোর" to "Nellore, IN",
+                "উটি" to "Ooty, IN",
+                "বুর দুবাই" to "Bur Dubai, AE",
             ),
         )
 
@@ -765,6 +788,10 @@ class CityOtherNamesBundleTest {
             ("ar-LY" to "قرطبة") to listOf("Córdoba, ES", "Córdoba, AR"),
             // A town of Iraq bears the name of Egypt's.
             ("tr-TR" to "İskenderiye") to listOf("Alexandria, EG", "Nāḩiyat al Iskandarīyah, IQ"),
+            // Syria's Raqqa is meant first; a quarter of Kuwait is written the same.
+            ("ur-PK" to "الرقہ") to listOf("Ar Raqqah, SY", "Ar Riqqah, KW"),
+            // Two towns either side of the border, one of Iran and one of Turkmenistan.
+            ("fa-IR" to "سرخس") to listOf("Sarakhs, IR", "Sarahs, TM"),
         )
     }
 }
