@@ -69,6 +69,7 @@ class CityNamesBundleTest {
     private fun repository() = CityRepository(
         loadCsv = { resource("cities.csv").readText() },
         loadNames = { language -> resource("city-names-$language.csv").readText() },
+        loadOtherNames = { resource("city-other-names.csv").readText() },
     )
 
     @Test

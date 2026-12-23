@@ -15,7 +15,9 @@ import kotlin.concurrent.Volatile
  *
  * Alongside the English list it holds **at most one** per-language name map — the one for the
  * language last given to [setLanguage] — loaded lazily and dropped when the language changes
- * (design spec §3). A reader in Arabic pays for Arabic; nobody pays for the other eight.
+ * (design spec §3), and with it, once someone has searched, the other names [search] reads in that
+ * language (Mecca, Bombay, «چنئی»), English's and its own. A reader in Arabic pays for Arabic;
+ * nobody pays for the other eight.
  *
  * Every public method hops to [Dispatchers.Default] before touching the data. Both callers —
  * `App.kt`'s `useGpsFix()` and `CitySearchScreen` — launch from `rememberCoroutineScope()`, i.e.
@@ -25,11 +27,13 @@ import kotlin.concurrent.Volatile
  *
  * [loadNames] is given a bare language code and returns that file's text, or null when the app
  * bundles nothing for it. It defaults to "no translations", which is what the tests that only
- * care about the English list want.
+ * care about the English list want. [loadOtherNames] returns the text of the one file of other names,
+ * `language,id,name` in every language, or null for none.
  */
 class CityRepository(
     private val loadCsv: suspend () -> String,
     private val loadNames: suspend (String) -> String? = { null },
+    private val loadOtherNames: suspend () -> String? = { null },
 ) {
 
     private var cache: List<City>? = null
@@ -49,6 +53,12 @@ class CityRepository(
      */
     private var foldedNames: Map<Int, String> = emptyMap()
 
+    /**
+     * The other names [search] reads in that language: null until the first search in it, since nothing else needs
+     * them. A launch, which asks for the nearest city or for one city's name, neither reads nor holds them.
+     */
+    private var otherNames: OtherNames? = null
+
     /** What [data] last returned, with its language: read without the lock by [loadedDisplayName]. */
     @Volatile
     private var snapshot: Loaded? = null
@@ -58,8 +68,8 @@ class CityRepository(
 
     /**
      * Points the repository at the interface language, e.g. "ar-LY" or "en-GB". Only the part
-     * before the `-` matters, and only the nine languages the bundle ships names for load anything.
-     * Cheap and idempotent: the file itself is read on the next [search] or [nearest].
+     * before the `-` matters, and any but the nine languages the bundle ships names for is read as
+     * English. Cheap and idempotent: the files themselves are read on the next [search] or [nearest].
      */
     suspend fun setLanguage(languageTag: String) {
         val language = bundledLanguage(languageTag)
@@ -71,32 +81,46 @@ class CityRepository(
         languageTag.substringBefore('-').lowercase().takeIf { it in SUPPORTED_LANGUAGES } ?: ""
 
     /**
-     * The city list and the current language's names — display forms and folded forms both —
-     * parsed on first use under one lock acquisition: [Mutex] is not reentrant, so these cannot
-     * be two nested helpers.
+     * The city list and the current language's names — display forms, folded forms and, [forSearch], the
+     * other names — parsed on first use under one lock acquisition: [Mutex] is not reentrant, so these
+     * cannot be nested helpers.
      */
-    private suspend fun data(): Loaded = cacheLock.withLock {
+    private suspend fun data(forSearch: Boolean = false): Loaded = cacheLock.withLock {
         val cities = cache ?: parse(loadCsv()).also { cache = it }
         val language = wantedLanguage
         if (loadedLanguage != language) {
             localizedNames = if (language.isEmpty()) emptyMap() else parseNames(loadNames(language))
             foldedNames = localizedNames.mapValues { (_, name) -> CityText.fold(name, language) }
+            otherNames = null
             loadedLanguage = language
         }
-        Loaded(cities, localizedNames, foldedNames, language).also { snapshot = it }
+        if (forSearch && otherNames == null) otherNames = parseOtherNames(loadOtherNames(), language, cities)
+        Loaded(cities, localizedNames, foldedNames, otherNames ?: NO_OTHER_NAMES, language).also { snapshot = it }
     }
 
-    /** The three structures a search needs, resolved together under one lock acquisition. */
+    /** The structures a search needs, resolved together under one lock acquisition. */
     private class Loaded(
         val cities: List<City>,
         val names: Map<Int, String>,
         val folded: Map<Int, String>,
+        val others: OtherNames,
         val language: String,
     )
 
     /**
-     * A city matches when its English name **or** its name in the loaded language answers the
-     * query, both folded by [CityText] so marks and harakat never stand between a reader and
+     * Other names of cities, folded: [names]`[i]` is one of the city at [rows]`[i]` in the list. They stand in the list's
+     * order, so a search reads them beside it as it goes down, for one comparison a city: no lookup, and nothing held for
+     * the many cities that have none.
+     */
+    private class OtherNames(val rows: IntArray, val names: Array<String>) {
+        /** The row of the [index]th name's city, or -1, which is no city's, past the last name. */
+        fun rowOf(index: Int): Int = if (index < rows.size) rows[index] else -1
+    }
+
+    /**
+     * A city matches when its English name, its name in the loaded language **or** one of its other
+     * names (Mecca for Makkah, Bombay for Mumbai; `OTHER_NAMES` in `tools/build-city-db.py`) answers
+     * the query, all folded by [CityText] so marks and harakat never stand between a reader and
      * their own city, in one of three tiers:
      *
      * 1. the name starts with the query: "york" finds York;
@@ -105,16 +129,16 @@ class CityRepository(
      * 3. the name starts with the query once every space is left out of both: "georgetown" finds
      *    George Town, "george town" finds Georgetown, "kualalumpur" finds Kuala Lumpur.
      *
-     * A city takes the better tier of its two names and is listed once. The results are every
-     * tier-1 match in the list's order, then tier 2's, then tier 3's, at most [limit] in all, so a
-     * later word or a name run together never pushes out a city whose name starts with what was
-     * typed. The scan stops early only once it holds [limit] tier-1 matches: nothing further down
-     * the list can come before those.
+     * A city takes the best tier of its names and is listed once, under the name it always has: an
+     * other name brings it up and is never shown. The results are every tier-1 match in the list's
+     * order, then tier 2's, then tier 3's, at most [limit] in all, so a later word or a name run
+     * together never pushes out a city whose name starts with what was typed. The scan stops early
+     * only once it holds [limit] tier-1 matches: nothing further down the list can come before those.
      */
     suspend fun search(query: String, limit: Int = 30): List<City> {
         if (CityText.fold(query).isEmpty()) return emptyList()
         return withContext(Dispatchers.Default) {
-            val loaded = data()
+            val loaded = data(forSearch = true)
             // Folded as the loaded language's names are (CityText.fold with the language): under Persian an Arabic
             // keyboard's letters and a name typed without its non-joiner find it.
             val q = CityText.fold(query, loaded.language)
@@ -124,14 +148,23 @@ class CityRepository(
             val nameStarts = ArrayList<City>()
             val wordStarts = ArrayList<City>()
             val spacelessStarts = ArrayList<City>()
-            for (city in loaded.cities) {
+            val others = loaded.others
+            var other = 0
+            // Where the next other name belongs, kept here so that a city without one costs a comparison and no more.
+            var otherRow = others.rowOf(other)
+            for ((row, city) in loaded.cities.withIndex()) {
                 // Both sides are already folded — the query once, above; the names once, at parse
                 // time — so the scan is comparisons, and makes no string for a city it passes.
                 val english = tier(city.foldedName, q, squeezed)
                 val local = loaded.folded[city.id]
-                val best = when {
+                var best = when {
                     english == NAME_START || local == null -> english
                     else -> minOf(english, tier(local, q, squeezed))
+                }
+                while (otherRow == row) {
+                    if (best != NAME_START) best = minOf(best, tier(others.names[other], q, squeezed))
+                    other++
+                    otherRow = others.rowOf(other)
                 }
                 when (best) {
                     NAME_START -> {
@@ -153,13 +186,17 @@ class CityRepository(
      * Comparisons only, with no new string: it runs for every city on every keystroke.
      */
     private fun tier(name: String, q: String, squeezed: String): Int {
-        if (name.startsWith(q)) return NAME_START
+        // Neither side begins with a space (CityText.fold trims both ends), so a name that begins with another letter than
+        // the query can only answer it by a later word. That is most names, and one look at the letter settles it.
+        val sameLetter = name.isNotEmpty() && name[0] == q[0]
+        if (sameLetter && name.startsWith(q)) return NAME_START
         // Each later word follows exactly one space: CityText.fold collapses runs and trims both ends.
         var space = name.indexOf(' ')
         while (space >= 0) {
             if (name.startsWith(q, space + 1)) return WORD_START
             space = name.indexOf(' ', space + 1)
         }
+        if (!sameLetter) return NO_MATCH
         // The name read with its spaces skipped, against the query without its own.
         var i = 0
         for (ch in squeezed) {
@@ -295,11 +332,43 @@ class CityRepository(
         }
     }
 
+    /**
+     * The other names a search under [language] reads, from `language,id,name`, one line each: English's, which work in
+     * every language as the English names do, and [language]'s own, each folded as the names of its language are, in the
+     * order of [cities]. A line it cannot read, or for a city that is not in the list, is passed over.
+     */
+    private suspend fun parseOtherNames(csv: String?, language: String, cities: List<City>): OtherNames {
+        if (csv == null) return NO_OTHER_NAMES
+        return withContext(Dispatchers.Default) {
+            val byCity = HashMap<Int, MutableList<String>>()
+            for (line in csv.lineSequence().drop(1)) {
+                val fields = line.split(',', limit = 3)
+                if (fields.size < 3 || (fields[0] != ENGLISH && fields[0] != language)) continue
+                val id = fields[1].toIntOrNull() ?: continue
+                byCity.getOrPut(id) { ArrayList(1) } += CityText.fold(fields[2], if (fields[0] == ENGLISH) "" else language)
+            }
+            val rows = ArrayList<Int>()
+            val names = ArrayList<String>()
+            cities.forEachIndexed { row, city ->
+                byCity[city.id]?.forEach { name ->
+                    rows += row
+                    names += name
+                }
+            }
+            OtherNames(rows.toIntArray(), names.toTypedArray())
+        }
+    }
+
     private companion object {
         /** The languages `files/city-names-<lang>.csv` exists for. */
         val SUPPORTED_LANGUAGES = setOf("ar", "id", "ur", "bn", "tr", "fr", "fa", "hi", "ms")
 
-        /** [search]'s tiers, best first, so the lower of a city's two is the one it is listed by. */
+        /** The language, in the file of other names, of those that work in every language. */
+        const val ENGLISH = "en"
+
+        val NO_OTHER_NAMES = OtherNames(IntArray(0), emptyArray())
+
+        /** [search]'s tiers, best first, so the lowest of a city's is the one it is listed by. */
         const val NAME_START = 1
         const val WORD_START = 2
         const val SPACELESS_START = 3

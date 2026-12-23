@@ -1,11 +1,14 @@
 """Tests of tools/build-city-db.py's Persian, Hindi and Malay rules (WIKIDATA_LANGS): which Wikidata label becomes a city's
-name, the hand fixes and drops, and the second match by a city's own item, which fills only a gap; and of its Urdu
-letters. The script is imported: importing it downloads and writes nothing (its work runs from main()), and the cases
-that build names point it at a scratch snapshot, or at a scratch GeoNames of a few cities (UrduRebuild), never at the
-network or the bundle. Standard library only; scripts/test.sh runs them, and so can anyone:
+name, the hand fixes and drops, and the second match by a city's own item, which fills only a gap; of its Urdu letters;
+and of the other names a city is found by (OTHER_NAMES). The script is imported: importing it downloads and writes nothing
+(its work runs from main()), and the cases that build names point it at a scratch snapshot, or at a scratch GeoNames of a
+few cities (UrduRebuild), never at the network or the bundle. Standard library only; scripts/test.sh runs them, and so can
+anyone:
 
     python3 tools/test_build_city_db.py
 """
+import ast
+import collections
 import contextlib
 import csv
 import importlib.util
@@ -15,6 +18,7 @@ import os
 import pathlib
 import sys
 import tempfile
+import unicodedata
 import unittest
 import zipfile
 
@@ -508,8 +512,9 @@ def run(out_dir, *args):
 class UrduRebuild(unittest.TestCase):
     """The whole build on a scratch GeoNames of a few cities: what a rebuild from new GeoNames files would write."""
 
-    def build(self, urdu):
-        """[urdu], geonameId -> (the city's name, GeoNames' Urdu names for it), built: the Urdu names written."""
+    def build(self, urdu, file="city-names-ur.csv"):
+        """[urdu], geonameId -> (the city's name, GeoNames' Urdu names for it), built: the Urdu names written, or the lines
+        of another [file], header and all."""
         with tempfile.TemporaryDirectory() as scratch:
             scratch = pathlib.Path(scratch)
             rows = []
@@ -536,7 +541,9 @@ class UrduRebuild(unittest.TestCase):
             finally:
                 for field, value in zip(fields, saved):
                     setattr(bcd, field, value)
-            lines = (scratch / "out" / "city-names-ur.csv").read_text(encoding="utf-8").split("\n")
+            lines = (scratch / "out" / file).read_text(encoding="utf-8").split("\n")
+        if file != "city-names-ur.csv":
+            return lines
         return dict(line.split(",", 1) for line in lines[1:] if line)
 
     def test_a_rebuild_from_geonames_keeps_every_kind_of_name(self):
@@ -555,6 +562,95 @@ class UrduRebuild(unittest.TestCase):
         with self.assertRaises(SystemExit) as stop:
             self.build({"1": ("Somewhere", ["القاهرة"]), "2": ("Karachi", ["کراچی"])})
         self.assertIn("1 (", str(stop.exception))
+
+
+# --- The other names a city is found by (WP74) ---
+class OtherNames(unittest.TestCase):
+    """OTHER_NAMES, kept by hand, and city-other-names.csv, the one file written from it: the file is what the tool writes, and
+    a name the file or the search could not hold stops the build. What the names do in the search, and the rules that need
+    the search's own folding, are CityOtherNamesBundleTest's (shared/src/androidHostTest)."""
+
+    FILES = os.path.join(os.path.dirname(TOOLS), "shared", "src", "commonMain", "composeResources", "files")
+
+    def setUp(self):
+        with open(os.path.join(self.FILES, "cities.csv"), encoding="utf-8") as fh:
+            self.cities = {r["id"]: r["name"] for r in csv.DictReader(fh)}
+
+    def check(self, table):
+        """What check_other_names says of [table]; None when it takes it."""
+        saved = bcd.OTHER_NAMES
+        try:
+            bcd.OTHER_NAMES = table
+            bcd.check_other_names()
+        except SystemExit as stop:
+            return str(stop.code)
+        finally:
+            bcd.OTHER_NAMES = saved
+
+    def test_the_table_is_well_formed(self):
+        self.assertIsNone(self.check(bcd.OTHER_NAMES))
+        self.assertGreater(sum(map(len, bcd.OTHER_NAMES["en"].values())), 1_000)
+
+    def test_a_name_the_file_or_the_search_could_not_hold_stops_the_build(self):
+        self.assertIsNone(self.check({"en": {"104515": ["Mecca", "Mekkah"]}, "tr": {"104515": ["Mekke-i"]}}))
+        munich = unicodedata.normalize("NFD", "M" + chr(0xFC) + "nchen")
+        for wrong, said in [
+            ({"en": {"104515": ["Mecca, the city"]}}, "comma"),  # the app would read the name to its line's end, the csv quoted
+            ({"en": {"104515": ["Mecca "]}}, "space"),
+            ({"en": {"2867714": [munich]}}, "NFC"),
+            ({"en": {"5368361": ["LA"]}}, "three letters"),
+            ({"fa": {"2946447": ["\u0628\u0646"]}}, "three letters"),
+            ({"en": {"104515": ["Mecca"], "1": ["MECCA"]}}, "104515"),  # one name, two cities: neither can be meant
+            ({"en": {"104515": ["Mecca", "Mecca"]}}, "104515"),
+            ({"en": {"104515": ["Mecca"]}, "fr": {"104515": ["mecca"]}}, "English"),  # there in every language already
+            ({"en": {"104515": []}}, "no name"),
+            ({"en": {"Makkah": ["Mecca"]}}, "geonameId"),
+            ({"de": {"2867714": ["Muenchen"]}}, "language"),  # the app is not in German: these stand under en
+            ({"ur": {"1172451": ["\u0644\u0627\u06be\u0648\u0631"]}}, "Urdu"),
+        ]:
+            self.assertIn(said, self.check(wrong) or "", wrong)
+
+    def test_no_city_has_two_lines_in_a_language(self):
+        # Two lines with one id are one key of the table: Python keeps the second and says nothing of the first.
+        with open(os.path.join(TOOLS, "build-city-db.py"), encoding="utf-8") as fh:
+            tables = [n.value for n in ast.parse(fh.read()).body if isinstance(n, ast.Assign) and n.targets[0].id == "OTHER_NAMES"]
+        self.assertEqual(len(tables), 1)
+        for lang, cities in zip(tables[0].keys, tables[0].values):
+            twice = [i for i, n in collections.Counter(k.value for k in cities.keys).items() if n > 1]
+            self.assertEqual(twice, [], lang.value)
+
+    def test_every_other_name_is_a_name_of_a_city_the_app_lists(self):
+        for lang, cities in bcd.OTHER_NAMES.items():
+            self.assertEqual([i for i in cities if i not in self.cities], [], lang)
+
+    def test_the_other_only_run_writes_the_file_byte_for_byte(self):
+        with open(os.path.join(self.FILES, "city-other-names.csv"), encoding="utf-8", newline="") as fh:
+            text = fh.read()
+        with tempfile.TemporaryDirectory() as scratch:
+            with open(os.path.join(self.FILES, "cities.csv"), "rb") as src, open(os.path.join(scratch, "cities.csv"), "wb") as dst:
+                dst.write(src.read())
+            run(scratch, "--other-only")
+            with open(os.path.join(scratch, "city-other-names.csv"), encoding="utf-8", newline="") as fh:
+                self.assertEqual(fh.read(), text)
+            self.assertEqual(sorted(os.listdir(scratch)), ["cities.csv", "city-other-names.csv"])
+
+    def test_a_rebuild_writes_the_other_names_of_the_cities_it_lists_and_of_no_other(self):
+        lines = UrduRebuild().build(
+            {"1": ("Somewhere", ["کراچی"]), "1166993": ("Rawalpindi", []), "1179400": ("Faisalabad", [])},
+            file="city-other-names.csv",
+        )
+        self.assertEqual(lines[0], "language,id,name")
+        self.assertEqual({line.split(",")[1] for line in lines[1:] if line}, {"1166993", "1179400"})
+        self.assertIn("en,1179400,Lyallpur", lines)
+        self.assertIn("ur,1166993,پنڈی", lines)
+
+    def test_the_named_cases(self):
+        for lang, gid, name in [
+            ("en", "104515", "Mecca"), ("en", "109223", "Medina"), ("en", "1275339", "Bombay"), ("en", "2867714", "M\u00fcnchen"),
+            ("en", "703448", "Kiev"), ("en", "2747373", "Den Haag"), ("en", "2761369", "Wien"),
+            ("ur", "1273294", "\u062f\u0644\u06cc"),
+        ]:
+            self.assertIn(name, bcd.OTHER_NAMES[lang].get(gid, []), self.cities[gid])
 
 
 # --- The other languages (WP73): the hand-checked names over GeoNames' and Wikidata's, and the files written again ---
