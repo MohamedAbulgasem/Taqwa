@@ -66,8 +66,8 @@ import world.taqwa.app.prayer.engine.registry.widened
  * The 48 cities ESA's daily page prints beside those 30 (ruling R163, the round of 12 November 2026: the Delta, the
  * Canal, Upper Egypt and the new cities), each on all of 2026 from ESA's own pages: at the app's point for the city
  * where the app lists it (27), else at ESA's own point fitted from its printed year with ESA's almanac sun (as Cairo's,
- * 21); 6th of October and Obour at ESA's fitted point too, since the app's point for each sits 19 km south-east and
- * 9 km west of it and inside the reach. Held out with the national margins on all 365 days: 0 early, at most 2 min
+ * 21); 6th of October and Obour at ESA's fitted point too, since the app's point for each lay 19 km south-east (until
+ * 23 December 2026, now 1 km) and lies 9 km west of it, inside the reach. Held out with the national margins on all 365 days: 0 early, at most 2 min
  * late. El Mahalla El Kubra and Baltim (ruling R164) are printed from points well off the town, about 21 km west and
  * 20 km south, as Kharga's: their own margins fitted on their whole year (nothing held out), only the events that ask
  * more than the national ones, with the Conventions' 5 s.

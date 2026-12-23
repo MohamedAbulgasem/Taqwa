@@ -1002,7 +1002,7 @@ id,name,region,country,countryCode,lat,lon,tz
 3520339,Reynosa,Tamaulipas,Mexico,MX,26.08005,-98.28456,America/Matamoros
 12382296,Thuận An,Ho Chi Minh City (HCMC),Vietnam,VN,10.9239,106.71428,Asia/Ho_Chi_Minh
 2935517,Dortmund,North Rhine-Westphalia,Germany,DE,51.51494,7.466,Europe/Berlin
-11836117,Suginami,Ibaraki,Japan,JP,36.2013,140.28406,Asia/Tokyo
+1851510,Suginami,Tokyo,Japan,JP,35.69951,139.63641,Asia/Tokyo
 4347778,Baltimore,Maryland,United States,US,39.29038,-76.61219,America/New_York
 1861321,Itabashi,Tokyo,Japan,JP,35.74893,139.71497,Asia/Tokyo
 3489297,New Kingston,Saint Andrew Parish,Jamaica,JM,18.00747,-76.78319,America/Jamaica
@@ -1087,7 +1087,7 @@ id,name,region,country,countryCode,lat,lon,tz
 6847550,Kota Kuala Muda,Kedah,Malaysia,MY,5.58822,100.37085,Asia/Kuala_Lumpur
 1735498,Sungai Petani,Kedah,Malaysia,MY,5.647,100.48772,Asia/Kuala_Lumpur
 1788450,Xinzhou,Shanxi,China,CN,38.40917,112.73333,Asia/Shanghai
-11209896,Kotō,Kumamoto,Japan,JP,32.77856,130.74537,Asia/Tokyo
+1858665,Kōtō,Tokyo,Japan,JP,35.66667,139.81667,Asia/Tokyo
 1270752,Kalaburagi,Karnataka,India,IN,17.33583,76.83757,Asia/Kolkata
 5318313,Tucson,Arizona,United States,US,32.22174,-110.92648,America/Phoenix
 7795834,Selayang Baru Utara,Selangor,Malaysia,MY,3.2549,101.6668,Asia/Kuala_Lumpur
@@ -1391,7 +1391,7 @@ id,name,region,country,countryCode,lat,lon,tz
 1801582,Macheng,Hubei,China,CN,31.18013,115.02213,Asia/Shanghai
 2352379,Ado-Ekiti,Ekiti State,Nigeria,NG,7.62329,5.22087,Africa/Lagos
 3675443,Manizales,Caldas Department,Colombia,CO,5.0668,-75.50684,America/Bogota
-1841246,Masan,Gwangju,South Korea,KR,35.12725,126.83149,Asia/Seoul
+8659210,Masan,Gyeongsangnam-do,South Korea,KR,35.18333,128.55,Asia/Seoul
 1586896,Buôn Ma Thuột,Dak Lak,Vietnam,VN,12.66747,108.03775,Asia/Ho_Chi_Minh
 487846,Stavropol,Stavropol Kray,Russia,RU,45.03442,41.9642,Europe/Moscow
 1794328,Shuozhou,Shanxi,China,CN,39.31583,112.4225,Asia/Shanghai
@@ -1399,7 +1399,6 @@ id,name,region,country,countryCode,lat,lon,tz
 2327735,Ogbomoso,Oyo State,Nigeria,NG,8.13373,4.24014,Africa/Lagos
 293397,Tel Aviv,Tel Aviv,Israel,IL,32.08088,34.78057,Asia/Jerusalem
 216281,Goma,North Kivu,Democratic Republic of the Congo,CD,-1.67409,29.22845,Africa/Lubumbashi
-3688452,Buenaventura,Valle del Cauca Department,Colombia,CO,3.58333,-77,America/Bogota
 940909,Welkom,Free State,South Africa,ZA,-27.97742,26.73506,Africa/Johannesburg
 1818953,Sham Shui Po,Sham Shui Po District,Hong Kong,HK,22.33023,114.15945,Asia/Hong_Kong
 1857871,Machida,Tokyo,Japan,JP,35.54028,139.45083,Asia/Tokyo
@@ -1429,7 +1428,7 @@ id,name,region,country,countryCode,lat,lon,tz
 1255783,Rajpur Sonarpur,West Bengal,India,IN,22.4382,88.43205,Asia/Kolkata
 3060972,Bratislava,Bratislava Region,Slovakia,SK,48.14816,17.10674,Europe/Bratislava
 12557764,Taman Petaling,Kuala Lumpur,Malaysia,MY,3.19916,101.64983,Asia/Kuala_Lumpur
-1852139,Shinagawa,Ehime,Japan,JP,33.63627,133.00572,Asia/Tokyo
+1852140,Shinagawa,Tokyo,Japan,JP,35.60902,139.73017,Asia/Tokyo
 173811,Al Ḩasakah,Al-Hasakah,Syria,SY,36.50237,40.74772,Asia/Damascus
 360502,Luxor,Luxor,Egypt,EG,25.69893,32.6421,Africa/Cairo
 6058560,London,Ontario,Canada,CA,42.98339,-81.23304,America/Toronto
@@ -1626,7 +1625,7 @@ id,name,region,country,countryCode,lat,lon,tz
 1283613,Bharatpur,Bagmati Province,Nepal,NP,27.68027,84.43647,Asia/Kathmandu
 3460644,Itaquaquecetuba,São Paulo,Brazil,BR,-23.48611,-46.34833,America/Sao_Paulo
 7483813,Natore,Rajshahi Division,Bangladesh,BD,24.41112,88.98673,Asia/Dhaka
-353219,6th of October City,Giza,Egypt,EG,29.81667,31.05,Africa/Cairo
+353219,6th of October City,Giza,Egypt,EG,29.94644,30.91687,Africa/Cairo
 2644668,Leicester,England,United Kingdom,GB,52.6386,-1.13169,Europe/London
 13546519,Desna,Kyiv City,Ukraine,UA,50.52207,30.68228,Europe/Kyiv
 3466779,Cascavel,Paraná,Brazil,BR,-24.95583,-53.45528,America/Sao_Paulo
@@ -1932,7 +1931,6 @@ id,name,region,country,countryCode,lat,lon,tz
 3444924,Vitória,Espírito Santo,Brazil,BR,-20.31944,-40.33778,America/Sao_Paulo
 3673164,Palmira,Valle del Cauca Department,Colombia,CO,3.53944,-76.30361,America/Bogota
 472459,Vologda,Vologda Oblast,Russia,RU,59.2239,39.88398,Europe/Moscow
-1711082,Iligan City,Soccsksargen,Philippines,PH,8.25,124.4,Asia/Manila
 2525068,Catania,Sicily,Italy,IT,37.49223,15.07041,Europe/Rome
 11962408,Jardim Angela,São Paulo,Brazil,BR,-23.71636,-46.76872,America/Sao_Paulo
 1261258,Nizāmābād,Telangana,India,IN,18.67154,78.0988,Asia/Kolkata
@@ -2550,7 +2548,7 @@ id,name,region,country,countryCode,lat,lon,tz
 5295985,Glendale,Arizona,United States,US,33.53865,-112.18599,America/Phoenix
 1788268,Xiulin,Hubei,China,CN,29.71667,112.4,Asia/Shanghai
 13607978,Navegantes,Benguela,Angola,AO,-12.58997,13.39123,Africa/Luanda
-11790632,Bunkyo,Kanagawa,Japan,JP,35.5331,139.4217,Asia/Tokyo
+7475133,Bunkyo,Tokyo,Japan,JP,35.71745,139.74729,Asia/Tokyo
 3460950,Itaboraí,Rio de Janeiro,Brazil,BR,-22.74444,-42.85944,America/Sao_Paulo
 1732905,Klang,Selangor,Malaysia,MY,3.03667,101.44333,Asia/Kuala_Lumpur
 3569175,Almendares,Havana,Cuba,CU,23.11012,-82.42322,America/Havana
@@ -2943,7 +2941,7 @@ id,name,region,country,countryCode,lat,lon,tz
 1519928,Kostanay,Kostanay,Kazakhstan,KZ,53.21435,63.62463,Asia/Qostanay
 6122085,Richmond,British Columbia,Canada,CA,49.17003,-123.13683,America/Vancouver
 5134086,Rochester,New York,United States,US,43.15478,-77.61556,America/New_York
-1650234,Banjar,West Java,Indonesia,ID,-7.1955,107.4313,Asia/Jakarta
+1650233,Banjar,West Java,Indonesia,ID,-7.3688,108.5329,Asia/Jakarta
 787607,Novi Beograd,Central Serbia,Serbia,RS,44.80556,20.42417,Europe/Belgrade
 2043572,Kanggye,Chagang,North Korea,KP,40.96946,126.58523,Asia/Pyongyang
 1845033,Chungju,North Chungcheong,South Korea,KR,36.97666,127.9287,Asia/Seoul
@@ -3030,7 +3028,6 @@ id,name,region,country,countryCode,lat,lon,tz
 1064890,Fianarantsoa,Upper Matsiatra,Madagascar,MG,-21.45267,47.08569,Indian/Antananarivo
 8504949,Vasyl'evsky Ostrov,St.-Petersburg,Russia,RU,59.94091,30.25377,Europe/Moscow
 1207337,Chāndpur,Chittagong,Bangladesh,BD,23.22714,90.65433,Asia/Dhaka
-2306079,Atsiaman,Greater Accra,Ghana,GH,5.69775,-0.32824,Africa/Accra
 2317397,Bandundu Province,Kwilu,Democratic Republic of the Congo,CD,-3.31687,17.38063,Africa/Kinshasa
 303195,Osmaniye,Osmaniye,Turkey,TR,37.07417,36.24778,Europe/Istanbul
 142363,Bābol,Māzandarān,Iran,IR,36.55102,52.6786,Asia/Tehran
@@ -3648,6 +3645,7 @@ id,name,region,country,countryCode,lat,lon,tz
 4012406,Cuauhtémoc,Chihuahua,Mexico,MX,28.4063,-106.86667,America/Chihuahua
 3471766,Araraquara,São Paulo,Brazil,BR,-21.79444,-48.17556,America/Sao_Paulo
 3665688,Yopal,Casanare Department,Colombia,CO,5.33573,-72.3939,America/Bogota
+3433359,Ituzaingó,Buenos Aires,Argentina,AR,-34.66041,-58.66624,America/Argentina/Buenos_Aires
 3433360,Ituzaingó,Corrientes,Argentina,AR,-27.58504,-56.68707,America/Argentina/Cordoba
 121110,Piranshahr,West Azerbaijan,Iran,IR,36.701,45.1413,Asia/Tehran
 125446,Mahābād,West Azerbaijan,Iran,IR,36.7631,45.7222,Asia/Tehran
@@ -4828,7 +4826,7 @@ id,name,region,country,countryCode,lat,lon,tz
 3033123,Besançon,Bourgogne,France,FR,47.24878,6.01815,Europe/Paris
 229911,Lugazi,Central Region,Uganda,UG,0.36788,32.9376,Africa/Kampala
 13513037,Thành phố Sông Công,Thai Nguyen,Vietnam,VN,21.4772,105.84137,Asia/Ho_Chi_Minh
-1691490,Rosario,Calabarzon,Philippines,PH,13.6323,121.2207,Asia/Manila
+1691487,Rosario,Calabarzon,Philippines,PH,13.84544,121.20478,Asia/Manila
 1266945,Khardah,West Bengal,India,IN,22.71861,88.37806,Asia/Kolkata
 102527,Sakakah,Al Jawf Region,Saudi Arabia,SA,29.96974,40.20641,Asia/Riyadh
 2544333,Khenifra,Beni Mellal-Khenifra,Morocco,MA,32.93492,-5.66167,Africa/Casablanca
@@ -5046,7 +5044,7 @@ id,name,region,country,countryCode,lat,lon,tz
 2518794,Dos Hermanas,Andalusia,Spain,ES,37.28287,-5.92088,Europe/Madrid
 866164,Ajapnyak,Yerevan,Armenia,AM,40.19917,44.47056,Asia/Yerevan
 1684803,Tabuk,Cordillera,Philippines,PH,17.47378,121.46799,Asia/Manila
-8031389,Tabuk,Cordillera,Philippines,PH,17.4084,121.2785,Asia/Manila
+8031389,Tabuk,Cordillera,Philippines,PH,17.41456,121.44157,Asia/Manila
 1272243,Dam Dam,West Bengal,India,IN,22.63341,88.42286,Asia/Kolkata
 233312,Hoima,Western Region,Uganda,UG,1.43314,31.35241,Africa/Kampala
 1791325,Wuda,Inner Mongolia,China,CN,39.49944,106.71167,Asia/Shanghai
@@ -5371,10 +5369,9 @@ id,name,region,country,countryCode,lat,lon,tz
 1266928,Khargone,Madhya Pradesh,India,IN,21.82292,75.61394,Asia/Kolkata
 3632929,Mariara,Carabobo,Venezuela,VE,10.29532,-67.7177,America/Caracas
 1714956,Digos,Davao Region,Philippines,PH,6.74972,125.35722,Asia/Manila
-922083,Tshilenge,Lualaba,Democratic Republic of the Congo,CD,-10.96667,22.9,Africa/Lubumbashi
+204909,Tshilenge,East Kasai,Democratic Republic of the Congo,CD,-6.23373,23.75377,Africa/Lubumbashi
 2508287,Aïn Beïda,Oum el Bouaghi,Algeria,DZ,35.79639,7.39278,Africa/Algiers
 32909,Shahre Jadide Andisheh,Tehran,Iran,IR,35.6803,51.0193,Asia/Tehran
-10865375,Andīsheh,Tehran,Iran,IR,35.74708,51.27739,Asia/Tehran
 3404817,Breves,Pará,Brazil,BR,-1.68222,-50.48028,America/Belem
 3130583,Alcobendas,Madrid,Spain,ES,40.54746,-3.64197,Europe/Madrid
 2419472,Kissidougou,Faranah,Guinea,GN,9.1848,-10.09987,Africa/Conakry
@@ -6848,7 +6845,6 @@ id,name,region,country,countryCode,lat,lon,tz
 10265190,Molārband,Delhi,India,IN,28.50295,77.31442,Asia/Kolkata
 3841490,Pergamino,Buenos Aires,Argentina,AR,-33.89101,-60.57462,America/Argentina/Buenos_Aires
 2873263,Marl,North Rhine-Westphalia,Germany,DE,51.65671,7.09038,Europe/Berlin
-1277940,Bagaha,Bihar,India,IN,24.52898,85.06019,Asia/Kolkata
 4207400,Macon,Georgia,United States,US,32.84069,-83.6324,America/New_York
 1591493,Bạch Mai,Hanoi,Vietnam,VN,20.98333,105.83333,Asia/Bangkok
 2300068,Jirapa,Upper West,Ghana,GH,10.53689,-2.70155,Africa/Accra
@@ -7421,7 +7417,7 @@ id,name,region,country,countryCode,lat,lon,tz
 343593,Āreka,South Ethiopia Regional State,Ethiopia,ET,7.06667,37.7,Africa/Addis_Ababa
 4688275,Edinburg,Texas,United States,US,26.30174,-98.16334,America/Chicago
 11522311,Vīrappanchathiram,Tamil Nadu,India,IN,11.35314,77.71253,Asia/Kolkata
-4174402,Sunrise,Florida,United States,US,26.13397,-80.1131,America/New_York
+4174402,Sunrise,Florida,United States,US,26.15722,-80.28611,America/New_York
 3520064,Salina Cruz,Oaxaca,Mexico,MX,16.17535,-95.19424,America/Mexico_City
 1007400,Dundee,KwaZulu-Natal,South Africa,ZA,-28.16678,30.23371,Africa/Johannesburg
 11962382,Carrao,São Paulo,Brazil,BR,-23.55108,-46.53829,America/Sao_Paulo
@@ -7707,7 +7703,7 @@ id,name,region,country,countryCode,lat,lon,tz
 4588165,Mount Pleasant,South Carolina,United States,US,32.79407,-79.86259,America/New_York
 200787,Athi River,Machakos County,Kenya,KE,-1.4563,36.97826,Africa/Nairobi
 3459138,Lagoa Santa,Minas Gerais,Brazil,BR,-19.63006,-43.9009,America/Sao_Paulo
-1707812,Lambayong,Soccsksargen,Philippines,PH,6.51944,125.04444,Asia/Manila
+1700979,Lambayong,Soccsksargen,Philippines,PH,6.8,124.63333,Asia/Manila
 2885679,Konstanz,Baden-Wurttemberg,Germany,DE,47.66033,9.17582,Europe/Berlin
 1850559,Tatebayashi,Gunma,Japan,JP,36.25,139.53333,Asia/Tokyo
 207596,Mweka,Kasai,Democratic Republic of the Congo,CD,-4.85187,21.5595,Africa/Lubumbashi
@@ -7783,7 +7779,6 @@ id,name,region,country,countryCode,lat,lon,tz
 1251568,Ambalantota,Southern Province,Sri Lanka,LK,6.1196,81.0214,Asia/Colombo
 713174,Bakhmut,Donetsk,Ukraine,UA,48.59419,37.99886,Europe/Kyiv
 12042052,Bani Yas City,Abu Dhabi,United Arab Emirates,AE,24.30978,54.62944,Asia/Dubai
-3472898,Água Rasa,Minas Gerais,Brazil,BR,-20.43333,-45.16667,America/Sao_Paulo
 1280328,Yingjiang,Yunnan,China,CN,24.71022,97.93671,Asia/Shanghai
 315795,Elbistan,Kahramanmaraş,Turkey,TR,38.20591,37.1983,Europe/Istanbul
 156510,Kondoa,Dodoma,Tanzania,TZ,-4.9,35.78333,Africa/Dar_es_Salaam
@@ -7972,7 +7967,7 @@ id,name,region,country,countryCode,lat,lon,tz
 502018,Reutov,Moscow Oblast,Russia,RU,55.76273,37.86303,Europe/Moscow
 11184254,Bagbera,Jharkhand,India,IN,22.75948,86.19049,Asia/Kolkata
 11184442,Savarkundla,Gujarat,India,IN,21.33726,71.3035,Asia/Kolkata
-8521444,Bandar-e Emam Khomeyni,Khuzestan,Iran,IR,30.43698,49.10288,Asia/Tehran
+8521444,Bandar-e Emam Khomeyni,Khuzestan,Iran,IR,30.55232,49.05221,Asia/Tehran
 1849831,Toyooka,Hyōgo,Japan,JP,35.54008,134.82038,Asia/Tokyo
 1733440,Putatan,Sabah,Malaysia,MY,5.9258,116.06094,Asia/Kuching
 5336545,Chino Hills,California,United States,US,33.9938,-117.75888,America/Los_Angeles
@@ -7981,7 +7976,6 @@ id,name,region,country,countryCode,lat,lon,tz
 4885164,Bloomington,Illinois,United States,US,40.4842,-88.99369,America/Chicago
 1276752,Basoda,Madhya Pradesh,India,IN,23.85153,77.93652,Asia/Kolkata
 3589404,Santa Cruz del Quiché,Quiché,Guatemala,GT,15.02995,-91.14876,America/Guatemala
-2345096,Daura,Yobe State,Nigeria,NG,11.5541,11.406,Africa/Lagos
 99350,Al Ḩayy,Wasit,Iraq,IQ,32.17419,46.04345,Asia/Baghdad
 1727681,Bamban,Central Luzon,Philippines,PH,15.27386,120.56683,Asia/Manila
 1798634,Pingyi,Shandong,China,CN,35.50056,117.63083,Asia/Shanghai
@@ -8618,7 +8612,7 @@ id,name,region,country,countryCode,lat,lon,tz
 3833062,Venado Tuerto,Santa Fe,Argentina,AR,-33.74585,-61.96711,America/Argentina/Cordoba
 1260730,Pālghar,Maharashtra,India,IN,19.69693,72.76543,Asia/Kolkata
 265243,Maroúsi,Attica,Greece,GR,38.05,23.8,Europe/Athens
-214925,Kalima,Tanganyika,Democratic Republic of the Congo,CD,-5.4854,28.21601,Africa/Lubumbashi
+12278153,Kalima,Maniema,Democratic Republic of the Congo,CD,-2.56667,26.61667,Africa/Lubumbashi
 1619457,Bangkok Yai,Bangkok,Thailand,TH,13.72319,100.476,Asia/Bangkok
 1788462,Xinzhi,Shanxi,China,CN,36.49889,111.70472,Asia/Shanghai
 8504959,Finlyandskiy,Leningradskaya Oblast',Russia,RU,59.96824,30.36415,Europe/Moscow
@@ -8853,7 +8847,7 @@ id,name,region,country,countryCode,lat,lon,tz
 6534232,Lamezia Terme,Calabria,Italy,IT,38.96255,16.30938,Europe/Rome
 472278,Vol’sk,Saratov Oblast,Russia,RU,52.04172,47.38267,Europe/Saratov
 2296969,Nungua,Greater Accra,Ghana,GH,5.60105,-0.07713,Africa/Accra
-2243866,Bailundo,Malanje,Angola,AO,-9.57499,15.99442,Africa/Luanda
+3351784,Bailundo,Huambo,Angola,AO,-12.2,15.86667,Africa/Luanda
 2708365,Halmstad,Halland,Sweden,SE,56.67446,12.85676,Europe/Stockholm
 4501198,Cherry Hill,New Jersey,United States,US,39.93484,-75.03073,America/New_York
 13607721,Mykytivskyi,Donetsk,Ukraine,UA,48.31421,38.00378,Europe/Kyiv
@@ -9256,7 +9250,7 @@ id,name,region,country,countryCode,lat,lon,tz
 1810472,Gaoliu,Shandong,China,CN,36.8,118.5,Asia/Shanghai
 1270965,Gopālganj,Bihar,India,IN,26.46734,84.44041,Asia/Kolkata
 1710519,City of Isabela,Autonomous Region in Muslim Mindanao,Philippines,PH,6.70407,121.97117,Asia/Manila
-6316653,Breu Branco,Pará,Brazil,BR,-4.00092,-49.5068,America/Belem
+6316653,Breu Branco,Pará,Brazil,BR,-3.77517,-49.56913,America/Belem
 1275321,Bongaigaon,Assam,India,IN,26.47703,90.55815,Asia/Kolkata
 1788461,Xinzhou,Hainan,China,CN,19.71446,109.31146,Asia/Shanghai
 3186952,Zadar,Zadar,Croatia,HR,44.11578,15.22514,Europe/Zagreb
@@ -10011,7 +10005,6 @@ id,name,region,country,countryCode,lat,lon,tz
 1274256,Chidambaram,Tamil Nadu,India,IN,11.39933,79.69144,Asia/Kolkata
 11612482,Tanba,Hyōgo,Japan,JP,35.16034,135.03914,Asia/Tokyo
 1681766,Tinongan,Western Visayas,Philippines,PH,10.215,123.03528,Asia/Manila
-831165,Zarechnyy,Penza Oblast,Russia,RU,53.13333,46.58333,Europe/Moscow
 5778352,Millcreek,Utah,United States,US,40.68689,-111.87549,America/Denver
 2034791,Shuangyang,Jilin,China,CN,43.52259,125.65948,Asia/Shanghai
 2035593,Nianzishan,Heilongjiang,China,CN,47.51344,122.88788,Asia/Shanghai
@@ -10320,7 +10313,7 @@ id,name,region,country,countryCode,lat,lon,tz
 4542975,Moore,Oklahoma,United States,US,35.33951,-97.4867,America/Chicago
 5351549,Gardena,California,United States,US,33.88835,-118.30896,America/Los_Angeles
 1802550,Longgang,Shandong,China,CN,37.65181,120.33063,Asia/Shanghai
-6317801,Novo Repartimento,Pará,Brazil,BR,-4.33056,-49.79639,America/Belem
+6317801,Novo Repartimento,Pará,Brazil,BR,-4.25036,-49.94629,America/Belem
 5382232,Petaluma,California,United States,US,38.23242,-122.63665,America/Los_Angeles
 314967,Fethiye,Muğla,Turkey,TR,36.64038,29.12758,Europe/Istanbul
 5179995,Bensalem,Pennsylvania,United States,US,40.10455,-74.95128,America/New_York
@@ -10398,7 +10391,7 @@ id,name,region,country,countryCode,lat,lon,tz
 3449340,São Borja,Rio Grande do Sul,Brazil,BR,-28.66056,-56.00444,America/Sao_Paulo
 1159713,Sarāvān,Sistan and Baluchestan,Iran,IR,27.37089,62.33096,Asia/Tehran
 3815453,Villa Vicente Guerrero,Tlaxcala,Mexico,MX,19.12123,-98.16572,America/Mexico_City
-2236360,Nzagi,Cuanza Norte,Angola,AO,-8.38549,15.30126,Africa/Luanda
+7669378,Nzagi,Luanda Norte,Angola,AO,-7.68896,21.36201,Africa/Luanda
 3433522,Hurlingham,Buenos Aires,Argentina,AR,-34.5904,-58.62904,America/Argentina/Buenos_Aires
 1783920,Zhujiajiao,Shanghai,China,CN,31.10757,121.05696,Asia/Shanghai
 1790848,Wuzhen,Zhejiang,China,CN,30.74536,120.4851,Asia/Shanghai
@@ -10545,7 +10538,6 @@ id,name,region,country,countryCode,lat,lon,tz
 260133,Chalkída,Central Greece,Greece,GR,38.46354,23.60284,Europe/Athens
 601417,Oltinko‘l,Karakalpakstan,Uzbekistan,UZ,43.06874,58.90372,Asia/Samarkand
 1253888,Ullal,Karnataka,India,IN,12.80569,74.86058,Asia/Kolkata
-48918,Ābādeh,Fars,Iran,IR,28.8349,53.1726,Asia/Tehran
 145449,Abadeh,Fars,Iran,IR,31.1608,52.6506,Asia/Tehran
 1702096,Manaoag,Ilocos,Philippines,PH,16.0438,120.4861,Asia/Manila
 3451261,Rio Bonito,Rio de Janeiro,Brazil,BR,-22.70861,-42.60972,America/Sao_Paulo
@@ -10571,7 +10563,7 @@ id,name,region,country,countryCode,lat,lon,tz
 1490256,Talnakh,Krasnoyarsk Krai,Russia,RU,69.4865,88.3972,Asia/Krasnoyarsk
 2036241,Langtoucun,Liaoning,China,CN,40.04068,124.33525,Asia/Shanghai
 4303436,Owensboro,Kentucky,United States,US,37.77422,-87.11333,America/Chicago
-7083355,Jose Rizal,Mimaropa,Philippines,PH,8.87722,117.50415,Asia/Manila
+7083355,Jose Rizal,Mimaropa,Philippines,PH,9.034,117.643,Asia/Manila
 8096217,Eastvale,California,United States,US,33.96358,-117.56418,America/Los_Angeles
 3140084,Sarpsborg,Østfold,Norway,NO,59.28391,11.10962,Europe/Oslo
 1732700,Simpang Renggam,Johor,Malaysia,MY,1.825,103.3107,Asia/Kuala_Lumpur
@@ -10639,7 +10631,6 @@ id,name,region,country,countryCode,lat,lon,tz
 32843,Ṣāleḥīeh,Tehran,Iran,IR,35.50527,51.19142,Asia/Tehran
 4889772,Des Plaines,Illinois,United States,US,42.03336,-87.8834,America/Chicago
 1250066,Beliatta,Southern Province,Sri Lanka,LK,6.0496,80.73252,Asia/Colombo
-1769612,Kampong Dungun,Perak,Malaysia,MY,3.21667,101.31667,Asia/Kuala_Lumpur
 2911271,Hameln,Lower Saxony,Germany,DE,52.10397,9.35623,Europe/Berlin
 3180423,Carrara,Tuscany,Italy,IT,44.07926,10.09789,Europe/Rome
 6963006,Taifu,Sichuan,China,CN,28.98198,105.63702,Asia/Shanghai
@@ -11068,7 +11059,7 @@ id,name,region,country,countryCode,lat,lon,tz
 400666,Rhodes,South Aegean,Greece,GR,36.43556,28.22199,Europe/Athens
 1261086,Obra,Uttar Pradesh,India,IN,24.41863,82.98797,Asia/Kolkata
 293286,Umm el Faḥm,Haifa,Israel,IL,32.51758,35.15397,Asia/Jerusalem
-8620932,Kobo,Amhara,Ethiopia,ET,10.02798,39.8528,Africa/Addis_Ababa
+332954,Kobo,Amhara,Ethiopia,ET,12.15,39.63333,Africa/Addis_Ababa
 1549660,Xuzhuang,Jiangsu,China,CN,34.29614,117.45798,Asia/Shanghai
 2841648,Sankt Augustin,North Rhine-Westphalia,Germany,DE,50.77538,7.197,Europe/Berlin
 13680013,Dương Nội,Hanoi,Vietnam,VN,20.97736,105.75383,Asia/Bangkok
@@ -11315,7 +11306,7 @@ id,name,region,country,countryCode,lat,lon,tz
 4890701,Edgewater,Illinois,United States,US,41.98337,-87.66395,America/Chicago
 1259508,Pithāpuram,Andhra Pradesh,India,IN,17.1168,82.25284,Asia/Kolkata
 109380,Al Khafjī,Eastern Province,Saudi Arabia,SA,28.43905,48.49132,Asia/Riyadh
-4502434,Jackson,New Jersey,United States,US,39.7765,-74.86238,America/New_York
+5099769,Jackson,New Jersey,United States,US,40.09808,-74.35769,America/New_York
 5356868,Highland,California,United States,US,34.12834,-117.20865,America/Los_Angeles
 1268135,Kāndi,West Bengal,India,IN,23.95946,88.04018,Asia/Kolkata
 3539560,San José de las Lajas,Mayabeque,Cuba,CU,22.96121,-82.15151,America/Havana
@@ -11655,7 +11646,7 @@ id,name,region,country,countryCode,lat,lon,tz
 6395804,Sinan,Jeollanam-do,South Korea,KR,34.8262,126.10863,Asia/Seoul
 2525628,Bagheria,Sicily,Italy,IT,38.07892,13.51237,Europe/Rome
 1253182,Vikārābād,Telangana,India,IN,17.3381,77.90441,Asia/Kolkata
-2111749,Naka,Ibaraki,Japan,JP,36.05,140.16667,Asia/Tokyo
+2111741,Naka,Ibaraki,Japan,JP,36.46934,140.47943,Asia/Tokyo
 2913761,Gummersbach,North Rhine-Westphalia,Germany,DE,51.02608,7.56473,Europe/Berlin
 3179337,Cava Dè Tirreni,Campania,Italy,IT,40.69954,14.70773,Europe/Rome
 1276832,Baruipur,West Bengal,India,IN,22.36544,88.4325,Asia/Kolkata
@@ -12045,7 +12036,7 @@ id,name,region,country,countryCode,lat,lon,tz
 3927758,Tarma,Junin,Peru,PE,-11.41899,-75.68992,America/Lima
 970341,Nkowakowa,Limpopo,South Africa,ZA,-23.88782,30.28708,Africa/Johannesburg
 1283539,Chautārā,Bagmati Province,Nepal,NP,27.7763,85.7127,Asia/Kathmandu
-1202120,Gopālganj,Dhaka Division,Bangladesh,BD,23.22348,90.06041,Asia/Dhaka
+7480616,Gopālganj,Dhaka Division,Bangladesh,BD,23.01018,89.83278,Asia/Dhaka
 2014927,Tulun,Irkutsk Oblast,Russia,RU,54.56759,100.57659,Asia/Irkutsk
 2877088,Lingen,Lower Saxony,Germany,DE,52.52269,7.32555,Europe/Berlin
 899274,Samfya,Luapula Province,Zambia,ZM,-11.36491,29.55652,Africa/Lusaka
@@ -12876,7 +12867,7 @@ id,name,region,country,countryCode,lat,lon,tz
 3172269,Nichelino,Piedmont,Italy,IT,45.00031,7.65305,Europe/Rome
 2595640,Diamniadio,Dakar,Senegal,SN,14.72051,-17.1816,Africa/Dakar
 1666596,Donggang,Taiwan,Taiwan,TW,22.46515,120.44927,Asia/Taipei
-1625908,Sungai Raya,West Kalimantan,Indonesia,ID,0.7,108.9,Asia/Pontianak
+11009865,Sungai Raya,West Kalimantan,Indonesia,ID,-0.12694,109.40389,Asia/Pontianak
 2355886,Saonré,Centre,Burkina Faso,BF,12.2751,-1.57692,Africa/Ouagadougou
 712160,Bilhorod-Dnistrovskyi,Odesa,Ukraine,UA,46.19484,30.34827,Europe/Kyiv
 286293,Sufālat Samā’il,Ad Dakhiliyah,Oman,OM,23.31667,58.01667,Asia/Muscat
@@ -12977,7 +12968,7 @@ id,name,region,country,countryCode,lat,lon,tz
 3859552,Cutral-Có,Neuquen,Argentina,AR,-38.93424,-69.23052,America/Argentina/Salta
 9972726,Valasaravakkam,Tamil Nadu,India,IN,13.04394,80.17251,Asia/Kolkata
 5380668,Palm Springs,California,United States,US,33.8303,-116.54529,America/Los_Angeles
-6318423,São Francisco de Itabapoana,Rio de Janeiro,Brazil,BR,-21.30194,-40.96139,America/Sao_Paulo
+6318423,São Francisco de Itabapoana,Rio de Janeiro,Brazil,BR,-21.47745,-41.10784,America/Sao_Paulo
 773380,Dębica,Subcarpathia,Poland,PL,50.05146,21.41141,Europe/Warsaw
 3406996,Atalaia,Alagoas,Brazil,BR,-9.50194,-36.02278,America/Maceio
 739914,Şebin Karahisar,Giresun,Turkey,TR,40.28833,38.42361,Europe/Istanbul
@@ -13184,7 +13175,7 @@ id,name,region,country,countryCode,lat,lon,tz
 3077685,Chomutov,Ústí nad Labem Region,Czechia,CZ,50.46048,13.41779,Europe/Prague
 3925075,Guajará Mirim,Rondônia,Brazil,BR,-10.78356,-65.33552,America/Porto_Velho
 1256832,Seohāra,Uttar Pradesh,India,IN,29.20904,78.58837,Asia/Kolkata
-210674,Lukula,Sankuru,Democratic Republic of the Congo,CD,-3.86881,23.88348,Africa/Lubumbashi
+2313366,Lukula,Bas-Congo,Democratic Republic of the Congo,CD,-5.39224,12.94871,Africa/Kinshasa
 1252925,Warora,Maharashtra,India,IN,20.22885,79.00277,Asia/Kolkata
 3021000,Douai,Hauts-de-France,France,FR,50.37069,3.07922,Europe/Paris
 3571971,Lucaya,Freeport,Bahamas,BS,26.53333,-78.66667,America/Nassau
@@ -13355,7 +13346,7 @@ id,name,region,country,countryCode,lat,lon,tz
 3627561,Santa Bárbara,Barinas,Venezuela,VE,7.81348,-71.17788,America/Caracas
 3461914,Guaramirim,Santa Catarina,Brazil,BR,-26.47306,-49.00278,America/Sao_Paulo
 3180172,Casalnuovo di Napoli,Campania,Italy,IT,40.90969,14.34205,Europe/Rome
-1169620,Mustafabad,Punjab,Pakistan,PK,30.89222,73.49889,Asia/Karachi
+1171826,Mustafabad,Punjab,Pakistan,PK,31.25176,74.42211,Asia/Karachi
 361495,Al ‘Ayyāţ,Giza,Egypt,EG,29.61972,31.2575,Africa/Cairo
 3894426,Coyhaique,Aysén,Chile,CL,-45.57524,-72.06619,America/Coyhaique
 1723257,Bugo,Northern Mindanao,Philippines,PH,8.50833,124.75944,Asia/Manila
@@ -13915,7 +13906,6 @@ id,name,region,country,countryCode,lat,lon,tz
 5771826,Bountiful,Utah,United States,US,40.88939,-111.88077,America/Denver
 3456102,Nova Viçosa,Bahia,Brazil,BR,-17.89194,-39.37194,America/Bahia
 1829516,Bavet,Svay Rieng,Cambodia,KH,11.06317,106.13557,Asia/Phnom_Penh
-1175082,Kamra,Punjab,Pakistan,PK,33.74698,73.51229,Asia/Karachi
 1854255,Ōkubo-naka,Osaka,Japan,JP,34.4045,135.34087,Asia/Tokyo
 1797126,Rizhuang,Shandong,China,CN,36.95083,120.38306,Asia/Shanghai
 1644360,Gebog,Central Java,Indonesia,ID,-6.735,110.8444,Asia/Jakarta
@@ -14135,7 +14125,7 @@ id,name,region,country,countryCode,lat,lon,tz
 13494082,Wong Sawang,Bangkok,Thailand,TH,13.81671,100.51587,Asia/Bangkok
 362615,Abū Ḩammād,Sharqia,Egypt,EG,30.53766,31.67875,Africa/Cairo
 2920478,Gifhorn,Lower Saxony,Germany,DE,52.47774,10.5511,Europe/Berlin
-1268403,Kālimpong,West Bengal,India,IN,27.03461,88.63084,Asia/Kolkata
+1268403,Kālimpong,West Bengal,India,IN,27.05623,88.46207,Asia/Kolkata
 1847826,Möng La,Shan State,Myanmar,MM,21.67112,100.01267,Asia/Yangon
 3390188,Rosário,Maranhão,Brazil,BR,-2.94047,-44.24898,America/Fortaleza
 1806282,Jiangping,Guangxi,China,CN,21.6,108.15,Asia/Shanghai
@@ -14351,7 +14341,7 @@ id,name,region,country,countryCode,lat,lon,tz
 2649692,Fareham,England,United Kingdom,GB,50.85162,-1.17929,Europe/London
 3175860,Gravina in Puglia,Apulia,Italy,IT,40.81748,16.41915,Europe/Rome
 1727741,Balulang,Northern Mindanao,Philippines,PH,8.44528,124.63139,Asia/Manila
-1463105,Oke Kan,Yangon,Myanmar,MM,16.85299,96.06562,Asia/Yangon
+1303172,Okkan,Yangon,Myanmar,MM,17.49982,95.85489,Asia/Yangon
 330945,Mer’āwī,Amhara,Ethiopia,ET,11.41667,37.16667,Africa/Addis_Ababa
 5001929,Midland,Michigan,United States,US,43.61558,-84.24721,America/Detroit
 1801355,Malianzhuang,Shandong,China,CN,37.07484,120.46251,Asia/Shanghai
@@ -14528,7 +14518,7 @@ id,name,region,country,countryCode,lat,lon,tz
 12648574,Taman Greenwood,Selangor,Malaysia,MY,3.23208,101.70484,Asia/Kuala_Lumpur
 2935220,Dreieich,Hesse,Germany,DE,50.01997,8.69611,Europe/Berlin
 4955190,Westfield,Massachusetts,United States,US,42.12509,-72.74954,America/New_York
-1294250,Tatkon,Sagaing Region,Myanmar,MM,24.679,95.07416,Asia/Yangon
+1294257,Tatkon,Nay Pyi Taw,Myanmar,MM,20.13178,96.19967,Asia/Yangon
 2798554,Evere,Brussels Capital,Belgium,BE,50.87441,4.39905,Europe/Brussels
 3896218,Castro,Los Lagos Region,Chile,CL,-42.4721,-73.77319,America/Santiago
 544896,Korenovsk,Krasnodar Krai,Russia,RU,45.46723,39.44923,Europe/Moscow
@@ -14681,7 +14671,6 @@ id,name,region,country,countryCode,lat,lon,tz
 1259961,Peddapalli,Telangana,India,IN,18.61357,79.37442,Asia/Kolkata
 1272674,Dhupgāri,West Bengal,India,IN,26.58904,89.00732,Asia/Kolkata
 10930089,Triprangod,Kerala,India,IN,10.84225,75.94856,Asia/Kolkata
-3985129,San Pedro,Coahuila,Mexico,MX,25.43333,-103.21667,America/Monterrey
 2885734,Königswinter,North Rhine-Westphalia,Germany,DE,50.67734,7.19245,Europe/Berlin
 7260219,University,Florida,United States,US,28.07389,-82.43902,America/New_York
 4683217,Coppell,Texas,United States,US,32.95457,-97.01501,America/Chicago
@@ -14718,7 +14707,7 @@ id,name,region,country,countryCode,lat,lon,tz
 3398112,Ipu,Ceará,Brazil,BR,-4.32222,-40.71083,America/Fortaleza
 6317207,Goianésia do Pará,Pará,Brazil,BR,-3.8425,-49.09694,America/Belem
 927834,Liwonde,Southern Region,Malawi,MW,-15.06665,35.22543,Africa/Blantyre
-2315961,Dungu,Mai-Ndombe,Democratic Republic of the Congo,CD,-3.62437,18.84943,Africa/Kinshasa
+216962,Dungu,Haut-Uele,Democratic Republic of the Congo,CD,3.61687,28.5642,Africa/Lubumbashi
 2530155,Taounate,Fes-Meknes,Morocco,MA,34.53661,-4.64009,Africa/Casablanca
 1608239,Nong Khae,Saraburi,Thailand,TH,14.34046,100.86693,Asia/Bangkok
 1702763,Malilipot,Bicol Region,Philippines,PH,13.3188,123.7385,Asia/Manila
@@ -15686,7 +15675,6 @@ id,name,region,country,countryCode,lat,lon,tz
 3448403,São Pedro,São Paulo,Brazil,BR,-22.54861,-47.91389,America/Sao_Paulo
 348548,Sīdī Barānī,Matruh,Egypt,EG,31.61166,25.92539,Africa/Cairo
 3563609,Condado,Sancti Spíritus Province,Cuba,CU,21.87596,-79.84008,America/Havana
-3428068,San Vicente,Misiones,Argentina,AR,-26.61667,-54.13333,America/Argentina/Cordoba
 10924889,Chōrōd,Kerala,India,IN,11.62773,75.59147,Asia/Kolkata
 1613409,Ban Sang,Prachin Buri,Thailand,TH,13.99551,101.22084,Asia/Bangkok
 3689162,Barrancas,La Guajira Department,Colombia,CO,10.95672,-72.79456,America/Bogota
@@ -15758,7 +15746,6 @@ id,name,region,country,countryCode,lat,lon,tz
 2634032,Whitley Bay,England,United Kingdom,GB,55.03973,-1.44713,Europe/London
 5779816,Pleasant Grove,Utah,United States,US,40.36412,-111.73854,America/Denver
 11962380,Socorro,São Paulo,Brazil,BR,-23.68528,-46.71372,America/Sao_Paulo
-2040480,Songwŏn,Chagang,North Korea,KP,40.37704,125.87867,Asia/Pyongyang
 2042704,Songwŏn-ŭp,Chagang,North Korea,KP,40.37278,126.30833,Asia/Pyongyang
 3855090,General Güemes,Salta,Argentina,AR,-24.67445,-65.0466,America/Argentina/Salta
 11237575,Mabote,Berea,Lesotho,LS,-29.27861,27.52417,Africa/Maseru
@@ -15908,7 +15895,6 @@ id,name,region,country,countryCode,lat,lon,tz
 9988213,Zhonghe,Yunnan,China,CN,25.05575,98.39993,Asia/Shanghai
 3472825,Agudos,São Paulo,Brazil,BR,-22.46917,-48.9875,America/Sao_Paulo
 1272061,Ellenabad,Haryana,India,IN,29.45282,74.66122,Asia/Kolkata
-3781636,Bosconia,Cundinamarca,Colombia,CO,4.85583,-73.98167,America/Bogota
 1152227,Mae Chan,Chiang Rai,Thailand,TH,20.14675,99.85256,Asia/Bangkok
 10214288,Wānādongri,Maharashtra,India,IN,21.0938,78.97273,Asia/Kolkata
 1260274,Parola,Maharashtra,India,IN,20.88098,75.11937,Asia/Kolkata
@@ -15961,7 +15947,6 @@ id,name,region,country,countryCode,lat,lon,tz
 161100,Boma la Ngombe,Kilimanjaro,Tanzania,TZ,-3.33333,37.15,Africa/Dar_es_Salaam
 3460068,Jarinu,São Paulo,Brazil,BR,-23.10139,-46.72833,America/Sao_Paulo
 8063456,Mandeni,KwaZulu-Natal,South Africa,ZA,-29.14691,31.41403,Africa/Johannesburg
-129664,Kahrīzak,Tehran,Iran,IR,35.3465,51.84418,Asia/Tehran
 11980175,Kahrīzak,Tehran,Iran,IR,35.51718,51.36052,Asia/Tehran
 739236,Sungurlu,Çorum,Turkey,TR,40.1675,34.37389,Europe/Istanbul
 3946818,Barranco,Lima region,Peru,PE,-12.14297,-77.01862,America/Lima
@@ -16104,7 +16089,7 @@ id,name,region,country,countryCode,lat,lon,tz
 3595248,Jacaltenango,Huehuetenango,Guatemala,GT,15.66662,-91.71177,America/Guatemala
 2289071,Fengolo,Montagnes,Ivory Coast,CI,6.78634,-7.39338,Africa/Abidjan
 11674727,Boseong,Jeollanam-do,South Korea,KR,34.77148,127.07996,Asia/Seoul
-3669188,San Pablo,Bolívar,Colombia,CO,10.05154,-75.26775,America/Bogota
+3669196,San Pablo,Bolívar,Colombia,CO,7.47754,-73.92255,America/Bogota
 4522411,Reynoldsburg,Ohio,United States,US,39.95479,-82.81212,America/New_York
 2537538,Zeghanghane,Oriental,Morocco,MA,35.15561,-3.00236,Africa/Casablanca
 1258347,Ratia,Haryana,India,IN,29.69029,75.57688,Asia/Kolkata
@@ -16991,7 +16976,6 @@ id,name,region,country,countryCode,lat,lon,tz
 2586370,Ez Zahra,Ben Arous Governorate,Tunisia,TN,36.74611,10.30833,Africa/Tunis
 6822215,Kaizu,Gifu,Japan,JP,35.20169,136.63505,Asia/Tokyo
 893549,Chipinge,Manicaland,Zimbabwe,ZW,-20.18833,32.62365,Africa/Harare
-155405,Mafinga,Iringa,Tanzania,TZ,-7.25,35.06667,Africa/Dar_es_Salaam
 2231320,Garoua,North,Cameroon,CM,9.30143,13.39771,Africa/Douala
 558066,Gul’kevichi,Krasnodar Krai,Russia,RU,45.35383,40.69465,Europe/Moscow
 281161,Al Burayj,Gaza Strip,Palestinian Territory,PS,31.43944,34.40306,Asia/Gaza
@@ -17446,7 +17430,6 @@ id,name,region,country,countryCode,lat,lon,tz
 4170174,Riviera Beach,Florida,United States,US,26.77534,-80.0581,America/New_York
 478130,Ust’-Dzheguta,Karachayevo-Cherkesiya Republic,Russia,RU,44.0834,41.9763,Europe/Moscow
 876482,Cazombo,Moxico,Angola,AO,-11.89914,22.90216,Africa/Luanda
-2241954,Cazombo,Cuanza Norte,Angola,AO,-8.73204,15.37124,Africa/Luanda
 6693230,Villa Santa Rita,Buenos Aires F.D.,Argentina,AR,-34.61082,-58.481,America/Argentina/Buenos_Aires
 62780,Fadhigaradle,Somali,Ethiopia,ET,6.17559,45.29866,Africa/Addis_Ababa
 343050,Āykel,Amhara,Ethiopia,ET,12.55,37.06667,Africa/Addis_Ababa
@@ -17803,7 +17786,6 @@ id,name,region,country,countryCode,lat,lon,tz
 318755,Çeşme,İzmir Province,Turkey,TR,38.32614,26.30574,Europe/Istanbul
 2937040,Dietzenbach,Hesse,Germany,DE,50.00976,8.77783,Europe/Berlin
 13494093,Chomphon,Bangkok,Thailand,TH,13.80354,100.5603,Asia/Bangkok
-404592,Vaḩīdīyeh,Tehran,Iran,IR,35.71445,51.47086,Asia/Tehran
 8420881,Vaḩīdīyeh,Tehran,Iran,IR,35.60709,51.03457,Asia/Tehran
 3080231,Zgorzelec,Lower Silesia,Poland,PL,51.14942,15.00835,Europe/Warsaw
 5212870,Somerton,Pennsylvania,United States,US,40.12344,-75.01489,America/New_York
@@ -18263,7 +18245,6 @@ id,name,region,country,countryCode,lat,lon,tz
 1882402,Kangkar,,Singapore,SG,1.37611,103.90167,Asia/Singapore
 2975446,Schiltigheim,Grand Est,France,FR,48.60749,7.74931,Europe/Paris
 1648082,Boyolangu,East Java,Indonesia,ID,-8.1181,111.8935,Asia/Jakarta
-3059435,Komárno,Nitra Region,Slovakia,SK,48.11667,18.31667,Europe/Bratislava
 3059436,Komárno,Nitra Region,Slovakia,SK,47.76356,18.12263,Europe/Bratislava
 2656867,Aston,England,United Kingdom,GB,52.5,-1.88333,Europe/London
 1024701,Macia,Gaza Province,Mozambique,MZ,-25.02694,33.09889,Africa/Maputo
@@ -18292,7 +18273,7 @@ id,name,region,country,countryCode,lat,lon,tz
 5814916,Walla Walla,Washington,United States,US,46.06458,-118.34302,America/Los_Angeles
 2812636,Weil am Rhein,Baden-Wurttemberg,Germany,DE,47.59331,7.62082,Europe/Berlin
 1692184,Quiapo,National Capital Region,Philippines,PH,14.6,120.9833,Asia/Manila
-3388991,São Bento,Paraíba,Brazil,BR,-6.28333,-37.75,America/Fortaleza
+3388988,São Bento,Paraíba,Brazil,BR,-6.48611,-37.45056,America/Fortaleza
 1549750,Huzhai,Jiangsu,China,CN,34.66944,117.00833,Asia/Shanghai
 3191429,Ruma,Vojvodina,Serbia,RS,45.00806,19.82222,Europe/Belgrade
 2697720,Landskrona,Skåne,Sweden,SE,55.8708,12.83016,Europe/Stockholm
@@ -18560,7 +18541,7 @@ id,name,region,country,countryCode,lat,lon,tz
 916668,Isoka,Muchinga,Zambia,ZM,-10.16062,32.63353,Africa/Lusaka
 2850954,Radolfzell,Baden-Wurttemberg,Germany,DE,47.74194,8.97098,Europe/Berlin
 1179423,Dursh Khela,Khyber Pakhtunkhwa,Pakistan,PK,35.00028,72.45217,Asia/Karachi
-3665951,Villanueva,Casanare Department,Colombia,CO,5.28333,-71.96667,America/Bogota
+3770044,Villanueva,Casanare Department,Colombia,CO,4.61208,-72.92761,America/Bogota
 11679803,Kottaikuppam,Tamil Nadu,India,IN,11.96126,79.83923,Asia/Kolkata
 3049885,Kiskunfélegyháza,Bács-Kiskun,Hungary,HU,46.71213,19.84458,Europe/Budapest
 6822203,Katagami,Akita,Japan,JP,39.87869,139.99767,Asia/Tokyo
@@ -18891,7 +18872,7 @@ id,name,region,country,countryCode,lat,lon,tz
 3020810,Dreux,Centre-Val de Loire,France,FR,48.73649,1.36566,Europe/Paris
 4894861,Gurnee,Illinois,United States,US,42.3703,-87.90202,America/Chicago
 2277301,Foya Kamara,Lofa County,Liberia,LR,8.36028,-10.20639,Africa/Monrovia
-1696683,Pagaluñgan,Autonomous Region in Muslim Mindanao,Philippines,PH,7.14167,124.38056,Asia/Manila
+1696684,Pagalungan,Autonomous Region in Muslim Mindanao,Philippines,PH,7.05667,124.70083,Asia/Manila
 2941405,Burgdorf,Lower Saxony,Germany,DE,52.44628,10.0064,Europe/Berlin
 3168222,San Giuliano Milanese,Lombardy,Italy,IT,45.39402,9.29109,Europe/Rome
 3453240,Pompéu,Minas Gerais,Brazil,BR,-19.22444,-44.93528,America/Sao_Paulo
@@ -18956,7 +18937,7 @@ id,name,region,country,countryCode,lat,lon,tz
 6822225,Yaese,Okinawa,Japan,JP,26.12733,127.7432,Asia/Tokyo
 5100619,Long Branch,New Jersey,United States,US,40.30428,-73.99236,America/New_York
 6822206,Hirakawa,Aomori,Japan,JP,40.58728,140.57107,Asia/Tokyo
-2431907,Goré,Logone Oriental,Chad,TD,8.65,16.51667,Africa/Ndjamena
+2431909,Goré,Logone Oriental,Chad,TD,7.9156,16.633,Africa/Ndjamena
 6822205,Tsugaru,Aomori,Japan,JP,40.80357,140.40299,Asia/Tokyo
 2228964,Magba,West,Cameroon,CM,5.95,11.21667,Africa/Douala
 2032533,Bayanhongor,Bayankhongor,Mongolia,MN,46.19444,100.71806,Asia/Ulaanbaatar
@@ -19166,7 +19147,6 @@ id,name,region,country,countryCode,lat,lon,tz
 548278,Kirzhach,Vladimir Oblast,Russia,RU,56.15273,38.85509,Europe/Moscow
 3653015,Playas,Guayas,Ecuador,EC,-2.63199,-80.38808,America/Guayaquil
 4839497,Newington,Connecticut,United States,US,41.69788,-72.72371,America/New_York
-3445307,Vera Cruz,Bahia,Brazil,BR,-12.63333,-41.03333,America/Bahia
 2637265,Spalding,England,United Kingdom,GB,52.78709,-0.15141,Europe/London
 3059101,Levice,Nitra Region,Slovakia,SK,48.21563,18.60705,Europe/Bratislava
 693796,Synelnykove,Dnipropetrovsk,Ukraine,UA,48.32362,35.52612,Europe/Kyiv
@@ -20135,7 +20115,7 @@ id,name,region,country,countryCode,lat,lon,tz
 6822124,Oyabe,Toyama,Japan,JP,36.66667,136.85,Asia/Tokyo
 3025892,Chaumont,Grand Est,France,FR,48.11121,5.14134,Europe/Paris
 1234393,Mullaittivu,Northern Province,Sri Lanka,LK,9.268,80.815,Asia/Colombo
-1731959,Agoo,Ilocos,Philippines,PH,16.08333,120.1,Asia/Manila
+1731958,Agoo,Ilocos,Philippines,PH,16.3228,120.3666,Asia/Manila
 1854665,Ogawamachi,Saitama,Japan,JP,36.05342,139.26612,Asia/Tokyo
 133972,Germī,Ardabil Province,Iran,IR,39.0215,48.0801,Asia/Tehran
 5117663,Fort Hamilton,New York,United States,US,40.61872,-74.0332,America/New_York
@@ -20708,7 +20688,7 @@ id,name,region,country,countryCode,lat,lon,tz
 1504769,Kamyshlov,Sverdlovsk Oblast,Russia,RU,56.84659,62.71211,Asia/Yekaterinburg
 1549651,Yitang,Jiangsu,China,CN,34.25833,117.88889,Asia/Shanghai
 12277237,Yinqiao Zhen,Yunnan,China,CN,25.75429,100.12346,Asia/Shanghai
-1688017,Santa Maria,Ilocos,Philippines,PH,16.9518,120.4445,Asia/Manila
+1688016,Santa Maria,Ilocos,Philippines,PH,17.3665,120.4808,Asia/Manila
 2968653,Villemomble,Île-de-France,France,FR,48.88333,2.5,Europe/Paris
 1805419,Jinqiao,Shanghai,China,CN,31.27092,121.59331,Asia/Shanghai
 2654724,Brierley Hill,England,United Kingdom,GB,52.48173,-2.12139,Europe/London
@@ -21017,7 +20997,6 @@ id,name,region,country,countryCode,lat,lon,tz
 554397,Kalach-na-Donu,Volgograd Oblast,Russia,RU,48.69099,43.52638,Europe/Volgograd
 682729,Caransebeş,Caraș-Severin County,Romania,RO,45.41667,22.21667,Europe/Bucharest
 1152194,Mae Sai,Chiang Rai,Thailand,TH,20.43353,99.87617,Asia/Bangkok
-3111807,Ribeira,Galicia,Spain,ES,42.73809,-8.44106,Europe/Madrid
 6691072,Altstadt Sud,North Rhine-Westphalia,Germany,DE,50.93331,6.95954,Europe/Berlin
 6111962,Port Moody,British Columbia,Canada,CA,49.28124,-122.82457,America/Vancouver
 2258604,Bouansa,Bouenza,Republic of the Congo,CG,-4.21861,13.76167,Africa/Brazzaville
@@ -21216,7 +21195,7 @@ id,name,region,country,countryCode,lat,lon,tz
 10865202,Minami-ōi,Tokyo,Japan,JP,35.59283,139.73367,Asia/Tokyo
 2473913,Akouda,Sousse Governorate,Tunisia,TN,35.8691,10.5653,Africa/Tunis
 3394745,Mocajuba,Pará,Brazil,BR,-2.58417,-49.50722,America/Belem
-2393287,Kouandé,Atlantique,Benin,BJ,6.4,2.06667,Africa/Porto-Novo
+2365800,Kouandé,Atakora,Benin,BJ,10.34168,1.68924,Africa/Porto-Novo
 1265613,Kundarkhi,Uttar Pradesh,India,IN,28.68304,78.78559,Asia/Kolkata
 5120987,Holbrook,New York,United States,US,40.81232,-73.07844,America/New_York
 1759378,Kubang Semang,Penang,Malaysia,MY,5.40375,100.45745,Asia/Kuala_Lumpur
@@ -21288,7 +21267,6 @@ id,name,region,country,countryCode,lat,lon,tz
 3980174,Villagrán,Guanajuato,Mexico,MX,20.51364,-100.99636,America/Mexico_City
 1215694,Zomin Shaharchasi,Jizzakh Region,Uzbekistan,UZ,39.96056,68.39583,Asia/Samarkand
 1633442,Paciran,East Java,Indonesia,ID,-6.87666,112.37606,Asia/Jakarta
-608362,Shalkar,Atyrau Oblisi,Kazakhstan,KZ,48.03333,48.9,Asia/Atyrau
 237379,Ndélé,Bamingui-Bangoran,Central African Republic,CF,8.41091,20.64728,Africa/Bangui
 2429296,Laï,Tandjilé,Chad,TD,9.3972,16.30066,Africa/Ndjamena
 1511309,Asino,Tomsk Oblast,Russia,RU,56.99918,86.15518,Asia/Tomsk
@@ -21519,14 +21497,13 @@ id,name,region,country,countryCode,lat,lon,tz
 11611643,Arida,Wakayama,Japan,JP,34.08089,135.11905,Asia/Tokyo
 3625696,Urachiche,Yaracuy,Venezuela,VE,10.15847,-69.00782,America/Caracas
 2453927,Mahina,Kayes,Mali,ML,13.9044,-10.0986,Africa/Bamako
-1269761,Indāpur,Maharashtra,India,IN,18.3,73.25,Asia/Kolkata
 13353541,Varappuzha,Kerala,India,IN,10.07589,76.27152,Asia/Kolkata
 5177358,Wooster,Ohio,United States,US,40.80517,-81.93646,America/New_York
 3181125,Camaiore,Tuscany,Italy,IT,43.94265,10.29754,Europe/Rome
 1150246,Tha Muang,Kanchanaburi,Thailand,TH,13.96118,99.64122,Asia/Bangkok
 3433901,Fontana,Chaco,Argentina,AR,-27.42039,-59.03731,America/Argentina/Cordoba
 3398902,Goianinha,Rio Grande do Norte,Brazil,BR,-6.26617,-35.20969,America/Fortaleza
-1689549,San Jose,Caraga,Philippines,PH,10.18,125.56833,Asia/Manila
+1689549,San Jose,Caraga,Philippines,PH,10.00944,125.57301,Asia/Manila
 2959686,Achern,Baden-Wurttemberg,Germany,DE,48.63115,8.07607,Europe/Berlin
 8725037,Quảng Phú,Dak Lak,Vietnam,VN,12.81965,108.07738,Asia/Ho_Chi_Minh
 1320155,Katha,Sagaing Region,Myanmar,MM,24.17541,96.34144,Asia/Yangon
@@ -21553,7 +21530,7 @@ id,name,region,country,countryCode,lat,lon,tz
 1175296,Kalat,Balochistan,Pakistan,PK,29.02663,66.59361,Asia/Karachi
 3574194,Marabella,San Fernando,Trinidad and Tobago,TT,10.30618,-61.44671,America/Port_of_Spain
 890516,Gwanda,Matabeleland South Province,Zimbabwe,ZW,-20.93622,29.00698,Africa/Harare
-3678405,La Mesa,Cundinamarca,Colombia,CO,5.26667,-73.91667,America/Bogota
+9408360,La Mesa,Cundinamarca,Colombia,CO,4.63026,-74.46329,America/Bogota
 11253678,Māmidālapādu,Andhra Pradesh,India,IN,15.85409,78.01481,Asia/Kolkata
 1267772,Karhal,Uttar Pradesh,India,IN,27.00089,78.93935,Asia/Kolkata
 3465541,Coração de Maria,Bahia,Brazil,BR,-12.23333,-38.75,America/Bahia
@@ -21603,7 +21580,7 @@ id,name,region,country,countryCode,lat,lon,tz
 8224699,Kottur,Tamil Nadu,India,IN,10.53646,76.98034,Asia/Kolkata
 1150921,Ron Phibun,Nakhon Si Thammarat,Thailand,TH,8.17911,99.85425,Asia/Bangkok
 3452233,Propriá,Sergipe,Brazil,BR,-10.21111,-36.84028,America/Maceio
-2129324,Makubetsu,Hokkaido,Japan,JP,45.37139,141.82111,Asia/Tokyo
+7429544,Makubetsu,Hokkaido,Japan,JP,42.90853,143.35606,Asia/Tokyo
 1528091,Kara Suu,Osh Region,Kyrgyzstan,KG,40.7046,72.86666,Asia/Bishkek
 3701917,Río Abajo,Panamá,Panama,PA,9.02397,-79.49361,America/Panama
 2500904,Dar Chioukh,Djelfa,Algeria,DZ,34.89638,3.48543,Africa/Algiers
@@ -22554,7 +22531,6 @@ id,name,region,country,countryCode,lat,lon,tz
 2508297,Aïn Arnat,Sétif,Algeria,DZ,36.18683,5.31347,Africa/Algiers
 5356451,Hercules,California,United States,US,38.01714,-122.28858,America/Los_Angeles
 3681596,Guamal,Magdalena Department,Colombia,CO,9.14334,-74.22384,America/Bogota
-1054035,Vohibinany,Atsinanana,Madagascar,MG,-17.35,49.03333,Indian/Antananarivo
 8858099,Emiliano Zapata,México,Mexico,MX,19.34361,-98.97472,America/Mexico_City
 1538378,Panjim,Xinjiang,China,CN,44.00754,81.4247,Asia/Urumqi
 1278507,Anūpshahr,Uttar Pradesh,India,IN,28.35748,78.26914,Asia/Kolkata
@@ -22562,7 +22538,7 @@ id,name,region,country,countryCode,lat,lon,tz
 5351428,Galt,California,United States,US,38.25464,-121.29995,America/Los_Angeles
 1269446,Jalālābad,Uttar Pradesh,India,IN,29.61853,77.43908,Asia/Kolkata
 933018,Thamaga,Kweneng,Botswana,BW,-24.67014,25.53975,Africa/Gaborone
-345902,Abala,Tigray,Ethiopia,ET,14.23333,37,Africa/Addis_Ababa
+328649,Abala,Āfar,Ethiopia,ET,13.35531,39.75478,Africa/Addis_Ababa
 714419,Újszeged,,Hungary,HU,46.24754,20.16571,Europe/Budapest
 3692895,Requena,Loreto,Peru,PE,-5.06083,-73.85028,America/Lima
 3930835,Quillabamba,Cuzco Department,Peru,PE,-12.86334,-72.69306,America/Lima
@@ -23489,7 +23465,6 @@ id,name,region,country,countryCode,lat,lon,tz
 1853193,Sakai,Ibaraki,Japan,JP,36.1,139.8,Asia/Tokyo
 5134203,Rockville Centre,New York,United States,US,40.65871,-73.64124,America/New_York
 2361946,Boulsa,Centre-Nord,Burkina Faso,BF,12.66664,-0.57469,Africa/Ouagadougou
-3463762,Estrela,Rio Grande do Sul,Brazil,BR,-28.06111,-50.93833,America/Sao_Paulo
 334700,Hīrna,Oromiya,Ethiopia,ET,9.21667,41.1,Africa/Addis_Ababa
 1733376,Kuala Penyu,Sabah,Malaysia,MY,5.5714,115.5984,Asia/Kuching
 233886,Buwenge,Eastern Region,Uganda,UG,0.64996,33.17128,Africa/Kampala
@@ -23974,7 +23949,7 @@ id,name,region,country,countryCode,lat,lon,tz
 4015022,Castaños,Coahuila,Mexico,MX,26.78932,-101.43211,America/Monterrey
 4932957,Chestnut Hill,Massachusetts,United States,US,42.33065,-71.16616,America/New_York
 1277535,Balod,Chhattisgarh,India,IN,20.73081,81.20578,Asia/Kolkata
-2264428,Porto de Mós,Faro,Portugal,PT,37.08534,-8.68366,Europe/Lisbon
+2264427,Porto de Mós,Leiria,Portugal,PT,39.60191,-8.81839,Europe/Lisbon
 3085807,Skawina,Lesser Poland,Poland,PL,49.97524,19.82869,Europe/Warsaw
 3460774,Itaocara,Rio de Janeiro,Brazil,BR,-21.66917,-42.07611,America/Sao_Paulo
 4745272,Baileys Crossroads,Virginia,United States,US,38.85039,-77.1297,America/New_York
@@ -24556,7 +24531,7 @@ id,name,region,country,countryCode,lat,lon,tz
 2857185,Opladen,North Rhine-Westphalia,Germany,DE,51.06863,7.00387,Europe/Berlin
 2866650,Neheim,North Rhine-Westphalia,Germany,DE,51.45047,7.97026,Europe/Berlin
 335425,El Bahay,Somali,Ethiopia,ET,6.34656,45.47811,Africa/Addis_Ababa
-343562,Arerti,Āfar,Ethiopia,ET,13.95,40.66667,Africa/Addis_Ababa
+343561,Arerti,Amhara,Ethiopia,ET,8.93333,39.41667,Africa/Addis_Ababa
 343759,Ara Ali,Oromiya,Ethiopia,ET,5.96667,41.03333,Africa/Addis_Ababa
 2639586,Rawtenstall,England,United Kingdom,GB,53.70076,-2.28442,Europe/London
 98822,‘Aqrah,Nineveh,Iraq,IQ,36.76038,43.89428,Asia/Baghdad
@@ -25114,7 +25089,6 @@ id,name,region,country,countryCode,lat,lon,tz
 3027950,Cenon,New Aquitaine,France,FR,44.85614,-0.53355,Europe/Paris
 3889322,Freire,Araucania,Chile,CL,-38.95252,-72.62653,America/Santiago
 1273246,Deogarh,Odisha,India,IN,21.53827,84.73337,Asia/Kolkata
-3456483,Muritiba,Bahia,Brazil,BR,-12.91667,-39.25,America/Bahia
 199284,Chuka,Tharaka - Nithi,Kenya,KE,-0.33316,37.64587,Africa/Nairobi
 4305504,Radcliff,Kentucky,United States,US,37.84035,-85.94913,America/New_York
 2394914,Boukoumbé,Atakora,Benin,BJ,10.17711,1.10621,Africa/Porto-Novo
@@ -26278,7 +26252,7 @@ id,name,region,country,countryCode,lat,lon,tz
 3521051,Puente de Ixtla,Morelos,Mexico,MX,18.61472,-99.31806,America/Mexico_City
 2639325,Ripley,England,United Kingdom,GB,53.03333,-1.4,Europe/London
 2783274,Zemst,Flanders,Belgium,BE,50.98318,4.46079,Europe/Brussels
-6316346,Alto Alegre,Roraima,Brazil,BR,2.89583,-61.4975,America/Boa_Vista
+6316346,Alto Alegre,Roraima,Brazil,BR,2.98948,-61.30895,America/Boa_Vista
 13512416,Townline,British Columbia,Canada,CA,49.06206,-122.36008,America/Vancouver
 3176605,Francavilla al Mare,Abruzzo,Italy,IT,42.42158,14.28217,Europe/Rome
 159045,Isaka,Shinyanga,Tanzania,TZ,-3.9,32.93333,Africa/Dar_es_Salaam
@@ -26409,7 +26383,7 @@ id,name,region,country,countryCode,lat,lon,tz
 4752229,Chester,Virginia,United States,US,37.35682,-77.44165,America/New_York
 733579,Aytos,Burgas,Bulgaria,BG,42.70322,27.25464,Europe/Sofia
 3448200,São Simão,Goiás,Brazil,BR,-18.99111,-50.54361,America/Sao_Paulo
-2565524,Mindouli,Likouala,Republic of the Congo,CG,3.10278,18.51111,Africa/Brazzaville
+2257174,Mindouli,Pool,Republic of the Congo,CG,-4.27472,14.3575,Africa/Brazzaville
 4400648,Nixa,Missouri,United States,US,37.04339,-93.29435,America/Chicago
 1270674,Gunnaur,Uttar Pradesh,India,IN,28.23995,78.43994,Asia/Kolkata
 4620131,East Ridge,Tennessee,United States,US,35.01424,-85.2519,America/New_York
@@ -27035,7 +27009,7 @@ id,name,region,country,countryCode,lat,lon,tz
 3689206,Barbosa,Santander Department,Colombia,CO,5.93168,-73.61507,America/Bogota
 2414170,Yende Millimou,Faranah,Guinea,GN,8.88722,-10.17222,Africa/Conakry
 10347914,Bāda,Rajasthan,India,IN,26.06479,75.02155,Asia/Kolkata
-10347952,Sarwar,Rajasthan,India,IN,26.24252,75.12875,Asia/Kolkata
+12685430,Sarwar,Rajasthan,India,IN,26.07024,75.04006,Asia/Kolkata
 4143637,Middletown,Delaware,United States,US,39.44956,-75.71632,America/New_York
 684612,Blaj,Alba County,Romania,RO,46.17508,23.91578,Europe/Bucharest
 3074149,Jindřichův Hradec,South Bohemian Region,Czechia,CZ,49.14404,15.00301,Europe/Prague
@@ -27165,7 +27139,7 @@ id,name,region,country,countryCode,lat,lon,tz
 2537610,Sebt Gzoula,Marrakesh-Safi,Morocco,MA,32.10779,-9.08366,Africa/Casablanca
 5166184,Parma Heights,Ohio,United States,US,41.39005,-81.75958,America/New_York
 5363859,La Cañada Flintridge,California,United States,US,34.19917,-118.18785,America/Los_Angeles
-1715812,Danao,Central Visayas,Philippines,PH,9.55421,123.75648,Asia/Manila
+1715807,Danao,Central Visayas,Philippines,PH,9.945,124.2233,Asia/Manila
 1849594,Tsuruda,Kagoshima,Japan,JP,31.95,130.48333,Asia/Tokyo
 3084415,Strzelce Opolskie,Opole Voivodeship,Poland,PL,50.5107,18.30056,Europe/Warsaw
 154566,Matui,Tanga,Tanzania,TZ,-4.8,38.25,Africa/Dar_es_Salaam
@@ -27198,7 +27172,7 @@ id,name,region,country,countryCode,lat,lon,tz
 2817105,Vlotho,North Rhine-Westphalia,Germany,DE,52.1653,8.85996,Europe/Berlin
 3401564,Quiterianópolis,Ceará,Brazil,BR,-5.84426,-40.70195,America/Fortaleza
 2959441,Adlershof,State of Berlin,Germany,DE,52.43548,13.54825,Europe/Berlin
-3614975,Azacualpa,Santa Bárbara Department,Honduras,HN,14.71218,-88.0901,America/Tegucigalpa
+3614970,Azacualpa,Santa Bárbara Department,Honduras,HN,15.34364,-88.55226,America/Tegucigalpa
 3651694,San Lorenzo de Esmeraldas,Esmeraldas,Ecuador,EC,1.28626,-78.83514,America/Guayaquil
 2803723,Zülpich,North Rhine-Westphalia,Germany,DE,50.69447,6.65414,Europe/Berlin
 3556351,Jaruco,Mayabeque,Cuba,CU,23.044,-82.00919,America/Havana
@@ -27792,7 +27766,7 @@ id,name,region,country,countryCode,lat,lon,tz
 3447556,Simonésia,Minas Gerais,Brazil,BR,-20.12389,-42.00139,America/Sao_Paulo
 3123608,Campamento,Madrid,Spain,ES,40.38644,-3.79818,Europe/Madrid
 1256857,Sendamangalam,Tamil Nadu,India,IN,11.28111,78.23416,Asia/Kolkata
-1683818,Talitay,Autonomous Region in Muslim Mindanao,Philippines,PH,7.03333,124.7,Asia/Manila
+1683819,Talitay,Autonomous Region in Muslim Mindanao,Philippines,PH,7.04056,124.36639,Asia/Manila
 2968771,Villefontaine,Rhône-Alpes,France,FR,45.61278,5.15058,Europe/Paris
 4558510,Hartranft,Pennsylvania,United States,US,39.98483,-75.14712,America/New_York
 2893544,Kaltenkirchen,Schleswig-Holstein,Germany,DE,53.83244,9.96042,Europe/Berlin
@@ -28255,7 +28229,6 @@ id,name,region,country,countryCode,lat,lon,tz
 10315178,Sansheng,Chongqing,China,CN,29.89256,106.6265,Asia/Shanghai
 659169,Hamina,Kymenlaakso,Finland,FI,60.56974,27.19794,Europe/Helsinki
 11664417,Tiruppālai,Tamil Nadu,India,IN,9.97792,78.13294,Asia/Kolkata
-3447473,Sobradinho,Bahia,Brazil,BR,-12.83333,-39.1,America/Bahia
 8220924,Welgelegen,Paramaribo District,Suriname,SR,5.84213,-55.21863,America/Paramaribo
 4460943,Clayton,North Carolina,United States,US,35.65071,-78.45639,America/New_York
 5221341,Central Falls,Rhode Island,United States,US,41.89066,-71.39228,America/New_York
@@ -28289,7 +28262,6 @@ id,name,region,country,countryCode,lat,lon,tz
 3678097,La Plata,Huila Department,Colombia,CO,2.39341,-75.89232,America/Bogota
 3451263,Rio Bananal,Espírito Santo,Brazil,BR,-19.265,-40.33333,America/Sao_Paulo
 1265208,Laksar,Uttarakhand,India,IN,29.7587,78.04148,Asia/Kolkata
-110059,Al ‘Aqīq,Al Bahah Region,Saudi Arabia,SA,20.65,41.41667,Asia/Riyadh
 110060,Al ‘Aqīq,Al Bahah Region,Saudi Arabia,SA,20.27358,41.66434,Asia/Riyadh
 5383187,Pinole,California,United States,US,38.00437,-122.29886,America/Los_Angeles
 1808541,Helin,Chongqing,China,CN,30.58123,107.68064,Asia/Shanghai
@@ -28649,7 +28621,7 @@ id,name,region,country,countryCode,lat,lon,tz
 5173572,Sylvania,Ohio,United States,US,41.71894,-83.71299,America/New_York
 8637813,Nghèn,Hà Tĩnh Province,Vietnam,VN,18.45119,105.77969,Asia/Bangkok
 1904072,Baoxing,Chongqing,China,CN,29.62173,105.69265,Asia/Shanghai
-2736521,Pedroso,Porto,Portugal,PT,41.41103,-8.74897,Europe/Lisbon
+2736522,Pedroso,Porto,Portugal,PT,41.0639,-8.55868,Europe/Lisbon
 9903980,Mengman,Yunnan,China,CN,22.32157,100.88785,Asia/Shanghai
 5311433,Rio Rico,Arizona,United States,US,31.47148,-110.97648,America/Phoenix
 8398672,Sanxi,Chongqing,China,CN,31.13202,110.09403,Asia/Shanghai
@@ -28877,7 +28849,7 @@ id,name,region,country,countryCode,lat,lon,tz
 3387727,Serrita,Pernambuco,Brazil,BR,-7.93333,-39.29583,America/Recife
 12319241,Saint-Roch,Provence-Alpes-Côte d'Azur,France,FR,43.71486,7.29195,Europe/Paris
 7261029,Casa de Oro-Mount Helix,California,United States,US,32.76397,-116.96877,America/Los_Angeles
-3770955,Villa Rica,Cauca Department,Colombia,CO,2.5142,-76.84939,America/Bogota
+3665911,Villa Rica,Cauca Department,Colombia,CO,3.17484,-76.46197,America/Bogota
 609924,Embi,Aktobe,Kazakhstan,KZ,48.82981,58.15042,Asia/Aqtobe
 11184592,Paranda,Maharashtra,India,IN,18.26321,75.46316,Asia/Kolkata
 3834971,Sunchales,Santa Fe,Argentina,AR,-30.94478,-61.5597,America/Argentina/Cordoba
@@ -29670,7 +29642,7 @@ id,name,region,country,countryCode,lat,lon,tz
 8199699,Singampunari,Tamil Nadu,India,IN,10.1862,78.415,Asia/Kolkata
 2761164,Wilten,Tyrol,Austria,AT,47.25829,11.38808,Europe/Vienna
 11185885,Moonak,Punjab,India,IN,29.82529,75.89055,Asia/Kolkata
-13353510,Palayad,Kerala,India,IN,11.55051,75.62887,Asia/Kolkata
+10910214,Palayad,Kerala,India,IN,11.7796,75.47667,Asia/Kolkata
 1023332,Alice,Eastern Cape,South Africa,ZA,-32.78749,26.8344,Africa/Johannesburg
 695965,Pyatykhatky,Dnipropetrovsk,Ukraine,UA,48.40821,33.70919,Europe/Kyiv
 2823368,Tettnang,Baden-Wurttemberg,Germany,DE,47.66857,9.59132,Europe/Berlin
@@ -30093,7 +30065,6 @@ id,name,region,country,countryCode,lat,lon,tz
 2981839,Saint-Amand-les-Eaux,Hauts-de-France,France,FR,50.44718,3.43076,Europe/Paris
 627908,Hlybokaye,Vitebsk,Belarus,BY,55.13933,27.69143,Europe/Minsk
 3108165,Teo,Galicia,Spain,ES,42.795,-8.548,Europe/Madrid
-3556077,Jobabo,Holguín Province,Cuba,CU,20.96917,-76.29944,America/Havana
 116326,Seyah Cheshmeh,West Azerbaijan,Iran,IR,39.06508,44.38416,Asia/Tehran
 4243899,Marion,Illinois,United States,US,37.73061,-88.93313,America/Chicago
 2744904,Weesp,North Holland,The Netherlands,NL,52.3075,5.04167,Europe/Amsterdam
@@ -30299,7 +30270,6 @@ id,name,region,country,countryCode,lat,lon,tz
 2911384,Halver,North Rhine-Westphalia,Germany,DE,51.18612,7.49817,Europe/Berlin
 6691927,Ferndown,England,United Kingdom,GB,50.80743,-1.89975,Europe/London
 3615028,Atima,Santa Bárbara Department,Honduras,HN,14.93253,-88.48965,America/Tegucigalpa
-3400617,Estreito,Maranhão,Brazil,BR,-5.78333,-43.25,America/Fortaleza
 1818654,Tai Shui Hang,Sha Tin,Hong Kong,HK,22.40631,114.22385,Asia/Hong_Kong
 2516542,Huercal-Overa,Andalusia,Spain,ES,37.38918,-1.943,Europe/Madrid
 1277515,Bālugān,Odisha,India,IN,19.73333,85.21667,Asia/Kolkata
@@ -33997,7 +33967,6 @@ id,name,region,country,countryCode,lat,lon,tz
 5512827,Spanish Springs,Nevada,United States,US,39.64908,-119.70741,America/Los_Angeles
 12808655,Porte Saint-Denis,Île-de-France,France,FR,48.87363,2.35197,Europe/Paris
 11655763,Ālūr,Tamil Nadu,India,IN,8.19311,77.36428,Asia/Kolkata
-3403941,Cajueiro,Alagoas,Brazil,BR,-9.70926,-36.44785,America/Maceio
 9881926,Eppan,Trentino-Alto Adige,Italy,IT,46.45853,11.25695,Europe/Rome
 12070060,Vicaria,Campania,Italy,IT,40.86151,14.27328,Europe/Rome
 3676934,La Unión,Nariño,Colombia,CO,1.6045,-77.13152,America/Bogota

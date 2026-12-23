@@ -32,8 +32,8 @@ class QuranTransliterationCitiesTest {
             assertEquals(expected, QuranTransliteration.inMalaysia(picked, "Europe/London"), "${row.name} (${row.id})")
             if (expected) malaysian++
         }
-        // 303 rows in Asia/Kuala_Lumpur and 52 in Asia/Kuching when this was written.
-        assertEquals(355, malaysian)
+        // 302 rows in Asia/Kuala_Lumpur and 52 in Asia/Kuching on 23 December 2026.
+        assertEquals(354, malaysian)
     }
 
     @Test

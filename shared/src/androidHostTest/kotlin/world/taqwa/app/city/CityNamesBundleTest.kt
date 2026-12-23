@@ -988,8 +988,8 @@ class CityNamesBundleTest {
         /** Pakistan's rows with no Urdu name, each for its reason. */
         val PAKISTAN_IN_ENGLISH = setOf(
             1166547, // the smaller Sahiwal in Punjab, which the city would be mistaken for
-            // A second row under the name of a town that has it: Malakwal, Kamra, Khairpur.
-            6457378, 1175082, 1174357,
+            // A second row under the name of a town that has it: Malakwal, Khairpur.
+            6457378, 1174357,
             // Part of a city, a village or a hamlet, with no Urdu spelling to go by.
             1172993, 1106880, 1177064, 7046010, 1181887, 1175098, 1385128,
             7101024, // Dayal, 4 km from Dadyal (ڈڈیال) in Azad Kashmir: perhaps that town misspelt, but GeoNames has it apart
@@ -1288,7 +1288,6 @@ class CityNamesBundleTest {
                 1854667 to 1854665, // Ogawa and Ogawamachi, Saitama
                 1269573 to 1269574, // Jagdīspur and Jagdīshpur, Uttar Pradesh
                 1854665 to 2111514, // Ogawamachi and Ogawa, Tochigi
-                608359 to 608362, // Shalqar and Shalkar, Atyrau Oblisi
                 1273191 to 10705043, // Deori Khās and Deori, Chhattisgarh
             ),
             "tr" to setOf(

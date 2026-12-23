@@ -99,10 +99,9 @@ class CityUnitsTest {
         val outside = cities.filter { c ->
             Registry.resolve(Place(c[5].toDouble(), c[6].toDouble(), c[7], c[4])).unitId == null
         }.map { it[0] }.toSet()
-        // GeoNames ids: Turubah, King Khalid Military City, Al Mashʿilīyah and one of the two Al ʿAqīq (no KACST place
-        // within a minute's reach), and Shalkar in the Atyrau region (QMDB's nearest place 16 km off, another village).
-        assertEquals(setOf("393275", "8449855", "12513572", "110059", "608362"), outside)
-        assertEquals(98 + 84, cities.size, "the app's Saudi and Kazakh cities")
+        // GeoNames ids: Turubah, King Khalid Military City and Al Mashʿilīyah (no KACST place within a minute's reach).
+        assertEquals(setOf("393275", "8449855", "12513572"), outside)
+        assertEquals(97 + 83, cities.size, "the app's Saudi and Kazakh cities")
         // Tayma takes KACST's own Tayma table, which KACST's list computes a degree north of the town.
         val tayma = Registry.resolve(Place(27.62233, 38.53882, "Asia/Riyadh", "SA"))
         assertEquals("tayma", tayma.unitId)

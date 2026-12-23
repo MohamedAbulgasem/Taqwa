@@ -471,7 +471,7 @@ object JakimZoneCities {
      * The Malaysian cities of the app's list under no zone, by id: a district border runs through the town or beside
      * it (Cheras, Bandar Saujana Utama, Kampong Sidam, Siburan), the zone list names its district or sub-district
      * under no zone (Bandar Tun Razak, in Rompin outside PHG07's three mukims; Beluru, Tebedu, Selangau, Pakan), or
-     * the city list's own region and point disagree (Kampong Dungun, Padang Besar).
+     * the city list's own region and point disagree (Padang Besar).
      */
-    val unattached: Set<Int> = setOf(1777077, 13118224, 1764375, 1769612, 1737936, 1734506, 1734537, 7697762, 12547009, 1753004, 1735963)
+    val unattached: Set<Int> = setOf(1777077, 13118224, 1764375, 1737936, 1734506, 1734537, 7697762, 12547009, 1753004, 1735963)
 }

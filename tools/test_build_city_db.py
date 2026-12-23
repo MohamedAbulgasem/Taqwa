@@ -841,7 +841,9 @@ class FilesAreWhatTheToolWrites(unittest.TestCase):
 
     def test_a_towns_own_row_stands_for_a_dropped_one_and_is_in_the_list_once(self):
         ids = [line.split(",")[0] for line in self.bundled()["cities.csv"].split("\n")[1:] if line]
-        self.assertEqual(set(bcd.OWN_ROWS) - set(bcd.DROPPED), set())
+        # Ituzaingó of Corrientes is a town too, and stays beside the one of Buenos Aires that has its people.
+        self.assertEqual(set(bcd.OWN_ROWS) - set(bcd.DROPPED), {"3433360"})
+        self.assertIn("3433360", ids)
         self.assertEqual([ids.count(own[0]) for own in bcd.OWN_ROWS.values()], [1] * len(bcd.OWN_ROWS))
 
     def test_the_cities_only_run_leaves_a_dropped_row_out_and_puts_a_town_in_its_villages_place(self):
@@ -853,6 +855,18 @@ class FilesAreWhatTheToolWrites(unittest.TestCase):
         left, stopped = self.rewritten("--cities-only", changed={"cities.csv": had})
         self.assertIsNone(stopped)
         self.assert_same(left, self.bundled())
+
+    def test_a_moved_row_keeps_its_id_and_name_and_stands_at_its_town(self):
+        rows = {line.split(",")[0]: line.split(",") for line in self.bundled()["cities.csv"].split("\n")[1:] if line}
+        self.assertEqual({i: tuple(rows[i][5:7]) for i in bcd.MOVED_ROWS}, bcd.MOVED_ROWS)
+        self.assertEqual(set(bcd.MOVED_ROWS) & (set(bcd.DROPPED) | set(bcd.OWN_ROWS)), set())
+        was = ("353219", "6th of October City", "Giza", "Egypt", "EG", "29.81667", "31.05", "Africa/Cairo")
+        self.assertEqual(bcd.listed_rows([was]), [(*was[:5], "29.94644", "30.91687", "Africa/Cairo")])
+        self.assertEqual(bcd.listed_rows(bcd.listed_rows([was])), bcd.listed_rows([was]))
+
+    def test_a_town_in_another_time_zone_than_the_dropped_row_has_its_own(self):
+        was = ("2315961", "Dungu", "Kwango", "Democratic Republic of the Congo", "CD", "-7.00000", "17.00000", "Africa/Kinshasa")
+        self.assertEqual([row[-1] for row in bcd.listed_rows([was])], ["Africa/Lubumbashi"])
 
     def test_the_wikidata_only_run_writes_the_files_byte_for_byte(self):
         cwd = os.getcwd()

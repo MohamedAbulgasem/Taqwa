@@ -455,7 +455,8 @@ class GulfEgyptProofTest {
         val beyond = Registry.resolve(place(30.78847 - 21.0 / 111.19, 31.00192, "Africa/Cairo", "EG"))
         assertNull(beyond.unitId)
         assertEquals(EntryClass.D_AUTHORITY, beyond.entryClass)
-        // The app's 6th of October City, 19 km south-east of ESA's point, is that town's, its own point riding beside.
+        // Where the app's list had 6th of October City until 23 December 2026, 19 km south-east of ESA's point, is that
+        // town's, its own point riding beside.
         assertEquals("6th-of-october", Registry.resolve(place(29.81667, 31.05, "Africa/Cairo", "EG")).unitId)
         // New Cairo's point is inside Cairo's 30 km: New Cairo holds it and Cairo's point rides beside (ruling R165).
         val newCairo = Registry.resolve(place(30.03, 31.47, "Africa/Cairo", "EG"))

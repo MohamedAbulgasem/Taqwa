@@ -1309,7 +1309,6 @@ id,name
 1625708,Tabanan
 1625812,Kota Surakarta
 1625822,Surabaya
-1625908,Sungai Raya
 1625929,Sungai Penuh
 1626183,Sumber
 1626312,Sokaraja
@@ -1495,7 +1494,7 @@ id,name
 1650095,Banyumas
 1650217,Banjarbaru
 1650232,Banjar
-1650234,Banjar
+1650233,Banjar
 1650298,Bangkalan
 1650357,Bandung
 1650527,Kota Balikpapan
@@ -3048,6 +3047,7 @@ id,name
 3432043,La Plata
 3432079,La Paz
 3432135,Lanus
+3433359,Ituzaingo
 3433360,Ituzaingo
 3433424,Isidro Casanova
 3433522,Hurlingham
@@ -3926,6 +3926,7 @@ id,name
 9948272,Sekong
 10630449,Sunshine Coast
 11009418,Tevragh Zeina
+11009865,Sungai Raya
 11496397,Dar Naim
 11523293,Sejong
 12076997,Jose C. Paz

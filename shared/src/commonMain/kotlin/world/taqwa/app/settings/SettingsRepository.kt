@@ -208,20 +208,25 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
      * time zone data is stored as picked and read as a zone the phone can parse, with the picked
      * one beside it ([GeoLocation.pickedTimeZoneId]) for the Location screen and for [setLocation].
      *
-     * A location picked from a row the city list has since withdrawn ([WithdrawnCities]) reads as
+     * A location picked by hand from a row the city list has since withdrawn ([WithdrawnCities]) reads as
      * none: the row's point was not its town's, so the times there are another place's, and every
      * reader of this flow (the Prayer screen, the alarms, the widgets, the watch) must ask for the
-     * place again rather than go on showing them under the town's name.
+     * place again rather than go on showing them under the town's name. One picked from a row that was
+     * the right town's at a point some kilometres off is read at the town ([WithdrawnCities.moved]).
+     * Neither touches a GPS fix: it carries the nearest city's name and id, but it is where the phone is.
      */
-    val location: Flow<GeoLocation?> = store.data.map { p ->
-        val lat = p[SettingsKeys.LOCATION_LAT]
-        val lon = p[SettingsKeys.LOCATION_LON]
-        val tz = p[SettingsKeys.LOCATION_TZ]
-        if (lat == null || lon == null || tz == null) null
-        else if (WithdrawnCities.picked(p[SettingsKeys.LOCATION_CITY_ID], p[SettingsKeys.LOCATION_CITY], lat, lon)) null
-        else GeoLocation(
-            latitude = lat,
-            longitude = lon,
+    val location: Flow<GeoLocation?> = store.data.map { storedLocation(it) }
+
+    private fun storedLocation(p: Preferences): GeoLocation? {
+        val lat = p[SettingsKeys.LOCATION_LAT] ?: return null
+        val lon = p[SettingsKeys.LOCATION_LON] ?: return null
+        val tz = p[SettingsKeys.LOCATION_TZ] ?: return null
+        val byHand = p[SettingsKeys.LOCATION_SOURCE].toEnumOr(LocationSource.MANUAL) == LocationSource.MANUAL
+        if (byHand && WithdrawnCities.picked(p[SettingsKeys.LOCATION_CITY_ID], p[SettingsKeys.LOCATION_CITY], lat, lon)) return null
+        val moved = if (byHand) WithdrawnCities.moved(p[SettingsKeys.LOCATION_CITY], lat, lon) else null
+        return GeoLocation(
+            latitude = moved?.townLatitude?.roundedTo3dp() ?: lat,
+            longitude = moved?.townLongitude?.roundedTo3dp() ?: lon,
             timeZoneId = ZoneIds.resolvable(tz),
             cityName = p[SettingsKeys.LOCATION_CITY],
             countryCode = p[SettingsKeys.LOCATION_COUNTRY],
@@ -696,8 +701,9 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
     suspend fun backfillLocation(location: GeoLocation, cityId: Int, countryCode: String, region: String): Boolean {
         var timesMayChange = false
         store.edit {
-            val unchanged = it[SettingsKeys.LOCATION_LAT] == location.latitude &&
-                it[SettingsKeys.LOCATION_LON] == location.longitude
+            // As it is read, not as it is stored: a row that moved is read at its town (WithdrawnCities.moved).
+            val stored = storedLocation(it)
+            val unchanged = stored != null && stored.latitude == location.latitude && stored.longitude == location.longitude
             if (unchanged) {
                 it[SettingsKeys.LOCATION_BACKFILLED] = true
                 if (it[SettingsKeys.LOCATION_CITY_ID] == null) it[SettingsKeys.LOCATION_CITY_ID] = cityId

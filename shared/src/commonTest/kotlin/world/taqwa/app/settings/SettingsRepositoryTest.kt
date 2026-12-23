@@ -27,6 +27,7 @@ import kotlin.random.Random
 import kotlin.random.nextULong
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -279,13 +280,23 @@ class SettingsRepositoryTest {
         }
     }
 
-    /** Someone really standing at the row's point is where they are: a fix carries no name and no withdrawn id. */
+    /**
+     * Someone really standing at the row's point is where they are, whatever city is nearest: with the row gone that can be
+     * another of its name (Sarwar, 21 km on), and before the update it was the row itself. Asked again, "Use my location"
+     * would only store the same place.
+     */
     @Test
     fun aFixAtAWithdrawnRowsPointKeepsItsLocation() = runTest {
         for (row in WithdrawnCities.rows) {
             val r = repo("loc-withdrawn-fix-${row.id}")
+            for (id in listOf(row.id, row.id + 1)) {
+                r.setLocation(GeoLocation(row.latitude, row.longitude, "Asia/Jakarta", row.name, "ID", cityId = id))
+                r.setLocationSource(LocationSource.GPS)
+                assertEquals(id, r.location.first()?.cityId, "a fix at ${row.name}'s old point")
+            }
+            r.setLocationSource(LocationSource.MANUAL)
             r.setLocation(GeoLocation(row.latitude, row.longitude, "Asia/Jakarta", cityName = null, countryCode = "ID", cityId = row.id + 1))
-            assertEquals(row.id + 1, r.location.first()?.cityId, "a fix at ${row.name}'s old point")
+            assertEquals(row.id + 1, r.location.first()?.cityId, "a place with no name at ${row.name}'s old point")
         }
     }
 
@@ -297,6 +308,45 @@ class SettingsRepositoryTest {
             r.setLocation(GeoLocation(row.latitude + 0.5, row.longitude - 0.5, "Asia/Jakarta", row.name, "ID", cityId = row.id))
             assertEquals(row.name, r.location.first()?.cityName, "${row.name} half a degree away")
         }
+    }
+
+    /** A row that was the right town's at a point some kilometres off: whoever picked it is read at the town, not asked. */
+    @Test
+    fun aLocationPickedFromARowThatMovedReadsAtItsTown() = runTest {
+        for (row in WithdrawnCities.movedRows) {
+            val r = repo("loc-moved-${row.id}")
+            for (id in listOf(row.id, null)) {
+                r.setLocation(GeoLocation(row.latitude, row.longitude, "Asia/Jakarta", row.name, "ID", cityId = id))
+                val read = r.location.first()
+                assertEquals(row.townLatitude, read?.latitude ?: 0.0, 0.00051, row.name)
+                assertEquals(row.townLongitude, read?.longitude ?: 0.0, 0.00051, row.name)
+                assertEquals(row.name to id, read?.cityName to read?.cityId)
+            }
+        }
+    }
+
+    /** A fix there has the row's name and id, as the nearest city's, and stays where the phone is. */
+    @Test
+    fun aFixAtAMovedRowsOldPointKeepsItsLocation() = runTest {
+        for (row in WithdrawnCities.movedRows) {
+            val r = repo("loc-moved-fix-${row.id}")
+            r.setLocation(GeoLocation(row.latitude, row.longitude, "Asia/Jakarta", row.name, "ID", cityId = row.id))
+            r.setLocationSource(LocationSource.GPS)
+            assertEquals(row.latitude, r.location.first()?.latitude ?: 0.0, 0.00051, "a fix at ${row.name}'s old point")
+            assertEquals(row.longitude, r.location.first()?.longitude ?: 0.0, 0.00051, "a fix at ${row.name}'s old point")
+        }
+    }
+
+    /** What an older build left out is filled in for such a pick too, and it still reads at its town. */
+    @Test
+    fun aBackfillReachesALocationPickedFromARowThatMoved() = runTest {
+        val row = WithdrawnCities.movedRows.first()
+        val r = repo("loc-moved-backfill")
+        r.setLocation(GeoLocation(row.latitude, row.longitude, "Africa/Cairo", row.name))
+        assertTrue(r.backfillLocation(assertNotNull(r.location.first()), row.id, "EG", "Giza"))
+        val read = assertNotNull(r.location.first())
+        assertEquals(listOf<Any?>(row.id, "EG", "Giza"), listOf(read.cityId, read.countryCode, read.region))
+        assertEquals(row.townLatitude, read.latitude, 0.00051)
     }
 
     @Test

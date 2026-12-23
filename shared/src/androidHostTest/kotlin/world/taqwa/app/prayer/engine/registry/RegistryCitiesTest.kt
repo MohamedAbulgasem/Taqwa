@@ -336,7 +336,7 @@ class RegistryCitiesTest {
         // same method at the user's own point without any unit: what the app showed before the round, whichever
         // table the user's mosque reads, the city's or a village's own. Through the app's engine, at three decimals.
         val saudiAndKazakh = cities.filter { it.countryCode == "SA" || it.countryCode == "KZ" }
-        assertEquals(98 + 84, saudiAndKazakh.size)
+        assertEquals(97 + 83, saudiAndKazakh.size)
         val dates = generateSequence(LocalDate(2026, 1, 3)) { it.plus(9, DateTimeUnit.DAY) }.takeWhile { it.year == 2026 }.toList()
         var inUnits = 0
         for (city in saudiAndKazakh) {

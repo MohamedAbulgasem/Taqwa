@@ -51,8 +51,8 @@ The other names a city is found by (OTHER_NAMES), the same way, after a change t
 
     tools/build-city-db.py --other-only
 
-And the list itself, after a row is added to DROPPED or OWN_ROWS (a row taken out of either comes back only with a build
-from GeoNames):
+And the list itself, after a row is added to DROPPED, OWN_ROWS or MOVED_ROWS (a row taken out of one comes back only with a
+build from GeoNames):
 
     tools/build-city-db.py --cities-only
 """
@@ -90,13 +90,100 @@ DROPPED = {
     "1179255": "Fazilpur, Pakistan: a village in Narowal District, 545 km from the town",
     "1173272": "Kot Ghulam Muhammad, Pakistan: a village in Sialkot District, 938 km from the town",
     "1171050": "Mangla, Pakistan: a village in Sargodha District, 181 km from the town",
+    # The rest of the world, the same day: every row of the list was held against OpenStreetMap and Wikidata, and these too
+    # have a town's name and people on another place. First the second rows: the town is in the list by its own row, whose id
+    # is in brackets.
+    "608362": "Shalkar, Kazakhstan: a second row, 798 km from the town (608359)",
+    "2241954": "Cazombo, Angola: a second row, 896 km from the town (876482)",
+    "3400617": "Estreito, Brazil: a second row, 471 km from the town (3393051)",
+    "2345096": "Daura, Nigeria: a second row, 373 km from the town (2345094)",
+    "3472898": "Água Rasa, Brazil: a second row, 377 km from the town (11962383)",
+    "3447473": "Sobradinho, Brazil: a second row, 417 km from the town (3387305)",
+    "1277940": "Bagaha, India: a second row, 302 km from the town (1277939)",
+    "1769612": "Kampong Dungun, Malaysia: a second row, 290 km from the town (1734308)",
+    "3445307": "Vera Cruz, Brazil: a second row, 265 km from the town (3465813)",
+    "3781636": "Bosconia, Colombia: a second row, 569 km from the town (3688566)",
+    "48918": "Ābādeh, Iran: a second row, 263 km from the town (145449)",
+    "3463762": "Estrela, Brazil: a second row, 189 km from the town (3463761)",
+    "1269761": "Indāpur, India: a second row, 189 km from the town (1269762)",
+    "831165": "Zarechnyy, Russia: a second row, 93 km from the town (464625)",
+    "1175082": "Kamra, Pakistan: a second row, 104 km from the town (1340665)",
+    "3556077": "Jobabo, Cuba: a second row, 103 km from the town (3556078)",
+    "1054035": "Vohibinany, Madagascar: a second row, 163 km from the town (1078171)",
+    "155405": "Mafinga, Tanzania: a second row, 119 km from the town (13132458)",
+    "3111807": "Ribeira, Spain: a second row, 49 km from the town (3109897)",
+    "3428068": "San Vicente, Argentina: a second row, 54 km from the town (12035902)",
+    "129664": "Kahrīzak, Iran: a second row, 48 km from the town (11980175)",
+    "3059435": "Komárno, Slovakia: a second row, 42 km from the town (3059436)",
+    "404592": "Vaḩīdīyeh, Iran: a second row, 41 km from the town (8420881)",
+    "110059": "Al ‘Aqīq, Saudi Arabia: a second row, 49 km from the town (110060)",
+    "3403941": "Cajueiro, Brazil: a second row, 47 km from the town (3403943)",
+    "2040480": "Songwŏn, North Korea: a second row, 36 km from the town (2042704)",
+    "3985129": "San Pedro, Mexico: a second row, 43 km from the town (3985035)",
+    "3456483": "Muritiba, Brazil: a second row, 43 km from the town (3456485)",
+    "2306079": "Atsiaman, Ghana: a second row, 32 km from the town (2304121)",
+    "3688452": "Buenaventura, Colombia: a second row, 33 km from the town (3688451)",
+    "1711082": "Iligan City, Philippines: a second row, 17 km from the town (1711084)",
+    "10865375": "Andīsheh, Iran: a second row, 24 km from the town (32909)",
+    # Then the rows whose town was not in the list: OWN_ROWS gives it its own.
+    # Three rows known to be wrong stay until the engine's tables move with them: Padang Besar (1753004) and Subulussalam
+    # (6713355), whose official tables are measured at the list's point, and Umm Ghuwaylīnah of Doha (289545), the only row
+    # in the west of Qatar: without it Bahrain's area grows past the box it was read in (ReachAreas.AREAS).
+    "2315961": "Dungu, DR Congo: a point in Mai-Ndombe, 1,347 km from the town",
+    "210674": "Lukula, DR Congo: a point in Sankuru, 1,224 km from the town",
+    "11209896": "Kotō, Japan: a point in Kumamoto, 893 km from the town",
+    "1852139": "Shinagawa, Japan: a point in Ehime, 653 km from the town",
+    "2565524": "Mindouli, Congo: a point in Likouala, 941 km from the town",
+    "2236360": "Nzagi, Angola: a point in Cuanza Norte, 672 km from the town",
+    "1294250": "Tatkon, Myanmar: a point in Sagaing Region, 519 km from the town",
+    "343562": "Arerti, Ethiopia: a point in Āfar, 574 km from the town",
+    "345902": "Abala, Ethiopia: a point in Tigray, 313 km from the town",
+    "922083": "Tshilenge, DR Congo: a point in Lualaba, 535 km from the town",
+    "214925": "Kalima, DR Congo: a point in Tanganyika, 370 km from the town",
+    "3669188": "San Pablo, Colombia: a point in Bolívar, 322 km from the town",
+    "2393287": "Kouandé, Benin: a point in Atlantique, 440 km from the town",
+    "2264428": "Porto de Mós, Portugal: a point in Faro, 280 km from the town",
+    "1841246": "Masan, South Korea: a point in Gwangju, 156 km from the town",
+    "2243866": "Bailundo, Angola: a point in Malanje, 292 km from the town",
+    "8620932": "Kobo, Ethiopia: a point in Amhara, 237 km from the town",
+    "3665951": "Villanueva, Colombia: a point in Casanare Department, 130 km from the town",
+    "1650234": "Banjar, Indonesia: a point in West Java, 123 km from the town",
+    "1169620": "Mustafabad, Pakistan: a point in Punjab, 97 km from the town",
+    "11836117": "Suginami, Japan: a point in Ibaraki, 81 km from the town",
+    "1625908": "Sungai Raya, Indonesia: a point in West Kalimantan, 108 km from the town",
+    "3678405": "La Mesa, Colombia: a point in Cundinamarca, 93 km from the town",
+    "3614975": "Azacualpa, Honduras: a point in Santa Bárbara Department, 86 km from the town",
+    "4502434": "Jackson, the USA: a point in New Jersey, 56 km from the town",
+    "1715812": "Danao, Philippines: a point in Central Visayas, 67 km from the town",
+    "3770955": "Villa Rica, Colombia: a point in Cauca Department, 85 km from the town",
+    "1463105": "Oke Kan, Myanmar: a point in Yangon, 75 km from the town",
+    "2736521": "Pedroso, Portugal: a point in Porto, 42 km from the town",
+    "11790632": "Bunkyo, Japan: a point in Kanagawa, 36 km from the town",
+    "2431907": "Goré, Chad: a point in Logone Oriental, 83 km from the town",
+    "3388991": "São Bento, Brazil: a point in Paraíba, 40 km from the town",
+    "1731959": "Agoo, Philippines: a point in Ilocos, 39 km from the town",
+    "1202120": "Gopālganj, Bangladesh: a point in Dhaka Division, 33 km from the town",
+    "1696683": "Pagaluñgan, Philippines: a point in Autonomous Region in Muslim Mindanao, 37 km from the town",
+    "1683818": "Talitay, Philippines: a point in Autonomous Region in Muslim Mindanao, 37 km from the town",
+    "13353510": "Palayad, India: a point in Kerala, 30 km from the town",
+    "1688017": "Santa Maria, Philippines: a point in Ilocos, 46 km from the town",
+    "1691490": "Rosario, Philippines: a point in Calabarzon, 24 km from the town",
+    "2129324": "Makubetsu, Japan: a point in Hokkaido, 300 km from the town",
+    "2111749": "Naka, Japan: a point in Ibaraki, 54 km from the town",
+    "1707812": "Lambayong, Philippines: a point in Soccsksargen, 55 km from the town",
+    "10347952": "Sarwar, India: a point in Rajasthan, 21 km from the town",
 }
 
-# The town's own row for a row of DROPPED that has the town's people: (geonameId, name, region, lat, lon), all GeoNames' own.
+# The town's own row for a row of DROPPED that has the town's people: (geonameId, name, region, lat, lon), all GeoNames' own,
+# and the town's time zone where the dropped row had another.
 # GeoNames has these towns with no population, so cities15000 leaves them out; the town takes the dropped row's place in the
 # list, which goes by population, and its country and time zone. Each point was held against OpenStreetMap's on 23 December
 # 2026: within 300 m, but for Mangla, whose point is by the dam and whose houses reach 7 km south of it. Wikipedia's point
 # for Shorkot is another place's, 48 km off. Once GeoNames lists a town itself, its own row is taken and the line here is idle.
+# The rest of the world's were held the same way against OpenStreetMap and Wikidata: within 3 km of one of them, but for Sungai
+# Raya, 6 km from both. Where GeoNames has no point for the town itself, the point is Wikidata's: Mindouli, Kalima, Masan,
+# Makubetsu and Lambayong. Ituzaingó of Buenos Aires stands beside a row, not in place of one: Ituzaingó of Corrientes, on
+# which GeoNames has its people, is a town too, and stays.
 OWN_ROWS = {
     "1164987": ("1164988", "Shorkot", "Punjab", "30.83507", "72.07594"),
     "1177397": ("1177398", "Hadali", "Punjab", "32.29257", "72.19083"),
@@ -104,6 +191,69 @@ OWN_ROWS = {
     "1179255": ("1179251", "Fazilpur", "Punjab", "29.29228", "70.45312"),
     "1173272": ("11775180", "Kot Ghulam Muhammad", "Sindh", "25.28694", "69.24586"),
     "1171050": ("1171049", "Mangla", "Azad Kashmir", "33.13347", "73.63622"),
+    # The rest of the world, the same day.
+    "2315961": ("216962", "Dungu", "Haut-Uele", "3.61687", "28.5642", "Africa/Lubumbashi"),
+    "210674": ("2313366", "Lukula", "Bas-Congo", "-5.39224", "12.94871", "Africa/Kinshasa"),
+    "11209896": ("1858665", "Kōtō", "Tokyo", "35.66667", "139.81667"),
+    "1852139": ("1852140", "Shinagawa", "Tokyo", "35.60902", "139.73017"),
+    "2565524": ("2257174", "Mindouli", "Pool", "-4.27472", "14.3575"),
+    "2236360": ("7669378", "Nzagi", "Luanda Norte", "-7.68896", "21.36201"),
+    "1294250": ("1294257", "Tatkon", "Nay Pyi Taw", "20.13178", "96.19967"),
+    "343562": ("343561", "Arerti", "Amhara", "8.93333", "39.41667"),
+    "345902": ("328649", "Abala", "Āfar", "13.35531", "39.75478"),
+    "922083": ("204909", "Tshilenge", "East Kasai", "-6.23373", "23.75377"),
+    "214925": ("12278153", "Kalima", "Maniema", "-2.56667", "26.61667"),
+    "3669188": ("3669196", "San Pablo", "Bolívar", "7.47754", "-73.92255"),
+    "2393287": ("2365800", "Kouandé", "Atakora", "10.34168", "1.68924"),
+    "2264428": ("2264427", "Porto de Mós", "Leiria", "39.60191", "-8.81839"),
+    "1841246": ("8659210", "Masan", "Gyeongsangnam-do", "35.18333", "128.55"),
+    "2243866": ("3351784", "Bailundo", "Huambo", "-12.2", "15.86667"),
+    "8620932": ("332954", "Kobo", "Amhara", "12.15", "39.63333"),
+    "3665951": ("3770044", "Villanueva", "Casanare Department", "4.61208", "-72.92761"),
+    "1650234": ("1650233", "Banjar", "West Java", "-7.3688", "108.5329"),
+    "1169620": ("1171826", "Mustafabad", "Punjab", "31.25176", "74.42211"),
+    "11836117": ("1851510", "Suginami", "Tokyo", "35.69951", "139.63641"),
+    "1625908": ("11009865", "Sungai Raya", "West Kalimantan", "-0.12694", "109.40389"),
+    "3678405": ("9408360", "La Mesa", "Cundinamarca", "4.63026", "-74.46329"),
+    "3614975": ("3614970", "Azacualpa", "Santa Bárbara Department", "15.34364", "-88.55226"),
+    "4502434": ("5099769", "Jackson", "New Jersey", "40.09808", "-74.35769"),
+    "1715812": ("1715807", "Danao", "Central Visayas", "9.945", "124.2233"),
+    "3770955": ("3665911", "Villa Rica", "Cauca Department", "3.17484", "-76.46197"),
+    "1463105": ("1303172", "Okkan", "Yangon", "17.49982", "95.85489"),
+    "2736521": ("2736522", "Pedroso", "Porto", "41.0639", "-8.55868"),
+    "11790632": ("7475133", "Bunkyo", "Tokyo", "35.71745", "139.74729"),
+    "2431907": ("2431909", "Goré", "Logone Oriental", "7.9156", "16.633"),
+    "3388991": ("3388988", "São Bento", "Paraíba", "-6.48611", "-37.45056"),
+    "1731959": ("1731958", "Agoo", "Ilocos", "16.3228", "120.3666"),
+    "1202120": ("7480616", "Gopālganj", "Dhaka Division", "23.01018", "89.83278"),
+    "1696683": ("1696684", "Pagalungan", "Autonomous Region in Muslim Mindanao", "7.05667", "124.70083"),
+    "1683818": ("1683819", "Talitay", "Autonomous Region in Muslim Mindanao", "7.04056", "124.36639"),
+    "13353510": ("10910214", "Palayad", "Kerala", "11.7796", "75.47667"),
+    "1688017": ("1688016", "Santa Maria", "Ilocos", "17.3665", "120.4808"),
+    "1691490": ("1691487", "Rosario", "Calabarzon", "13.84544", "121.20478"),
+    "2129324": ("7429544", "Makubetsu", "Hokkaido", "42.90853", "143.35606"),
+    "2111749": ("2111741", "Naka", "Ibaraki", "36.46934", "140.47943"),
+    "1707812": ("1700979", "Lambayong", "Soccsksargen", "6.8", "124.63333"),
+    "10347952": ("12685430", "Sarwar", "Rajasthan", "26.07024", "75.04006"),
+    "3433360": ("3433359", "Ituzaingó", "Buenos Aires", "-34.66041", "-58.66624", "America/Argentina/Buenos_Aires"),
+}
+
+# Rows of the right town whose point GeoNames has 14 to 26 km away from it: geonameId -> (lat, lon) of the town, from GeoNames'
+# other record of it, or Wikidata's for Sunrise and Jose Rizal; Tabuk's is GeoNames' own since it moved the row itself. Each was
+# held against OpenStreetMap on 23 December 2026: within 4 km. The row keeps its id and its names, and a phone that picked it
+# reads the town's point from then on (WithdrawnCities.moved).
+MOVED_ROWS = {
+    "353219": ("29.94644", "30.91687"),  # 6th of October City, Egypt: 19 km
+    "4174402": ("26.15722", "-80.28611"),  # Sunrise, the USA: 17 km
+    "7083355": ("9.034", "117.643"),  # Jose Rizal, Philippines: 23 km
+    "6318423": ("-21.47745", "-41.10784"),  # São Francisco de Itabapoana, Brazil: 25 km
+    "6316346": ("2.98948", "-61.30895"),  # Alto Alegre, Brazil: 23 km
+    "6316653": ("-3.77517", "-49.56913"),  # Breu Branco, Brazil: 26 km
+    "6317801": ("-4.25036", "-49.94629"),  # Novo Repartimento, Brazil: 19 km
+    "1268403": ("27.05623", "88.46207"),  # Kālimpong, India: 17 km
+    "8521444": ("30.55232", "49.05221"),  # Bandar-e Emam Khomeyni, Iran: 14 km
+    "1689549": ("10.00944", "125.57301"),  # San Jose, Philippines: 19 km
+    "8031389": ("17.41456", "121.44157"),  # Tabuk, Philippines: 17 km
 }
 
 # Names GeoNames has wrong in a language, or lacks there, by language and geonameId. Its alternate names
@@ -860,6 +1010,9 @@ NAME_FIXES = {
         "8225407": "المنخول",  # Mankhūl: had منخول (title)
         "8533133": "ليوبانشوي",  # Liupanshui: had ليوبانشيو (files)
         "11778484": "لونغنان",  # Longnan: had لوغنان (English)
+        # The name the row at the wrong place had, for the town that now stands in the list itself (OWN_ROWS, 23 December 2026).
+        "3433359": "إيتوزاينغو",  # Ituzaingó
+        "2431909": "غوري",  # Goré
     },
     "bn": {
         "250090": "জারকা",  # Zarqa: GeoNames had no Bengali name
@@ -1016,6 +1169,8 @@ NAME_FIXES = {
         "6619347": "নবি মুম্বই",  # Navi Mumbai: had নাওয়ি মুম্বাই (title)
         "7279739": "পেরুম্বাভুর",  # Perumbavoor: had পেরুম্বৱূর (title)
         "8223971": "কাট্টুমান্নারকোয়িল",  # Kattumannarkoil: had কাট্টূরমান্নাকলি (text)
+        # The name the row at the wrong place had, for the town that now stands in the list itself (OWN_ROWS, 23 December 2026).
+        "3433359": "ইটুজাইংগো",  # Ituzaingó
     },
     "fa": {
         # Abu Ghraib: Wikidata's label (Q335021) is ابو قرایب; the label writes it with qaf, Persian writes ghayn.
@@ -1552,6 +1707,9 @@ NAME_FIXES = {
         "8469811": "شهر اینترنت دبی",  # Dubai Internet City: had اینترنت شهر دبی (text)
         "8533133": "لیوپانشویی",  # Liupanshui: had لیوپانشای (files)
         "10859300": "لیان‌یونگانگ",  # Lianyungang: had لیانیانگانگ (title)
+        # The name the row at the wrong place had, for the town that now stands in the list itself (OWN_ROWS, 23 December 2026).
+        "3433359": "ایتوزائینگو",  # Ituzaingó
+        "5099769": "جکسون",  # Jackson
     },
     "fr": {
         "359783": "Assiout",  # Assiut: GeoNames had no French name
@@ -1694,6 +1852,8 @@ NAME_FIXES = {
         "7284889": "Marseille 8ème", "7284890": "Marseille 10ème", "7284891": "Marseille 9ème",
         "7284892": "Marseille 11ème", "7284893": "Marseille 12ème", "7284894": "Marseille 13ème",
         "7284895": "Marseille 14ème", "7284896": "Marseille 15ème", "7284897": "Marseille 16ème",
+        # The name the row at the wrong place had, for the town that now stands in the list itself (OWN_ROWS, 23 December 2026).
+        "3433359": "Ituzaingó",  # Ituzaingó
     },
     "hi": {
         # Tabuk: Wikidata's label (Q244232) is तबुक, सऊदी अरब, the city less what follows its comma; hiwiki has no article.
@@ -2069,6 +2229,8 @@ NAME_FIXES = {
         "6169141": "त्रुआ-रिविएर",  # Trois-Rivières: had तरुआ-रिविएरा (files)
         "8400694": "ताइझोउ",  # Taizhou: had टाइज़होउ (text)
         "10859300": "लियानयुंगांग",  # Lianyungang: had लिआंयङ्गाङ्ग (text)
+        # The name the row at the wrong place had, for the town that now stands in the list itself (OWN_ROWS, 23 December 2026).
+        "3433359": "इतुज़ाइंगो",  # Ituzaingó
     },
     "id": {
         "359783": "Asyut",  # Assiut: GeoNames had no Indonesian name
@@ -2153,6 +2315,10 @@ NAME_FIXES = {
         "3493240": "Higüey",  # Salvaleón de Higüey: had Salvaleon de Higueey (title)
         "3841159": "Pigüé",  # Pigüé: had Piguee (English)
         "5219488": "Wilkes-Barre",  # Wilkes-Barre: had wilkes-barre (label)
+        # The name the row at the wrong place had, for the town that now stands in the list itself (OWN_ROWS, 23 December 2026).
+        "3433359": "Ituzaingo",  # Ituzaingó
+        "1650233": "Banjar",  # Banjar
+        "11009865": "Sungai Raya",  # Sungai Raya
     },
     "tr": {
         "107304": "Büreyde",  # Buraydah: GeoNames had Burayda
@@ -2228,6 +2394,8 @@ NAME_FIXES = {
         "5397018": "Soledad",  # Soledad: had Solebad (files)
         "5785243": "Aberdeen",  # Aberdeen: had Abardeen (title)
         "5935277": "Dartmouth",  # Dartmouth: had Darmouth (files)
+        # The name the row at the wrong place had, for the town that now stands in the list itself (OWN_ROWS, 23 December 2026).
+        "3433359": "Ituzaingo",  # Ituzaingó
     },
     "ur": {
         "101628": "تبوک",  # Tabuk: GeoNames had ", Saudi Arabia" after it
@@ -2386,7 +2554,7 @@ NAME_FIXES = {
         "1167821": "پشین",  # Pishin: GeoNames had پشی
         "1184075": "بدوملہی",  # Baddomalhi: GeoNames had بادومالہی
         "1386114": "کھائیگلہ",  # Khai Gala: GeoNames had کھائیگلا
-        # Pakistan's cities that GeoNames has no Urdu name for, in the list's order. Twelve are left without one: a row a
+        # Pakistan's cities that GeoNames has no Urdu name for, in the list's order. Eleven are left without one: a row a
         # larger town would be mistaken for, a second row for a town that has its name, or no Urdu spelling to go by
         # (CityNamesBundleTest).
         "1171305": "ملیر کینٹ",  # Malir Cantonment
@@ -2486,7 +2654,6 @@ NAME_FIXES = {
         "1176445": "جہانیاں",  # Jahanian
         "1168749": "نوشکی",  # Nushki
         "1176035": "جتوئی",  # Jatoi Shimali
-        "1169620": "مصطفی آباد",  # Mustafabad
         "1340665": "کامرہ",  # Kamra
         "1174984": "کنگن پور",  # Kanganpur
         "1171757": "مچھ",  # Mach
@@ -3065,6 +3232,9 @@ NAME_FIXES = {
         "3204176": "بیئلو پولیے",  # Bijelo Polje: GeoNames had بیجیلو پولجے
         "3188915": "تربوولیے",  # Trbovlje: GeoNames had تربوولجے
         "3202641": "سیتینیے",  # Cetinje: GeoNames had سیتنجے
+        # The name the row at the wrong place had, for the town that now stands in the list itself (OWN_ROWS, 23 December 2026).
+        "3433359": "اٹوزائنگو",  # Ituzaingó
+        "1171826": "مصطفی آباد",  # Mustafabad
     },
     # Malay: the eleven names the website's 73 cities carry in site/cities.tsv that are not the English name, each
     # checked on 4 December 2026 against the city's Wikidata label and Wikipedia title (Kaherah, Iskandariah and Singapura
@@ -4214,7 +4384,6 @@ OTHER_NAMES = {
         "3576022": ["Saint John’s (St. John's)"],  # Saint John’s
         "3579925": ["St. George's"],  # Saint George's
         "2394092": ["Godomey"],  # Godomè
-        "2306079": ["Achiaman"],  # Atsiaman
         "2296606": ["Obuasi"],  # Obuase
         "2294665": ["Teshie"],  # Teshi Old Town
         "2298330": ["Madina"],  # Medina Estates
@@ -9201,16 +9370,18 @@ def is_marked(name: str) -> bool:
 
 
 def listed_rows(rows: list) -> list:
-    """[rows], (id, name, region, country, countryCode, lat, lon, tz, ...), as the app lists them: without DROPPED's, and with
-    a town's own row (OWN_ROWS) where a dropped one had its people."""
+    """[rows], (id, name, region, country, countryCode, lat, lon, tz, ...), as the app lists them: without DROPPED's, with a
+    town's own row (OWN_ROWS) before or in place of the one that had its people, and MOVED_ROWS' at their towns."""
     ids = {row[0] for row in rows}
     listed = []
     for row in rows:
         own = OWN_ROWS.get(row[0])
         if own and own[0] not in ids:
-            geoname_id, name, region, lat, lon = own
-            listed.append((geoname_id, name, region, *row[3:5], lat, lon, *row[7:]))
-        elif row[0] not in DROPPED:
+            geoname_id, name, region, lat, lon, *zone = own
+            listed.append((geoname_id, name, region, *row[3:5], lat, lon, *(zone or row[7:8]), *row[8:]))
+        if row[0] in MOVED_ROWS:
+            row = (*row[:5], *MOVED_ROWS[row[0]], *row[7:])
+        if row[0] not in DROPPED:
             listed.append(tuple(row))
     return listed
 
@@ -9247,10 +9418,11 @@ def main() -> None:
             write_cities(listed_rows([tuple(r.values()) for r in bundled_rows]))
         else:
             finished = {}
+            bundled_ids = {r["id"] for r in bundled_rows}
             for lang in ["ur"] if sys.argv[1] == "--urdu-only" else LANGS:
                 with open(f"{OUT_DIR}/city-names-{lang}.csv", encoding="utf-8") as fh:
-                    names = {r["id"]: r["name"] for r in csv.DictReader(fh)}
-                finished[lang] = finished_names(lang, names, {r["id"] for r in bundled_rows})
+                    names = {r["id"]: r["name"] for r in csv.DictReader(fh) if r["id"] in bundled_ids}
+                finished[lang] = finished_names(lang, names, bundled_ids)
             for lang, names in finished.items():
                 write_names(lang, names)
         sys.exit(0)

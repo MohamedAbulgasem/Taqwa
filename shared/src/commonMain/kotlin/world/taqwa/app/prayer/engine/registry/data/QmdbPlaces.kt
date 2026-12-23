@@ -231,8 +231,7 @@ object QmdbPlaces {
      * cities (`CentralAsia.kazakhstanUnits`, the owner's decision of 9 Oct 2026): inside a city's reach a user takes
      * the city's place even where a village or suburb of QMDB's list lies nearer (Oral's own point is 3 km from the
      * village of Asan and 6 from QMDB's Oral), the nearer city where two reach. Atyrau and Balykshi share Atyrau's
-     * place, and Kyzylorda and Tasbuget Kyzylorda's; the first named is the unit's city. Shalkar in the Atyrau region
-     * has no QMDB place of its name, so it is not here.
+     * place, and Kyzylorda and Tasbuget Kyzylorda's; the first named is the unit's city.
      */
     val appCities: List<AppCity> = listOf(
         AppCity("almaty", 1526384, 43.25249, 76.9115), // Almaty
