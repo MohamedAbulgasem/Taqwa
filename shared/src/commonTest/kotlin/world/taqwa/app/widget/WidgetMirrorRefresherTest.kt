@@ -1,13 +1,6 @@
 package world.taqwa.app.widget
 
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
-import kotlinx.coroutines.test.runTest
-import okio.Path.Companion.toPath
-import world.taqwa.app.domain.GeoLocation
-import world.taqwa.app.i18n.ClockFormat
-import world.taqwa.app.i18n.EnglishPlatformFormat
-import world.taqwa.app.prayer.PrayerTimesEngine
-import world.taqwa.app.settings.SettingsRepository
 import kotlin.random.Random
 import kotlin.random.nextULong
 import kotlin.test.Test
@@ -16,6 +9,14 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 import kotlin.time.Instant
+import kotlinx.coroutines.test.runTest
+import okio.Path.Companion.toPath
+import world.taqwa.app.city.WithdrawnCities
+import world.taqwa.app.domain.GeoLocation
+import world.taqwa.app.i18n.ClockFormat
+import world.taqwa.app.i18n.EnglishPlatformFormat
+import world.taqwa.app.prayer.PrayerTimesEngine
+import world.taqwa.app.settings.SettingsRepository
 
 private class MemoryMirrorStore : KeyValueStore {
     private val map = mutableMapOf<String, String>()
@@ -147,6 +148,28 @@ class WidgetMirrorRefresherTest {
         WidgetMirrorRefresher.refreshThenRedraw(settings("redraw-no-location"), engine, store = { store }, redraw = { redraws++ })
         assertEquals(1, redraws)
         assertEquals(null, store.getString(WidgetInputsMirror.KEY))
+    }
+
+    /** A place picked from a row the city list has withdrawn is no place: its times go, once, and the widgets are redrawn. */
+    @Test
+    fun aWithdrawnPlaceTakesItsTimesOffTheWidgets() = runTest {
+        val settings = settings("withdrawn")
+        settings.setLocation(london)
+        val store = MemoryMirrorStore()
+        assertTrue(WidgetMirrorRefresher.refresh(settings, engine, store = store, now = now))
+        assertNotNull(WidgetMirrorWriter.read(store))
+
+        val row = WithdrawnCities.rows.last()
+        settings.setLocation(GeoLocation(row.latitude, row.longitude, "Asia/Karachi", row.name, "PK", cityId = row.id))
+        var redraws = 0
+        WidgetMirrorRefresher.refreshThenRedraw(settings, engine, store = { store }, redraw = { redraws++ })
+        assertEquals(null, WidgetMirrorWriter.read(store))
+        assertEquals(1, redraws)
+        assertFalse(WidgetMirrorRefresher.refresh(settings, engine, store = store, now = now), "nothing left to take down")
+
+        settings.setLocation(london)
+        assertTrue(WidgetMirrorRefresher.refresh(settings, engine, store = store, now = now))
+        assertNotNull(WidgetMirrorWriter.read(store))
     }
 
     @Test

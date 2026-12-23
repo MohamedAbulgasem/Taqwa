@@ -28,8 +28,8 @@ import kotlin.time.Instant
  *  - `refreshForNewTimes` (SettingsRoutes, through [refreshThenRedraw]), after a settings change,
  *    a new location and, on iOS, each time the app is in front (bug hunt B1).
  *
- * Cheap (three days of prayer times) and quiet: no location fix is requested, and a missing
- * location simply writes nothing.
+ * Cheap (three days of prayer times) and quiet: no location fix is requested. With no location
+ * the mirror is emptied ([takeDown]), never left as it was.
  */
 object WidgetMirrorRefresher {
 
@@ -47,7 +47,7 @@ object WidgetMirrorRefresher {
         format: PlatformFormat? = null,
         now: Instant = Clock.System.now(),
     ): Boolean {
-        val location = settings.location.first() ?: return false
+        val location = settings.location.first() ?: return takeDown(store)
         val prefs = settings.prayerSettings.first()
         val zone = TimeZone.of(location.timeZoneId)
         val localDate = now.toLocalDateTime(zone).date
@@ -59,6 +59,18 @@ object WidgetMirrorRefresher {
         val timeline = TimelineBuilder.buildForWidgets(yesterday, today, tomorrow, now, prefs.showSunrise, zone)
         val fmt = format ?: createPlatformFormat(settings.clockFormat.first())
         WidgetMirrorWriter.write(store, timeline, location.timeZoneId, fmt, listOf(today, tomorrow), yesterday, prefs.showSunrise)
+        return true
+    }
+
+    /**
+     * With no place, the widgets go back to what they show before a first one. There was a place if
+     * the mirror holds times, and it is gone because the city row it was picked from was withdrawn
+     * (`SettingsRepository.location`): the times are another town's, and left alone they would count
+     * on for two days and then stand still. Whether there was anything to take down.
+     */
+    private fun takeDown(store: KeyValueStore): Boolean {
+        if (store.getString(WidgetInputsMirror.KEY).isNullOrEmpty()) return false
+        store.putString(WidgetInputsMirror.KEY, "")
         return true
     }
 

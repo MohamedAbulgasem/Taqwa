@@ -651,6 +651,9 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
      */
     suspend fun setLocation(location: GeoLocation, resolved: ResolvedCityName? = null) {
         store.edit {
+            // The place given up was picked from a row since withdrawn: an earlier adjustment confirmed there was set
+            // against another place's times, so it waits until its owner confirms it at the right ones.
+            if (it[SettingsKeys.LOCATION_LAT] != null && storedLocation(it) == null) it.remove(SettingsKeys.PRAYER_ADJUST_CONFIRMED)
             if (resolved == null) {
                 it.remove(SettingsKeys.LOCATION_CITY_DISPLAY_NAME)
                 it.remove(SettingsKeys.LOCATION_CITY_DISPLAY_LANGUAGE)

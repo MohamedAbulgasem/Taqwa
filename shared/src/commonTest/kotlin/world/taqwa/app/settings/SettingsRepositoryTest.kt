@@ -300,6 +300,31 @@ class SettingsRepositoryTest {
         }
     }
 
+    /**
+     * An earlier adjustment confirmed at a withdrawn row's point was set against another place's times. Kept confirmed, it
+     * would show Fajr early at the right ones; so it stays, and waits to be confirmed again. Any other move keeps it.
+     */
+    @Test
+    fun aPlaceChosenAfterAWithdrawnOneLeavesEarlierAdjustmentsToBeConfirmedAgain() = runTest {
+        val confirmed = mapOf(Prayer.FAJR to "id.kemenag")
+        val row = WithdrawnCities.rows.first()
+        for (source in LocationSource.entries) {
+            val r = repo("loc-withdrawn-adjustment-$source")
+            r.setLocation(GeoLocation(row.latitude, row.longitude, "Asia/Jakarta", row.name, "ID", cityId = row.id))
+            r.setMinuteAdjustment(Prayer.FAJR, -4, confirmedUnder = "id.kemenag")
+            assertEquals(confirmed, r.prayerSettings.first().confirmedAdjustments)
+
+            r.setLocation(GeoLocation(-7.369, 108.533, "Asia/Jakarta", "Banjar", "ID", cityId = 1650233))
+            r.setLocationSource(source)
+            assertEquals(emptyMap(), r.prayerSettings.first().confirmedAdjustments, "chosen as $source")
+            assertEquals(-4, r.prayerSettings.first().minuteAdjustments[Prayer.FAJR])
+
+            r.setMinuteAdjustment(Prayer.FAJR, -4, confirmedUnder = "id.kemenag")
+            r.setLocation(GeoLocation(-6.215, 106.845, "Asia/Jakarta", "Jakarta", "ID", cityId = 1642911))
+            assertEquals(confirmed, r.prayerSettings.first().confirmedAdjustments, "from one good place to another")
+        }
+    }
+
     /** The row's name and id elsewhere are another place: only the withdrawn point is withdrawn. */
     @Test
     fun aWithdrawnRowsNameElsewhereKeepsItsLocation() = runTest {
