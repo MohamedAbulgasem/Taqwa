@@ -188,8 +188,9 @@ class PrayerViewModelTest {
 
     /**
      * The place an earlier run showed was picked from a city row since withdrawn. Opening the app asks
-     * for a place, and must take the old one's times off the widgets too: an iPhone has nothing else
-     * that does before its next background refresh. Once, not at every tick.
+     * for a place, and the screen's first look takes the old one's times off the widgets too. A second
+     * net: Android empties them at the update and an iPhone each time the app is in front, but Android's
+     * start alone does not, should the update's broadcast have been missed. Once, not at every tick.
      */
     @Test
     fun aPlaceTakenBackTakesItsTimesOffTheWidgetsWhenTheScreenOpens() = runTest {
