@@ -48,6 +48,7 @@ import world.taqwa.app.widget.WidgetInputsMirror
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.test.fail
@@ -183,6 +184,48 @@ class PrayerViewModelTest {
     fun withoutALocationTheScreenAsksForOneRatherThanShowingNothing() = runTest {
         val vm = prayerViewModelWithNoLocation()
         assertEquals(PrayerUiState.NeedsLocation, vm.state.first { it !is PrayerUiState.Loading })
+    }
+
+    /**
+     * The place an earlier run showed was picked from a city row since withdrawn. Opening the app asks
+     * for a place, and must take the old one's times off the widgets too: an iPhone has nothing else
+     * that does before its next background refresh. Once, not at every tick.
+     */
+    @Test
+    fun aPlaceTakenBackTakesItsTimesOffTheWidgetsWhenTheScreenOpens() = runTest {
+        val repo = settings("taken-back-widgets")
+        val store = CountingKeyValueStore()
+        var refreshes = 0
+        var place: GeoLocation? = london
+        fun nextStart() = PrayerViewModel(
+            engine = PrayerTimesEngine(),
+            settings = repo,
+            locationOf = { place },
+            now = { Instant.parse("2026-09-06T14:30:00Z") },
+            widgetStore = { store },
+            widgetFormat = { EnglishPlatformFormat },
+            onWidgetsChanged = { refreshes++ },
+        )
+        nextStart().refresh()
+        assertNotNull(WidgetInputsMirror.read(store))
+        assertEquals(1, refreshes)
+
+        place = null
+        val vm = nextStart()
+        vm.refresh()
+        vm.refresh()
+        assertEquals(PrayerUiState.NeedsLocation, vm.state.value)
+        assertNull(WidgetInputsMirror.read(store))
+        assertEquals(2, refreshes, "taken down once")
+
+        place = london
+        vm.refresh()
+        assertNotNull(WidgetInputsMirror.read(store))
+        place = null
+        vm.refresh()
+        place = london
+        vm.refresh()
+        assertNotNull(WidgetInputsMirror.read(store), "the same place, chosen again, is written again")
     }
 
     @Test

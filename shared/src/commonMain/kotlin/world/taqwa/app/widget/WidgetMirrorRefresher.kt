@@ -68,7 +68,7 @@ object WidgetMirrorRefresher {
      * (`SettingsRepository.location`): the times are another town's, and left alone they would count
      * on for two days and then stand still. Whether there was anything to take down.
      */
-    private fun takeDown(store: KeyValueStore): Boolean {
+    internal fun takeDown(store: KeyValueStore): Boolean {
         if (store.getString(WidgetInputsMirror.KEY).isNullOrEmpty()) return false
         store.putString(WidgetInputsMirror.KEY, "")
         return true

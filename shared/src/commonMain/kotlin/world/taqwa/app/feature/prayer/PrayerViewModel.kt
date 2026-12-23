@@ -39,6 +39,7 @@ import world.taqwa.app.settings.ResolvedCityName
 import world.taqwa.app.settings.SettingsRepository
 import world.taqwa.app.widget.KeyValueStore
 import world.taqwa.app.widget.WidgetInputsMirror
+import world.taqwa.app.widget.WidgetMirrorRefresher
 import world.taqwa.app.widget.WidgetMirrorWriter
 import world.taqwa.app.widget.createWidgetKeyValueStore
 import world.taqwa.app.widget.refreshWidgets
@@ -258,6 +259,9 @@ class PrayerViewModel(
         val location = locationOf()
         if (location == null) {
             _state.value = PrayerUiState.NeedsLocation
+            // A place taken back (`SettingsRepository.location`) takes its times off the widgets with it.
+            lastWrittenMirror = null
+            if (WidgetMirrorRefresher.takeDown(widgetStore())) onWidgetsChanged()
             return
         }
         // Before the state below is built, because it is what that state's header prints on a
