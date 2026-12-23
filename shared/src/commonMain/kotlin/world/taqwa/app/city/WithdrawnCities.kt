@@ -15,6 +15,10 @@ import kotlin.math.abs
  * ([world.taqwa.app.settings.SettingsRepository.location]) and the app asks for the place again:
  * showing another regency's table as the town's own is the one thing it must not do, and nothing
  * the app holds says where the town really is.
+ *
+ * Eight rows of Pakistan's went on 23 December 2026, each a village GeoNames gives the people of a
+ * town of the same name 60 to 940 km away. The list now holds every one of the towns, but a phone
+ * that picked such a row may be in the town or in the village, so it is asked too.
  */
 object WithdrawnCities {
     /** One withdrawn row: its GeoNames id, the English name it was stored under and the point it had. */
@@ -23,6 +27,15 @@ object WithdrawnCities {
     val rows: List<Row> = listOf(
         // Kab. Batang's town; GeoNames' point is in Kab. Jepara, inside its Kemenag circle (ruling R212).
         Row(id = 1649881, name = "Batang", latitude = -6.4846, longitude = 110.7083),
+        // Pakistan: the village's point under the town's name.
+        Row(id = 1332083, name = "Bahawalnagar", latitude = 30.55083, longitude = 73.39083),
+        Row(id = 11250625, name = "Arif Wala", latitude = 26.32478, longitude = 66.29587),
+        Row(id = 1164987, name = "Shorkot", latitude = 31.91023, longitude = 70.87757),
+        Row(id = 1177397, name = "Hadali", latitude = 32.64043, longitude = 74.56898),
+        Row(id = 1170564, name = "Mehrabpur", latitude = 28.10773, longitude = 68.02554),
+        Row(id = 1179255, name = "Fazilpur", latitude = 32.17629, longitude = 75.06583),
+        Row(id = 1173272, name = "Kot Ghulam Muhammad", latitude = 32.33311, longitude = 74.54694),
+        Row(id = 1171050, name = "Mangla", latitude = 31.89306, longitude = 72.38167),
     )
 
     /**

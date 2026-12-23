@@ -2531,7 +2531,6 @@ id,name,region,country,countryCode,lat,lon,tz
 11611478,Yamato,Kanagawa,Japan,JP,35.47276,139.45101,Asia/Tokyo
 2284647,Man,Montagnes,Ivory Coast,CI,7.41251,-7.55383,Africa/Abidjan
 1183883,Bahawalnagar,Punjab,Pakistan,PK,29.99835,73.25272,Asia/Karachi
-1332083,Bahawalnagar,Punjab,Pakistan,PK,30.55083,73.39083,Asia/Karachi
 518255,Novorossiysk,Krasnodar Krai,Russia,RU,44.73188,37.76176,Europe/Moscow
 2110681,Tsukuba,Ibaraki,Japan,JP,36.08333,140.11667,Asia/Tokyo
 3899361,Arica,Arica y Parinacota Region,Chile,CL,-18.47552,-70.30058,America/Santiago
@@ -3901,7 +3900,6 @@ id,name,region,country,countryCode,lat,lon,tz
 1214191,Perbaungan,North Sumatra,Indonesia,ID,3.5679,98.956,Asia/Jakarta
 1608258,Nong Chok,Bangkok,Thailand,TH,13.85585,100.86216,Asia/Bangkok
 2014006,Ussuriysk,Primorye,Russia,RU,43.80467,131.95734,Asia/Vladivostok
-11250625,Arif Wala,Balochistan,Pakistan,PK,26.32478,66.29587,Asia/Karachi
 2035644,Nanpiao,Liaoning,China,CN,41.09822,120.74792,Asia/Shanghai
 3174659,Livorno,Tuscany,Italy,IT,43.54427,10.32615,Europe/Rome
 3838874,Río Cuarto,Cordoba,Argentina,AR,-33.13044,-64.35272,America/Argentina/Cordoba
@@ -9236,7 +9234,7 @@ id,name,region,country,countryCode,lat,lon,tz
 1218239,Tejen,Ahal,Turkmenistan,TM,37.38338,60.50545,Asia/Ashgabat
 4355843,Gaithersburg,Maryland,United States,US,39.14344,-77.20137,America/New_York
 161312,Babati,Manyara,Tanzania,TZ,-4.21667,35.75,Africa/Dar_es_Salaam
-1164987,Shorkot,Khyber Pakhtunkhwa,Pakistan,PK,31.91023,70.87757,Asia/Karachi
+1164988,Shorkot,Punjab,Pakistan,PK,30.83507,72.07594,Asia/Karachi
 1791464,Wenling,Zhejiang,China,CN,28.37524,121.38416,Asia/Shanghai
 3574810,Chaguanas,Chaguanas,Trinidad and Tobago,TT,10.51667,-61.41667,America/Port_of_Spain
 1275117,Buldāna,Maharashtra,India,IN,20.52933,76.18457,Asia/Kolkata
@@ -12442,7 +12440,7 @@ id,name,region,country,countryCode,lat,lon,tz
 1214800,Labuhan Deli,North Sumatra,Indonesia,ID,3.879,98.633,Asia/Jakarta
 3145375,Moss,Østfold,Norway,NO,59.43403,10.65771,Europe/Oslo
 6543971,Lyon 05,Rhône-Alpes,France,FR,45.76106,4.82677,Europe/Paris
-1177397,Hadali,Punjab,Pakistan,PK,32.64043,74.56898,Asia/Karachi
+1177398,Hadali,Punjab,Pakistan,PK,32.29257,72.19083,Asia/Karachi
 1268799,Jugsālai,Jharkhand,India,IN,22.77668,86.18351,Asia/Kolkata
 1549747,Xinglou,Jiangsu,China,CN,34.56667,117.82778,Asia/Shanghai
 1259896,Perambalur,Tamil Nadu,India,IN,11.23333,78.88333,Asia/Kolkata
@@ -16844,7 +16842,7 @@ id,name,region,country,countryCode,lat,lon,tz
 1255372,Sūrandai,Tamil Nadu,India,IN,8.97574,77.41923,Asia/Kolkata
 2391739,Sinendé,Borgou,Benin,BJ,10.34963,2.37906,Africa/Porto-Novo
 1078446,Amparafaravola,Alaotra Mangoro,Madagascar,MG,-17.5876,48.22391,Indian/Antananarivo
-1170564,Mehrabpur,Balochistan,Pakistan,PK,28.10773,68.02554,Asia/Karachi
+1170414,Mehrabpur,Sindh,Pakistan,PK,27.10329,68.41963,Asia/Karachi
 3182997,Aosta,Aosta Valley,Italy,IT,45.73764,7.31722,Europe/Rome
 745664,Hendek,Sakarya,Turkey,TR,40.79944,30.74806,Europe/Istanbul
 2757991,Castricum,North Holland,The Netherlands,NL,52.54833,4.66944,Europe/Amsterdam
@@ -20573,7 +20571,7 @@ id,name,region,country,countryCode,lat,lon,tz
 1263862,Mandi,Himachal Pradesh,India,IN,31.71194,76.93273,Asia/Kolkata
 5809805,SeaTac,Washington,United States,US,47.44846,-122.29217,America/Los_Angeles
 13353545,Atholi,Kerala,India,IN,11.38853,75.7597,Asia/Kolkata
-1179255,Fazilpur,Punjab,Pakistan,PK,32.17629,75.06583,Asia/Karachi
+1179251,Fazilpur,Punjab,Pakistan,PK,29.29228,70.45312,Asia/Karachi
 5116497,Elmira,New York,United States,US,42.0898,-76.80773,America/New_York
 3402050,Cocal,Piauí,Brazil,BR,-3.47194,-41.5575,America/Fortaleza
 2641544,Newton Mearns,Scotland,United Kingdom,GB,55.77334,-4.33339,Europe/London
@@ -26493,7 +26491,7 @@ id,name,region,country,countryCode,lat,lon,tz
 2852218,Prenzlau,Brandenburg,Germany,DE,53.31702,13.86397,Europe/Berlin
 1274169,Chincholi,Karnataka,India,IN,17.46508,77.41874,Asia/Kolkata
 127415,Khomām,Gilan Province,Iran,IR,37.39016,49.65846,Asia/Tehran
-1173272,Kot Ghulam Muhammad,Punjab,Pakistan,PK,32.33311,74.54694,Asia/Karachi
+11775180,Kot Ghulam Muhammad,Sindh,Pakistan,PK,25.28694,69.24586,Asia/Karachi
 4928703,Acton,Massachusetts,United States,US,42.48509,-71.43284,America/New_York
 2267067,Linda-a-Velha,Lisbon,Portugal,PT,38.71446,-9.2422,Europe/Lisbon
 2661015,Dietikon,Zurich,Switzerland,CH,47.40165,8.40015,Europe/Zurich
@@ -32163,7 +32161,7 @@ id,name,region,country,countryCode,lat,lon,tz
 1515007,Uliastay,Dzabkhan,Mongolia,MN,47.74167,96.84444,Asia/Hovd
 3674603,Momil,Córdoba,Colombia,CO,9.23767,-75.67489,America/Bogota
 7302862,Bahula,West Bengal,India,IN,23.65176,87.16475,Asia/Kolkata
-1171050,Mangla,Punjab,Pakistan,PK,31.89306,72.38167,Asia/Karachi
+1171049,Mangla,Azad Kashmir,Pakistan,PK,33.13347,73.63622,Asia/Karachi
 744716,Kandıra,Kocaeli,Turkey,TR,41.07,30.15262,Europe/Istanbul
 2659127,Pully,Vaud,Switzerland,CH,46.51027,6.66183,Europe/Zurich
 1278090,Ayyampettāi,Tamil Nadu,India,IN,10.90141,79.17984,Asia/Kolkata

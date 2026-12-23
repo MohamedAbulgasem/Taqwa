@@ -558,6 +558,17 @@ class UrduRebuild(unittest.TestCase):
             {"170017": "حماہ", "1168226": "پتوکی", "1172451": "لاہور", "1174872": "کراچی", "1880252": "سنگاپور"},
         )
 
+    def test_a_rebuild_puts_a_town_in_the_place_of_the_village_geonames_has_its_people_at(self):
+        lahore, karachi = ("Lahore", ["لاہور"]), ("Karachi", ["کراچی"])
+        village, town = ("Kot Ghulam Muhammad", []), ("Kot Ghulam Muhammad", ["کوٹ غلام محمد"])
+        own = "11775180,Kot Ghulam Muhammad,Sindh,Pakistan,PK,25.28694,69.24586,Asia/Karachi"
+        rows = self.build({"1172451": lahore, "1173272": village, "1332083": ("Bahawalnagar", []), "1174872": karachi}, "cities.csv")
+        self.assertEqual([r.split(",")[0] for r in rows[1:] if r], ["1172451", "11775180", "1174872"])
+        self.assertEqual(rows[2], own)
+        # Once GeoNames lists the town itself, the town stands in its own row, once, and the village still goes.
+        rows = self.build({"1172451": lahore, "1173272": village, "1174872": karachi, "11775180": town}, "cities.csv")
+        self.assertEqual([r.split(",")[0] for r in rows[1:] if r], ["1172451", "1174872", "11775180"])
+
     def test_a_rebuild_with_a_name_nobody_decided_stops_and_names_it(self):
         with self.assertRaises(SystemExit) as stop:
             self.build({"1": ("Somewhere", ["القاهرة"]), "2": ("Karachi", ["کراچی"])})
@@ -823,6 +834,26 @@ class FilesAreWhatTheToolWrites(unittest.TestCase):
         self.assertIsNone(stopped)
         self.assert_same(left, self.bundled())
 
+    def test_the_cities_only_run_writes_the_files_byte_for_byte(self):
+        left, stopped = self.rewritten("--cities-only")
+        self.assertIsNone(stopped)
+        self.assert_same(left, self.bundled())
+
+    def test_a_towns_own_row_stands_for_a_dropped_one_and_is_in_the_list_once(self):
+        ids = [line.split(",")[0] for line in self.bundled()["cities.csv"].split("\n")[1:] if line]
+        self.assertEqual(set(bcd.OWN_ROWS) - set(bcd.DROPPED), set())
+        self.assertEqual([ids.count(own[0]) for own in bcd.OWN_ROWS.values()], [1] * len(bcd.OWN_ROWS))
+
+    def test_the_cities_only_run_leaves_a_dropped_row_out_and_puts_a_town_in_its_villages_place(self):
+        text = self.bundled()["cities.csv"]
+        town = "\n11775180,Kot Ghulam Muhammad,Sindh,Pakistan,PK,25.28694,69.24586,Asia/Karachi\n"
+        self.assertIn(town, text)
+        had = text.replace(town, "\n1173272,Kot Ghulam Muhammad,Punjab,Pakistan,PK,32.33311,74.54694,Asia/Karachi"
+                                 "\n1332083,Bahawalnagar,Punjab,Pakistan,PK,30.55083,73.39083,Asia/Karachi\n")
+        left, stopped = self.rewritten("--cities-only", changed={"cities.csv": had})
+        self.assertIsNone(stopped)
+        self.assert_same(left, self.bundled())
+
     def test_the_wikidata_only_run_writes_the_files_byte_for_byte(self):
         cwd = os.getcwd()
         os.chdir(os.path.dirname(TOOLS))  # the snapshots' paths are from the repository's root
@@ -848,7 +879,7 @@ class FilesAreWhatTheToolWrites(unittest.TestCase):
         self.assert_same(left, {**self.bundled(), **had})
 
     def test_an_option_the_tool_does_not_know_writes_nothing(self):
-        for args in (["--geonames"], ["--geonames-only", "ar"], ["--geonames-only", "--urdu-only"]):
+        for args in (["--geonames"], ["--geonames-only", "ar"], ["--geonames-only", "--urdu-only"], ["--cities-only", "x"]):
             left, stopped = self.rewritten(*args)
             self.assertIn("--geonames-only", str(stopped), args)
             self.assert_same(left, self.bundled())

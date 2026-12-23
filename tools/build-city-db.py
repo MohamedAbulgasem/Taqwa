@@ -50,6 +50,11 @@ name taken out of either table comes back only with a build from GeoNames, as th
 The other names a city is found by (OTHER_NAMES), the same way, after a change to them:
 
     tools/build-city-db.py --other-only
+
+And the list itself, after a row is added to DROPPED or OWN_ROWS (a row taken out of either comes back only with a build
+from GeoNames):
+
+    tools/build-city-db.py --cities-only
 """
 import csv, io, math, os, re, string, sys, tempfile, unicodedata, urllib.request, zipfile
 
@@ -74,6 +79,31 @@ DROPPED = {
     # under Batang's name (the audit of 12 Nov 2026, finding F4; ruling R212; RegistryCitiesTest holds every
     # Indonesian city on a Kemenag table to that table's own kab/kota).
     "1649881": "Batang, Central Java, Indonesia: GeoNames' point is in Kab. Jepara",
+    # Pakistan, 23 December 2026: villages GeoNames gives the people of a town of the same name, far away. Someone from the
+    # town picked the village's row and got its times, Dhuhr 21 minutes early for Kot Ghulam Muhammad. Two of the towns are
+    # in the list by their own rows; the other six are not, as GeoNames has their rows without people (OWN_ROWS, below).
+    "1332083": "Bahawalnagar, Pakistan: a village by Pakpattan, 63 km from the city (1183883)",
+    "11250625": "Arif Wala, Pakistan: a village in Balochistan, 796 km from the town (1184370)",
+    "1164987": "Shorkot, Pakistan: a village by Dera Ismail Khan, 165 km from the town",
+    "1177397": "Hadali, Pakistan: a village in Sialkot District, 226 km from the town",
+    "1170564": "Mehrabpur, Pakistan: a village by Jacobabad, 118 km from the town",
+    "1179255": "Fazilpur, Pakistan: a village in Narowal District, 545 km from the town",
+    "1173272": "Kot Ghulam Muhammad, Pakistan: a village in Sialkot District, 938 km from the town",
+    "1171050": "Mangla, Pakistan: a village in Sargodha District, 181 km from the town",
+}
+
+# The town's own row for a row of DROPPED that has the town's people: (geonameId, name, region, lat, lon), all GeoNames' own.
+# GeoNames has these towns with no population, so cities15000 leaves them out; the town takes the dropped row's place in the
+# list, which goes by population, and its country and time zone. Each point was held against OpenStreetMap's on 23 December
+# 2026: within 300 m, but for Mangla, whose point is by the dam and whose houses reach 7 km south of it. Wikipedia's point
+# for Shorkot is another place's, 48 km off. Once GeoNames lists a town itself, its own row is taken and the line here is idle.
+OWN_ROWS = {
+    "1164987": ("1164988", "Shorkot", "Punjab", "30.83507", "72.07594"),
+    "1177397": ("1177398", "Hadali", "Punjab", "32.29257", "72.19083"),
+    "1170564": ("1170414", "Mehrabpur", "Sindh", "27.10329", "68.41963"),
+    "1179255": ("1179251", "Fazilpur", "Punjab", "29.29228", "70.45312"),
+    "1173272": ("11775180", "Kot Ghulam Muhammad", "Sindh", "25.28694", "69.24586"),
+    "1171050": ("1171049", "Mangla", "Azad Kashmir", "33.13347", "73.63622"),
 }
 
 # Names GeoNames has wrong in a language, or lacks there, by language and geonameId. Its alternate names
@@ -2356,8 +2386,9 @@ NAME_FIXES = {
         "1167821": "پشین",  # Pishin: GeoNames had پشی
         "1184075": "بدوملہی",  # Baddomalhi: GeoNames had بادومالہی
         "1386114": "کھائیگلہ",  # Khai Gala: GeoNames had کھائیگلا
-        # Pakistan's cities that GeoNames has no Urdu name for, in the list's order. Twenty are left without one: a row that is
-        # not where the town is, a second row for a town that has its name, or no Urdu spelling to go by (CityNamesBundleTest).
+        # Pakistan's cities that GeoNames has no Urdu name for, in the list's order. Twelve are left without one: a row a
+        # larger town would be mistaken for, a second row for a town that has its name, or no Urdu spelling to go by
+        # (CityNamesBundleTest).
         "1171305": "ملیر کینٹ",  # Malir Cantonment
         "1165569": "شاہ کوٹ",  # Shahkot
         "1172657": "کنری",  # Kunri
@@ -2568,6 +2599,13 @@ NAME_FIXES = {
         "1180133": "دھنوٹ",  # Dhanot
         "1177089": "ہرنولی",  # Harnoli
         "1166062": "سرائے سدھو",  # Sarai Sidhu
+        # The towns of OWN_ROWS, 23 December 2026: each is the title of the town's own article on Urdu Wikipedia.
+        "1164988": "شور کوٹ",  # Shorkot
+        "1177398": "ہڈالی",  # Hadali
+        "1170414": "محراب پور",  # Mehrabpur
+        "1179251": "فاضل پور",  # Fazilpur
+        "11775180": "کوٹ غلام محمد",  # Kot Ghulam Muhammad
+        "1171049": "منگلا",  # Mangla
         # India's cities, misspelt, most of them read from the English letter by letter: a hard g as a jeem, a retroflex t or
         # d as a dental one, a doubled consonant written twice, an alef for every a.
         "1269317": "جام نگر",  # Jamnagar: GeoNames had جمنگر
@@ -9162,13 +9200,38 @@ def is_marked(name: str) -> bool:
     return bool(MARKS.search(name))
 
 
+def listed_rows(rows: list) -> list:
+    """[rows], (id, name, region, country, countryCode, lat, lon, tz, ...), as the app lists them: without DROPPED's, and with
+    a town's own row (OWN_ROWS) where a dropped one had its people."""
+    ids = {row[0] for row in rows}
+    listed = []
+    for row in rows:
+        own = OWN_ROWS.get(row[0])
+        if own and own[0] not in ids:
+            geoname_id, name, region, lat, lon = own
+            listed.append((geoname_id, name, region, *row[3:5], lat, lon, *row[7:]))
+        elif row[0] not in DROPPED:
+            listed.append(tuple(row))
+    return listed
+
+
+def write_cities(rows: list) -> None:
+    with open(OUT, "w", newline="", encoding="utf-8") as fh:
+        w = writer(fh)
+        w.writerow(["id", "name", "region", "country", "countryCode", "lat", "lon", "tz"])
+        for r in rows:
+            w.writerow(r[:8])
+    print(f"wrote {len(rows)} cities to {OUT} (left out by rule: {', '.join(sorted(DROPPED))})", file=sys.stderr)
+
+
 def main() -> None:
     check_name_fixes()
     check_other_names()
 
     # Nothing is downloaded or written on an argument this script does not know: a flag that is not --wikidata-only,
-    # --urdu-only, --geonames-only or --other-only, or more than one argument, or an alternate-names file that is not there.
-    offline = sys.argv[1:] in (["--wikidata-only"], ["--urdu-only"], ["--geonames-only"], ["--other-only"])
+    # --urdu-only, --geonames-only, --other-only or --cities-only, or more than one argument, or an alternate-names file that
+    # is not there.
+    offline = sys.argv[1:] in (["--wikidata-only"], ["--urdu-only"], ["--geonames-only"], ["--other-only"], ["--cities-only"])
     if len(sys.argv) > 2 or (len(sys.argv) == 2 and not offline
                              and (sys.argv[1].startswith("-") or not os.path.isfile(sys.argv[1]))):
         sys.exit(__doc__)
@@ -9180,6 +9243,8 @@ def main() -> None:
             write_wikidata_names({r["id"]: (r["name"], float(r["lat"]), float(r["lon"])) for r in bundled_rows})
         elif sys.argv[1] == "--other-only":
             write_other_names({r["id"] for r in bundled_rows})
+        elif sys.argv[1] == "--cities-only":
+            write_cities(listed_rows([tuple(r.values()) for r in bundled_rows]))
         else:
             finished = {}
             for lang in ["ur"] if sys.argv[1] == "--urdu-only" else LANGS:
@@ -9220,8 +9285,6 @@ def main() -> None:
         # 0 geonameId, 1 name, 8 country code, 10 admin1 code, 4 lat, 5 lon,
         # 17 timezone, 14 population
         geoname_id = f[0]
-        if geoname_id in DROPPED:
-            continue
         name = f[1]
         country_code = f[8]
         admin1_code = f[10]
@@ -9245,15 +9308,9 @@ def main() -> None:
             population,
         ))
 
+    rows = listed_rows(rows)
     rows.sort(key=lambda r: -r[8])  # population descending: London GB outranks London CA
-
-    with open(OUT, "w", newline="", encoding="utf-8") as fh:
-        w = writer(fh)
-        w.writerow(["id", "name", "region", "country", "countryCode", "lat", "lon", "tz"])
-        for r in rows:
-            w.writerow(r[:8])
-
-    print(f"wrote {len(rows)} cities to {OUT} ({len(DROPPED)} dropped by rule: {', '.join(sorted(DROPPED))})", file=sys.stderr)
+    write_cities(rows)
 
     # --- alternate names: one file per language, for bundled cities only ---
     bundled = {r[0] for r in rows}

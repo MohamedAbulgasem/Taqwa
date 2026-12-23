@@ -347,6 +347,30 @@ class CitySearchBundleTest {
         assertEquals(listOf(SAHIWAL_NAMESAKE, SAHIWAL), ids("en", "sahiwal"))
     }
 
+    /**
+     * The eight towns of Pakistan whose name led to a village far away, alone or beside the town: each name now finds the town
+     * and not the village, "Arif Wala" with the space the village's row had included.
+     */
+    @Test
+    fun aTownOfPakistanIsFoundAndNotTheVillageOfItsName() = runTest {
+        val towns = mapOf(
+            1164988 to listOf("en" to "Shorkot", "ur-PK" to "شور کوٹ", "ur-PK" to "شورکوٹ"),
+            1177398 to listOf("en" to "Hadali", "ur-PK" to "ہڈالی"),
+            1170414 to listOf("en" to "Mehrabpur", "ur-PK" to "محراب پور"),
+            1179251 to listOf("en" to "Fazilpur", "ur-PK" to "فاضل پور"),
+            11775180 to listOf("en" to "Kot Ghulam Muhammad", "ur-PK" to "کوٹ غلام محمد"),
+            1171049 to listOf("en" to "Mangla", "ur-PK" to "منگلا"),
+            BAHAWALNAGAR to listOf("en" to "Bahawalnagar", "ur-PK" to "بہاولنگر"),
+            1184370 to listOf("en" to "Arifwala", "en" to "Arif Wala", "ur-PK" to "عارف والا"),
+        )
+        for ((town, queries) in towns) for ((language, typed) in queries) {
+            val found = ids(language, typed)
+            // "Mangla" lists two larger towns first, as it always has: the larger city comes before the whole name.
+            assertEquals(town, found.firstOrNull { it !in LARGER_THAN_MANGLA }, "$language «$typed»: $found")
+            assertEquals(emptyList(), found.filter { it in VILLAGES_WITH_A_TOWNS_NAME }, "$language «$typed»")
+        }
+    }
+
     // WP72 (Urdu city names: the older faults, and Pakistan's own cities), a delimited block.
 
     @Test
@@ -679,6 +703,8 @@ class CitySearchBundleTest {
             1169372 to "ننکانہ صاحب",
             1171123 to "منڈی بہاؤالدین",
             1170425 to "میانوالی",
+            1180374 to "دوڑ",
+            1180436 to "ڈسکہ",
         )
 
         /** India's, the same way. */
@@ -733,11 +759,15 @@ class CitySearchBundleTest {
             1261162 to "نبرنگپور",
         )
 
+        /** Manglaur in India and Manglai in China. */
+        val LARGER_THAN_MANGLA = setOf(1263761, 12450866)
+
+        /** Rows of GeoNames' the list leaves out (`DROPPED` in tools/build-city-db.py). */
+        val VILLAGES_WITH_A_TOWNS_NAME = setOf(1332083, 11250625, 1164987, 1177397, 1170564, 1179255, 1173272, 1171050)
+
         /** Among those largest, with no Urdu name in the list, each for its reason. */
         val WITHOUT_A_SETTLED_URDU_NAME = setOf(
             SAHIWAL_NAMESAKE, // the city has the name: theWordForSahiwalFindsTheCityAndNotItsNamesake
-            1332083, // a second Bahawalnagar, by Pakpattan, and 11250625 a second Arifwala, in Balochistan: neither is there
-            11250625,
             1258393, // Rasapudipalem, 12165956 Kallakurichi: no Urdu spelling to go by
             12165956,
         )

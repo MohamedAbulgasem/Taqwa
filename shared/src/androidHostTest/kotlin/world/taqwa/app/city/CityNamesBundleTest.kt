@@ -988,9 +988,6 @@ class CityNamesBundleTest {
         /** Pakistan's rows with no Urdu name, each for its reason. */
         val PAKISTAN_IN_ENGLISH = setOf(
             1166547, // the smaller Sahiwal in Punjab, which the city would be mistaken for
-            // A town's name on a point that is not the town's, 60 to 940 km away: Bahawalnagar, Arifwala, Shorkot, Hadali,
-            // Mehrabpur, Fazilpur, Kot Ghulam Muhammad, Mangla.
-            1332083, 11250625, 1164987, 1177397, 1170564, 1179255, 1173272, 1171050,
             // A second row under the name of a town that has it: Malakwal, Kamra, Khairpur.
             6457378, 1175082, 1174357,
             // Part of a city, a village or a hamlet, with no Urdu spelling to go by.
