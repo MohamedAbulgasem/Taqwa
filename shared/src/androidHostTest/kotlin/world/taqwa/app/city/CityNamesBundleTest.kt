@@ -1188,8 +1188,8 @@ class CityNamesBundleTest {
         /** Cities of one region that English calls alike, the larger first. */
         val NAMESAKES = mapOf(
             "bn" to mapOf(
-                1275701 to "বিজয়পুর", // Vijayapura, once Bijapur
-                1462711 to "বিজয়পুরা", // Vijayapura, by Bangalore
+                1275701 to "বিজয়পুরা", // Vijayapura, once Bijapur
+                1462711 to "বিজয়পুরা দেবানহাল্লি", // Vijayapura, by Bangalore, in the taluk of Devanahalli
             ),
             "fa" to mapOf(
                 1279134 to "اکبرپور امبدکار نگار", // Akbarpur, Ambedkar Nagar

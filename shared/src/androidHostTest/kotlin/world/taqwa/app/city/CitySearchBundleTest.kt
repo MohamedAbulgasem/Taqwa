@@ -458,6 +458,7 @@ class CitySearchBundleTest {
             Searched("hi-IN", "विजयपुरा", VIJAYAPURA, VIJAYAPURA_DEVANAHALLI),
             Searched("hi-IN", "रामगढ़", RAMGARH_SHEKHAWATI, DANTA_RAMGARH),
             Searched("bn-BD", "বিজয়পুর", VIJAYAPURA, VIJAYAPURA_DEVANAHALLI),
+            Searched("bn-BD", "বিজয়পুরা", VIJAYAPURA, VIJAYAPURA_DEVANAHALLI),
         )) {
             assertEquals(listOf(larger, smaller), ids(languageTag, query), "$languageTag $query")
         }

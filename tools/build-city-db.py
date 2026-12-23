@@ -896,7 +896,8 @@ NAME_FIXES = {
         "1249978": "বেনটোটা",  # Bentota: had চেস্কে বুদেজোভিসে, České Budějovice, Czechia, 7,697 km (text)
         "1254331": "তিরুভাল্লুর",  # Tiruvallur: had তিরুভারুর, Thiruvarur, Tamil Nadu, 265 km (text)
         "1269406": "জলগাঁও জামোদ",  # Jalgaon Jamod: had জালগাঁও, Jalgaon, Maharashtra, 101 km (title)
-        "1275701": "বিজয়পুর",  # Vijayapura: had no name, and the smaller Vijayapura, 452 km, answered for it (label)
+        "1275701": "বিজয়পুরা",  # Vijayapura: had no name, and the smaller Vijayapura, 452 km, answered for it (itself)
+        "1462711": "বিজয়পুরা দেবানহাল্লি",  # Vijayapura: had বিজয়পুরা, now the larger one's; Devanahalli is its taluk (itself)
         "1275901": "ভিওয়ান্ডি",  # Bhiwandi: had ভিওয়াদি, Bhiwadi, Rajasthan, 1,063 km (title)
         "1788852": "শিনিং",  # Xining: had জিনিং, Jining, Shandong, 1,339 km (label)
         "1790630": "শিআন",  # Xi’an: had জিয়ান, Ji'an, Jiangxi, 982 km (title)
@@ -5684,7 +5685,7 @@ OTHER_NAMES = {
         "1262330": ["মুজাফফরপুর"],  # Muzaffarpur
         "1262332": ["মুজাফফরনগর", "মুজফফরনগর"],  # Muzaffarnagar
         "1263364": ["মথুরা"],  # Mathura
-        "1275701": ["বিজয়পুরা", "বিজাপুর"],  # Vijayapura
+        "1275701": ["বিজাপুর"],  # Vijayapura
         "1254187": ["ত্রিশূর"],  # Thrissur
         "1271885": ["ফিরোজাবাদ"],  # Fīrozābād
         "1265711": ["কুলটি"],  # Kulti
