@@ -309,11 +309,12 @@ compared, the gate does not grow by some 900 rows a week, and the Ramadan guard 
 month being watched: `MonthByMonth` (ruling R185 (b)) refuses as cover any table that holds fewer than 10 of the 30
 days up to the last it prints, whatever the recipes say. What the 48 give up is prove's own demotion on a failing
 sampled day; the weekly issue's tier-1 item is the defence there. ESA's other days stand behind the page's own
-date form (a postback), which the monitor never drives: ESA's 2027 pages cannot be read ahead by the monitor, and
-the manual line `eg-esa-2027` in `sources.tsv` goes due for them from 1 December 2026 ("Work by hand, by date"
-below). When a hand-read row of a town changes, `generateReachRows` is re-run, as for ISNA's and BIK's. The towns'
-own-point rows are held to their own worst by `own-points-worst.tsv` (group `eg-esa`). The whole gate is 79,731
-rows and 12,658,856 place-days, with 2,490,406 more held to the promise alone, about seven minutes on a busy Mac.
+date form (a postback), which the monitor never drives: ESA's 2027 pages cannot be read ahead by the monitor. Those
+of 1 January to 10 March were read by hand on 25 December 2026 (ruling R337), and the manual line `eg-esa-2027` in
+`sources.tsv` goes due for the rest from 1 February 2027 ("Work by hand, by date" below). When a hand-read row of a
+town changes, `generateReachRows` is re-run, as for ISNA's and BIK's. The towns' own-point rows are held to their
+own worst by `own-points-worst.tsv` (group `eg-esa`). The whole gate is 79,731 rows and 12,658,856 place-days, with
+2,490,406 more held to the promise alone, about seven minutes on a busy Mac.
 
 Since the same day (ruling R213, audit finding F13) each Egyptian town's tables are also replayed past its reach,
 out to twice the reach, where the town's table rides beside the edge: `eg-esa-envelope.tsv`, held to the promise
@@ -490,8 +491,9 @@ of the town's reach and not its own point (a town's own-point row over its worst
 failure and a different matter); add the event to that town's set in `Egypt.reachLate`
 (shared/…/registry/authorities/Egypt.kt); then `gate`, `generateProofStamps`, `generateOwnPointWorst`,
 `checkStamps` and the app's tests, and commit with the row. A 4 at a town other than Taba is not this case:
-stop and look. ESA's 2027 tables are not captured yet (it served none by 13 November 2026); the first capture
-of a new year is the likeliest moment for this red, so do it before a release cut, not after.
+stop and look. The first capture of a new year is the likeliest moment for this red, so do it before a release cut,
+not after: ESA's first 2027 pages, read on 25 December 2026, print eight towns from another point than 2026's, which
+is an engine change (ruling R337) and never a raised limit.
 
 Since 13 and 14 November 2026 (rulings R205 and R249–R253) a Kyrgyz or Kazakh place inside several localities' or
 places' reaches waits for each of them, and two more files hold that: `kg-default-envelope.tsv` and
@@ -937,21 +939,26 @@ one month held), and the Moonsighting Committee's 2028 calculator for the Americ
 What no fetcher does and nothing else would bring up in time. Each line is also something the monitor
 says by itself when its date comes, so this list is the how, not the reminder.
 
-### Before the Ramadan 1448 build is cut (end of December 2026): ESA's 2027 pages (eg.esa)
+### By 1 March 2027, then as ESA serves them: the rest of ESA's 2027 pages (eg.esa)
 
-Every Egyptian town is checked through 31 December 2026 and no further, and `checkStamps -Pramadan=1448` refuses
-the build for all 78 until the 32 days it holds (7 February to 10 March 2027) are read. ESA's page
-(esa.gov.eg/praytimes.aspx) shows a day other than today only behind its own date form, a postback, which neither
-the monitor nor a script of ours drives (the owner's web rule of 13 November 2026). Each day's page prints all 78
-towns, so the reading is one page a day: how it is done is the owner's to say (`sources.tsv`, the manual line
-`eg-esa-2027`, due from 1 December 2026; the choices are in `docs/BUILD-LOG.md`, the audit's Egypt entry). Once the
-pages are in `archive/tables/manual/eg-esa/`, as 2026's are: the towns' rows in `eg-esa.tsv`, `generateReachRows
---only eg.esa`, `generateEnvelopeRows`, the whole gate, `generateProofStamps`, `generateOwnPointWorst` and
-`checkStamps -Pramadan=1448`. January's pages matter beside Ramadan's: the Egyptian city pages on taqwa.world
-need the whole current month checked. Without them the three pages on cities of the 48 (Mansoura, Tanta, Assiut)
-go dark on 1 January 2027 and stay dark, no month of theirs ever being read; the seven on towns of the 30 (Cairo,
-Alexandria, Giza, Port Said, Suez, Luxor, Aswan) go dark at each month's turn until the monitor's first run of the
-month has brought Dar al-Ifta's table.
+ESA's pages of 1 January to 10 March 2027 were read by hand on 25 December 2026 (69 pages, one a day, each with all 78
+towns; ruling R337), so every Egyptian town is checked on all 32 days `checkStamps -Pramadan=1448` holds (7 February to
+10 March 2027). What is left is 11 March on. ESA's page (esa.gov.eg/praytimes.aspx) shows a day other than today only
+behind its own date form, a postback, which the monitor does not drive (the owner's web rule of 13 November 2026): the
+69 days were read with his OK, and the rest waits for it again (`sources.tsv`, the manual
+line `eg-esa-2027`, due from 1 February 2027).
+
+- **11 to 31 March, before 1 March.** The Egyptian city pages on taqwa.world need the whole current month checked. The
+  three on cities of the 48 (Mansoura, Tanta, Asyut) go dark on 1 March without them; the seven on towns of the 30
+  (Cairo, Alexandria, Giza, Port Said, Suez, Luxor, Aswan) are dark from 1 March until the monitor's first run of the
+  month has brought Dar al-Ifta's table.
+- **April to September.** They settle Berenice, whose margins from 2027 are a projection (ruling R337).
+
+How: `archive/code/manual/eg-esa/esa_cities_2027.py` (the first and last day at its head) checks the pages and writes
+the tables. ESA moved the point of eight towns between its 2026 and its 2027 tables, so
+`archive/code/manual/eg-esa/esa_points_2027.py` comes next: a town whose point moved again is looked at before its rows.
+Then the towns' rows in `eg-esa.tsv`, `generateReachRows --only eg.esa`, `generateEnvelopeRows`, the whole gate,
+`generateProofStamps` and `generateOwnPointWorst`.
 
 ### Each December: IRN's calendars for the coming year (no.irn, ruling R189)
 

@@ -915,3 +915,35 @@ R155–R157 R130–R132.)
   `Horizons`) is its check. `LondonUnifiedCurveTest` derives both years' curves again from the held tables; `SinceTest`
   and `LondonUnifiedTest` hold the rule (every 2026 day the method's own, the change's fields from its date and never
   before), with no printed time (R69).
+- **R337** (the 2027 tables' Egypt round, 25 Dec 2026, under the owner's never-early standard; the owner has not ruled
+  on it): ESA's day pages of 1 January to 10 March 2027 are held at all 78 towns, every row held out, and Taba and
+  Berenice change from 1 January 2027, a dated change as R330's (`TimetableMethod.since`, in Africa/Cairo's solar day);
+  every other margin and every day of 2026 is as it was. ESA prints 70 towns of 2027 from 2026's points and eight from
+  another, five of them the town itself. At Taba, whose own later starts were sized for a 2026 point 49 km west of it,
+  those starts would run 3 minutes after the 2027 table on 42 event-days, over class B's 2, so it takes the national
+  margins, fitted on none of the 2027 days. Berenice's unit stands at 2026's point, 22 km south of 2027's: no held day
+  is early there, but by ESA's rule projected at the new point (R160's and R172's practice: ESA's own sun, the widest
+  offsets its 2026 minutes show, every day of 2027 and 2028, 5 s over) Asr, Isha and the end of eating would be a
+  minute wrong from spring on, so from that date Asr is +15 s, Maghrib +7, Isha +18 and the end of eating −13. The other
+  six keep their margins, never early on the held days nor by the same projection (`GulfEgyptProofTest`). No limit
+  moves. ESA's tables from 11 March on are still to be read; April's to September's settle Berenice.
+- **R338** (the 2027 tables' Dublin round, 25 Dec 2026, under the owner's never-early standard; the owner has not ruled
+  on it): the ICCI's end of eating is its own rule worked out on each date at each point
+  (`EndOfEating.DawnOrNightFraction`, the later of 18° and 18/60 of the night before sunrise) and its Fajr and Isha
+  curves are that rule (Isha's the earlier of 17° and 17/60 of the night after sunset) read on each month and day itself
+  (`TwilightCurves.fajrByYears`, `ishaByYears`), in every year. R80's curve by month and day has to hold for a whole
+  leap cycle, and 2027 is the year furthest from that cycle's earliest dawn: against the ICCI's 2027 table the end of
+  eating was a minute late on 5 February, and Ireland's cautious entry passed three limits (Fajr 3 min in June, the end
+  4 min in July and August, Isha 6 min on 30 July and 4 and 5 August). The limits stand, and four are now tighter (the
+  ICCI's Fajr 7 to 4 and Isha 5 to 4; the cautious end 3 to class C's 1 and Isha 5 to 4). The 2027 table is computed 5
+  km south of the entry's point, so three margins are the Fitter's on both years (the end +14 s, sunrise +1, Maghrib
+  −18) and do not count as held out. On 165 days the ICCI's 2027 feed prints two Ishas, its congregation's fixed time
+  and, never before it, the one its own rule gives: the second is the start the gate reads and the app keeps, on every
+  day of the year. The proof is 7g.
+- **R339** (the 2027 tables' Tatarstan round, 25 Dec 2026, under the owner's never-early standard; the owner has not
+  ruled on it): Zainsk's unit stands at the point DUM RT computes its table for (55.29° N, 52.01° E, fitted on the 2026
+  table alone, 5 km south-west of the app's city point, which its tables are gated at too) and takes DUM RT's common
+  margins; Mendeleyevsk keeps its own Fajr and Asr margins (+23 s and +81 s, the Fitter's on its 2027 table, so not
+  counted as held out). Before, three Fajrs of 2027 were early on nights the sun only just reaches 18°. The white-night
+  figures 2027 raises at 15 towns past those of R291 are measured (R270) and wait for the owner; none is Kazan's. The
+  proof is 7b.

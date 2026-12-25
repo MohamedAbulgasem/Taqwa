@@ -33,7 +33,7 @@ import world.taqwa.app.prayer.engine.registry.widened
 object Russia {
 
     /**
-     * Tatarstan: DUM RT's 2026 table for 44 localities (xlsx, CC BY 4.0; HIGH). Sahur ends at 18°
+     * Tatarstan: DUM RT's 2026 and 2027 tables for 44 localities (xlsx, CC BY 4.0; HIGH). Sahur ends at 18°
      * (rounded down), the prayer's own start; the separate "mosque Fajr" (sunrise − 91, "совершается в
      * мечетях") is a congregation time and is not shown (spec §3.3). Zuhr is a fixed time per town
      * (Kazan 12:00), shown as printed until its meaning is confirmed; the gate finds it exact at all
@@ -41,11 +41,11 @@ object Russia {
      * rounded up (so a floored sunrise is never after it), Isha 15°.
      *
      * White nights: sahur = sunrise − 121 and Isha = Maghrib + 90 on the nights the sun does not
-     * reach 18° at the locality (the evening before such a morning takes Maghrib + 90). The 2026 table
-     * applies it on exactly those nights at all 19 unit towns, so its dates move with latitude (Agryz
+     * reach 18° at the locality (the evening before such a morning takes Maghrib + 90). Both tables
+     * apply it on exactly those nights at all 19 unit towns, so its dates move with latitude (Agryz
      * 3 May–10 Aug, Kazan 6 May–8 Aug, Bugulma 10 May–3 Aug) and with the leap cycle (Kazan's first
-     * night is 5 or 6 May). [HighLatRule.DumRtSummer] follows it the same way, night by night at the
-     * place's points (ruling R58). A night too close to call takes each time's safe side (ruling
+     * night is 5 or 6 May; nine towns' windows open or close a night apart in 2026 and 2027).
+     * [HighLatRule.DumRtSummer] follows it the same way, night by night at the place's points (ruling R58). A night too close to call takes each time's safe side (ruling
      * R61): Fajr at sunrise − 121, the end of sahur at the sun's lowest point and Isha at the later of
      * Maghrib + 90 and the 15° dusk. At a town that is a sun within 0.01° of 18°, where DUM RT's sun
      * and ours may fall either side (Zelenodolsk 5 May and Yelabuga 8 Aug in 2026, one to four
@@ -68,8 +68,11 @@ object Russia {
      * showed, plus 5 s (the Fitter's safety): Fajr + 16 s and the end of sahur − 34 s for the real
      * dawns that fall minutes from the sun's lowest point (Yelabuga's 8 Aug and Bavly's 3 Aug, where
      * a crossing moves a minute with the town's point), sunrise + 37 s, Asr + 78 s, Maghrib + 21 s,
-     * Isha + 13 s. Zainsk's table runs 20–50 s later than its app point gives, so it keeps its own
-     * starts. Class B.
+     * Isha + 13 s. The 2027 tables, all 19 held out, ask more at Mendeleyevsk alone, which keeps its own
+     * Fajr (5 May, whose sun sinks 0.02° past 18°) and Asr. Zainsk's table is computed 5 km south-west of the
+     * app's city point, so its unit stands at DUM RT's point, fitted on its 2026 sunrise, zenith and Maghrib
+     * less what 17 other towns' show beside their app points (the 2027 table fits 0.002° N and 0.006° E of
+     * it) and rounded to 0.01°; there the entry's margins hold both years. Class B.
      */
     val dumRtMethod = TimetableMethod(
         id = "ru.dumrt",
@@ -82,8 +85,8 @@ object Russia {
     )
 
     /**
-     * A locality at its app point with its printed [zuhr]; [margins], where its own table asked for
-     * later starts than the entry's (Zainsk).
+     * A locality at its app point (Zainsk at DUM RT's own) with its printed [zuhr]; [margins], where its
+     * own table asked for later starts than the entry's (Mendeleyevsk).
      */
     private fun town(
         name: String,
@@ -131,20 +134,13 @@ object Russia {
             ),
             town("Leninogorsk", 54.5971, 52.45124, "12:00"),
             town("Chistopol", 55.36612, 50.64399, "12:00"),
-            // Its own table held out: starts up to 77 s (Fajr, on a night that only just reaches 18°),
-            // 101 s (Asr), 45 s (Maghrib) and 24 s (Isha) later than the entry's margins give here.
-            town(
-                "Zainsk", 55.3195, 52.06942, "12:00",
-                margins = dumRtMethod.margins.copy(fajr = 77, asr = 101, maghrib = 45, isha = 24),
-                lateLimits = listOf(
-                    LateLimit(3, ZAINSK_FAJR, setOf(TimedEvent.FAJR)),
-                    LateLimit(3, EDGE_NIGHT_SAHUR, setOf(TimedEvent.END_OF_EATING)),
-                ),
-            ),
+            // DUM RT's own point, not the app's (55.3195 N 52.0694 E): see the KDoc.
+            town("Zainsk", 55.29, 52.01, "12:00"),
             town("Aznakayevo", 54.85821, 53.08006, "12:00"),
             town("Nurlat", 54.42903, 50.80598, "12:00"),
             town("Bavly", 54.39759, 53.25116, "12:00", lateLimits = listOf(LateLimit(3, EDGE_NIGHT_SAHUR, setOf(TimedEvent.END_OF_EATING)))),
-            town("Mendeleyevsk", 55.89692, 52.31119, "12:00"),
+            // Its 2027 table held out: Fajr up to 23 s (on a night that only just reaches 18°) and Asr 81 s with the safety.
+            town("Mendeleyevsk", 55.89692, 52.31119, "12:00", margins = dumRtMethod.margins.copy(fajr = 23, asr = 81)),
             town("Buinsk", 54.97422, 48.29088, "12:15"),
             town("Agryz", 56.5234, 52.99431, "11:45"),
             town("Arsk", 56.09254, 49.87819, "12:00"),
@@ -287,7 +283,7 @@ object Russia {
             "of the sun a day; the app takes the earliest of the neighbouring days (rulings R28, R39), up to 4 min " +
             "before the printed time (May and late July to mid-August)."
 
-    /** Why Bavly's and Zainsk's end of sahur may come up to 3 min before the printed time (proof/7b). */
+    /** Why Bavly's end of sahur may come up to 3 min before the printed time (proof/7b). */
     private const val EDGE_NIGHT_SAHUR =
         "On the nights either side of the white nights the dawn falls minutes from the sun's lowest point and moves by " +
             "minutes with the town's point, which DUM RT does not publish, and the daily limit lets the end of sahur " +
@@ -305,9 +301,4 @@ object Russia {
         "On 8 August 2026 the sun sinks to 18.008° at Yelabuga, too close to call, so the end of sahur is the sun's " +
             "lowest point, 8 min before the dawn DUM RT prints; the next night's dawn comes 24 min later and the daily " +
             "limit lets the end of sahur shown move at most 20 min later a night, 12 min before the printed time."
-
-    /** Why Zainsk's Fajr may come up to 3 min after its printed time (proof/7b). */
-    private const val ZAINSK_FAJR =
-        "Zainsk's table runs later than its app point gives (its point is not published); its Fajr keeps the later " +
-            "margin its own table needs on the night of 6 May, up to 3 min late on other days."
 }

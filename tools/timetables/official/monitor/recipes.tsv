@@ -86,7 +86,7 @@ sg-muis	*	sg-muis-reach.tsv	sg.muis	-	all	all	-
 # the monitor's own check reads every such day at the town's point (an early start is raised on every run), but a day
 # sampled is no gate row, so a stamp never says a town was checked through a day between days nothing compared (About's
 # "checked through"), and the Ramadan guard never counts the sample as its month being watched (ruling R185 (b)). Their
-# 2027 days come from ESA's pages read by hand (sources.tsv, eg-esa-2027).
+# 2027 days come from ESA's pages read by hand (sources.tsv, eg-esa-2027): 1 January to 10 March are held.
 eg-esa	cairo	eg-esa.tsv	index	-	index	all	-
 eg-esa	alexandria	eg-esa.tsv	index	-	index	all	-
 eg-esa	aswan	eg-esa.tsv	index	-	index	all	-

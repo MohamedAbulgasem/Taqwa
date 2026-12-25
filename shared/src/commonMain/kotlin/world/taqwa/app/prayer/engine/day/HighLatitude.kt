@@ -12,6 +12,7 @@ import world.taqwa.app.prayer.engine.astro.Crossing
 import world.taqwa.app.prayer.engine.astro.Side
 import world.taqwa.app.prayer.engine.astro.SolarMath
 import world.taqwa.app.prayer.engine.astro.SunClock
+import world.taqwa.app.prayer.engine.method.EndOfEating
 import world.taqwa.app.prayer.engine.method.GeoPoint
 import world.taqwa.app.prayer.engine.method.HighLatRule
 import world.taqwa.app.prayer.engine.method.TimetableMethod
@@ -64,6 +65,21 @@ object HighLatitude {
         val (dusk, dawn) = night(sky, twilight, date, side) ?: return null
         val part = fraction(sky, rule, twilight, date, side) * (dawn - dusk)
         return Sign(if (twilight.morning) dawn - part else dusk + part, estimated = true)
+    }
+
+    /**
+     * [rule]'s end of eating on [date] under [sky] ([EndOfEating.DawnOrNightFraction]): the later of the real dawn and the
+     * fraction of the night, from [date]'s sunset to the next sunrise (its own a day later where the next day has none),
+     * before [date]'s sunrise, every crossing on the side that puts the end earlier. The authority's own rule on every
+     * night, so never an estimate; null where [date] has no sunrise or no sunset.
+     */
+    internal fun nightFractionDawn(sky: Sky, rule: EndOfEating.DawnOrNightFraction, date: LocalDate): Sign? {
+        val sunrise = sky.sunrise(date) ?: return null
+        val dusk = sky.sunset(date)?.on(Side.END) ?: return null
+        val next = sky.sunrise(date.plus(1, DateTimeUnit.DAY))?.on(Side.START) ?: (sunrise.on(Side.START) + SolarMath.SECONDS_PER_DAY)
+        val bound = sunrise.on(Side.END) - rule.nightFraction * (next - dusk)
+        val dawn = sky.crossing(date, -rule.degrees, morning = true)?.on(Side.END)
+        return Sign(if (dawn != null && dawn > bound) dawn else bound, estimated = false)
     }
 
     /**

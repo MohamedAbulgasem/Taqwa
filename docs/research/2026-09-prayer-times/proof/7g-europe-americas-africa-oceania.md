@@ -1738,9 +1738,54 @@ cycle's earliest.
 
 **Recorded exceptions (`ie.icci`).**
 
-- **Fajr 7 and Isha 5.** The code keeps Fajr no earlier than 18/60 of the night and Isha no later than
-  17/60. On the curve's slots each is widened over the neighbouring days (R28). When the rule takes over
-  in late April and May, this runs Fajr up to 7 min and Isha up to 5 min after the table.
+- **Fajr 7 and Isha 5** (each 4 since the 2027 table, below). The code keeps Fajr no earlier than 18/60 of
+  the night and Isha no later than 17/60. On the curve's slots each is widened over the neighbouring days
+  (R28). When the rule takes over in late April and May, this runs Fajr up to 7 min and Isha up to 5 min
+  after the table.
+
+**The 2027 table (25 December 2026).** The ICCI's site gives its page a year at a time, and 2027's is held.
+It is the same authority's rule. A plain port of adhan-js's arithmetic gives every cell of the 2026 table
+but one minute at 53.3498, −6.2603, and every cell of 2027's but five single minutes at a point 5 km south
+of it, by the ICCI's own mosque; at the old point one cell in seven would be a minute off. On 165 days, 38 of
+them from 18 February to 27 March, the feed prints two Ishas: the congregation's fixed time at that season
+(`adhan`, marked `adhanCapped`) and the Isha of its own rule (`astronomicalAdhan`), never before it. The
+second is the start, and the year's table holds it, so all 365 Ishas of 2027 are read, Ramadan's among them.
+The app is never before either.
+
+With the method above 2027 was a minute late at one end of eating (5 February), and in July and August the
+end came up to 4 min before its Fajr. The curve by month and day holds for the whole leap cycle, and 2027
+is the year furthest from the cycle's earliest dawn there; its Fajr's curve, widened over the days either
+side, ran up to 7 min late in June, and its Isha's curve, widened the same way, up to 6 min late on 30 July
+and on 4 and 5 August. In Ireland's cautious entry that was past three limits. The limits
+stand, and the ICCI's method follows its rule more closely instead, in every year:
+
+- **The end of eating** is the rule itself, worked out on each date and at each point
+  (`EndOfEating.DawnOrNightFraction`): the later of 18° and 18/60 of the night before sunrise.
+- **Fajr's curve** is read on each month and day itself, over a leap cycle and the one twenty years on
+  (`TwilightCurves.fajrByYears`), with the night the code counts and the declination at the moment. Its
+  margin fits at +21 s as before.
+- **Isha's curve** is read the same way (`TwilightCurves.ishaByYears`), the earlier of 17° and 17/60 of the
+  night after sunset. Its margin fits at −17 s as before.
+- **Three margins** take the fit over both years, since 2027's point lies 5 km from the entry's: the end
+  +14 s (from +21), sunrise +1 s (from +23: 305 of the reach's 2027 cells were a minute late) and Maghrib
+  −18 s (from −23, which left it no second to spare). They are `@fitted`; Fajr, Dhuhr, Asr and Isha of 2027
+  stay held out.
+
+| the ICCI, 2027 | days | early | late end | +0 | +1 | +2 | +3+ | worst |
+|---|---|---|---|---|---|---|---|---|
+| fajr | 365 | 0 | – | 85 | 241 | 15 | 24 | 4 |
+| sunrise | 365 | – | 0 | 203 | 162 | 0 | 0 | 1 |
+| dhuhr | 365 | 0 | – | 266 | 99 | 0 | 0 | 1 |
+| asr | 365 | 0 | – | 60 | 112 | 119 | 74 | 3 |
+| maghrib | 365 | 0 | – | 134 | 231 | 0 | 0 | 1 |
+| isha | 365 | 0 | – | 151 | 162 | 16 | 36 | 4 |
+| end of eating | 365 | – | 0 | 272 | 93 | 0 | 0 | 1 |
+
+In 2026 Fajr's worst goes from 7 to 3, Isha's from 5 to 3 and the end of eating's from 3 to 1, so its Fajr
+and Isha exceptions are now 4 each. `EuropeAmericasAfricaProofTest` holds all three against adhan2's run of
+the code at both points, in seven years to 2048: none on the wrong side, Fajr and Isha within 4 min and the
+end within 1. Across the reach nothing is early and no end late in either year. There the worst of Fajr
+falls from 13 to 10 and the end's from 11 to 7, and Isha's stays 12.
 
 ### Ireland (`ie.cautious`, gate `ie-cautious.tsv`)
 
@@ -1751,12 +1796,30 @@ early and 0 late ends over 365 place-days. Maghrib is capped at IFI's on 201 day
 **Recorded exceptions (`ie.cautious`).**
 
 - **Fajr, sunrise, Asr and Maghrib, 2 min.** Each member keeps its own margins.
-- **Isha, 5 min.** The ICCI's rule on the curve's slots in May.
+- **Isha, 5 min** (4 since the 2027 table, below). The ICCI's rule on the curve's slots in May.
 - **End of eating, 3 min.** The end is the earlier member's. That is the ICCI's own rule read as an end
   (R80), except for most of June, when IFI's own dawn is the earlier: IFI's set 19 June days and 1 July
   day, and the two tied on 4 more. The ICCI's, taken by month and day over the leap cycle, runs up to
   3 min before the earlier of the two tables' Fajr in July and August. Under R39 it was 86 min (the ICCI's
   18° dawn, 14 May).
+
+**2027 (25 December 2026).** Both members' tables are held for all of 2027 at both of Dublin's points.
+IFI's is its fixed table on 2027's dates. That it is the same table was checked day by day: its GMT
+printing is 2026's local one to the minute, less the summer hour, on all 365 days. Every start of both is
+read, and the later Isha is the ICCI's on every day.
+
+With the ICCI's mend above every limit holds. The end of eating needs no exception of its own any more: it
+is within class C's 1 min in both years. Isha's is 4, from 5.
+
+| ie.cautious, 2027, two points | days | early | late end | +0 | +1 | +2 | +3+ | worst |
+|---|---|---|---|---|---|---|---|---|
+| fajr | 730 | 0 | – | 24 | 612 | 94 | 0 | 2 |
+| sunrise | 730 | – | 0 | 474 | 254 | 2 | 0 | 2 |
+| dhuhr | 730 | 0 | – | 590 | 140 | 0 | 0 | 1 |
+| asr | 730 | 0 | – | 308 | 397 | 25 | 0 | 2 |
+| maghrib | 730 | 0 | – | 423 | 247 | 57 | 3 | 3 |
+| isha | 730 | 0 | – | 361 | 259 | 56 | 54 | 4 |
+| end of eating | 730 | – | 0 | 503 | 227 | 0 | 0 | 1 |
 
 ## Australia
 

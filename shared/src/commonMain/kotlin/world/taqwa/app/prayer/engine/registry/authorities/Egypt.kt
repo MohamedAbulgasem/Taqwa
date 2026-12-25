@@ -1,11 +1,14 @@
 package world.taqwa.app.prayer.engine.registry.authorities
 
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
 import world.taqwa.app.prayer.engine.astro.AsrModel
 import world.taqwa.app.prayer.engine.method.Alongside
 import world.taqwa.app.prayer.engine.method.AsrSchool
 import world.taqwa.app.prayer.engine.method.EventOffsets
 import world.taqwa.app.prayer.engine.method.GeoPoint
 import world.taqwa.app.prayer.engine.method.IshaRule
+import world.taqwa.app.prayer.engine.method.Since
 import world.taqwa.app.prayer.engine.method.TimetableMethod
 import world.taqwa.app.prayer.engine.registry.ADHAN2_ASR_ALLOWANCE
 import world.taqwa.app.prayer.engine.registry.AuthorityUnit
@@ -83,7 +86,18 @@ import world.taqwa.app.prayer.engine.registry.widened
  * of 2026 is a minute after the projection on about 5 % of event-days, where the tables themselves, not the
  * projection, show the engine is not early. Taken with the widest offsets instead, 179 event-days of 2027 and 189 of
  * 2028 at the towns' own points cannot be excluded, by a measure that names 93 days of 2026 of which none was early
- * against the print. Only ESA's own tables for 2027 settle those days: they are captured and gated when ESA serves them.
+ * against the print. Only ESA's own tables for 2027 settle those days: 1 January to 10 March are held since 25 December
+ * 2026 and gated, none early at any town; the rest are captured and gated when ESA serves them.
+ *
+ * ESA's points moved with 2027 (ruling R337, 25 Dec 2026). Its tables of 1 January to 10 March 2027 print 70 of the 78
+ * towns from the points of 2026, and eight from another (archive/code/manual/eg-esa/esa_points_2027.py): Taba, Baltim,
+ * Aswan, Quseir and Berenice from the town itself, where 2026's stood 49 km west, 20 and 17 km south, 8 km south and 22
+ * km south, and El Alamein, Saint Catherine and El Dabaa from a point 3 to 6 km farther west. Only two ask for a
+ * change, each from 1 January 2027 in Egypt's own solar day ([Since], as R330's), every day of 2026 as it was: Taba's
+ * own later starts, sized for 2026's point, would run up to 3 min after its 2027 table, so it takes the national
+ * margins ([taba2027]); and Berenice, whose unit stands at 2026's point, is never early on the days held but would be
+ * from spring on by ESA's rule at the new point ([berenice2027]). The other six keep their margins: never early on the
+ * days held, nor by that rule on any day of 2027 or 2028 (GulfEgyptProofTest).
  *
  * Where two towns' reaches overlap (ruling R165, as Diyanet's R142; Cairo's 30 km takes in New Cairo, Obour and 15th
  * of May, and the Delta's and the new cities' towns touch), the nearer town holds the place, and every other town
@@ -126,6 +140,29 @@ object Egypt {
         id = name.lowercase().replace(' ', '-'), name = name, point = GeoPoint(lat, lon), radiusKm = 20.0, named = false,
     )
 
+    /** ESA's 2027 tables (ruling R337): the first day they print, in Egypt's own zone. */
+    private val ESA_2027 = LocalDate(2027, 1, 1)
+    private val EGYPT_ZONE = TimeZone.of("Africa/Cairo")
+
+    /**
+     * Taba from 1 January 2027 (ruling R337): ESA prints its table from Taba itself, so the national margins hold it, as
+     * they hold every town printed from its own point; not fitted on 2027, whose every day held is held out.
+     */
+    private val taba2027 = Since(ESA_2027, EGYPT_ZONE, national, endOfEatingMarginSeconds = 5, twilightDipDeg = 0.0)
+
+    /**
+     * Berenice from 1 January 2027 (ruling R337): ESA prints its table from the town, 22 km north of this unit's point
+     * (2026's). North of the point the summer sun sets later and the dawn comes sooner, and the held days end on 10
+     * March, so the margins are ESA's rule projected: its own sun at the new point with the widest offsets its 2026
+     * minutes show, over every day of 2027 and 2028, with the Conventions' 5 s. Only the events that ask more than the
+     * national ones: Asr, Maghrib, Isha and the end of eating. ESA's tables of April to September settle them.
+     */
+    private val berenice2027 =
+        Since(ESA_2027, EGYPT_ZONE, national.copy(asr = 15, maghrib = 7, isha = 18), endOfEatingMarginSeconds = -13, twilightDipDeg = 0.0)
+
+    /** [this] with ESA's 2027 [change] on its own method, or on the national one where it has none. */
+    private fun AuthorityUnit.from2027(change: Since) = copy(method = (method ?: this@Egypt.method.copy(id = "eg.esa.$id")).copy(since = change))
+
     /** A town whose ESA table is computed at a point well off the town: its own margins. */
     private fun offPoint(name: String, lat: Double, lon: Double, margins: EventOffsets, endOfEating: Int): AuthorityUnit {
         val unit = town(name, lat, lon)
@@ -162,7 +199,8 @@ object Egypt {
         town("Saint Catherine", 28.5550, 33.9760),
         town("Farafra", 27.0580, 27.9700),
         town("Shalatin", 23.1300, 35.5900),
-        offPoint("Taba", 29.4925, 34.8969, margins(start = 0, sunrise = 0, fajr = 96, dhuhr = 97, asr = 98, maghrib = 99, isha = 96), endOfEating = 5),
+        offPoint("Taba", 29.4925, 34.8969, margins(start = 0, sunrise = 0, fajr = 96, dhuhr = 97, asr = 98, maghrib = 99, isha = 96), endOfEating = 5)
+            .from2027(taba2027),
         // The 48 cities ESA's page prints that had no unit (ruling R163): at the app's point for the city where the app
         // lists it, else at ESA's own point fitted from its printed year (as Cairo's), and so 6th of October and Obour,
         // whose app points lie off it inside the reach; El Mahalla El Kubra and Baltim off-point (R164).
@@ -195,7 +233,7 @@ object Egypt {
         town("New Salhia", 30.63146, 31.93927),
         town("Ras Sudr", 29.60, 32.67),
         town("Abu Zenima", 29.05, 33.08),
-        town("Berenice", 23.75, 35.50),
+        town("Berenice", 23.75, 35.50).from2027(berenice2027),
         town("Marsa Alam", 25.06, 34.88),
         town("El Alamein", 30.81, 28.95),
         town("Baris", 24.40, 30.50),

@@ -130,6 +130,20 @@ sealed interface EndOfEating {
         /** The deepest depression it reads on any day. */
         val deepest: Double get() = bySlot?.max() ?: degrees
     }
+
+    /**
+     * The later of the sun [degrees] below the horizon in the morning and [nightFraction] of the night before sunrise,
+     * worked out on the date itself at each point the end is read at, rounded down: the end of an authority whose code
+     * prints that very rule as its Fajr (adhan-js's TwilightAngle, the ICCI's), the night being the day's own sunset to
+     * the next sunrise, as the code counts it. A curve by month and day ([DawnAngle.bySlot]) has to hold for every year of
+     * a leap cycle, and in July and August, where the dawn moves by minutes a day, that ended the fast up to 4 min before
+     * the ICCI's own Fajr of 2027.
+     */
+    data class DawnOrNightFraction(val degrees: Double, val nightFraction: Double) : EndOfEating {
+        init {
+            require(nightFraction > 0.0 && nightFraction < 1.0) { "a fraction of the night lies between 0 and 1" }
+        }
+    }
 }
 
 /**

@@ -189,7 +189,7 @@ class SinceTest {
      * the only methods carrying a change today.
      */
     @Test
-    fun `a change is refused on a method whose own rules read another date and none of inm's or the MJC's or London Unified's is`() {
+    fun `a change is refused on a method whose own rules read another date and none of inm's or the MJC's or London Unified's or ESA's is`() {
         val reading: List<Pair<String, (TimetableMethod) -> TimetableMethod>> = listOf(
             "MUIS's neighbours" to { it.copy(dayRule = DayRule.NEIGHBOURS_MUIS) },
             "Umm al-Qura's lag dates" to { it.copy(dayRule = DayRule.LAG_DATES_UQ) },
@@ -241,13 +241,22 @@ class SinceTest {
             assertEquals(LocalDate(2027, 1, 1), method.since?.from, method.id)
             assertEquals(SunModel.CLASSIC_NOON, method.since?.sunModel, method.id)
         }
+        // ESA's change (ruling R337): on 1 January 2027 in Egypt's own zone, margins alone, at Taba and at Berenice.
+        val esa = Units.of("eg.esa")!!
+        for (method in listOf("taba", "berenice").map { esa.unit(it).method!! }) {
+            assertEquals(LocalDate(2027, 1, 1), method.since?.from, method.id)
+            assertEquals(TimeZone.of("Africa/Cairo"), method.since?.zone, method.id)
+            assertEquals(method.twilightDipDeg, method.since?.twilightDipDeg, method.id)
+            assertNull(method.since?.sunModel, method.id)
+        }
         // No other method in the registry carries a change today.
         for (entry in Registry.entries) {
             val units = Units.of(entry.id)?.units?.mapNotNull { it.method }.orEmpty()
             val all = listOfNotNull(entry.method) + entry.members.map { it.method } + units
             for (method in all.filter { it.since != null }) {
                 assertTrue(
-                    method.id.startsWith("tn.inm") || method.id == "za.mjc" || method.id.startsWith("gb.london.lupt"),
+                    method.id.startsWith("tn.inm") || method.id == "za.mjc" || method.id.startsWith("gb.london.lupt") ||
+                        method.id in setOf("eg.esa.taba", "eg.esa.berenice"),
                     "${entry.id}: ${method.id}",
                 )
             }

@@ -200,9 +200,9 @@ class TurkiyeBalkansRussiaProofTest {
 
     @Test
     fun `dum rt's white nights at every town are the nights its 18 degree dawn is missing`() {
-        // DUM RT's 2026 table applies sahur = sunrise − 121 on exactly the mornings the sun misses 18° at
-        // each town, and Isha = Maghrib + 90 on the evening before. Checked April to September of 2026
-        // and of the leap year 2028 at all 19 towns against a scan of the sun's altitude. A night within
+        // DUM RT's 2026 and 2027 tables apply sahur = sunrise − 121 on exactly the mornings the sun misses 18° at
+        // each town, and Isha = Maghrib + 90 on the evening before. Checked April to September of 2026, 2027
+        // and the leap year 2028 at all 19 towns against a scan of the sun's altitude. A night within
         // 0.01° of 18° is too close to call (ruling R61) and takes each event's safe side.
         val zone = TimeZone.of("Europe/Moscow")
         val entry = Registry.byId("ru.dumrt")!!
@@ -215,7 +215,7 @@ class TurkiyeBalkansRussiaProofTest {
                 val depth = -lowestBefore(unit.point.lat, unit.point.lon, date).first
                 if (abs(depth - 18.0) < 0.01) null else depth < 18.0
             }
-            for (year in listOf(2026, 2028)) {
+            for (year in listOf(2026, 2027, 2028)) {
                 var date = LocalDate(year, 4, 1)
                 while (date <= LocalDate(year, 9, 30)) {
                     val day = DayComputer.compute(method, unit.point, date, zone, AsrSchool.HANAFI, Registry.ramadanCalendarFor(entry))
@@ -237,9 +237,10 @@ class TurkiyeBalkansRussiaProofTest {
                 }
             }
         }
-        assertTrue(windowMornings > 19 * 2 * 80, "$windowMornings white mornings")
-        // Zelenodolsk on 5 May 2026 (17.998°), Yelabuga on 8 August 2026 (18.008°) and four nights of 2028.
-        assertEquals(6, tooClose, "nights too close to call")
+        assertTrue(windowMornings > 19 * 3 * 80, "$windowMornings white mornings")
+        // Zelenodolsk on 5 May 2026 (17.998°), Yelabuga on 8 August 2026 (18.008°) and Zainsk on 7 May 2026;
+        // Bugulma on 10 May 2027 and Nizhnekamsk on 6 May 2027; and four nights of 2028.
+        assertEquals(9, tooClose, "nights too close to call")
     }
 
     @Test

@@ -798,12 +798,14 @@ object DayComputer {
         private val eatingTwilight: Twilight = when (val rule = method.endOfEating) {
             is EndOfEating.DawnAngle -> Twilight(morning = true, degreesOn = { d -> rule.degreesOn(d) })
             is EndOfEating.DawnOrMiddle -> Twilight(morning = true, degreesOn = { d -> rule.degreesOn(d) })
+            is EndOfEating.DawnOrNightFraction -> Twilight(morning = true, degreesOn = { rule.degrees })
             else -> fajrTwilight
         }
 
         /** Whether the end of eating is read from its own dawn angle ([eatingTwilight]) rather than the Fajr dawn. */
         private val ownEatingDawn: Boolean =
-            method.endOfEating is EndOfEating.DawnAngle || method.endOfEating is EndOfEating.DawnOrMiddle
+            method.endOfEating is EndOfEating.DawnAngle || method.endOfEating is EndOfEating.DawnOrMiddle ||
+                method.endOfEating is EndOfEating.DawnOrNightFraction
 
         /**
          * The rule that sets an end-of-eating dawn the sun does not reach: the middle of the night for
@@ -811,6 +813,12 @@ object DayComputer {
          */
         private val eatingRule: HighLatRule =
             if (method.endOfEating is EndOfEating.DawnOrMiddle) HighLatRule.Legacy(HighLatRule.Legacy.MIDDLE) else method.highLatitude
+
+        /** The end of eating's own dawn on [date] under [sky], where it has one ([ownEatingDawn]). */
+        private fun eatingSign(sky: Sky, date: LocalDate): Sign? = when (val rule = method.endOfEating) {
+            is EndOfEating.DawnOrNightFraction -> HighLatitude.nightFractionDawn(sky, rule, date)
+            else -> HighLatitude.sign(sky, eatingRule, eatingTwilight, date, Side.END)
+        }
 
         /**
          * [today] with its Isha never more than [DAILY_LIMIT] earlier than any earlier day's (less
@@ -903,7 +911,12 @@ object DayComputer {
          */
         private fun missingLately(date: LocalDate, days: Int, evening: Boolean): Boolean {
             val points = if (evening) startHere + extraStarts else endsHere
-            val twilight = if (evening) ishaTwilight else eatingTwilight
+            val twilight = when {
+                evening -> ishaTwilight
+                // The rule gives a dawn on every night that has one, whether the sun reaches the angle or not.
+                method.endOfEating is EndOfEating.DawnOrNightFraction -> null
+                else -> eatingTwilight
+            }
             return (0..days).any { k ->
                 val d = date.minus(k, DateTimeUnit.DAY)
                 points.any { point -> missingOn(sky(point), twilight, d) }
@@ -912,7 +925,8 @@ object DayComputer {
 
         private fun missingOn(sky: Sky, twilight: Twilight?, date: LocalDate): Boolean {
             if (twilight == null) {
-                // Isha after Maghrib is missing only where the day is polar and borrows it.
+                // Isha after Maghrib, and an end of eating bounded by the night, are missing only where the day is
+                // polar and borrows them.
                 return !HighLatitude.surelyRisesAndSets(sky, date) && (sky.sunrise(date) == null || sky.sunset(date) == null)
             }
             if (HighLatitude.surelyOccurs(sky, twilight, date)) return false
@@ -1090,7 +1104,7 @@ object DayComputer {
             val dawnEndOffset = offsets.authority(Prayer.FAJR) + method.endOfEatingMarginSeconds
             val endOfEating = when (val rule = method.endOfEating) {
                 EndOfEating.SameAsFajrDawn -> end(null, substitute.endOfEating, { it.dawnEnd }, { it.realDawnEnd }, dawnEndOffset)
-                is EndOfEating.DawnAngle, is EndOfEating.DawnOrMiddle ->
+                is EndOfEating.DawnAngle, is EndOfEating.DawnOrMiddle, is EndOfEating.DawnOrNightFraction ->
                     end(null, substitute.endOfEating, { it.eatingDawn }, { it.realEatingDawn }, method.endOfEatingMarginSeconds)
                 is EndOfEating.MinutesBeforeFajr ->
                     end(null, substitute.endOfEating, { it.dawnEnd }, { it.realDawnEnd }, dawnEndOffset - rule.minutes * 60)
@@ -1166,7 +1180,7 @@ object DayComputer {
             return OwnSigns(
                 dawn = if (lastNight) HighLatitude.sign(sky, rule, fajrTwilight, date, Side.START) else null,
                 dawnEnd = if (lastNight) HighLatitude.sign(sky, rule, fajrTwilight, date, Side.END) else null,
-                eatingDawn = if (lastNight && ownEatingDawn) HighLatitude.sign(sky, eatingRule, eatingTwilight, date, Side.END) else null,
+                eatingDawn = if (lastNight && ownEatingDawn) eatingSign(sky, date) else null,
                 realDawn = realDawn?.start,
                 realDawnEnd = realDawn?.end,
                 realEatingDawn = if (ownEatingDawn) sky.crossing(date, -eatingTwilight.degreesOn(date), morning = true)?.end else null,
@@ -1278,7 +1292,7 @@ object DayComputer {
             val dawnEnd = endOf(earliest { it.dawnEnd } + offsets.authority(Prayer.FAJR) + method.endOfEatingMarginSeconds)
             var endOfEating = when (val rule = method.endOfEating) {
                 EndOfEating.SameAsFajrDawn -> dawnEnd
-                is EndOfEating.DawnAngle, is EndOfEating.DawnOrMiddle ->
+                is EndOfEating.DawnAngle, is EndOfEating.DawnOrMiddle, is EndOfEating.DawnOrNightFraction ->
                     endOf(earliest { it.eatingDawn!! } + method.endOfEatingMarginSeconds)
                 // Ruling R27: counted back from the authority's dawn as an end, like imsak, never from
                 // our rounded start, which a margin can carry a minute past the printed Fajr.
@@ -1403,7 +1417,7 @@ object DayComputer {
             val dawn = HighLatitude.sign(sky, rule, fajrTwilight, day, Side.START) ?: return null
             val dawnEnd = HighLatitude.sign(sky, rule, fajrTwilight, day, Side.END) ?: return null
             val dusk = ishaTwilight?.let { HighLatitude.sign(sky, rule, it, day, Side.START) ?: return null }
-            val eatingDawn = if (ownEatingDawn) HighLatitude.sign(sky, eatingRule, eatingTwilight, day, Side.END) ?: return null else null
+            val eatingDawn = if (ownEatingDawn) eatingSign(sky, day) ?: return null else null
             val moved = shift * SolarMath.SECONDS_PER_DAY
             return RawEvents(
                 dawn = dawn.epochSeconds - moved,
@@ -1497,7 +1511,7 @@ object DayComputer {
         val sunset: Double,
         /** the Isha altitude crossing, for an [IshaRule.Angle] */
         val dusk: Double?,
-        /** the [EndOfEating.DawnAngle] or [EndOfEating.DawnOrMiddle] sign */
+        /** the [EndOfEating.DawnAngle], [EndOfEating.DawnOrMiddle] or [EndOfEating.DawnOrNightFraction] sign */
         val eatingDawn: Double?,
         val dawnSetByRule: Boolean,
         val duskSetByRule: Boolean,

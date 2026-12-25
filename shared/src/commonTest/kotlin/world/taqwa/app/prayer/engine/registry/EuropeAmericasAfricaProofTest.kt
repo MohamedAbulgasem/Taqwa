@@ -88,10 +88,13 @@ class EuropeAmericasAfricaProofTest {
         CalculationMethod.MUSLIM_WORLD_LEAGUE.parameters.copy(madhab = Madhab.SHAFI, highLatitudeRule = HighLatitudeRule.TWILIGHT_ANGLE),
     )
 
-    /** The authority's own Fajr on [date], as its code computes it. */
-    private fun OwnDawn.fajr(date: LocalDate): Instant = Instant.fromEpochSeconds(
-        PrayerTimes(Coordinates(point.lat, point.lon), DateComponents(date.year, date.month.ordinal + 1, date.day), code).fajr.epochSeconds,
-    )
+    /** The authority's own times on [date], as its code computes them. */
+    private fun OwnDawn.times(date: LocalDate): PrayerTimes =
+        PrayerTimes(Coordinates(point.lat, point.lon), DateComponents(date.year, date.month.ordinal + 1, date.day), code)
+
+    private fun OwnDawn.fajr(date: LocalDate): Instant = Instant.fromEpochSeconds(times(date).fajr.epochSeconds)
+
+    private fun OwnDawn.isha(date: LocalDate): Instant = Instant.fromEpochSeconds(times(date).isha.epochSeconds)
 
     private fun OwnDawn.resolution() = Registry.resolveEntry(Registry.byId(id)!!, Place(point.lat, point.lon, zone, country))
 
@@ -108,7 +111,7 @@ class EuropeAmericasAfricaProofTest {
         for (own in listOf(gmp, icci)) {
             val r = own.resolution()
             val zone = TimeZone.of(own.zone)
-            val most = if (own === gmp) 4.minutes else 3.minutes
+            val most = if (own === gmp) 4.minutes else 1.minutes
             for (day in 1..30) {
                 val date = LocalDate(2026, 6, day)
                 val shown = DayPipeline.unended(r, date, zone)
@@ -123,7 +126,7 @@ class EuropeAmericasAfricaProofTest {
 
     @Test
     fun `their end of eating is never after their own fajr in any year of a leap cycle`() {
-        // The end curves are by month and day; the sun on a month and day moves by up to about three
+        // The Grande Mosquée's end curve is by month and day (the ICCI's is no longer); the sun on a month and day moves by up to about three
         // quarters of a day across a leap cycle, and the codes round to the minute.
         for (own in listOf(gmp, icci)) {
             val r = own.resolution()
@@ -140,7 +143,48 @@ class EuropeAmericasAfricaProofTest {
                 if (sameMethod && theirs - end > most) most = theirs - end
                 date = date.plus(1, DateTimeUnit.DAY)
             }
-            assertTrue(most <= 4.minutes, "${own.id}: up to $most before its own Fajr")
+            assertTrue(most <= if (own === gmp) 4.minutes else 1.minutes, "${own.id}: up to $most before its own Fajr")
+        }
+    }
+
+    @Test
+    fun `the icci's fajr and isha and end of eating follow its own code at the points of its 2026 and 2027 tables in every year`() {
+        // Its 2027 table is its code's run for a point 5 km south of 2026's, by its own mosque; the app keeps one point.
+        // The fast is worked out on each date itself (EndOfEating.DawnOrNightFraction), Fajr and Isha on curves by month
+        // and day over the years (TwilightCurves.fajrByYears, ishaByYears), which hold past the leap cycle they start with.
+        val r = icci.resolution()
+        val zone = TimeZone.of(icci.zone)
+        for (table in listOf(icci, OwnDawn(icci.id, GeoPoint(53.30, -6.23), icci.zone, icci.country, icci.code))) {
+            for (year in listOf(2026, 2027, 2028, 2029, 2036, 2043, 2048)) {
+                var date = LocalDate(year, 1, 1)
+                while (date.year == year) {
+                    val shown = DayPipeline.unended(r, date, zone)
+                    val theirs = table.fajr(date)
+                    assertTrue(shown.endOfEating <= theirs, "${table.point} $date: end ${shown.endOfEating} after its own Fajr $theirs")
+                    assertTrue(theirs - shown.endOfEating <= 1.minutes, "${table.point} $date: end ${shown.endOfEating}, its own Fajr $theirs")
+                    assertTrue(shown.fajr >= theirs, "${table.point} $date: Fajr ${shown.fajr} before its own $theirs")
+                    assertTrue(shown.fajr - theirs <= 4.minutes, "${table.point} $date: Fajr ${shown.fajr}, its own $theirs")
+                    val night = table.isha(date)
+                    assertTrue(shown.isha >= night, "${table.point} $date: Isha ${shown.isha} before its own $night")
+                    assertTrue(shown.isha - night <= 4.minutes, "${table.point} $date: Isha ${shown.isha}, its own $night")
+                    date = date.plus(1, DateTimeUnit.DAY)
+                }
+            }
+        }
+    }
+
+    @Test
+    fun `the icci's end of eating and isha stand on every day of the year in the far north too`() {
+        // Its entry is offered everywhere: past the polar circle the night its rule counts is missing for weeks.
+        for (lat in listOf(60.0, 65.9, 69.65, 78.2, -69.65)) {
+            val r = Registry.resolveEntry(Registry.byId("ie.icci")!!, Place(lat, 18.9, "Europe/Oslo", "NO"))
+            var date = LocalDate(2027, 1, 1)
+            while (date.year == 2027) {
+                val day = DayPipeline.unended(r, date, TimeZone.of("Europe/Oslo"))
+                assertTrue(day.endOfEating <= day.fajr && day.fajr <= day.sunrise + 1.minutes, "$lat $date: ${day.endOfEating} ${day.fajr} ${day.sunrise}")
+                assertTrue(day.isha >= day.maghrib, "$lat $date: ${day.maghrib} ${day.isha}")
+                date = date.plus(1, DateTimeUnit.DAY)
+            }
         }
     }
 

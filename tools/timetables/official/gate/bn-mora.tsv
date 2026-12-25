@@ -26,3 +26,5 @@ archive/tables/moral-auth-world/sea/off-bn-2026-09.txt	bn.mora/brunei-muara			As
 # neighbouring days': that day is now checked there whole, and this row is a second witness to its five columns.
 archive/tables/moral-auth-world/sea/off-bn-2026-12-14.txt	bn.mora/brunei-muara			Asia/Brunei	F+E S - A M I	daily	standard	test	BSB, 14 December 2026, its five columns MORA printed right (Dhuhr misprinted, R162)
 archive/tables/manual/bn-mora/2026-11-13/taqwim-2026.txt	bn.mora/brunei-muara			Asia/Brunei	Im F+E S - D A M I	daily	standard	test	BSB, the printed Taqwim 2026, 365 days with imsak
+# The printed Taqwim 2027 (25 Dec 2026), the same page for the coming year, every column held out: Ramadan 1448 is in it.
+archive/tables/manual/bn-mora/2026-12-25/taqwim-2027.txt	bn.mora/brunei-muara			Asia/Brunei	Im F+E S - D A M I	daily	standard	test	BSB, the printed Taqwim 2027, 365 days with imsak

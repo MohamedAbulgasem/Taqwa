@@ -140,7 +140,7 @@ object ReachLimits {
     )
 
     private fun ieIcci(): Map<String, Map<TimedEvent, Int>> = mapOf(
-        "ie.icci" to mapOf(FAJR to 13, SUNRISE to 5, DHUHR to 4, ASR to 7, MAGHRIB to 5, ISHA to 12, END_OF_EATING to 11),
+        "ie.icci" to mapOf(FAJR to 10, SUNRISE to 5, DHUHR to 4, ASR to 7, MAGHRIB to 5, ISHA to 12, END_OF_EATING to 7),
     )
 
     private fun ieIfi(): Map<String, Map<TimedEvent, Int>> = mapOf(
@@ -355,25 +355,25 @@ object ReachLimits {
     )
 
     private fun ruDumrt(): Map<String, Map<TimedEvent, Int>> = mapOf(
-        "agryz" to mapOf(FAJR to 135, SUNRISE to 4, ASR to 3, MAGHRIB to 3, ISHA to 65, END_OF_EATING to 133),
-        "almetyevsk" to mapOf(FAJR to 133, SUNRISE to 4, ASR to 3, MAGHRIB to 3, ISHA to 63, END_OF_EATING to 127),
-        "arsk" to mapOf(FAJR to 139, SUNRISE to 4, ASR to 3, MAGHRIB to 3, ISHA to 64, END_OF_EATING to 132),
-        "aznakayevo" to mapOf(FAJR to 128, SUNRISE to 4, ASR to 3, MAGHRIB to 3, ISHA to 62, END_OF_EATING to 129),
-        "bavly" to mapOf(FAJR to 135, SUNRISE to 4, ASR to 3, MAGHRIB to 3, ISHA to 62, END_OF_EATING to 127),
-        "bugulma" to mapOf(FAJR to 120, SUNRISE to 4, ASR to 3, MAGHRIB to 3, ISHA to 62, END_OF_EATING to 128),
+        "agryz" to mapOf(FAJR to 142, SUNRISE to 4, ASR to 3, MAGHRIB to 3, ISHA to 66, END_OF_EATING to 135),
+        "almetyevsk" to mapOf(FAJR to 133, SUNRISE to 4, ASR to 3, MAGHRIB to 3, ISHA to 63, END_OF_EATING to 130),
+        "arsk" to mapOf(FAJR to 139, SUNRISE to 4, ASR to 3, MAGHRIB to 3, ISHA to 65, END_OF_EATING to 132),
+        "aznakayevo" to mapOf(FAJR to 137, SUNRISE to 4, ASR to 3, MAGHRIB to 3, ISHA to 62, END_OF_EATING to 129),
+        "bavly" to mapOf(FAJR to 135, SUNRISE to 4, ASR to 3, MAGHRIB to 3, ISHA to 62, END_OF_EATING to 128),
+        "bugulma" to mapOf(FAJR to 126, SUNRISE to 4, ASR to 3, MAGHRIB to 3, ISHA to 64, END_OF_EATING to 130),
         "buinsk" to mapOf(FAJR to 134, SUNRISE to 4, ASR to 3, MAGHRIB to 3, ISHA to 63, END_OF_EATING to 131),
-        "chistopol" to mapOf(FAJR to 127, SUNRISE to 4, ASR to 3, MAGHRIB to 3, ISHA to 63, END_OF_EATING to 130),
+        "chistopol" to mapOf(FAJR to 134, SUNRISE to 4, ASR to 3, MAGHRIB to 3, ISHA to 64, END_OF_EATING to 130),
         "kazan" to mapOf(FAJR to 135, SUNRISE to 4, ASR to 3, MAGHRIB to 3, ISHA to 64, END_OF_EATING to 133),
-        "kukmor" to mapOf(FAJR to 129, SUNRISE to 4, ASR to 3, MAGHRIB to 3, ISHA to 64, END_OF_EATING to 133),
-        "leninogorsk" to mapOf(FAJR to 127, SUNRISE to 4, ASR to 3, MAGHRIB to 3, ISHA to 62, END_OF_EATING to 128),
-        "mendeleyevsk" to mapOf(FAJR to 127, SUNRISE to 4, ASR to 3, MAGHRIB to 3, ISHA to 63, END_OF_EATING to 132),
-        "menzelinsk" to mapOf(FAJR to 137, SUNRISE to 4, ASR to 3, MAGHRIB to 3, ISHA to 64, END_OF_EATING to 130),
+        "kukmor" to mapOf(FAJR to 144, SUNRISE to 4, ASR to 3, MAGHRIB to 3, ISHA to 65, END_OF_EATING to 133),
+        "leninogorsk" to mapOf(FAJR to 136, SUNRISE to 4, ASR to 3, MAGHRIB to 3, ISHA to 62, END_OF_EATING to 128),
+        "mendeleyevsk" to mapOf(FAJR to 141, SUNRISE to 4, ASR to 3, MAGHRIB to 3, ISHA to 63, END_OF_EATING to 132),
+        "menzelinsk" to mapOf(FAJR to 137, SUNRISE to 4, ASR to 3, MAGHRIB to 3, ISHA to 64, END_OF_EATING to 133),
         "naberezhnye-chelny" to mapOf(FAJR to 138, SUNRISE to 4, ASR to 3, MAGHRIB to 3, ISHA to 64, END_OF_EATING to 132),
-        "nizhnekamsk" to mapOf(FAJR to 128, SUNRISE to 3, ASR to 3, MAGHRIB to 3, ISHA to 64, END_OF_EATING to 132),
+        "nizhnekamsk" to mapOf(FAJR to 134, SUNRISE to 3, ASR to 3, MAGHRIB to 3, ISHA to 66, END_OF_EATING to 133),
         "nurlat" to mapOf(FAJR to 130, SUNRISE to 4, ASR to 3, MAGHRIB to 3, ISHA to 62, END_OF_EATING to 129),
-        "yelabuga" to mapOf(FAJR to 132, SUNRISE to 3, ASR to 3, MAGHRIB to 3, ISHA to 4, END_OF_EATING to 16),
-        "zainsk" to mapOf(FAJR to 122, SUNRISE to 4, ASR to 3, MAGHRIB to 3, ISHA to 63, END_OF_EATING to 132),
-        "zelenodolsk" to mapOf(FAJR to 123, SUNRISE to 4, ASR to 3, MAGHRIB to 3, ISHA to 66, END_OF_EATING to 134),
+        "yelabuga" to mapOf(FAJR to 132, SUNRISE to 3, ASR to 3, MAGHRIB to 3, ISHA to 64, END_OF_EATING to 132),
+        "zainsk" to mapOf(FAJR to 132, SUNRISE to 4, ASR to 3, MAGHRIB to 3, ISHA to 65, END_OF_EATING to 132),
+        "zelenodolsk" to mapOf(FAJR to 135, SUNRISE to 4, ASR to 3, MAGHRIB to 3, ISHA to 66, END_OF_EATING to 134),
     )
 
     private fun saUmmalqura(): Map<String, Map<TimedEvent, Int>> = mapOf(

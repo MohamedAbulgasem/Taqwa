@@ -113,6 +113,40 @@ Isha + 24).
   unpublished point.
 - Zainsk's Fajr up to 3 min late: its own margin, set by 6 May, on other days.
 
+**The 2027 tables (25 December 2026).** DUM RT's 2027 workbook, the same 44 localities, is held for the
+same 19 towns (`open/RU-DUMRT/dumrt-2027-<town>.txt`), all of it held out. It is its own year's table,
+not last year's printed again: sunrise and sunset follow 2027's sun more closely than 2026's, 2025's or
+2028's, and at nine towns the white nights open or close a night apart from 2026's, on the nights the
+sun itself crosses 18°. The rule by night is the same.
+
+With the margins above, three Fajrs of 2027 came up early: Zainsk's on 7 May (3 min) and 7 August
+(1 min), Mendeleyevsk's on 5 May (1 min), each a night the sun only just reaches 18°. Two changes:
+
+- **Zainsk's point.** Its table's sunrise, zenith and Maghrib of 2026 lie 5 km south-west of the app's
+  city point, less what 17 other towns' show beside theirs (all within 2 km; Kazan's 2026 file has
+  another layout), and 2027's give the same point within 0.5 km (the archive's
+  `code/manual/ru-dumrt/fit_points.py`). The unit now stands there, 55.29° N 52.01° E, fitted on 2026 and rounded,
+  and needs no margins or limits of its own: those above (Fajr + 77 and the rest) and its two exceptions
+  are gone. A user in the town still takes the later start and the earlier end of that point and their
+  own. On 7 May 2026 the sun at the new point is within 0.01° of 18°, so that night took R61's safe side.
+- **Mendeleyevsk's margins.** Its own Fajr + 23 s and Asr + 81 s, the Fitter's on its 2027 table
+  (`@fitted`, so those two are not counted as held out).
+
+Measured on the engine of 25 December 2026, each town at its unit's point:
+
+| 2027, 19 towns | days | early | late end | +0 | +1 | +2 | +3+ | worst |
+|---|---|---|---|---|---|---|---|---|
+| fajr | 6,935 | 0 | – | 1,132 | 4,604 | 1,199 | 0 | 2 |
+| sunrise | 6,935 | – | 0 | 708 | 6,223 | 4 | 0 | 2 |
+| dhuhr | 6,935 | 0 | – | 6,935 | 0 | 0 | 0 | 0 |
+| asr (Hanafi) | 6,935 | 0 | – | 1,546 | 5,229 | 160 | 0 | 2 |
+| maghrib | 6,935 | 0 | – | 5,301 | 1,634 | 0 | 0 | 1 |
+| isha | 6,935 | 0 | – | 5,334 | 1,599 | 0 | 2 | 63 (Nizhnekamsk 5 May, Bugulma 9 May, R61); else 1 |
+| end of eating | 6,935 | – | 0 | 3,195 | 3,733 | 3 | 4 | 132 (Nizhnekamsk 6 May, Bugulma 10 May, R61); else 3 |
+
+Across the units' reach nothing is early and no end is late in either year. The white nights' figures
+there differ from 2026's, and at 15 towns some pass the ones ruled under R291.
+
 **Beyond the 19 towns** (the edge, DUM RT's rule at the user's own point; it claims no figure).
 The review compared it, 5.5–22 km from each town, with that town's own table (a stand-in for the
 locality DUM RT would print for the user). Before R61 the nights within 0.2° of 18° fell on the
@@ -454,8 +488,8 @@ and kept none). Unchanged, class D (DUM RD) and D (none), not measured.
 
 ## What is not proven
 
-- DUM RT beyond 2026: its rule by night is what its 2026 table shows at all 19 towns; a later table
-  could change the rule.
+- DUM RT beyond 2027: its rule by night is what its 2026 and 2027 tables show at all 19 towns; a later
+  table could change the rule.
 - IZ BiH beyond its three towns (no town tables), including the southern sign error's other season.
 - Diyanet beyond its units and European tables beyond their twelve cities: never early where held,
   but only as the edge; Diyanet's European tables for the Balkans (Prishtina, Tirana) and Australia

@@ -1,14 +1,17 @@
-# Tatarstan, DUM RT: the open 2026 table (dumrt.ru, CC BY 4.0; see open/RU-DUMRT/ATTRIBUTION.md), each
-# locality checked at its unit's reference point (the app's city point).
+# Tatarstan, DUM RT: the open 2026 and 2027 tables (dumrt.ru, CC BY 4.0; see open/RU-DUMRT/ATTRIBUTION.md), each
+# locality checked at its unit's reference point (the app's city point; Zainsk's is DUM RT's own, fitted on its 2026
+# table: Russia.kt), and Zainsk's tables at the app's city point too.
 # - off_kzn.txt: the first column is the end of sahur, which is also the Fajr shown (F+E); its third
 #   column is the printed "zenith", the sun's transit, not a prayer time, so it is not checked.
 # - off_kzn_mosque.txt: only its Zuhr, the 12:00 the table prints; its first column is the "mosque
 #   Fajr" (sunrise − 91, "совершается в мечетях"), a congregation time the app never shows.
 # - dumrt-2026-<town>.txt: every column of the xlsx for the other 18 unit towns (end of sahur, mosque
 #   Fajr, sunrise, zenith, Zuhr, Asr, Maghrib, Isha); the mosque Fajr and the zenith are not checked.
-# Fit on Kazan, whose table the margins are fitted on; the 18 other towns held out.
+# - dumrt-2027-<town>.txt: the 2027 workbook in the same layout, Kazan's too (one file where 2026 has two).
+# Fit on Kazan's 2026 table, whose margins these are; the 18 other towns held out, and every town's 2027 table.
 # Ruling R214 (the sweep of 13 Nov 2026): cells of the test rows below that a margin was set on are fit cells in every figure shown; the rows stay test for the other events.
 @fitted	ru.dumrt	open/RU-DUMRT/dumrt-2026-*	*	the margins are Kazan's fit widened by the excess these 18 towns' tables showed (Russia.kt, proof 7b): they pass by construction
+@fitted	ru.dumrt/mendeleyevsk	open/RU-DUMRT/dumrt-2027-mendeleyevsk.txt	F A	this town's own Fajr and Asr margins are the Fitter's on this table, whose Fajr was a minute early on 5 May 2027 (Russia.kt, proof 7b)
 path	entry	lat	lon	zone	columns	format	school	split	note
 open/RU-DUMRT/off_kzn.txt	ru.dumrt/kazan			Europe/Moscow	F+E S - A M I	daily	hanafi	fit	Kazan 2026
 open/RU-DUMRT/off_kzn_mosque.txt	ru.dumrt/kazan			Europe/Moscow	- - D - - -	daily	-	fit	Kazan 2026, the printed Zuhr
@@ -30,3 +33,24 @@ open/RU-DUMRT/dumrt-2026-agryz.txt	ru.dumrt/agryz			Europe/Moscow	F+E - S - D A 
 open/RU-DUMRT/dumrt-2026-arsk.txt	ru.dumrt/arsk			Europe/Moscow	F+E - S - D A M I	daily	hanafi	test	Arsk 2026, held out
 open/RU-DUMRT/dumrt-2026-menzelinsk.txt	ru.dumrt/menzelinsk			Europe/Moscow	F+E - S - D A M I	daily	hanafi	test	Menzelinsk 2026, held out
 open/RU-DUMRT/dumrt-2026-kukmor.txt	ru.dumrt/kukmor			Europe/Moscow	F+E - S - D A M I	daily	hanafi	test	Kukmor 2026, held out
+open/RU-DUMRT/dumrt-2027-kazan.txt	ru.dumrt/kazan			Europe/Moscow	F+E - S - D A M I	daily	hanafi	test	Kazan 2027, held out
+open/RU-DUMRT/dumrt-2027-naberezhnye-chelny.txt	ru.dumrt/naberezhnye-chelny			Europe/Moscow	F+E - S - D A M I	daily	hanafi	test	Naberezhnye Chelny 2027, held out
+open/RU-DUMRT/dumrt-2027-nizhnekamsk.txt	ru.dumrt/nizhnekamsk			Europe/Moscow	F+E - S - D A M I	daily	hanafi	test	Nizhnekamsk 2027, held out
+open/RU-DUMRT/dumrt-2027-almetyevsk.txt	ru.dumrt/almetyevsk			Europe/Moscow	F+E - S - D A M I	daily	hanafi	test	Almetyevsk 2027, held out
+open/RU-DUMRT/dumrt-2027-zelenodolsk.txt	ru.dumrt/zelenodolsk			Europe/Moscow	F+E - S - D A M I	daily	hanafi	test	Zelenodolsk 2027, held out
+open/RU-DUMRT/dumrt-2027-bugulma.txt	ru.dumrt/bugulma			Europe/Moscow	F+E - S - D A M I	daily	hanafi	test	Bugulma 2027, held out
+open/RU-DUMRT/dumrt-2027-yelabuga.txt	ru.dumrt/yelabuga			Europe/Moscow	F+E - S - D A M I	daily	hanafi	test	Yelabuga 2027, held out
+open/RU-DUMRT/dumrt-2027-leninogorsk.txt	ru.dumrt/leninogorsk			Europe/Moscow	F+E - S - D A M I	daily	hanafi	test	Leninogorsk 2027, held out
+open/RU-DUMRT/dumrt-2027-chistopol.txt	ru.dumrt/chistopol			Europe/Moscow	F+E - S - D A M I	daily	hanafi	test	Chistopol 2027, held out
+open/RU-DUMRT/dumrt-2027-zainsk.txt	ru.dumrt/zainsk			Europe/Moscow	F+E - S - D A M I	daily	hanafi	test	Zainsk 2027, held out
+open/RU-DUMRT/dumrt-2027-aznakayevo.txt	ru.dumrt/aznakayevo			Europe/Moscow	F+E - S - D A M I	daily	hanafi	test	Aznakayevo 2027, held out
+open/RU-DUMRT/dumrt-2027-nurlat.txt	ru.dumrt/nurlat			Europe/Moscow	F+E - S - D A M I	daily	hanafi	test	Nurlat 2027, held out
+open/RU-DUMRT/dumrt-2027-bavly.txt	ru.dumrt/bavly			Europe/Moscow	F+E - S - D A M I	daily	hanafi	test	Bavly 2027, held out
+open/RU-DUMRT/dumrt-2027-mendeleyevsk.txt	ru.dumrt/mendeleyevsk			Europe/Moscow	F+E - S - D A M I	daily	hanafi	test	Mendeleyevsk 2027, held out
+open/RU-DUMRT/dumrt-2027-buinsk.txt	ru.dumrt/buinsk			Europe/Moscow	F+E - S - D A M I	daily	hanafi	test	Buinsk 2027, held out
+open/RU-DUMRT/dumrt-2027-agryz.txt	ru.dumrt/agryz			Europe/Moscow	F+E - S - D A M I	daily	hanafi	test	Agryz 2027, held out
+open/RU-DUMRT/dumrt-2027-arsk.txt	ru.dumrt/arsk			Europe/Moscow	F+E - S - D A M I	daily	hanafi	test	Arsk 2027, held out
+open/RU-DUMRT/dumrt-2027-menzelinsk.txt	ru.dumrt/menzelinsk			Europe/Moscow	F+E - S - D A M I	daily	hanafi	test	Menzelinsk 2027, held out
+open/RU-DUMRT/dumrt-2027-kukmor.txt	ru.dumrt/kukmor			Europe/Moscow	F+E - S - D A M I	daily	hanafi	test	Kukmor 2027, held out
+open/RU-DUMRT/dumrt-2026-zainsk.txt	ru.dumrt/zainsk	55.3195	52.06942	Europe/Moscow	F+E - S - D A M I	daily	hanafi	test	Zainsk 2026 at the app's city point, held out
+open/RU-DUMRT/dumrt-2027-zainsk.txt	ru.dumrt/zainsk	55.3195	52.06942	Europe/Moscow	F+E - S - D A M I	daily	hanafi	test	Zainsk 2027 at the app's city point, held out

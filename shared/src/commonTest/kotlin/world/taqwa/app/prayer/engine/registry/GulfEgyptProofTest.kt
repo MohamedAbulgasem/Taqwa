@@ -17,6 +17,7 @@ import world.taqwa.app.prayer.engine.day.PrayerDay
 import world.taqwa.app.prayer.engine.method.GeoPoint
 import world.taqwa.app.prayer.engine.method.IshaRule
 import world.taqwa.app.prayer.engine.method.TimetableMethod
+import world.taqwa.app.prayer.engine.method.on
 import world.taqwa.app.prayer.engine.registry.authorities.Egypt
 import world.taqwa.app.prayer.engine.registry.authorities.Gulf
 import world.taqwa.app.prayer.engine.registry.data.UmmAlQuraDates
@@ -783,24 +784,89 @@ class GulfEgyptProofTest {
         // it. No printed time is here (R69). It holds the engine to the projection, and the projection is not a bound
         // on ESA's print (the review of 13 Nov 2026): no one offset reproduces every minute of 2026, whose print is a
         // minute after the projection on about one event-day in twenty. What ESA printed is held by the gate on its
-        // tables; what it will print for 2027, only by its 2027 tables once it serves them.
+        // tables: 2026's, and 2027's to 10 March (read on 25 Dec 2026); after that only by its tables once it serves them.
+        // From 1 January 2027 a town whose point ESA moved is projected at its new one (ruling R337).
+        for (town in ESA_TOWNS) keepsEsasRule(town, LocalDate(2026, 1, 1))
+    }
+
+    @Test
+    fun `the towns esa moved with 2027 keep its rule at their new points to 2028`() {
+        // Ruling R337: ESA prints eight towns of 2027 from another point than 2026's. The three of the 48 are read above;
+        // here the five of the first 30, on the days their new point prints.
+        assertEquals(8, ESA_POINTS_2027.size)
+        assertEquals(ESA_POINTS_2027.keys, (ESA_TOWNS + ESA_MOVED_OF_THE_30).map { it.id }.filter { it in ESA_POINTS_2027 }.toSet())
+        for (town in ESA_MOVED_OF_THE_30) keepsEsasRule(town, LocalDate(2027, 1, 1))
+    }
+
+    @Test
+    fun `taba and berenice change with esa's 2027 tables and 2026 is what it was`() {
+        // Ruling R337: from 1 January 2027 in Egypt's own solar day Taba takes the national margins and Berenice, whose
+        // unit stands 22 km south of the point ESA now prints, a later Asr, Maghrib and Isha and an earlier end of
+        // eating; no other town of ESA's changes, and every day of 2026 is the method's without the change.
         val units = assertNotNull(Units.of("eg.esa"))
-        for (town in ESA_TOWNS) {
-            val at = units.unit(town.id).point
-            val place = place(at.lat, at.lon, "Africa/Cairo", "EG")
+        val entry = assertNotNull(Registry.byId("eg.esa"))
+        val national = assertNotNull(entry.method)
+        val newYear = LocalDate(2027, 1, 1)
+        assertEquals(setOf("taba", "berenice"), units.units.filter { it.method?.since != null }.map { it.id }.toSet())
+        assertNull(national.since)
+        assertNull(units.outside(GeoPoint(27.0, 31.0)).since)
+        val taba = assertNotNull(units.unit("taba").method)
+        val berenice = assertNotNull(units.unit("berenice").method)
+        for (m in listOf(taba, berenice)) {
+            assertEquals(newYear, m.since?.from)
+            assertEquals(TimeZone.of("Africa/Cairo"), m.since?.zone)
+        }
+        assertEquals(national.margins, taba.on(newYear).margins)
+        assertEquals(national.endOfEatingMarginSeconds, taba.on(newYear).endOfEatingMarginSeconds)
+        assertEquals(national.margins, berenice.margins)
+        assertEquals(national.endOfEatingMarginSeconds, berenice.endOfEatingMarginSeconds)
+        val from2027 = berenice.on(newYear)
+        assertEquals(
+            national.margins.copy(asr = from2027.margins.asr, maghrib = from2027.margins.maghrib, isha = from2027.margins.isha),
+            from2027.margins,
+        )
+        assertTrue(from2027.margins.asr > national.margins.asr && from2027.margins.maghrib > national.margins.maghrib)
+        assertTrue(from2027.margins.isha > national.margins.isha && from2027.endOfEatingMarginSeconds < national.endOfEatingMarginSeconds)
+        val zone = TimeZone.of("Africa/Cairo")
+        for (unit in listOf("taba", "berenice").map(units::unit)) {
+            val changing = assertNotNull(unit.method)
             var date = LocalDate(2026, 1, 1)
-            while (date.year <= 2028) {
-                val esa = esaTimes(date, town.lat, town.lon)
-                val shown = day("eg.esa", place, date)
-                val starts = listOf(shown.fajr, shown.dhuhr, shown.asr, shown.maghrib, shown.isha)
-                for ((i, k) in listOf(0, 2, 3, 4, 5).withIndex()) {
-                    val latest = nearestMinute(esa[k] + town.starts[i])
-                    assertTrue(starts[i].epochSeconds >= latest, "${town.id} ${"FDAMI"[i]} on $date: ${(latest - starts[i].epochSeconds) / 60} min before ESA's latest")
-                }
-                assertTrue(shown.sunrise.epochSeconds <= nearestMinute(esa[1] + town.sunrise), "${town.id} sunrise on $date after ESA's earliest")
-                assertTrue(shown.endOfEating.epochSeconds <= nearestMinute(esa[0] + town.dawn), "${town.id} end of eating on $date after ESA's earliest")
+            while (date < newYear) {
+                val shown = DayComputer.compute(changing, unit.point, date, zone, entry.school, Registry.ramadanCalendarFor(entry))
+                val before = DayComputer.compute(changing.copy(since = null), unit.point, date, zone, entry.school, Registry.ramadanCalendarFor(entry))
+                assertEquals(before, shown, "${unit.id} on $date")
                 date = date.plus(1, DateTimeUnit.DAY)
             }
+        }
+        // Taba's starts come back by about a minute and a half on the day, no end moving.
+        val point = units.unit("taba").point
+        val last = DayComputer.compute(taba.on(LocalDate(2026, 12, 31)), point, newYear, zone, entry.school, Registry.ramadanCalendarFor(entry))
+        val first = DayComputer.compute(taba, point, newYear, zone, entry.school, Registry.ramadanCalendarFor(entry))
+        assertTrue(first.fajr < last.fajr && first.dhuhr < last.dhuhr && first.asr < last.asr && first.maghrib < last.maghrib && first.isha < last.isha)
+        assertEquals(last.sunrise, first.sunrise)
+        assertEquals(last.endOfEating, first.endOfEating)
+    }
+
+    /**
+     * Every day from [from] to the end of 2028 at [town]'s unit, against ESA's rule at its own point of that year
+     * ([ESA_POINTS_2027] from 2027 where it moved) with [town]'s offsets: no start before it, no end after it.
+     */
+    private fun keepsEsasRule(town: EsaTown, from: LocalDate) {
+        val at = assertNotNull(Units.of("eg.esa")).unit(town.id).point
+        val place = place(at.lat, at.lon, "Africa/Cairo", "EG")
+        var date = from
+        while (date.year <= 2028) {
+            val point = ESA_POINTS_2027[town.id]?.takeIf { date.year >= 2027 } ?: GeoPoint(town.lat, town.lon)
+            val esa = esaTimes(date, point.lat, point.lon)
+            val shown = day("eg.esa", place, date)
+            val starts = listOf(shown.fajr, shown.dhuhr, shown.asr, shown.maghrib, shown.isha)
+            for ((i, k) in listOf(0, 2, 3, 4, 5).withIndex()) {
+                val latest = nearestMinute(esa[k] + town.starts[i])
+                assertTrue(starts[i].epochSeconds >= latest, "${town.id} ${"FDAMI"[i]} on $date: ${(latest - starts[i].epochSeconds) / 60} min before ESA's latest")
+            }
+            assertTrue(shown.sunrise.epochSeconds <= nearestMinute(esa[1] + town.sunrise), "${town.id} sunrise on $date after ESA's earliest")
+            assertTrue(shown.endOfEating.epochSeconds <= nearestMinute(esa[0] + town.dawn), "${town.id} end of eating on $date after ESA's earliest")
+            date = date.plus(1, DateTimeUnit.DAY)
         }
     }
 
@@ -951,6 +1017,26 @@ class GulfEgyptProofTest {
             EsaTown("new-sphinx", 30.104, 30.748, starts = listOf(-4.1, -1.9, -9.2, 0.8, -1.6), sunrise = -1.6, dawn = 1.8),
             EsaTown("east-owainat", 22.728, 28.718, starts = listOf(-0.6, -0.8, -7.9, 0.6, -6.2), sunrise = -1.2, dawn = 2.0),
             EsaTown("west-nubaria", 30.690, 29.658, starts = listOf(-3.0, -2.0, -10.6, 0.1, -8.0), sunrise = -2.4, dawn = 2.7),
+        )
+
+        /**
+         * The eight towns ESA prints from another point in its 2027 tables (ruling R337), each one's point fitted on 1
+         * January to 10 March 2027 and carried to the year's by what those days miss of it at the 70 that did not move
+         * (archive/code/manual/eg-esa/esa_points_2027.py).
+         */
+        private val ESA_POINTS_2027 = mapOf(
+            "aswan" to GeoPoint(24.075, 32.895), "baltim" to GeoPoint(31.541, 31.075), "berenice" to GeoPoint(23.947, 35.489),
+            "el-alamein" to GeoPoint(30.853, 28.899), "el-dabaa" to GeoPoint(31.023, 28.433), "quseir" to GeoPoint(26.113, 34.281),
+            "saint-catherine" to GeoPoint(28.575, 33.907), "taba" to GeoPoint(29.483, 34.895),
+        )
+
+        /** The five of them among the first 30: each one's 2026 point and its offsets there on all of 2026, as [ESA_TOWNS]'. */
+        private val ESA_MOVED_OF_THE_30 = listOf(
+            EsaTown("aswan", 23.934, 32.914, starts = listOf(-1.6, -1.1, -7.7, 1.8, -3.4), sunrise = -2.8, dawn = -0.1),
+            EsaTown("quseir", 26.042, 34.282, starts = listOf(-2.6, -1.5, -9.6, 0.8, -4.3), sunrise = -2.7, dawn = -1.0),
+            EsaTown("saint-catherine", 28.576, 33.948, starts = listOf(0.4, -1.1, -8.6, 1.2, -3.7), sunrise = -1.8, dawn = 0.4),
+            EsaTown("el-dabaa", 31.048, 28.450, starts = listOf(-0.6, -0.4, -10.0, 1.2, -8.9), sunrise = -3.2, dawn = 5.1),
+            EsaTown("taba", 29.492, 34.386, starts = listOf(-1.8, -1.8, -10.0, 0.8, -2.9), sunrise = -3.2, dawn = 0.1),
         )
 
         /** ESA's Kharga noon after the town's, at most: its point's 70 s and its sun's 4 s (ruling R159). */

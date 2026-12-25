@@ -99,6 +99,29 @@ checks that district directly).
   is still individually checked (385 event-observations tallied per event above 355 place-days), and
   the September file's own rows found 0 broken.
 
+**The printed Taqwim 2027 (25 December 2026).** The ministry's Taqwim for 2027, the same page as 2026's
+("Waktu Sembahyang dan Imsak", for Brunei/Muara and Temburong), is held whole and held out: 365 days,
+Ramadan 1448 among them, with its imsak. Its text layer splits some cells that 2026's did not, so its
+reader joins them (`code/manual/bn-mora/taqwim_2027.py` in the archive); the same reader gives 2026's
+table back byte for byte, every weekday it reads is 2027's, every printed imsak is Suboh − 10, and 242
+of the 365 days print 2026's minutes in every column, the rest within a minute of them.
+
+Nothing changed: the margins above hold it. Measured on the engine of 25 December 2026 at the district's
+own point, 2027 alone:
+
+| bn.mora 2027 | days | early | late end | +0 | +1 | +2 | worst |
+|---|---|---|---|---|---|---|---|
+| fajr | 365 | 0 | – | 7 | 355 | 3 | 2 |
+| sunrise | 365 | – | 0 | 0 | 361 | 4 | 2 |
+| dhuhr | 365 | 0 | – | 34 | 331 | 0 | 1 |
+| asr | 365 | 0 | – | 20 | 329 | 16 | 2 |
+| maghrib | 365 | 0 | – | 21 | 332 | 12 | 2 |
+| isha | 365 | 0 | – | 26 | 320 | 19 | 2 |
+| end of eating | 365 | – | 0 | 167 | 198 | 0 | 1 |
+| imsak | 365 | – | 0 | 167 | 198 | 0 | 1 |
+
+Across the district's reach nothing is early and no end is late.
+
 ## my.jakim (JAKIM, Malaysia)
 
 Class B, one recorded exception (PLS01's sunrise). All 13 fitted zones refitted with
@@ -726,7 +749,7 @@ golden vector did not move here.
 
 - **sg.muis**: measured, one point, three years (2024–2026) — the whole area (Singapore) is one
   fixed point, so "at most" is a real claim.
-- **bn.mora**: Brunei-Muara alone is measured (one district, one point, 2026). Belait, Tutong,
+- **bn.mora**: Brunei-Muara alone is measured (one district, one point, 2026 and 2027). Belait, Tutong,
   Temburong and the +240 s edge are not: their minutes are the ministry's own documented figures,
   never checked against a table of their own.
 - **my.jakim**: 13 of 14 captured zones are measured (SBH06 excluded, its 2026 table breaks

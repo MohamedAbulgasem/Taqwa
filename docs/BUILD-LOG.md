@@ -17456,3 +17456,99 @@ in full.
 
 The branch reaches main as one commit (R60), after the archive's `b489015a`; as a 1.9.1 patch its commits apply in order
 on `release-1.9.0` (`7b985891f`), whose stamps they carry.
+
+## The official 2027 tables of Egypt, Tatarstan, Brunei and Dublin (25 December) — rulings R337, R338 and R339, branch `data/2027`
+
+A city page on taqwa.world stands only while a checked official table covers the whole current month, and every table
+of these four stopped on 31 December 2026: thirteen pages would have gone on 1 January. Four authorities had their 2027
+out by 25 December; the owner agreed to their download, and they are in the archive with their raw files and read here,
+London's (R335) having joined the branch before them. No app screen changes. The reasons are in the spec's entries of
+the three rulings and in proofs 7a (Egypt), 7b (Tatarstan), 7c (Brunei) and 7g (Dublin).
+
+- **Egypt (`eg.esa`, R337).** ESA's day pages of 1 January to 10 March, all 78 towns, 234 rows, every one held out, so
+  the 32 guarded days of Ramadan 1448 are checked at every town. Never early anywhere. ESA prints eight towns from
+  another point than in 2026: Taba takes the national margins from 1 January 2027 (its own ran 3 min late) and Berenice
+  margins projected at its new point. 11 March on is still to be read, before 1 March (`docs/MONITOR.md`, "Work by
+  hand, by date").
+- **Tatarstan (`ru.dumrt`, R339).** DUM RT's open workbook, all of 2027 at the 19 units, committed under
+  `open/RU-DUMRT/` (CC BY 4.0). Three Fajrs of 2027 were early, at Zainsk and Mendeleyevsk; both are mended.
+- **Brunei (`bn.mora`).** The ministry's printed Taqwim 2027 with its imsak, held out whole; the engine needed nothing.
+- **Dublin (`ie.icci`, `ie.ifi`, `ie.cautious`, R338).** The ICCI's 2027 year and the Islamic Foundation's fixed table
+  on 2027's dates, for both members of the cautious times the page reads, every day and every start of both. The ICCI's
+  end of eating, Fajr and Isha follow its own rule day by day, in every year; four limits are tighter.
+
+**For the owner.** `generateReachLimits` measures 25 white-night figures of Tatarstan higher than before, all late and
+none early, each past what R291 accepted, so `checkStamps -Prelease=true` refuses a release until he rules. In minutes, the new figure and the ruled one:
+
+| town | Fajr | Isha | end of eating |
+|---|---|---|---|
+| Agryz | 142 (135) | 66 (65) | 135 (133) |
+| Almetyevsk | | | 130 (127) |
+| Arsk | | 65 (64) | |
+| Aznakayevo | 137 (128) | | |
+| Bavly | | | 128 (127) |
+| Bugulma | 126 (120) | 64 (62) | 130 (128) |
+| Chistopol | 134 (127) | 64 (63) | |
+| Kukmor | 144 (129) | 65 (64) | |
+| Leninogorsk | 136 (127) | | |
+| Mendeleyevsk | 141 (127) | | |
+| Menzelinsk | | | 133 (130) |
+| Nizhnekamsk | 134 (128) | 66 (64) | 133 (132) |
+| Yelabuga | | 64 (none) | 132 (16) |
+| Zainsk | 132 (122) | 65 (63) | |
+| Zelenodolsk | 135 (123) | | |
+
+They are the same white-night rule falling on other nights than in 2026. Kazan, the one Tatarstan city on the website,
+stays within its ruled figures, so its page stands. The website is not held by the others; an app release is.
+
+**A correction the same day (the review of the joined branch).** On 165 evenings of 2027 the ICCI's feed prints two
+Ishas: its congregation's fixed time, and beside it, in a field of its own that the first reading had missed, the Isha
+of its own rule. Those cells had been left out of the year's row and held to the promise alone, and so had IFI's Isha.
+Read in full, nothing was early, but Ireland's cautious Isha came 6 min late on 30 July and 4 and 5 August 2027, over
+its limit of 5: the Isha curve was still widened over the days either side, as Fajr's had been. It is now read on each
+month and day itself (`TwilightCurves.ishaByYears`), its margin unchanged; the worst is 3 min in 2026 and 4 in 2027, the
+two Isha limits go from 5 to 4, and `ie-cautious-promise.tsv` is gone. Every Isha of Ramadan 1448 in Dublin is now
+checked as held out.
+
+**The chain on the joined tree**, once and whole, against the archive's `data-2027`, and once more after that correction
+(only the ICCI's and Ireland's stamps moved). The gate: 146,724 rows, 16,853,228 place-days (964,666 the tables' own)
+and 6,820,353 more held to the promise alone, none early, no end late, none over a limit. Its first run was red on
+Tatarstan's white nights alone; `generateReachLimits` moved 27 figures (the 25 above, and the ICCI's Fajr 13 to 10 and
+end of eating 11 to 7) and the second run is green. Of the 81 stamps 74 move in their engine hash alone; `eg.esa`,
+`ru.dumrt`, `bn.mora`, `ie.icci` and `ie.cautious` count 2027, and `ly.awqaf` and `tn.inm` take in the monitor's
+captures to 21 December, which the archive already held. `generateEnvelopeRows` and `generateGoldenVector` write what is
+committed. `own-points-worst.tsv` takes in the 234 rows of ESA and the eight of Labuan and Cape Town that R335 had left.
+`checkStamps` and `checkEnvelopeRows` are green, and `checkStamps` now names 15 checked timetables not yet proven for
+Ramadan 1448, Egypt's and Brunei's no longer among them. Tatarstan's is still there for one figure: Mendeleyevsk's Fajr,
+whose margin was fitted on the whole of its 2027 table, so none of its guarded days is held out (R246). The Ramadan
+build needs that fit read without the guarded days, as R335 split London's.
+
+**Tests.** `:shared:testAndroidHostTest`: 3,138 tests, all green. `site/test_timetables.py`, `site/test_campaigns.py`
+and `site/build.py --check` (67 cities) green. The tools' `jvmTest` with the archive: 544 tests, two red, neither from
+these tables, each from the archive this branch is read against, and neither read by the website's own build, which
+runs without the archive:
+
+- *Belgium's survey* (`ContinentalMawaqitSurveyTest`, 388 cells at four mosques). The archive's `9163755c` holds the
+  calendars as their mosques changed them; the record of what changed in them is `0da60e153`, on the Ramadan branch and
+  not here. With that commit's two survey files in place, for a try and not kept, the test is green.
+- *Libya* (`CityUnitsTest`, off the reach rows: two points of Tripoli's area, one day, 27 December 2026). The
+  monitor's own capture reads Fajr 4 min late there, one over class D's 3. No limit is widened for it here: the
+  owner answered the same question for the sunrise (R329).
+
+Run again after the correction, on a Mac busy with other builds: the same two, and on the host suite
+`EngineBudgetBenchmarkTest` alone, Norway's and the UK's places over its 2 ms; the code before the correction was over
+it there in the same minutes too.
+
+`scripts/prove.sh` runs these tests with the archive and puts everything back when one fails, so until both are
+settled the weekly monitor cannot bring a new capture to `main`.
+
+**The city pages** (`generate -Pnow=`), of the 73 cities:
+
+| now | pages | gone |
+|---|---|---|
+| 26 December 2026 | 67 | Morocco's six (Casablanca, Rabat, Marrakesh, Fes, Tangier, Agadir), dark since 1 December |
+| 1 January 2027 | 58 (45 before this branch's tables) | those six, and Amman, Zarqa, Cape Town, Paris, Brussels, Antwerp, Oslo, Toronto and Mississauga |
+| 15 January 2027 | 58 (45) | the same |
+| 15 February 2027 | 57 | the same, and Chicago, checked through 31 January |
+
+No table of 2027 was out for those nine on 25 December, and none of their pages comes back before one is read.

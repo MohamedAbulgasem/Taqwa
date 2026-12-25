@@ -302,6 +302,25 @@ internal object TwilightCurves {
     )
 
     /**
+     * [fajr]'s rule for an authority whose code counts the night from the day's own sunset to the next sunrise
+     * ([Day.followingNight]; the ICCI's): each slot the smallest depression that rule gives on that month and day itself, the
+     * sun's declination taken at that moment ([Day.morningDepression]), in each year of [startYears]. [fajr] widens each
+     * slot over the days either side instead and takes the shorter night and the noon's declination, which in an Irish
+     * summer put the ICCI's Fajr up to 7 min after its table. The years are a leap cycle at either end of twenty years: over
+     * one alone the calendar's slow drift against the sun brings a May Fajr early by the 2040s. [angle] where the sun does
+     * not rise or set. [years]: [startDays] at the latitude, one for both of a place's curves.
+     */
+    fun fajrByYears(years: List<Array<Day?>>, angle: Double, fraction: (Day) -> Double?): DoubleArray =
+        byYears(years, angle, DoubleArray::min) { d -> fraction(d)?.let { min(angle, d.morningDepression(it * d.followingNight)) } ?: angle }
+
+    /** Each slot's month and day in each of [startYears] at [latitude] (on the 0.1° grid), for [fajrByYears] and [ishaByYears]. */
+    fun startDays(latitude: Double): List<Array<Day?>> = startYears.map { year -> daysIn(year, latitude) }
+
+    /** One [value] a slot, the [latest] of its month and day in each of [years]; [fallback] where the sun does not rise or set. */
+    private fun byYears(years: List<Array<Day?>>, fallback: Double, latest: (DoubleArray) -> Double, value: (Day) -> Double): DoubleArray =
+        DoubleArray(SLOTS) { i -> years.mapNotNull { it[i]?.let(value) }.takeIf { it.isNotEmpty() }?.let { latest(it.toDoubleArray()) } ?: fallback }
+
+    /**
      * An Isha no later than [fraction] of the night after sunset where the authority's code says so:
      * the earlier (the smaller depression) of [angle] and that moment, then the envelope's later.
      * [onGrid] as [fajr]'s.
@@ -311,8 +330,18 @@ internal object TwilightCurves {
     )
 
     /**
+     * [isha]'s rule read as [fajrByYears] reads a Fajr's: each slot the largest depression the rule gives on that month and
+     * day itself in each of [startYears], the night from the day's sunset to the next sunrise, the sun's declination at the
+     * moment ([Day.eveningDepression]). [isha]'s wider slots put the ICCI's Isha up to 6 min after its table in the summer
+     * of 2027.
+     */
+    fun ishaByYears(years: List<Array<Day?>>, angle: Double, fraction: (Day) -> Double?): DoubleArray =
+        byYears(years, angle, DoubleArray::max) { d -> fraction(d)?.let { min(angle, d.eveningDepression(it * d.followingNight)) } ?: angle }
+
+    /**
      * Ruling R80: a Fajr rule's own dawn read as an end, for an authority whose code prints its Fajr
-     * as the start of the fast (the ICCI's, adhan-js's TwilightAngle rule): each slot the moment
+     * as the start of the fast (QMDB's and EMB's are checked against it, [PlaceCurves.fajrRuleAsEnd]; the
+     * ICCI's, adhan-js's TwilightAngle rule, was read so until its 2027 table): each slot the moment
      * [fraction] of the night before sunrise, or the sun [angle] down where that comes later, as the
      * code computes it, with the night it counts (the day's sunset to the next sunrise,
      * [Day.followingNight]; the ICCI's 2026 table follows it to the minute on every day) and the sun's
@@ -797,6 +826,9 @@ internal object TwilightCurves {
 
     private const val LEAP_CYCLE_FIRST = 2025
 
+    /** The years a start by month and day is read over ([fajrByYears], [ishaByYears]): the [leapCycle], and the one twenty years on. */
+    private val startYears = leapCycle + leapCycle.map { it + 20 }
+
     /** [cycleDeclinations]' step: 6 h. */
     private const val CYCLE_STEP_SECONDS = 21600.0
 }
@@ -823,6 +855,10 @@ internal object PlaceCurves {
      * Kazakhstan, kz-north-west round of 6 Oct 2026). Only for a rule with a Fajr fraction and no
      * [moonsightingFajr] or [ishaAfterSunsetMinutes], which [ownLatitudeCurves] does not read: the
      * check below refuses any other, so no curve can be dropped without a word.
+     *
+     * [byYears]: the [fajr] and [isha] curves are read on each month and day itself over the years
+     * ([TwilightCurves.fajrByYears], [TwilightCurves.ishaByYears]), for an authority whose code counts the night after the
+     * day's sunset for both.
      */
     private class Rule(
         val fajr: ((TwilightCurves.Day) -> Double?)? = null,
@@ -831,6 +867,7 @@ internal object PlaceCurves {
         val ishaAfterSunsetMinutes: ((TwilightCurves.Day) -> Double)? = null,
         val ownLatitude: Boolean = false,
         val userLatitude: Boolean = false,
+        val byYears: Boolean = false,
     ) {
         init {
             require(!ownLatitude || (fajr != null && !moonsightingFajr && ishaAfterSunsetMinutes == null)) {
@@ -838,6 +875,9 @@ internal object PlaceCurves {
             }
             require(!userLatitude || (fajr != null && !moonsightingFajr && ishaAfterSunsetMinutes == null && !ownLatitude)) {
                 "userLatitude reads only a Fajr fraction and an Isha fraction, on the grid"
+            }
+            require(!byYears || (fajr != null && isha != null && !moonsightingFajr && ishaAfterSunsetMinutes == null && !ownLatitude && !userLatitude)) {
+                "byYears reads only a Fajr fraction and an Isha fraction, on the grid"
             }
         }
     }
@@ -923,9 +963,9 @@ internal object PlaceCurves {
 
     /**
      * adhan-js's TwilightAngle rule (ICCI): Fajr no earlier than 18/60 of the night, Isha no later than
-     * 17/60 (the ICCI site's documented code; checked on its Dublin table, not committed).
+     * 17/60 (the ICCI site's documented code; checked on its Dublin tables of 2026 and 2027, not committed).
      */
-    private val icci = Rule(fajr = { ICCI_FAJR_PORTION }, isha = { ICCI_ISHA_PORTION })
+    private val icci = Rule(fajr = { ICCI_FAJR_PORTION }, isha = { ICCI_ISHA_PORTION }, byYears = true)
 
     /**
      * praytimes.js's AngleBased rule (QMDB): 15/60 of the night each side (its documented code). In
@@ -1041,12 +1081,12 @@ internal object PlaceCurves {
 
     /**
      * Ruling R80: the ICCI prints no imsak, so the fast begins at its Fajr, which its code computes
-     * from a rule: its own rule's dawn as an end ([TwilightCurves.fajrAsEnd]), in place of R39's 18°
-     * dawn, which where the sun only just reaches 18° came up to 86 min before its printed Fajr.
+     * from a rule: its own rule's dawn as an end, in place of R39's 18° dawn, which where the sun only
+     * just reaches 18° came up to 86 min before its printed Fajr. Worked out on each date itself since
+     * its 2027 table ([EndOfEating.DawnOrNightFraction] says why); before, by month and day over a leap
+     * cycle ([TwilightCurves.fajrAsEnd]).
      */
-    private val icciEnd: (Double) -> EndOfEating = { lat ->
-        EndOfEating.DawnAngle(ICCI_FAJR_ANGLE, TwilightCurves.fajrAsEnd(lat, ICCI_FAJR_ANGLE) { ICCI_FAJR_PORTION })
-    }
+    private val icciEnd: (Double) -> EndOfEating = { EndOfEating.DawnOrNightFraction(ICCI_FAJR_ANGLE, ICCI_FAJR_PORTION) }
 
     /**
      * The Moonsighting Committee's Other method at [point]: its Fajr and Isha curves and its end, from one
@@ -1185,9 +1225,11 @@ internal object PlaceCurves {
         if (rule.ownLatitude) return ownLatitudeCurves(method, listOf(point.lat, also.lat).distinct(), rule)
         val latitudes = (listOf(point.lat, also.lat) + others.map { it.lat }).distinct()
         if (rule.userLatitude && latitudes.size > 1) return userLatitudeCurves(method, latitudes, rule)
+        val years = if (rule.byYears) TwilightCurves.startDays(point.lat) else null
         val fajr = when {
             rule.moonsightingFajr && method.fixedPoint == point -> TwilightCurves.moonsightingGridFajr(point.lat)
             rule.moonsightingFajr -> TwilightCurves.moonsightingFajr(point.lat, point.lon, zoneOf(zoneId))
+            years != null -> TwilightCurves.fajrByYears(years, method.fajrAngle, requireNotNull(rule.fajr))
             rule.fajr != null -> TwilightCurves.fajr(point.lat, method.fajrAngle, fraction = rule.fajr)
             else -> method.fajrAngleByDayOfYear
         }
@@ -1201,7 +1243,7 @@ internal object PlaceCurves {
         }
         val ishaAngle = (method.isha as? IshaRule.Angle)?.degrees
         val isha = if (rule.isha != null && ishaAngle != null) {
-            TwilightCurves.isha(point.lat, ishaAngle, fraction = rule.isha)
+            if (years != null) TwilightCurves.ishaByYears(years, ishaAngle, rule.isha) else TwilightCurves.isha(point.lat, ishaAngle, fraction = rule.isha)
         } else {
             method.ishaAngleByDayOfYear
         }

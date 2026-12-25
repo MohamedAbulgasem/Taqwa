@@ -491,6 +491,15 @@ held-out town; `eg.esa` holds 1,707 place-days (was 1,678). The fetcher reads th
 no capture holds October 2026 yet: every Egyptian page stays held from 1 October (ruling R115) until
 a capture of October is gated.
 
+**ESA's 2027 tables (25 December 2026, ruling R337).** ESA's own daily pages of 1 January to 10 March 2027, all 78
+towns (the 48 joined on 12 November 2026), a row a town a month, every one held out. The margins above hold them, none
+early and none over a limit, but Taba's. ESA prints Taba from the town itself in 2027, so from 1 January 2027 its starts
+are the national ones: the later ones above, sized for 2026's point, would be 3 min late. ESA's 2027 points for Aswan,
+Baltim, Quseir and Berenice moved to the town as well, and those of El Alamein, El Dabaa and Saint Catherine by 3 to
+6 km. Berenice's margins from 2027 are ESA's rule projected at its new point (Asr +15, Maghrib +7, Isha +18, end of
+eating −13), since the held days end before spring; the others keep theirs. ESA's page prints no imsak, in Ramadan
+either.
+
 ## The Other methods in these files and adhan2's Asr
 
 Task 7h found that adhan2 0.0.7, whose presets the Other methods reproduce, takes one declination

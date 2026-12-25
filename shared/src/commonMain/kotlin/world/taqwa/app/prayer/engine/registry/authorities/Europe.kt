@@ -419,33 +419,46 @@ object Europe {
 
     /**
      * The Islamic Cultural Centre of Ireland (Clonskeagh): its site's code is adhan-js MWL with the
-     * TwilightAngle high-latitude rule and Shafi'i Asr at 53.3498, −6.2603 (HIGH); Dhuhr + 1. The rule
+     * TwilightAngle high-latitude rule and Shafi'i Asr at 53.3498, −6.2603 (HIGH); Dhuhr + 1. Its 2027
+     * table is the same rule for a point 5 km south, by its own mosque. The rule
      * keeps Fajr no earlier than 18/60 of the night before sunrise and Isha no later than 17/60 after
      * sunset whenever the sign occurs (curves, PlaceCurves). It prints no imsak, so the fast begins at
-     * its Fajr: ruling R80, that rule's own dawn read as an end (PlaceCurves' ICCI end,
-     * TwilightCurves.fajrAsEnd), in place of R39's 18° dawn, which came up to 86 min before its printed
-     * Fajr where the sun only just reaches 18° (May and August). Margins fitted on its 2026 table (Task 7g:
-     * January to June, widened by July to December's excess to the whole year's); the end of eating's
-     * (+21 s) on January to June, with 0 late ends on July to December and none against adhan2's run of
-     * its code (to the minute on every day of that table) in any year from 2025 to 2048, which allows up
-     * to +27 s in every one of those years.
+     * its Fajr: ruling R80, that rule's own dawn read as an end (PlaceCurves' ICCI end), in place of R39's
+     * 18° dawn, which came up to 86 min before its printed Fajr where the sun only just reaches 18° (May
+     * and August). Margins fitted on its 2026 table (Task 7g: January to June, widened by July to
+     * December's excess to the whole year's).
+     *
+     * Its 2027 table (25 Dec 2026). The end of eating is worked out on each date itself
+     * ([EndOfEating.DawnOrNightFraction]) and Fajr's and Isha's curves on each month and day itself
+     * (TwilightCurves.fajrByYears, ishaByYears), no longer over a leap cycle and over the days either side: against
+     * 2027 the end came up to 4 min before its Fajr in July and August, Fajr up to 7 min after it in June and Isha up to
+     * 6 min after its table in July and August. Fajr and Isha are now up to 4 min after their table and the end up to
+     * 1 min before it, in both years. On 165 evenings its feed prints its congregation's fixed time beside that Isha, never
+     * after it; the Isha here is the rule's. Three margins
+     * are the fit over both years: the end's (+21 to +14 s; a minute late on 5 February 2027), sunrise's (+23 to
+     * +1 s; a minute late on 305 of 2027's cells across the reach) and Maghrib's
+     * (−23 to −18 s; not a second to spare on 7 December 2027). The others stand. None of the end, Fajr and Isha is
+     * on the wrong side of its code's at either point in the years EuropeAmericasAfricaProofTest runs, to 2048.
      */
     val icci: RegistryEntry = single(
         id = "ie.icci", nameKey = "authority_icci", entryClass = EntryClass.D_AUTHORITY,
         method = TimetableMethod(
             id = "ie.icci", fajrAngle = 18.0, isha = IshaRule.Angle(17.0), authorityMinutes = EventOffsets(dhuhr = 1),
-            margins = margins(start = -22, sunrise = 23, fajr = 21, asr = 59, maghrib = -23, isha = -17),
+            margins = margins(start = -22, sunrise = 1, fajr = 21, asr = 59, maghrib = -18, isha = -17),
             highLatitude = HighLatRule.Legacy("angle"),
-            endOfEatingMarginSeconds = 21,
+            endOfEatingMarginSeconds = 14,
         ),
         school = AsrSchool.STANDARD, scope = Scope.GLOBAL, countries = setOf("IE"),
         lateLimits = listOf(
-            LateLimit(7, ICCI_RULE + " Fajr up to 7 min after its table.", setOf(TimedEvent.FAJR)),
-            LateLimit(5, ICCI_RULE + " Isha up to 5 min after its table.", setOf(TimedEvent.ISHA)),
+            LateLimit(4, ICCI_RULE + " Fajr up to 4 min after its table.", setOf(TimedEvent.FAJR)),
+            LateLimit(4, ICCI_RULE + " Isha up to 4 min after its table.", setOf(TimedEvent.ISHA)),
         ),
     )
 
-    /** IFI's and the ICCI's tables are Dublin's (rulings R30, R44; the ICCI's code runs at 53.3498, −6.2603). */
+    /**
+     * IFI's and the ICCI's tables are Dublin's (rulings R30, R44; the ICCI's code ran at 53.3498, −6.2603 in 2026, and at a
+     * point 5 km south in 2027, which this one's margins hold too).
+     */
     val dublinTables: List<UnitSet> = GeoPoint(53.3498, -6.2603).let { dublin ->
         listOf(pointTable(ifi, "Dublin", dublin), pointTable(icci, "Dublin", dublin))
     }
@@ -470,17 +483,10 @@ object Europe {
                 setOf(TimedEvent.MAGHRIB),
             ),
             LateLimit(
-                5,
-                "Isha is the later member's; the ICCI's rule on the curve's slots (ruling R28) runs up to 5 min after its " +
-                    "table in May.",
+                4,
+                "Isha is the later member's; the ICCI's rule on a curve by month and day (ruling R28) runs up to 4 min after " +
+                    "its table where the rule moves fastest, in spring and summer.",
                 setOf(TimedEvent.ISHA),
-            ),
-            LateLimit(
-                3,
-                "The end of eating is the earlier member's: the ICCI's own rule read as an end (ruling R80), but for " +
-                    "most of June, when IFI's own dawn is the earlier; the ICCI's, taken by month and day over the leap " +
-                    "cycle, runs up to 3 min before the earlier of the two tables' Fajr in July and August.",
-                setOf(TimedEvent.END_OF_EATING),
             ),
         ),
     )
@@ -1435,8 +1441,8 @@ object Europe {
 
     /** Why the ICCI's Fajr and Isha run late (Task 7g's gate, proof.md). */
     private const val ICCI_RULE = "The ICCI's code keeps Fajr no earlier than 18/60 of the night before sunrise and Isha no " +
-        "later than 17/60 after sunset (adhan-js's TwilightAngle rule); on the curve's slots each is widened over the day " +
-        "before and after (ruling R28), most when the rule takes over, in late April and May:"
+        "later than 17/60 after sunset (adhan-js's TwilightAngle rule); a curve by month and day holds for every year (ruling " +
+        "R28), and so is late most where the rule moves fastest, in spring and summer:"
 
     /** Why France's cautious Dhuhr and Asr run late (Task 7g's gate). */
     private const val FRANCE_SPREAD = "Each family's tables differ among themselves (Drancy's and Al-Amel's Asr swing by " +

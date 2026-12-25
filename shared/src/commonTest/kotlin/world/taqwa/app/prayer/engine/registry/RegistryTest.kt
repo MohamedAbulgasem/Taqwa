@@ -1143,8 +1143,13 @@ class RegistryTest {
         for (c in cases) {
             val r = Registry.resolveEntry(Registry.byId(c.id)!!, Place(c.point.lat, c.point.lon, c.zone, "XX"))
             val method = assertNotNull(r.method, c.id)
-            val end = assertNotNull(method.endOfEating as? EndOfEating.DawnAngle, c.id)
-            assertNotNull(end.bySlot, c.id)
+            if (c.id == "ie.icci") {
+                // Its rule itself, on each date (its 2027 table), not a curve by month and day.
+                assertEquals(EndOfEating.DawnOrNightFraction(18.0, 18.0 / 60), method.endOfEating)
+            } else {
+                val end = assertNotNull(method.endOfEating as? EndOfEating.DawnAngle, c.id)
+                assertNotNull(end.bySlot, c.id)
+            }
             val old = method.copy(endOfEating = EndOfEating.SameAsFajrDawn)
             val zone = TimeZone.of(c.zone)
             var most = kotlin.time.Duration.ZERO
@@ -1183,7 +1188,7 @@ class RegistryTest {
 
     @Test
     fun `a night rule read as an end is never after the same rule read as a start`() {
-        // Ruling R80: the ICCI's TwilightAngle rule at Dublin, as its end of eating and as its Fajr.
+        // Ruling R80: the ICCI's TwilightAngle rule at Dublin read as an end and as a start.
         val end = TwilightCurves.fajrAsEnd(53.3498, 18.0) { 18.0 / 60 }
         val start = TwilightCurves.fajr(53.3498, 18.0) { 18.0 / 60 }
         for (i in end.indices) assertTrue(end[i] >= start[i] - 1e-9, "slot $i: end ${end[i]} before start ${start[i]}")

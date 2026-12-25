@@ -1,131 +1,131 @@
 {
   "entry": "ie.icci",
   "class": "D (authority)",
-  "engineHash": "e972e61a35cc1f90",
+  "engineHash": "3e21b77def460b64",
   "broken": 0,
   "places": 1,
   "first": "2026-01-01",
-  "last": "2026-12-31",
-  "checked": ["2026-01-01..2026-12-31"],
+  "last": "2027-12-31",
+  "checked": ["2026-01-01..2027-12-31"],
   "checkedByEvent": {
-    "fajr": ["2026-01-01..2026-12-31"],
-    "sunrise": ["2026-01-01..2026-12-31"],
-    "dhuhr": ["2026-01-01..2026-12-31"],
-    "asrStandard": ["2026-01-01..2026-12-31"],
-    "maghrib": ["2026-01-01..2026-12-31"],
-    "isha": ["2026-01-01..2026-12-31"],
-    "endOfEating": ["2026-01-01..2026-12-31"]
+    "fajr": ["2026-01-01..2027-12-31"],
+    "sunrise": ["2026-01-01..2027-12-31"],
+    "dhuhr": ["2026-01-01..2027-12-31"],
+    "asrStandard": ["2026-01-01..2027-12-31"],
+    "maghrib": ["2026-01-01..2027-12-31"],
+    "isha": ["2026-01-01..2027-12-31"],
+    "endOfEating": ["2026-01-01..2027-12-31"]
   },
-  "placeDays": 365,
+  "placeDays": 730,
   "heldOutDays": 0,
-  "tables": 0,
-  "ramadanDays": 30,
+  "tables": 1,
+  "ramadanDays": 59,
   "outOfOrderDays": 0,
   "unreadableLines": 0,
   "repeatedLines": 0,
   "events": {
     "fajr": {
-      "checked": 8760,
+      "checked": 16790,
       "early": 0,
       "late": {
-        "0": 528,
-        "1": 3426,
-        "2": 1361,
-        "3+": 3445
+        "0": 1660,
+        "1": 6582,
+        "2": 2678,
+        "3+": 5870
       },
-      "exactShare": 0.0603,
-      "worstLate": 13,
-      "lateLimit": 13,
+      "exactShare": 0.0989,
+      "worstLate": 10,
+      "lateLimit": 10,
       "lateLimitFrom": "unit ie.icci",
       "overLimit": 0
     },
     "sunrise": {
-      "checked": 8760,
+      "checked": 16790,
       "lateEnd": 0,
       "late": {
-        "0": 4542,
-        "1": 1802,
-        "2": 1285,
-        "3+": 1131
+        "0": 5879,
+        "1": 6404,
+        "2": 2399,
+        "3+": 2108
       },
-      "exactShare": 0.5185,
+      "exactShare": 0.3501,
       "worstLate": 5,
       "lateLimit": 5,
       "lateLimitFrom": "unit ie.icci",
       "overLimit": 0
     },
     "dhuhr": {
-      "checked": 8760,
+      "checked": 16790,
       "early": 0,
       "late": {
-        "0": 4108,
-        "1": 1962,
-        "2": 1740,
-        "3+": 950
+        "0": 7421,
+        "1": 3565,
+        "2": 3601,
+        "3+": 2203
       },
-      "exactShare": 0.4689,
+      "exactShare": 0.442,
       "worstLate": 4,
       "lateLimit": 4,
       "lateLimitFrom": "unit ie.icci",
       "overLimit": 0
     },
     "asrStandard": {
-      "checked": 8760,
+      "checked": 16790,
       "early": 0,
       "late": {
-        "0": 1022,
-        "1": 1624,
-        "2": 2121,
-        "3+": 3993
+        "0": 1600,
+        "1": 3301,
+        "2": 3990,
+        "3+": 7899
       },
-      "exactShare": 0.1167,
+      "exactShare": 0.0953,
       "worstLate": 7,
       "lateLimit": 7,
       "lateLimitFrom": "unit ie.icci",
       "overLimit": 0
     },
     "maghrib": {
-      "checked": 8760,
+      "checked": 16790,
       "early": 0,
       "late": {
-        "0": 3487,
-        "1": 1808,
-        "2": 1532,
-        "3+": 1933
+        "0": 5473,
+        "1": 4343,
+        "2": 2999,
+        "3+": 3975
       },
-      "exactShare": 0.3981,
+      "exactShare": 0.326,
       "worstLate": 5,
       "lateLimit": 5,
       "lateLimitFrom": "unit ie.icci",
       "overLimit": 0
     },
     "isha": {
-      "checked": 8760,
+      "checked": 16790,
       "early": 0,
       "late": {
-        "0": 2549,
-        "1": 1783,
-        "2": 1253,
-        "3+": 3175
+        "0": 4085,
+        "1": 4581,
+        "2": 2706,
+        "3+": 5418
       },
-      "exactShare": 0.291,
+      "exactShare": 0.2433,
       "worstLate": 12,
       "lateLimit": 12,
       "lateLimitFrom": "unit ie.icci",
       "overLimit": 0
     },
     "endOfEating": {
-      "checked": 8760,
+      "checked": 16790,
       "lateEnd": 0,
       "late": {
-        "0": 3471,
-        "1": 1939,
-        "2": 1389,
-        "3+": 1961
+        "0": 8005,
+        "1": 4939,
+        "2": 2081,
+        "3+": 1765
       },
-      "exactShare": 0.3962,
-      "worstLate": 11,
-      "lateLimit": 11,
+      "exactShare": 0.4768,
+      "worstLate": 7,
+      "lateLimit": 7,
       "lateLimitFrom": "unit ie.icci",
       "overLimit": 0
     }
@@ -133,11 +133,78 @@
   "heldOut": {
     "placeDays": 0,
     "ramadanDays": 0,
-    "events": {}
+    "checkedByEvent": {
+      "fajr": ["2027-01-01..2027-12-31"],
+      "dhuhr": ["2027-01-01..2027-12-31"],
+      "asrStandard": ["2027-01-01..2027-12-31"],
+      "isha": ["2027-01-01..2027-12-31"]
+    },
+    "events": {
+      "fajr": {
+        "checked": 365,
+        "early": 0,
+        "late": {
+          "0": 85,
+          "1": 241,
+          "2": 15,
+          "3+": 24
+        },
+        "exactShare": 0.2329,
+        "worstLate": 4,
+        "lateLimit": 10,
+        "lateLimitFrom": "unit ie.icci",
+        "overLimit": 0
+      },
+      "dhuhr": {
+        "checked": 365,
+        "early": 0,
+        "late": {
+          "0": 266,
+          "1": 99,
+          "2": 0,
+          "3+": 0
+        },
+        "exactShare": 0.7288,
+        "worstLate": 1,
+        "lateLimit": 4,
+        "lateLimitFrom": "unit ie.icci",
+        "overLimit": 0
+      },
+      "asrStandard": {
+        "checked": 365,
+        "early": 0,
+        "late": {
+          "0": 60,
+          "1": 112,
+          "2": 119,
+          "3+": 74
+        },
+        "exactShare": 0.1644,
+        "worstLate": 3,
+        "lateLimit": 7,
+        "lateLimitFrom": "unit ie.icci",
+        "overLimit": 0
+      },
+      "isha": {
+        "checked": 365,
+        "early": 0,
+        "late": {
+          "0": 151,
+          "1": 162,
+          "2": 16,
+          "3+": 36
+        },
+        "exactShare": 0.4137,
+        "worstLate": 4,
+        "lateLimit": 12,
+        "lateLimitFrom": "unit ie.icci",
+        "overLimit": 0
+      }
+    }
   },
   "replays": {
-    "places": 23,
-    "placeDays": 8395
+    "places": 22,
+    "placeDays": 16060
   },
   "lateLimits": {
     "unit ie.icci: 4 min": {
@@ -152,36 +219,42 @@
       "reason": "This place's table, read across the place's reach (the ground around the point it is printed for that follows it), was measured up to 5 min before it on some days, and never after it: toward the edge of the reach the user's own sun, and the tables that ride beside this one, decide the time shown (ruling R270).",
       "events": ["sunrise"]
     },
-    "unit ie.icci: 7 min": {
+    "unit ie.icci: 7 min (asrStandard)": {
       "reason": "This place's table, read across the place's reach (the ground around the point it is printed for that follows it), was measured up to 7 min after it on some days, and never before it: toward the edge of the reach the user's own sun, and the tables that ride beside this one, decide the time shown (ruling R270).",
       "events": ["asrStandard"]
     },
-    "unit ie.icci: 11 min": {
-      "reason": "This place's table, read across the place's reach (the ground around the point it is printed for that follows it), was measured up to 11 min before it on some days, and never after it: toward the edge of the reach the user's own sun, and the tables that ride beside this one, decide the time shown (ruling R270).",
+    "unit ie.icci: 7 min (endOfEating)": {
+      "reason": "This place's table, read across the place's reach (the ground around the point it is printed for that follows it), was measured up to 7 min before it on some days, and never after it: toward the edge of the reach the user's own sun, and the tables that ride beside this one, decide the time shown (ruling R270).",
       "events": ["endOfEating"]
+    },
+    "unit ie.icci: 10 min": {
+      "reason": "This place's table, read across the place's reach (the ground around the point it is printed for that follows it), was measured up to 10 min after it on some days, and never before it: toward the edge of the reach the user's own sun, and the tables that ride beside this one, decide the time shown (ruling R270).",
+      "events": ["fajr"]
     },
     "unit ie.icci: 12 min": {
       "reason": "This place's table, read across the place's reach (the ground around the point it is printed for that follows it), was measured up to 12 min after it on some days, and never before it: toward the edge of the reach the user's own sun, and the tables that ride beside this one, decide the time shown (ruling R270).",
       "events": ["isha"]
-    },
-    "unit ie.icci: 13 min": {
-      "reason": "This place's table, read across the place's reach (the ground around the point it is printed for that follows it), was measured up to 13 min after it on some days, and never before it: toward the edge of the reach the user's own sun, and the tables that ride beside this one, decide the time shown (ruling R270).",
-      "events": ["fajr"]
     }
   },
   "units": {
     "ie.icci": {
       "name": "Dublin",
-      "placeDays": 365,
-      "checked": ["2026-01-01..2026-12-31"],
+      "placeDays": 730,
+      "checked": ["2026-01-01..2027-12-31"],
       "checkedByEvent": {
-        "fajr": ["2026-01-01..2026-12-31"],
-        "sunrise": ["2026-01-01..2026-12-31"],
-        "dhuhr": ["2026-01-01..2026-12-31"],
-        "asrStandard": ["2026-01-01..2026-12-31"],
-        "maghrib": ["2026-01-01..2026-12-31"],
-        "isha": ["2026-01-01..2026-12-31"],
-        "endOfEating": ["2026-01-01..2026-12-31"]
+        "fajr": ["2026-01-01..2027-12-31"],
+        "sunrise": ["2026-01-01..2027-12-31"],
+        "dhuhr": ["2026-01-01..2027-12-31"],
+        "asrStandard": ["2026-01-01..2027-12-31"],
+        "maghrib": ["2026-01-01..2027-12-31"],
+        "isha": ["2026-01-01..2027-12-31"],
+        "endOfEating": ["2026-01-01..2027-12-31"]
+      },
+      "heldOutByEvent": {
+        "fajr": ["2027-01-01..2027-12-31"],
+        "dhuhr": ["2027-01-01..2027-12-31"],
+        "asrStandard": ["2027-01-01..2027-12-31"],
+        "isha": ["2027-01-01..2027-12-31"]
       },
       "broken": 0,
       "lateLimits": {
@@ -197,126 +270,126 @@
           "reason": "This place's table, read across the place's reach (the ground around the point it is printed for that follows it), was measured up to 5 min before it on some days, and never after it: toward the edge of the reach the user's own sun, and the tables that ride beside this one, decide the time shown (ruling R270).",
           "events": ["sunrise"]
         },
-        "unit ie.icci: 7 min": {
+        "unit ie.icci: 7 min (asrStandard)": {
           "reason": "This place's table, read across the place's reach (the ground around the point it is printed for that follows it), was measured up to 7 min after it on some days, and never before it: toward the edge of the reach the user's own sun, and the tables that ride beside this one, decide the time shown (ruling R270).",
           "events": ["asrStandard"]
         },
-        "unit ie.icci: 11 min": {
-          "reason": "This place's table, read across the place's reach (the ground around the point it is printed for that follows it), was measured up to 11 min before it on some days, and never after it: toward the edge of the reach the user's own sun, and the tables that ride beside this one, decide the time shown (ruling R270).",
+        "unit ie.icci: 7 min (endOfEating)": {
+          "reason": "This place's table, read across the place's reach (the ground around the point it is printed for that follows it), was measured up to 7 min before it on some days, and never after it: toward the edge of the reach the user's own sun, and the tables that ride beside this one, decide the time shown (ruling R270).",
           "events": ["endOfEating"]
+        },
+        "unit ie.icci: 10 min": {
+          "reason": "This place's table, read across the place's reach (the ground around the point it is printed for that follows it), was measured up to 10 min after it on some days, and never before it: toward the edge of the reach the user's own sun, and the tables that ride beside this one, decide the time shown (ruling R270).",
+          "events": ["fajr"]
         },
         "unit ie.icci: 12 min": {
           "reason": "This place's table, read across the place's reach (the ground around the point it is printed for that follows it), was measured up to 12 min after it on some days, and never before it: toward the edge of the reach the user's own sun, and the tables that ride beside this one, decide the time shown (ruling R270).",
           "events": ["isha"]
-        },
-        "unit ie.icci: 13 min": {
-          "reason": "This place's table, read across the place's reach (the ground around the point it is printed for that follows it), was measured up to 13 min after it on some days, and never before it: toward the edge of the reach the user's own sun, and the tables that ride beside this one, decide the time shown (ruling R270).",
-          "events": ["fajr"]
         }
       },
       "events": {
         "fajr": {
-          "checked": 8760,
+          "checked": 16790,
           "early": 0,
           "late": {
-            "0": 528,
-            "1": 3426,
-            "2": 1361,
-            "3+": 3445
+            "0": 1660,
+            "1": 6582,
+            "2": 2678,
+            "3+": 5870
           },
-          "exactShare": 0.0603,
-          "worstLate": 13,
-          "lateLimit": 13,
+          "exactShare": 0.0989,
+          "worstLate": 10,
+          "lateLimit": 10,
           "lateLimitFrom": "unit ie.icci",
           "overLimit": 0
         },
         "sunrise": {
-          "checked": 8760,
+          "checked": 16790,
           "lateEnd": 0,
           "late": {
-            "0": 4542,
-            "1": 1802,
-            "2": 1285,
-            "3+": 1131
+            "0": 5879,
+            "1": 6404,
+            "2": 2399,
+            "3+": 2108
           },
-          "exactShare": 0.5185,
+          "exactShare": 0.3501,
           "worstLate": 5,
           "lateLimit": 5,
           "lateLimitFrom": "unit ie.icci",
           "overLimit": 0
         },
         "dhuhr": {
-          "checked": 8760,
+          "checked": 16790,
           "early": 0,
           "late": {
-            "0": 4108,
-            "1": 1962,
-            "2": 1740,
-            "3+": 950
+            "0": 7421,
+            "1": 3565,
+            "2": 3601,
+            "3+": 2203
           },
-          "exactShare": 0.4689,
+          "exactShare": 0.442,
           "worstLate": 4,
           "lateLimit": 4,
           "lateLimitFrom": "unit ie.icci",
           "overLimit": 0
         },
         "asrStandard": {
-          "checked": 8760,
+          "checked": 16790,
           "early": 0,
           "late": {
-            "0": 1022,
-            "1": 1624,
-            "2": 2121,
-            "3+": 3993
+            "0": 1600,
+            "1": 3301,
+            "2": 3990,
+            "3+": 7899
           },
-          "exactShare": 0.1167,
+          "exactShare": 0.0953,
           "worstLate": 7,
           "lateLimit": 7,
           "lateLimitFrom": "unit ie.icci",
           "overLimit": 0
         },
         "maghrib": {
-          "checked": 8760,
+          "checked": 16790,
           "early": 0,
           "late": {
-            "0": 3487,
-            "1": 1808,
-            "2": 1532,
-            "3+": 1933
+            "0": 5473,
+            "1": 4343,
+            "2": 2999,
+            "3+": 3975
           },
-          "exactShare": 0.3981,
+          "exactShare": 0.326,
           "worstLate": 5,
           "lateLimit": 5,
           "lateLimitFrom": "unit ie.icci",
           "overLimit": 0
         },
         "isha": {
-          "checked": 8760,
+          "checked": 16790,
           "early": 0,
           "late": {
-            "0": 2549,
-            "1": 1783,
-            "2": 1253,
-            "3+": 3175
+            "0": 4085,
+            "1": 4581,
+            "2": 2706,
+            "3+": 5418
           },
-          "exactShare": 0.291,
+          "exactShare": 0.2433,
           "worstLate": 12,
           "lateLimit": 12,
           "lateLimitFrom": "unit ie.icci",
           "overLimit": 0
         },
         "endOfEating": {
-          "checked": 8760,
+          "checked": 16790,
           "lateEnd": 0,
           "late": {
-            "0": 3471,
-            "1": 1939,
-            "2": 1389,
-            "3+": 1961
+            "0": 8005,
+            "1": 4939,
+            "2": 2081,
+            "3+": 1765
           },
-          "exactShare": 0.3962,
-          "worstLate": 11,
-          "lateLimit": 11,
+          "exactShare": 0.4768,
+          "worstLate": 7,
+          "lateLimit": 7,
           "lateLimitFrom": "unit ie.icci",
           "overLimit": 0
         }
