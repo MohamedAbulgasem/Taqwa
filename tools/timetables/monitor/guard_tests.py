@@ -328,6 +328,29 @@ class HeapGuard(unittest.TestCase):
         # prove's errors stream to the log as they come, so a stopped prove still shows them.
         self.assertIn('2> >(tee "$TMP/prove.err" >&2)', self.read("scripts", "prove.sh"))
 
+    def test_the_cloud_proves_only_when_it_is_asked_to(self):
+        # December 2026: six runs were stopped inside prove at the job's limit, proved nothing and used up the month's minutes.
+        yml = self.read("tools", "timetables", "monitor", "ci", "monitor-weekly.yml")
+        job = yml[yml.index("\n  monitor:\n"):yml.index("\n  publish:\n")]
+        self.assertIn("      PROVE: ${{ vars.MONITOR_PROVE == 'true' || github.event.inputs.prove == 'true' || github.event.inputs.rehearsal == 'true' }}\n", job)
+        self.assertIn('      prove:\n', yml[:yml.index("\njobs:\n")])
+        for name in ("Android SDK platform 37", "Prove the new captures"):
+            step = job[job.index("- name: " + name):]
+            step = step[:step.index("\n      - name: ", 1)]
+            conditions = re.findall(r"^        if: (.*)$", step, re.M)
+            self.assertEqual(1, len(conditions), name)
+            self.assertTrue(conditions[0].startswith("always() && env.PROVE == 'true' && "), name)
+        # The fetch, the check and the handoff never ask for it.
+        for name in ("Run the monitor", "Pack what the run changed for the publish job"):
+            step = job[job.index("- name: " + name):]
+            self.assertNotIn("env.PROVE", step[:step.index("\n      - name: ", 1)] if "\n      - name: " in step[1:] else step, name)
+        # A run that did not prove has no exit code: the report job says "not run", raises nothing and does not fail.
+        self.assertIn('if [ -z "$PROVE_CODE" ]; then dir="$RUNNER_TEMP/prove-did-not-run"; state="not run"; fi', yml)
+        self.assertIn("needs.monitor.outputs.prove_code != '' && needs.monitor.outputs.prove_code != '0'", yml)
+        import proof
+        self.assertEqual(("", False, ""), proof.attention(None, [], [], pushed="not run", code=""))
+        self.assertIn("wait for scripts/prove.sh on the Mac", proof.section(None, [], [], pushed="not run"))
+
     def test_the_runner_logs_its_memory_before_the_monitor_runs(self):
         yml = self.read("tools", "timetables", "monitor", "ci", "monitor-weekly.yml")
         at = yml.index("- name: The runner's memory")

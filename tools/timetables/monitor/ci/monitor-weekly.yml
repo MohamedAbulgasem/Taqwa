@@ -19,7 +19,8 @@
 # - "due" (read-only) asks the monitor's state whether the daily check's new month is due (below).
 # - "monitor" (read-only, no push token) checks out the archive repository at its branch's head and the public
 #   Taqwa repository at main into taqwa/ (neither checkout keeps a token), runs scripts/monitor.sh and, after a
-#   full run that is green or needs attention (never a partial run, never when the monitor itself failed),
+#   full run that is green or needs attention (never a partial run, never when the monitor itself failed) and only when
+#   the run is to prove (the repository variable MONITOR_PROVE is true, or a run by hand asks: off otherwise),
 #   scripts/prove.sh, which turns the new captures into proof (docs/MONITOR.md, "Prove"): pinned copies, the
 #   recipes' rows, the whole gate green, the stamps, ProofStamps.kt, the golden vector byte-identical and every
 #   check, the app's own tests last (on the Android SDK platform tests.yml installs, installed just before prove
@@ -70,6 +71,10 @@ on:
         default: ""
       rehearsal:
         description: "true: a rehearsal of the publish path (no fetch, no prove; the proof goes to a new Taqwa branch monitor-rehearsal-<run id>, never main; refused on main)"
+        required: false
+        default: "false"
+      prove:
+        description: "true: this full run also proves the new captures; at today's size that does not end within the job (docs/MONITOR.md, Time)"
         required: false
         default: "false"
       taqwa_ref:
@@ -166,6 +171,10 @@ jobs:
       TAQWA_OFFICIAL: ${{ github.workspace }}
       BRANCH: ${{ github.ref_name }}
       REHEARSAL: ${{ github.event.inputs.rehearsal == 'true' }}
+      # Whether this run proves what it captured: only when the repository variable MONITOR_PROVE says true, or a run by
+      # hand asks for it (a rehearsal's stand-in counts). Off since 25 December 2026: six runs of December were stopped
+      # inside prove at the job's limit, proved nothing and used up the month's 2,000 free minutes (docs/MONITOR.md, Time).
+      PROVE: ${{ vars.MONITOR_PROVE == 'true' || github.event.inputs.prove == 'true' || github.event.inputs.rehearsal == 'true' }}
     steps:
       - name: Check out the archive at the branch's head
         uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
@@ -367,20 +376,20 @@ jobs:
         # the same name (android-37.0, not android-37; docs/BUILD-LOG.md). Only when prove runs, and never failing
         # the job: without the platform prove's last check fails and puts back, and the issue says Gradle stopped
         # outside the tests (the log says why). Five minutes at most, so a stalled download cannot eat prove's time.
-        if: always() && steps.options.outcome == 'success' && steps.options.outputs.partial != 'true' && steps.result.outputs.valid == 'true' && (steps.run.outputs.code == '0' || steps.run.outputs.code == '1')
+        if: always() && env.PROVE == 'true' && steps.options.outcome == 'success' && steps.options.outputs.partial != 'true' && steps.result.outputs.valid == 'true' && (steps.run.outputs.code == '0' || steps.run.outputs.code == '1')
         continue-on-error: true
         timeout-minutes: 5
         run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.0" > /dev/null
 
       - name: Prove the new captures
         id: prove
-        # Only after a FULL run whose record is sound and green or attention (never a partial run, never when the
-        # monitor itself failed). scripts/prove.sh pins each new capture under archive/ (committed by the next step),
-        # appends its recipe's rows, runs the whole gate (a failing new row is removed and reported, never loosened),
-        # and runs every check (ProofStamps.kt, the golden vector byte-identical, checkStamps, the tools' tests, the
+        # Only when the run is to prove (PROVE above), and after a FULL run whose record is sound and green or attention
+        # (never a partial run, never when the monitor itself failed). scripts/prove.sh pins each new capture under
+        # archive/ (committed by the next step), appends its recipe's rows, runs the whole gate (a failing new row is
+        # removed and reported, never loosened), and runs every check (ProofStamps.kt, the golden vector byte-identical, checkStamps, the tools' tests, the
         # generator, the site's checks, the app's tests); on any failure it puts everything back. No token reaches
         # this step.
-        if: always() && steps.options.outcome == 'success' && steps.options.outputs.partial != 'true' && steps.result.outputs.valid == 'true' && (steps.run.outputs.code == '0' || steps.run.outputs.code == '1')
+        if: always() && env.PROVE == 'true' && steps.options.outcome == 'success' && steps.options.outputs.partial != 'true' && steps.result.outputs.valid == 'true' && (steps.run.outputs.code == '0' || steps.run.outputs.code == '1')
         env:
           RUN_DATE: ${{ steps.result.outputs.date }}
           PROVE_OUT: ${{ github.workspace }}/monitor/proof

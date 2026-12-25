@@ -157,8 +157,16 @@ first run after the merge is the test, and a rehearsal dispatch before it is the
 job's start, and prove runs under `timeout` with what is left less 25 minutes, so a prove that would overrun is stopped,
 put back in the step (its pinned copies under `archive/tables/pinned/` and every change in Taqwa's checkout), reported
 as "prove ran out of the job's time" with code 2, and the handoff of what the monitor captured is still packed. prove's
-errors stream to the log as they come. The job's length at the line's size is not yet measured on the runner; if prove
-does not fit, it moves to a job of its own.
+errors stream to the log as they come.
+
+**The cloud leaves prove out unless asked (25 December 2026).** At the line's size prove does not fit: the six runs of
+December took 5 h 27 min each (the fetch and the check 48 to 110 minutes, prove 216 to 277), every one was stopped inside
+prove, no proof was published, and by the 21st the account's 2,000 free minutes of the month were used. So a run now
+fetches, checks, reports and commits what it captured, in one to two hours, and proves only when the repository variable
+`MONITOR_PROVE` is `true` (Settings › Secrets and variables › Actions › Variables) or a full run by hand is started with
+`prove: true`. Neither helps before prove fits the job: the faster prove (ruling R334: a row already checked is checked
+again at its own place alone) has to be on `main` first, and then prove may still need jobs of its own, over the entries
+a run touched alone. Until then the proof is made on the Mac, for named sources ("Running by hand on the Mac", below).
 
 **The run on the 1st.** The MJC publishes only the current month and its page drops it when the
 next begins, so the workflow also runs at 03:17 UTC on the 1st of each month (two hours later in
@@ -179,8 +187,8 @@ day before it starts, as Ramadan's may be.) The workflow therefore also fires ev
 in Morocco), where a small first job, `due`, checks out only the archive repository's `monitor/` and
 the public repository's monitor code and runs `fetch.py --month-turn`: it reads `monitor/hashes.json`
 alone and prints each hijri-month source whose month is turning today. Only when it prints one does the
-full run follow, a normal one like the 1st's (whatever else is due is fetched too, then the check,
-prove and the push); on every other day the run stops there, touching nothing. Mondays, the 1st and a
+full run follow, a normal one like the 1st's (whatever else is due is fetched too, then the check
+and the push, and prove between them in a run that is asked for it); on every other day the run stops there, touching nothing. Mondays, the 1st and a
 run by hand never ask. With the sighting deciding between two days, the turn is due from a table's last
 day: on that day itself a 29-day month has already turned (the page's 30th row is the new month's
 first day), otherwise the next day's run finds it. Any table inside its turn keeps the source due, so a
@@ -206,10 +214,14 @@ touch nothing. The same body is the job's step summary. The report job names its
 Informational. A Claude routine fired by that issue prepares fixes as pull requests (not set up
 yet).
 
-## Prove: new captures into proof, with no human
+## Prove: new captures into proof
 
-After a **full** run whose record is sound and green or attention (never a partial run, never when
-the monitor itself failed), the workflow runs `taqwa/scripts/prove.sh --date <run date>`, which runs
+Since 25 December 2026 the cloud does this only when a run is asked to ("Time", above). Otherwise a person runs it on
+the Mac, and until then nothing is demoted, no city page gains a day and no newly held city is named: the never-early
+items the check puts in the issue are the only alarm.
+
+After a **full** run that is asked to prove and whose record is sound and green or attention (never a partial run, never
+when the monitor itself failed), the workflow runs `taqwa/scripts/prove.sh --date <run date>`, which runs
 the `prove` task (`tools/timetables/.../monitor/Prove.kt`) and then every check a release of the
 proof needs. The owner chose to push the result **directly to Taqwa's `main`** when everything is
 green.
@@ -630,7 +642,8 @@ later than the build); it asks only for this evidence:
   32 for one fetched monthly, and its captures print through that fetch's date — a fetcher that is
   broken, or that brings back only old days, checks no day, whatever the catalogue says;
 - (c) prove demotes the entry on the first failing day of the authority's own capture (above), and
-  a demoted entry is not covered.
+  a demoted entry is not covered. It does so when it is run, since 25 December 2026 by hand; while it has not been, (b)
+  says so, for the days fetched are not in the gate.
 
 What (b) is and is not: the monitor runs on its cadence, weekly at its most frequent, so a day is
 compared when the next run fetches it, not on the day the authority publishes it, and a missed run
@@ -731,7 +744,8 @@ What prove found counts as attention even on a green week: a row left out (above
 or a late end against the table: the comment says so in capitals), prove stopped or put back, a city
 newly held, or a push that did not land (the secret missing included). The body carries a fingerprint
 of those findings (`<!-- proof: … -->`, blind to dates and numbers); the issue is opened or updated
-when the fingerprint changes, and a green week closes it only when prove found nothing. The run
+when the fingerprint changes, and a green week closes it only when prove found nothing. A run that did not
+prove counts as nothing found: that captures wait for proof stands in its step summary alone. The run
 fails when prove could not run, a check failed after rows were added, or the public push failed (a
 push skipped because `main` or the archive moved meanwhile does not fail it: the next run proves
 again).
@@ -757,6 +771,7 @@ token or deleted.
     scripts/monitor.sh --only sa-ummalqura      one source: a partial run (its own report, nothing notified)
     scripts/monitor.sh --no-fetch --check-all   every held table again
     scripts/monitor.sh --verbose                with each step's progress
+    scripts/prove.sh --date <run date> --only <source>    that source's new captures into proof (below)
 
     python3 tools/timetables/monitor/fetch.py --official <root> [--only <source>] [--force] [--budget-minutes N]
                                               [--now <ISO 8601 moment: a month-start source's clock, for a test>]
@@ -789,6 +804,15 @@ repository: **pull it before a run by hand** (`git pull` in `~/Desktop/Workspace
 and **commit and push `archive/` and `monitor/` after**, so that neither side overwrites the
 other's `state.json` and `hashes.json`. A London key in `keys.env` (or the cloud's secret) is
 stripped, URL-quoted, and masked wherever the run writes.
+
+**The proof after a run (since 25 December 2026).** Until the faster prove (ruling R334) is on `main`, give `prove.sh`
+the sources whose captures are new, each with its own `--only`: over a whole month's turn it needs an estimated 41 hours,
+and it ran out of heap after ten. Set `PROVE_OUT` to a folder outside the archive's checkout, because the cloud's next run
+removes `monitor/proof/`, and push the archive only while no cloud run is under way. `prove.sh` ends 0 also when it left a
+row out or demoted an entry, so read `python3 tools/timetables/monitor/proof.py section <PROVE_OUT>` every time: rows left
+out, demotions, cities newly held. Then the archive goes first: commit `archive/tables/pinned/` (the copies the new rows
+read) and push it, and only when that has landed push the gate rows, the stamps and `ProofStamps.kt` to Taqwa's `main`: a
+row whose file is not held stops the next run's whole gate.
 
 The state lives in `<official>/monitor/`: `hashes.json` (content hashes, last-fetch dates, each
 table's metadata), `state.json` (each table's check record and open lateness, the attention set
@@ -942,7 +966,8 @@ says by itself when its date comes, so this list is the how, not the reminder.
 ### While a city page waits: `site/not-out.tsv` (ruling R341)
 
 A city page whose timetable's checked days end keeps its address and says it has no times. Nothing by hand is needed
-for that, nor for the times to come back: the first build after every day of the month is checked brings them. The
+for that. The times come back by themselves with the first build after every day of the month is checked, so once the
+month's table is proven (since 25 December 2026 on the Mac, "Time", above). The
 website's build names each waiting city, its timetables, their last day checked and the first that is not.
 
 - **Once a week, with the monitor's report,** look at each authority the build names. Its next table is out: read it in
@@ -1097,6 +1122,6 @@ asked that the gap cannot be forgotten:
 - Before the engine is changed, prove reports 2028's early cells from 29 February as never-early items
   on the entry's own rows: the same reminder, sooner. Since ruling R185 such an item on a class A/B
   entry's own row also demotes the entry until it is mended: kg.default's city pages are then held and
-  no release is cut, from the first monitor run that holds a 2028 table (January 2027), fourteen months
-  before the day. That is a release stop the owner did not ask for in so many words; the way to never
+  no release is cut, from the first prove after a monitor run that holds a 2028 table (due in January
+  2027), fourteen months before the day. That is a release stop the owner did not ask for in so many words; the way to never
   meet it is to build the day-of-year mode before that run (the December 2026 build).

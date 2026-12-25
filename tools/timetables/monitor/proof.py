@@ -69,7 +69,8 @@ def newly_held(before, after):
 def section(report, before, after, pushed=""):
     lines = ["## Proof", ""]
     if report is None:
-        lines.append("Prove did not run (the run was partial, the monitor itself failed, or prove stopped before writing its report).")
+        lines.append("Prove did not run (the cloud leaves it out unless asked, the run was partial, the monitor itself failed, or prove "
+                     "stopped before writing its report): new captures wait for scripts/prove.sh on the Mac.")
         return "\n".join(lines) + "\n"
     if report.get("failure"):
         lines.append("Prove could not run, so nothing was added: " + report["failure"])
