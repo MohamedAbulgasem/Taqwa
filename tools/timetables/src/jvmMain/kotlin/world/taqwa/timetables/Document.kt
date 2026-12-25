@@ -29,7 +29,9 @@ import kotlin.time.Instant
  * build adds only its own sentences around these values, so it never formats a number or a date itself.
  *
  * [build] applies the proven rule (spec §2, [Proven]): a city the stamps do not prove every day of
- * its current month of is written under `held` with its reason, never as a page; a page carries its
+ * its current month of is written under `held` with its reason, never as a page, or, where it has had
+ * its page and only the month's check is missing, under `waiting`, for the page that keeps its address
+ * and shows no time (ruling R341); a page carries its
  * current month, and the next only where every day of that is proven too (ruling R116) — else
  * `nextUnchecked` says which timetable leaves which day of it unchecked, and the next month is in
  * no part of the city's document. A page names its timetable in the app's own words, so [build]
@@ -43,13 +45,19 @@ class Document(
     private val timetable: Timetable = Timetable(),
     /** The owner's rulings on reach figures over the ceiling ([ReachRows.RULED]); a test of another rule may pass its own. */
     private val ruled: Map<String, Map<TimedEvent, Int>> = ReachRows.RULED,
+    /** What the authorities' websites did not have yet, kept by hand (`site/not-out.tsv`); none where a test gives none. */
+    private val notOut: List<NotOut> = emptyList(),
 ) {
 
     fun build(cities: List<City>, now: Instant): Map<String, Any?> {
         val prepared = cities.map { prepare(it, now) }
         val published = prepared.filter { it.verdict is Verdict.Published }
         val built = published.map { city(it) }
-        val unnamed = built.filter { city ->
+        val waiting = prepared.mapNotNull { p ->
+            val gap = (p.verdict as? Verdict.Held)?.gap
+            if (gap == null || p.city.stood == null) null else waitingCity(p, gap)
+        }
+        val unnamed = (built + waiting).filter { city ->
             (city["pages"] as Map<*, *>).values.any { page -> (page as Map<*, *>)["method"] == null }
         }.map { it["slug"] }
         check(unnamed.isEmpty()) {
@@ -61,9 +69,17 @@ class Document(
             "prayersArabic" to Prayer.entries.map { strings.prayer("ar", it) },
             "regions" to Regions.ORDER,
             "cities" to built,
-            "held" to prepared.mapNotNull { p ->
-                (p.verdict as? Verdict.Held)?.let { linkedMapOf("slug" to p.city.slug, "reason" to it.reason) }
+            "waiting" to waiting,
+            "held" to prepared.filter { p -> waiting.none { it["slug"] == p.city.slug } }.mapNotNull { p ->
+                (p.verdict as? Verdict.Held)?.let { held ->
+                    linkedMapOf<String, Any?>("slug" to p.city.slug, "reason" to held.reason).also { entry ->
+                        // Its page stood and goes: the run says so (a table that broke a promise is demoted, ruling R185).
+                        p.city.stood?.let { entry["stood"] = it.toString() }
+                    }
+                }
             },
+            // Published with no day on record: without one its address goes when its checked days end.
+            "unrecorded" to published.filter { it.city.stood == null }.map { it.city.slug },
             "proof" to proof(published),
         )
     }
@@ -73,6 +89,85 @@ class Document(
      * of its months (nothing of it is published; the tests read its pages).
      */
     fun city(city: City, now: Instant): Map<String, Any?> = city(prepare(city, now))
+
+    /**
+     * A city that has had its page and whose current month is not wholly checked (ruling R341): what its page says of
+     * the place, of the timetables its month waits for and of the last day checked. No day, no clock, no zone and no
+     * figure of the proof: the page shows none, so the document holds none.
+     */
+    private fun waitingCity(p: Prepared, gap: Gap): Map<String, Any?> {
+        val city = p.city
+        val location = timetable.location(city)
+        val qibla = Qibla(QiblaMath.bearing(location), QiblaMath.distanceKm(location))
+        val effective = p.effective
+        // The timetable's own class: on a day nothing was compared on, the app calls a checked authority's times its
+        // published method (ruling R275), and what the page says must not turn with the day.
+        val entryClass = effective.checkedClass ?: effective.entryClass
+        return linkedMapOf(
+            "slug" to city.slug,
+            "id" to city.id,
+            "country" to city.countryCode,
+            "region" to city.region,
+            "latitude" to city.latitude,
+            "longitude" to city.longitude,
+            "languages" to city.languages,
+            "method" to p.source.effectiveEntry.id,
+            "entryClass" to entryClass.name,
+            "republisher" to effective.entry.republisher,
+            "partlyRepublisher" to effective.partlyRepublisher,
+            "qibla" to linkedMapOf("bearing" to qibla.bearing, "km" to qibla.km),
+            "gap" to linkedMapOf(
+                "timetables" to gap.timetables.map { it.timetable }, "last" to gap.last?.toString(), "first" to gap.first.toString(),
+            ),
+            "labels" to labels(city),
+            "pages" to city.languages.associateWith { waitingPage(p, gap, it, qibla, cautious = entryClass == EntryClass.C) },
+        )
+    }
+
+    private fun waitingPage(p: Prepared, gap: Gap, language: String, qibla: Qibla, cautious: Boolean): Map<String, Any?> {
+        val city = p.city
+        val f = Formats(language, city.countryCode)
+        val month = p.months.first()
+        val firstDay = month.days.first().date
+        val authority = strings.timetable(language, p.effective.entry).orEmpty()
+        return linkedMapOf(
+            "locale" to f.locale.toLanguageTag(),
+            "digits" to f.digitSet(),
+            "city" to city.name(language),
+            "country" to f.countryName(city.countryCode),
+            "method" to strings.timetable(language, p.source.effectiveEntry),
+            "members" to p.effective.members.map { strings.get(language, it.nameKey) },
+            "qibla" to strings.get(language, "qibla_title"),
+            "qiblaDetail" to qiblaDetail(language, f, qibla),
+            "bearing" to f.bearing(qibla.bearing),
+            "distance" to f.distance(qibla.km),
+            "month" to f.monthYear(month.year, month.month),
+            "through" to gap.through?.let(f::longDate),
+            // Checked to a day inside this month (Egypt's March 2027): a sentence says so, since the page shows whole months.
+            "partly" to (gap.through != null && gap.through >= firstDay),
+            "strings" to linkedMapOf(
+                // What the app's own card says of the times it shows there on a day not checked (WhoseTimesCard), but for a
+                // cautious place: "shows each prayer once they have all begun it" is a fact only of checked days, and the
+                // page has its own sentence, of the method.
+                "appSays" to when {
+                    !cautious -> strings.format(language, "prayer_whose_unchecked_body", authority, city.name(language))
+                    p.effective.sides.isNotEmpty() -> strings.get(language, "prayer_whose_border_body")
+                    else -> ""
+                },
+                "notAffiliated" to if (cautious) "" else strings.format(language, "about_not_affiliated", authority),
+            ),
+            "notOut" to notOut.filter { it.shownOn(gap, firstDay, p.today) }.map { line ->
+                linkedMapOf(
+                    "authority" to strings.timetable(language, Registry.byId(line.entry)!!).orEmpty(),
+                    "period" to (line.month?.let { f.monthYear(line.days.start.year, it) } ?: f.digits(line.days.start.year)),
+                    "looked" to f.longDate(line.looked),
+                )
+            },
+        )
+    }
+
+    private fun qiblaDetail(language: String, f: Formats, qibla: Qibla) =
+        strings.format(language, "prayer_qibla_detail", f.digits(qibla.bearing.toInt()), f.distance(qibla.km))
 
     /** What every part of a city's document reads: computed once, the verdict with it. */
     private class Prepared(
@@ -177,13 +272,15 @@ class Document(
             // 25 November 2026): every index lists every city, one without a page in its language by these names, linked
             // to its English page. The city's follows its pages' rule ([City.label]) and is null where the list and the
             // app have none; the country's is the one its page in that language would print.
-            "labels" to SITE_LANGUAGES.associateWith { language ->
-                linkedMapOf("city" to city.label(language), "country" to Formats(language, city.countryCode).countryName(city.countryCode))
-            },
+            "labels" to labels(city),
             "pages" to linkedMapOf(
                 *city.languages.map { it to page(p, it, qibla) }.toTypedArray(),
             ),
         )
+    }
+
+    private fun labels(city: City) = SITE_LANGUAGES.associateWith { language ->
+        linkedMapOf("city" to city.label(language), "country" to Formats(language, city.countryCode).countryName(city.countryCode))
     }
 
     private data class Qibla(val bearing: Double, val km: Double)
@@ -226,9 +323,7 @@ class Document(
             "nextIn" to prayers.map { strings.format(language, "prayer_next_in", it) },
             "jumuah" to strings.get(language, "prayer_jumuah"),
             "qibla" to strings.get(language, "qibla_title"),
-            "qiblaDetail" to strings.format(
-                language, "prayer_qibla_detail", f.digits(qibla.bearing.toInt()), f.distance(qibla.km),
-            ),
+            "qiblaDetail" to qiblaDetail(language, f, qibla),
             "bearing" to f.bearing(qibla.bearing),
             "distance" to f.distance(qibla.km),
             "offset" to f.utcOffset(todayRow.utcOffsetSeconds),

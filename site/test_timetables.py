@@ -242,7 +242,7 @@ def made_up_document(months: list, today: str) -> dict:
         "labels": {lang: {"city": "Made-up City", "country": "United Kingdom"} for lang in SITE_LANGS},
     }
     return {"generated": f"{today}T06:07:00Z", "prayersArabic": ["الفجر", "الشروق", "الظهر", "العصر", "المغرب", "العشاء"],
-            "regions": ["europe"], "cities": [city], "held": [], "proof": {"published": []}}
+            "regions": ["europe"], "cities": [city], "waiting": [], "held": [], "proof": {"published": []}}
 
 
 def rendered(months: list, today: str) -> tuple:
@@ -910,6 +910,336 @@ class EveryCityIndexTest(unittest.TestCase):
             timetables.Timetables({"en": language("en"), "fr": language("fr")}, doc)
 
 
+# ---------------------------------------------------------------- a city waiting for its month's check (ruling R341)
+
+WAITING_SLUG = "made-up-harbour"
+NOT_OUT = [{"authority": "Made-up Council (Harbour)", "period": "2027", "looked": "25 December 2026"}]
+
+
+def made_up_waiting(cautious: bool = False, languages: tuple = SITE_LANGS, **changes) -> dict:
+    """One made-up city as the document lists it under "waiting": a city that has had its page and whose current month
+    is not wholly checked. Its pages say its name, its timetable and the last day checked, and carry no time."""
+    page = {
+        "locale": "en-GB", "digits": WESTERN, "city": "Made-up Harbour", "country": "United Kingdom",
+        "method": "Cautious times" if cautious else "Made-up Authority",
+        "members": ["Made-up Council", "Made-up Mission"] if cautious else [],
+        "qibla": "Qibla", "qiblaDetail": "119° · 4,000 km to Makkah", "bearing": "119°", "distance": "4,000",
+        "month": "January 2027", "through": "31 December 2026", "partly": False,
+        "strings": {"appSays": "" if cautious else "Taqwa calculates the times by the Made-up Authority method.",
+                    "notAffiliated": "" if cautious else "Taqwa is not affiliated with Made-up Authority."},
+        "notOut": [],
+    }
+    page.update(changes)
+    return {
+        "slug": WAITING_SLUG, "id": 9, "country": "GB", "region": "europe", "latitude": 51.4, "longitude": -0.2,
+        "languages": list(languages), "method": "made.up", "entryClass": "C" if cautious else "B", "republisher": None,
+        "partlyRepublisher": None, "qibla": {"bearing": 119.2, "km": 4000.0},
+        "gap": {"timetables": ["made.up"], "last": "2026-12-31", "first": "2027-01-01"},
+        "labels": {lang: {"city": "Made-up Harbour", "country": "United Kingdom"} for lang in SITE_LANGS},
+        "pages": {lang: copy.deepcopy(page) for lang in languages},
+    }
+
+
+def waiting_data(city: dict, published: bool = True, langs: tuple = SITE_LANGS) -> timetables.Timetables:
+    """The site with `city` waiting, beside index_document()'s four cities (one of them in the United Kingdom with a
+    page in English and French) or, without `published`, beside those of them in other countries alone."""
+    doc = index_document()
+    if not published:
+        doc["cities"] = [c for c in doc["cities"] if c["country"] != "GB"]
+    doc["waiting"] = [city]
+    return timetables.Timetables({lang: language(lang) for lang in langs}, doc)
+
+
+def waiting_page(lang: str = "en", published: bool = True, city: dict = None, **changes) -> dict:
+    """What write_page is given for the waiting city's page in `lang`: its meta, body, twins, picker and head."""
+    data = waiting_data(city or made_up_waiting(**changes), published)
+    written = {}
+
+    def write_page(langs, page_lang, template, out_dir, **page):
+        written[out_dir] = page
+    data.build("", write_page)
+    return written[data.city_dir(lang, WAITING_SLUG)]
+
+
+def card_of(body: str) -> str:
+    return re.search(r'<section class="waiting".*?</section>', body, re.S).group(0)
+
+
+class WaitingPageTest(unittest.TestCase):
+    """A city that has had its page keeps its address when its current month is not wholly checked (ruling R341): the
+    page says so, says what to do and names its timetables, and carries no time, no table and no script."""
+
+    WAITING_KEYS = ("waiting_heading", "waiting_body", "waiting_until", "waiting_app", "waiting_app_cautious", "waiting_partly", "waiting_not_out",
+                    "waiting_source", "waiting_app_body", "waiting_description", "waiting_index", "waiting_index_note",
+                    "checks_waiting_body")
+
+    def test_its_parts_stand_in_the_order_a_reader_needs_them(self):
+        page = waiting_page(notOut=NOT_OUT)
+        t = language("en")["timetable"]
+        body = page["body"]
+        parts = ["<h1>Prayer times in Made-up Harbour</h1>", '<p class="city-meta"><span>United Kingdom</span></p>',
+                 "No times on this page for January 2027", timetables.esc(t["waiting_body"]), timetables.esc(t["waiting_until"]),
+                 'class="today-foot"', "Taqwa calculates the times by the Made-up Authority method.", 'href="#app"',
+                 "On 25 December 2026, Made-up Council (Harbour)’s timetable for 2027", timetables.esc(t["waiting_source"]),
+                 "<dt>" + t["checks_head_through"] + "</dt><dd>31 December 2026</dd>", 'class="qibla-line"', 'id="app"', 'class="after"']
+        at_ = [body.find(part) for part in parts]
+        self.assertNotIn(-1, at_, [part for part, i in zip(parts, at_) if i < 0])
+        self.assertEqual(sorted(at_), at_)
+
+    def test_it_has_no_time_no_table_no_ring_and_no_script(self):
+        for cautious in (False, True):
+            body = waiting_page(cautious=cautious)["body"]
+            for piece in ("<table", 'class="ring', "data-tt=", "<button", "tt-data", "timetable.js", "print-foot", 'class="pitch"', "<details"):
+                self.assertNotIn(piece, body)
+            self.assertIsNone(re.search(r"\d{1,2}:\d{2}", body))
+
+    def test_its_qibla_line_is_the_one_a_page_with_times_has(self):
+        body = waiting_page()["body"]
+        page, _ = rendered([OCTOBER], "2026-10-29")
+        line = re.compile(r'<p class="qibla-line">.*?</p>', re.S)
+        self.assertEqual(line.search(page).group(0), line.search(body).group(0))
+
+    def test_the_app_sentence_carries_the_apps_label_linked_to_what_it_means(self):
+        for lang in SITE_LANGS:
+            t = language(lang)["timetable"]
+            for cautious, label in ((False, "checks_kinds_published"), (True, "checks_kind_cautious")):
+                body = card_of(waiting_page(lang, cautious=cautious)["body"])
+                self.assertIn(f'<a href="../how-taqwa-checks/">{timetables.esc(t[label])}</a>', body, lang)
+
+    def test_a_cautious_city_names_every_timetable(self):
+        body = card_of(waiting_page(cautious=True)["body"])
+        t = language("en")["timetable"]
+        self.assertIn(timetables.esc(t["members_intro"]) + " <b>Made-up Council, Made-up Mission</b> · " + timetables.esc(t["not_affiliated_any"]), body)
+        self.assertNotIn(timetables.esc(t["waiting_source"]), body)
+        checked = card_of(waiting_page()["body"])
+        self.assertIn(timetables.esc(t["waiting_source"]) + " <b>Made-up Authority</b> · Taqwa is not affiliated with Made-up Authority.", checked)
+
+    def test_a_republished_timetable_names_the_copy(self):
+        for key, words in (("republisher", "reproduced_copy"), ("partlyRepublisher", "reproduced_part")):
+            city = made_up_waiting()
+            city[key] = "Made-up Mirror"
+            for lang in SITE_LANGS:
+                body = card_of(waiting_page(lang, city=copy.deepcopy(city))["body"])
+                self.assertIn(timetables.fill(language(lang)["timetable"][words], republisher="Made-up Mirror"), body, lang)
+
+    def test_a_line_kept_by_hand_stands_only_where_the_document_gives_one(self):
+        self.assertNotIn("was not yet on its website", waiting_page()["body"])
+        self.assertIn("was not yet on its website", waiting_page(notOut=NOT_OUT)["body"])
+
+    def test_with_no_day_checked_before_there_is_no_row(self):
+        self.assertNotIn("<dl", waiting_page(through=None)["body"])
+
+    def test_a_month_checked_in_part_says_a_sentence_and_no_row(self):
+        body = waiting_page(through="10 March 2027", month="March 2027", partly=True)["body"]
+        self.assertIn(timetables.fill(language("en")["timetable"]["waiting_partly"], date="10 March 2027"), body)
+        self.assertNotIn("<dl", body)
+
+    def test_its_title_names_no_month_and_its_description_says_there_are_no_times(self):
+        for lang in SITE_LANGS:
+            meta = waiting_page(lang)["meta"]
+            cfg = language(lang)
+            self.assertNotIn("January 2027", meta["title"] + meta["og_title"] + meta["description"], lang)
+            self.assertEqual(f"{meta['og_title']} · {cfg['brand']}", meta["title"].replace(timetables.BAR, " · "), lang)
+            self.assertTrue(meta["description"].startswith("Made-up Harbour" + timetables.list_comma(lang) + "United Kingdom"), lang)
+            self.assertIn("119°", meta["description"], lang)
+
+    def test_the_country_link_reaches_an_anchor_that_is_there(self):
+        for published, anchor in ((True, "gb"), (False, "w-gb")):
+            page = waiting_page(published=published)
+            self.assertIn(f'<a href="../#{anchor}">United Kingdom</a>', page["body"])
+            crumbs = json.loads(re.search(r">(\{.*\})<", page["head"]).group(1))["itemListElement"]
+            self.assertEqual(f"https://taqwa.world/prayer-times/#{anchor}", crumbs[1]["item"])
+            index = waiting_data(made_up_waiting(), published).index_body("en")
+            self.assertEqual(1, index.count(f'id="{anchor}"'))
+
+    def test_a_published_citys_page_is_the_same_while_another_waits(self):
+        data = waiting_data(made_up_waiting())
+        alone = timetables.Timetables(data.langs, index_document())
+        for lang in ("en", "fr"):
+            self.assertEqual(alone.city_body(alone.cities[0], lang), data.city_body(data.cities[0], lang), lang)
+        self.assertEqual(alone.home_section("en"), data.home_section("en"))
+
+    def test_its_languages_twins_and_picker_are_its_own(self):
+        city = made_up_waiting(languages=("en", "fr"))
+        page = waiting_page("fr", city=city)
+        self.assertEqual({"en": f"prayer-times/{WAITING_SLUG}/", "fr": f"fr/prayer-times/{WAITING_SLUG}/"}, page["twins"])
+        self.assertEqual("ar/prayer-times/", page["picker"]["ar"])
+
+    def test_other_cities_are_linked_and_none_across_a_border(self):
+        body = waiting_page()["body"]
+        self.assertIn('<a href="../made-up-city/">', body)
+        self.assertNotIn("made-up-port", body)
+        self.assertNotIn(timetables.fill(language("en")["timetable"]["nearby"], city="Made-up Harbour"), body)
+
+    def test_every_language_says_every_sentence_whole(self):
+        for lang in SITE_LANGS:
+            t = language(lang)["timetable"]
+            for key in self.WAITING_KEYS:
+                self.assertTrue(t.get(key), f"{lang} {key}")
+                self.assertNotIn("!", t[key], f"{lang} {key}")
+            for cautious in (False, True):
+                page = waiting_page(lang, cautious=cautious, notOut=NOT_OUT)
+                for text in (page["body"].replace("{root}", "").replace("{support}", ""), *page["meta"].values()):
+                    self.assertEqual([], re.findall(r"\{[a-z_]+\}", text), lang)
+
+    def test_the_apps_paragraph_is_the_first_sentence_of_the_one_on_a_page_with_times(self):
+        for lang in SITE_LANGS:
+            t = language(lang)["timetable"]
+            self.assertTrue(t["app_body"].startswith(t["waiting_app_body"] + " "), lang)
+
+    # How each language says that the check is not finished, and that this page (not the app) shows checked months alone.
+    UNFINISHED = {"en": "has not finished checking", "ar": "لم يكتمل", "fr": "n’a pas terminé la vérification", "tr": "henüz tamamlamadı",
+                  "id": "belum selesai", "ur": "ابھی مکمل نہیں کیا", "bn": "এখনো শেষ করেনি", "fa": "به پایان نرسانده است", "ms": "belum selesai",
+                  "hi": "अभी पूरा नहीं किया है"}
+    THIS_PAGE_SHOWS = {"en": "This page shows a month only", "ar": "ولا تعرض هذه الصفحة شهرًا إلا", "fr": "Cette page n’affiche un mois qu’une fois",
+                       "tr": "Bu sayfa bir ayı ancak", "id": "Halaman ini menampilkan suatu bulan hanya", "ur": "یہ صفحہ کوئی مہینہ تب ہی دکھاتا ہے",
+                       "bn": "কেবল এই পাতা সেই মাস দেখায়", "fa": "این صفحه هر ماه را فقط وقتی نشان می‌دهد",
+                       "ms": "Halaman ini memaparkan sesuatu bulan hanya", "hi": "यह पेज कोई महीना तभी दिखाता है"}
+
+    def test_the_check_is_unfinished_not_unmade(self):
+        # Morocco's December was out and was compared, and put back: "has not checked" would be untrue of it.
+        for lang in SITE_LANGS:
+            self.assertIn(self.UNFINISHED[lang], language(lang)["timetable"]["waiting_body"], lang)
+
+    def test_the_description_speaks_of_the_page_and_never_of_the_app(self):
+        # The app does show days not checked, under their label; a search result carries this sentence alone.
+        for lang in SITE_LANGS:
+            cfg = language(lang)
+            text = cfg["timetable"]["waiting_description"]
+            self.assertIn(self.THIS_PAGE_SHOWS[lang], text, lang)
+            self.assertNotIn(cfg["brand"], text, lang)
+
+    def test_a_cautious_city_is_told_the_method_and_no_result(self):
+        # "Shows each prayer once they have all begun it" is proven of checked days alone, and these are not.
+        for lang in SITE_LANGS:
+            t = language(lang)["timetable"]
+            said = timetables.esc(t["waiting_app_cautious"])
+            self.assertIn(said + "</span>", card_of(waiting_page(lang, cautious=True)["body"]), lang)
+            self.assertNotIn(said, waiting_page(lang)["body"], lang)
+        # A place held to two countries' timetables has the app's own sentence of it: its mosques need not differ.
+        border = waiting_page(cautious=True, strings={"appSays": "This place may be on either side of a border.", "notAffiliated": ""})["body"]
+        self.assertIn("This place may be on either side of a border.</span>", border)
+        self.assertNotIn(timetables.esc(language("en")["timetable"]["waiting_app_cautious"]), border)
+
+    def test_no_sentence_puts_an_authoritys_own_brackets_inside_brackets(self):
+        # "EMB (Belgique)" is the app's French name for it.
+        for lang in SITE_LANGS:
+            text = language(lang)["timetable"]["waiting_not_out"]
+            self.assertIsNone(re.search(r"[(（][^)]*\{authority\}[^)]*\)", text), lang)
+
+    def test_the_lines_of_a_right_to_left_page_take_their_comma_and_bar(self):
+        for lang in ("ar", "ur", "fa"):
+            ds = ARABIC_INDIC
+            body = card_of(waiting_page(lang, cautious=True, digits=ds)["body"])
+            self.assertIn("<b>Made-up Council، Made-up Mission</b>" + timetables.BAR, body, lang)
+
+    def test_check_page_holds_the_page_to_all_of_this(self):
+        rel = f"prayer-times/{WAITING_SLUG}/index.html"
+        for cautious in (False, True):
+            city = made_up_waiting(cautious=cautious)
+            data = waiting_data(city)
+            body = waiting_page(city=city)["body"]
+            self.assertEqual([], timetables.check_page(rel, body, data))
+            end = "</main>"
+            for wrong, said in ((body.replace(end, "<p>5:07</p>" + end), "a time"), (body.replace(end, "<p>٥:٠٧</p>" + end), "a time"),
+                                (body.replace(end, "<table></table>" + end), "<table"),
+                                (body + '<script src="../../assets/timetable.js"></script>', "timetable.js"),
+                                (body.replace('<section class="waiting"', '<section class="other"'), "waiting card"),
+                                (body.replace("../how-taqwa-checks/", "../"), "checks page"),
+                                (body.replace("31 December 2026", "soon"), "31 December 2026")):
+                problems = timetables.check_page(rel, wrong, data)
+                self.assertTrue(any(said in p for p in problems), (said, problems))
+        dropped = waiting_page(cautious=True)["body"].replace("Made-up Mission", "")
+        self.assertTrue(any("Made-up Mission" in p for p in timetables.check_page(rel, dropped, waiting_data(made_up_waiting(cautious=True)))))
+
+    def test_a_document_from_before_this_key_is_refused(self):
+        doc = index_document()
+        del doc["waiting"]
+        with self.assertRaisesRegex(timetables.DataError, "older than the site"):
+            timetables.Timetables({lang: language(lang) for lang in SITE_LANGS}, doc)
+
+    def test_a_waiting_city_without_labels_is_refused(self):
+        city = made_up_waiting()
+        del city["labels"]["fr"]
+        with self.assertRaises(timetables.DataError):
+            waiting_data(city)
+
+
+class WaitingIndexTest(unittest.TestCase):
+    """The index lists the waiting cities apart, after every city with times, and says why; nothing else does."""
+
+    SECTION = re.compile(r'<section class="region others" id="waiting">(.*?)</section>', re.S)
+
+    def test_the_section_is_last_and_lists_the_waiting_cities_alone(self):
+        data = waiting_data(made_up_waiting(languages=("en", "ar")))
+        for lang in SITE_LANGS:
+            body = data.index_body(lang)
+            t = language(lang)["timetable"]
+            section = self.SECTION.search(body).group(1)
+            self.assertIn(f'<h2 class="label">{timetables.esc(t["waiting_index"])}</h2><p class="others-note">{timetables.esc(t["waiting_index_note"])}</p>', section)
+            self.assertEqual([WAITING_SLUG], list(links_in(section)), lang)
+            self.assertEqual(body.count(WAITING_SLUG + "/"), section.count(WAITING_SLUG + "/"), lang)
+            self.assertEqual(1, section.count(WAITING_SLUG + "/"), lang)
+            self.assertGreater(body.index('id="waiting"'), body.rindex('<section class="region" id="r-') if lang in ("en", "ar", "fr") else 0)
+            if others_of(body) is not None:
+                self.assertGreater(body.index('id="waiting"'), body.index('id="others"'), lang)
+            self.assertLess(body.index('id="waiting"'), body.index('class="no-match"'), lang)
+            ids = re.findall(r' id="([^"]+)"', body)
+            self.assertEqual(len(set(ids)), len(ids), lang)
+
+    def test_a_city_with_no_page_in_the_language_is_marked_english(self):
+        data = waiting_data(made_up_waiting(languages=("en", "ar")))
+        english = ' <bdi lang="en">(English)</bdi></li>'
+        self.assertIn(english, self.SECTION.search(data.index_body("fr")).group(1))
+        self.assertIn(f'href="../../prayer-times/{WAITING_SLUG}/" hreflang="en"', self.SECTION.search(data.index_body("fr")).group(1))
+        for lang in ("en", "ar"):
+            self.assertNotIn("(English)", self.SECTION.search(data.index_body(lang)).group(1))
+
+    def test_no_section_and_no_paragraph_when_none_waits(self):
+        data = index_data()
+        for lang in data.langs:
+            self.assertNotIn('id="waiting"', data.index_body(lang))
+            self.assertNotIn(timetables.esc(data.langs[lang]["timetable"]["checks_waiting_body"]), data.checks_body(lang), lang)
+
+    def test_the_checks_page_says_the_exception_while_a_city_waits(self):
+        data = waiting_data(made_up_waiting())
+        for lang in SITE_LANGS:
+            body = data.checks_body(lang)
+            self.assertEqual(1, body.count(f'<p>{timetables.esc(language(lang)["timetable"]["checks_waiting_body"])}</p>'), lang)
+            self.assertNotIn(WAITING_SLUG, body, lang)
+
+    def test_the_counts_do_not_move(self):
+        data, alone = waiting_data(made_up_waiting()), index_data()
+        lede = re.compile(r'<p class="lede">.*?</p>')
+        self.assertEqual(lede.search(alone.index_body("en")).group(0), lede.search(data.index_body("en")).group(0))
+        self.assertNotIn(WAITING_SLUG, data.home_section("en"))
+
+    def test_check_page_holds_the_index_and_the_home_page_to_it(self):
+        data = waiting_data(made_up_waiting(languages=("en", "ar")))
+        rel = "prayer-times/index.html"
+        body = data.index_body("en")
+        for lang in ("en", "ar", "fr"):
+            self.assertEqual([], timetables.check_page(f"{data.index_dir(lang)}index.html", data.index_body(lang), data), lang)
+        section = self.SECTION.search(body)
+        cases = [
+            (body.replace(section.group(0), ""), f"does not list {WAITING_SLUG} among the cities without times"),
+            # The one that stands in for a published city hides that the regions have lost it.
+            (body.replace('<a href="made-up-city/"', '<a href="made-up-gone/"').replace(section.group(1), section.group(1) + '<a href="made-up-city/">x</a>'),
+             "does not list made-up-city"),
+            (body.replace(section.group(1), section.group(1) + '<a href="made-up-city/">x</a>'), "lists made-up-city among the cities without times"),
+            (body.replace('id="r-europe">', f'id="r-europe"><a href="{WAITING_SLUG}/">x</a>'), f"lists {WAITING_SLUG} among the cities with times"),
+        ]
+        for wrong, said in cases:
+            problems = timetables.check_page(rel, wrong, data)
+            self.assertTrue(any(said in p for p in problems), (said, problems))
+        none = index_data()
+        extra = none.index_body("en").replace('<p class="no-match"', '<section class="region others" id="waiting"></section><p class="no-match"')
+        self.assertTrue(any("no city waits" in p for p in timetables.check_page(rel, extra, none)))
+        for home in ("index.html", "fr/index.html"):
+            self.assertEqual([], timetables.check_page(home, '<a href="prayer-times/made-up-city/">x</a>', data))
+            self.assertTrue(any(WAITING_SLUG in p for p in timetables.check_page(home, f'<a href="prayer-times/{WAITING_SLUG}/">x</a>', data)))
+
+
 # ---------------------------------------------------------------- the index search's fold
 
 # The letters a Persian, an Urdu and an Arabic keyboard write differently, the joiner and the marks nobody types, and
@@ -1216,6 +1546,11 @@ class IndexFilterScriptTest(unittest.TestCase):
     def test_a_query_only_the_languages_own_city_matches_hides_the_other_cities(self):
         self.assertEqual((["made-up-city"], ["r-europe"], False), self.filtered("fr", "ville"))
         self.assertEqual(([], [], True), self.filtered("fr", "nowhere"))
+
+    def test_a_waiting_citys_name_shows_its_section_alone(self):
+        data = waiting_data(made_up_waiting(languages=("en", "ar")))
+        for lang in ("en", "fr"):
+            self.assertEqual(([WAITING_SLUG], ["waiting"], False), self.filtered(lang, "harbour", data), lang)
 
     def test_on_a_right_to_left_index_an_english_named_city_is_found_by_either_name(self):
         self.assertEqual((["made-up-town"], ["others"], False), self.filtered("ar", "made-up town"))

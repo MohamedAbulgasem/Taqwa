@@ -1,5 +1,6 @@
 package world.taqwa.timetables
 
+import kotlinx.datetime.LocalDate
 import world.taqwa.app.i18n.UiLanguage
 import java.io.File
 import kotlin.io.path.createTempDirectory
@@ -66,6 +67,30 @@ class CatalogTest {
     fun commentsAndBlankLinesAreIgnored() {
         val cities = Catalog.load(list("", "# held back: somewhere", "tripoli-libya\t2210247\ten\t\t"), app)
         assertEquals(1, cities.size)
+    }
+
+    @Test
+    fun theLastColumnIsADayThePageStood() {
+        // Ruling R341: a city with a day here keeps its address when its checked days end.
+        val cities = Catalog.load(
+            list(
+                "tripoli-libya\t2210247\ten\t\t\t2026-11-28",
+                "al-khums-libya\t2219905\ten\t\t\t-",
+                "karachi-pakistan\t1174872\ten\t\t\t",
+                "tripoli-again\t2210247\ten\t\t",
+            ),
+            app,
+        )
+        assertEquals(listOf(LocalDate(2026, 11, 28), null, null, null), cities.map { it.stood })
+    }
+
+    @Test
+    fun aDayThatIsNoDateIsAProblemBesideTheOthers() {
+        val error = assertFailsWith<CatalogError> {
+            Catalog.load(list("tripoli-libya\t2210247\ten\t\t\tNovember", "nowhere\t99\ten\t\t"), app)
+        }
+        assertTrue(error.message!!.contains("line 2: stood 'November' is not a date (YYYY-MM-DD) or -"), error.message)
+        assertTrue(error.message!!.contains("unknown city id 99"), error.message)
     }
 
     @Test

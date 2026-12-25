@@ -82,6 +82,18 @@ class CityLabelsTest {
     }
 
     @Test
+    fun everyRowOfTheListSaysWhetherItsPageHasStood() {
+        // Ruling R341: the last of its six cells is a day the city's page stood, or "-" for one that has had none yet.
+        val rows = TestPaths.repoRoot.resolve("site/cities.tsv").readLines().filter { it.isNotBlank() && !it.startsWith("#") }
+        assertTrue(rows.isNotEmpty())
+        val wrong = rows.map { it.split('\t') }.filterNot { it.size == 6 && (it[5] == "-" || Regex("""\d{4}-\d{2}-\d{2}""").matches(it[5])) }
+        assertEquals(emptyList(), wrong.map { it.first() })
+        // Cairo's page stood in November 2026, so it keeps its address in March 2027 should its table end there.
+        val cairo = Catalog.load(TestPaths.repoRoot.resolve("site/cities.tsv"), TestPaths.appFiles).first { it.slug == "cairo-egypt" }
+        assertTrue(cairo.stood != null)
+    }
+
+    @Test
     fun theListNamesEveryCityInPersianMalayAndHindi() {
         // The app has no Malay city file, so the list's own Malay names are the only ones the Malay index and checks
         // page have, and Catalog.load lets a city without one through (it shows its English name there); the Persian

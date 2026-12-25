@@ -242,6 +242,14 @@ of §2.1 (İstanbul and Ankara included: the generator holds them for two days a
 1 October). A held row comes back by deleting its `# ` once its stamp qualifies; a row the rule rejects
 at build time is dropped with a notice, never published.
 
+*Amended by ruling R341 (the owner's decision, 25 December 2026): the rule stands, and no page shows a day the stamps
+do not prove. But a city that has had its page and whose current month alone is not wholly checked keeps its page's
+address: the page says there are no times and why (§4a), and shows them again at the first build after every day of the
+month is checked. That it has had a page is recorded, not guessed: `stood`, the last column of `site/cities.tsv`. A
+city held for any other reason (its class, a red or demoted stamp, a red unit of a cautious city's member, a place no
+longer measured), and a city that never had
+a page, have none, as before.*
+
 ## 3. The city page
 
 One template for every class, in seven languages, at `/prayer-times/<slug>/` (English) and
@@ -531,6 +539,47 @@ and the authority short names. Translations of new site sentences follow the app
   the built day's.
 - **Stale** (the page older than its data): the existing stale line and dashes in the ring.
 - **Dark.** The existing dark tokens; `--accent-text` is #F0B429 there.
+- **Waiting for its month's check.** A page of its own: §4a.
+
+## 4a. A page waiting for its check (ruling R341)
+
+On 1 December 2026 Morocco's six pages went, and on 1 January 2027 nine more would have: their timetables' last checked
+day had passed. Each address answered "not found", though the city, its links and its place in a search were as before.
+
+**Which cities.** Those §2 holds because some day of the current month is not checked for a timetable the page depends
+on, and for nothing else (`Verdict.Held.gap`), and whose row in `site/cities.tsv` has a day in `stood`. It works by
+itself, in both directions, on every build.
+
+**The page** keeps the address, the languages, the `hreflang` twins, the sitemap entry and the breadcrumb. In the Today
+card's place stands one card, in this order: that there are no times on the page for the month; why, and what brings
+them back; "Until then, follow your mosque's timetable"; what the app shows there on a day not checked, under its own
+label, and how it works it out: in its own card's words, but for a city of several timetables, where that card says as a
+fact what only checked days prove ("once they have all begun it") and the page says the method instead
+(`waiting_app_cautious`); and, small, the timetable or timetables the city follows and the last day they are checked
+through. The Qibla, the app section and the links to other cities follow. It has no ring, no table, no print
+button, no live data and no script, and no clock anywhere: `check_page` holds it to that.
+
+- *Checked through* is left out where a later day of the same month is checked (Jordan lists a new year from the day its
+  site is read, so the first days may never be). Where the month is checked to a day inside it (Egypt's March 2027), a
+  sentence says so, and that the page shows whole months alone.
+- *What it says of the check* is that Taqwa has not finished it: true of a table that is not out, of one with a hole, and
+  of Morocco's December, which was out, was compared and was put back. *The description* speaks of this page, never of
+  the app, which does show days not checked.
+- *What the page never says:* that the app's times are checked, that a timetable is late, or when the times will be back.
+  "Not on its website yet" is said only from `site/not-out.tsv`, a list kept by hand of what somebody saw, with the day
+  they looked, and for 35 days after it. Morocco is why: its ministry publishes month by month, December came out on the
+  2nd, and it is Taqwa's own check that is not finished.
+- *The title* names no month and *the description* begins with the fact, "no prayer times on this page for now".
+- *The index* lists the waiting cities in a section of their own, last, which the search covers; no count includes them,
+  no other city's page and no home page links them. *How Taqwa checks* says the exception under its table while one waits.
+- *The page before.* At midnight on the first of a month the page built the day before has no day left and says it is out
+  of date (the stale state above) until the next build, one to three hours on.
+- *Search engines.* The page can be indexed: the address is the city's for good. Its risk is a "soft 404", many short
+  pages that say something is absent; `docs/MONITOR.md`, "While a city page waits", says when to look.
+
+**The run** prints a notice for each waiting city with its timetables, their last day checked and the first that is not;
+a warning for a published city with no day in `stood` (a push fails on one), and for a city held for another reason whose
+page has stood, since that address goes.
 
 ## 5. The "How Taqwa checks" page
 
@@ -555,7 +604,9 @@ document's `proof` block (§9.2), sentences in `meta.json` (`checks_*`):
    through, at most (the entry's worst over the starts). Rows come from `proof.published`. *Since
    25 November 2026 (the owner's decision), a city under a row's name with no page in the checks page's
    language links to its English page, by its name in that language where `cities.tsv` or the app's
-   city files give one, as the index's other cities do (§6).*
+   city files give one, as the index's other cities do (§6).* *Since ruling R341, while a city waits for its
+   month's check, a paragraph under the table says that its page keeps its address and shows no times
+   (`checks_waiting_body`); the table stays the timetables behind pages with times.*
 6. **Read it yourself** — links to the stamps folder and the engine's design in the public repository
    (`https://github.com/MohamedAbulgasem/Taqwa/tree/main/tools/timetables/official/stamps`,
    `…/blob/main/docs/superpowers/specs/2026-09-26-taqwa-prayer-times-engine-design.md`), and the line that
@@ -572,7 +623,9 @@ strip (`<!-- prayer-times -->`) is unchanged; its count is the published count. 
 with no page in that language follow under "Other cities, in English" (`index_others`, with the note
 `index_others_note`), by country, each linked to its English page by its name in that language where
 `cities.tsv` or the app's city files give one (the document's `labels`), else in English; the filter
-covers them, and the index's and the home strip's count is every published city's.*
+covers them, and the index's and the home strip's count is every published city's.* *Since ruling R341
+the cities waiting for their month's check follow in a last section, "Cities without times this month"
+(`waiting_index`, `waiting_index_note`), in no count and never on a home page (§4a).*
 
 ## 7. Get-the-app states (R98)
 
@@ -640,6 +693,16 @@ Document-level, added: `proof` = `{entries, placeDays, heldOutDays, ramadanDays,
 brokenStamps, tables (gate rows), surveyCalendars, published: [{entry, class, placeDays, places, first,
 through, atMost, names: {lang: short name}}]}`; `held`: `[{slug, reason}]` (informational).
 
+*Added by ruling R341:* `waiting`, the cities of §4a: `slug, id, country, region, latitude, longitude,
+languages, method, entryClass` (the timetable's own class, whatever the app calls its times on a day not
+checked), `republisher, partlyRepublisher, qibla, labels`, `gap` = `{timetables, last, first}`, and per page
+language `locale, digits, city, country, method, members, qibla, qiblaDetail, bearing, distance, month,
+through` (or null), `partly, strings: {appSays, notAffiliated}` (both empty for a cautious place, `appSays` but
+for one held to two countries' timetables) and `notOut: [{authority, period, looked}]`;
+no day, clock, zone or figure of the proof. `held` entries carry `stood` where the city's page has stood, and
+`unrecorded` lists the published slugs with no day in the last column of `cities.tsv`. The site refuses a
+document without `waiting`: it is older than the site.
+
 ### 9.2 The proven rule in code
 
 `tools/timetables/src/jvmMain/kotlin/world/taqwa/timetables/Proven.kt`: reads the stamps
@@ -654,6 +717,10 @@ coverage; Birmingham held as not measured; a fake unit id held). *Amended by rul
 verdict also says which months are shown, and the warning is a notice per city shown with one month.*
 *Amended by ruling R117 (§2): for class C the verdict covers a member's excused days where another member
 is checked, and names the excused days per member (`Verdict.Published.excused`, a notice each).*
+*Amended by ruling R341 (§4a): `Held.gap` says which timetables leave which day of the current month
+unchecked, with the last day checked before it; it is null for every other reason, a cautious member's own red
+unit among them though it reads as no table at the place, and `reason` keeps its
+words. `NotOut.kt` reads `site/not-out.tsv` (`--not-out`).*
 
 ### 9.3 The site (`site/`)
 
@@ -670,7 +737,9 @@ is checked, and names the excused days per member (`Verdict.Published.excused`, 
 - `site/assets/style.css`: the tokens, the compact Today head on phones, the details, the tiles, the
   rulers, the switch, the tables, the print stylesheet, the app section — all with logical properties.
 - `site/pages/<lang>/meta.json`: the keys of §3.6 in all seven languages.
-- `site/cities.tsv`: §2.
+- `site/cities.tsv`: §2, and since ruling R341 its last column, `stood` (§4a). `site/not-out.tsv`: §4a.
+- `site/timetables.py` since ruling R341: `build_waiting`, `waiting_card` and the index's `waiting_section`;
+  `check_waiting_page`.
 
 ### 9.4 The workflow
 

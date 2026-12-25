@@ -59,7 +59,7 @@ SITE = os.path.join(ROOT, "site")
 OUT = os.path.join(ROOT, "_site")
 ORIGIN = "https://taqwa.world"
 
-SKIP = {"build.py", "timetables.py", "test_timetables.py", "stores.py", "cities.tsv", "stores.json", "campaigns.py",
+SKIP = {"build.py", "timetables.py", "test_timetables.py", "stores.py", "cities.tsv", "not-out.tsv", "stores.json", "campaigns.py",
         "campaigns.json", "test_campaigns.py", "templates", "pages", "README.md", "__pycache__"}
 
 # The order the picker lists them in: English first, then the app's own order (UiLanguage.kt).
@@ -1093,7 +1093,8 @@ if __name__ == "__main__":
     write_robots()
     pages = len(SITEMAP)
     print(f"built _site: {pages} pages in {len(langs)} languages ({', '.join(langs)}), "
-          f"{data.page_count} of them prayer-time pages for {len(data.cities)} cities, "
+          f"{data.page_count} of them prayer-time pages for {len(data.cities)} cities"
+          f"{f' and {len(data.waiting)} waiting for their check' if data.waiting else ''}, "
           f"plus {len(CAMPAIGNS) + 1} download links under /{GET_DIR}, 404.html, sitemap.xml and robots.txt")
     if "--check" in sys.argv:
         broken = check_site(data)

@@ -182,7 +182,20 @@
     "checks_source_body": "Le moteur n’embarque aucun calendrier : il reproduit la méthode publiée de chaque autorité et est vérifié contre les calendriers. Les tampons de preuve, un par calendrier, et la conception du moteur sont dans le dépôt public.",
     "checks_source_stamps": "Les tampons de preuve",
     "checks_source_design": "La conception du moteur",
-    "checks_index_line": "Chaque ville ici a un calendrier que Taqwa a recalculé et vérifié sur chaque jour affiché."
+    "checks_index_line": "Chaque ville ici a un calendrier que Taqwa a recalculé et vérifié sur chaque jour affiché.",
+    "waiting_heading": "Pas d’horaires sur cette page pour {month}",
+    "waiting_body": "Taqwa n’a pas terminé la vérification de ce mois d’après les calendriers publiés, et cette page n’affiche que des mois vérifiés en entier. Les horaires reviennent une fois que chaque jour du mois en cours est vérifié.",
+    "waiting_until": "D’ici là, suivez le calendrier de votre mosquée.",
+    "waiting_app": "L’application Taqwa a aussi des horaires pour les jours pas encore vérifiés, par défaut sous l’étiquette « {label} ».",
+    "waiting_app_cautious": "Les mosquées d’ici suivent des calendriers différents : pour chaque prière, l’application attend donc le plus tardif, selon le calcul de Taqwa.",
+    "waiting_partly": "Les jours jusqu’au {date} sont vérifiés, mais cette page n’affiche que des mois entiers.",
+    "waiting_not_out": "Le {date}, le calendrier pour {period} n’était pas encore sur le site de l’autorité : {authority}.",
+    "waiting_source": "Le calendrier suivi ici :",
+    "waiting_app_body": "Taqwa vous appelle à chaque prière à {city}, fonctionne hors ligne et n’affiche jamais de publicité.",
+    "waiting_description": "{city}, {country} : pas d’horaires de prière sur cette page pour le moment. Cette page n’affiche un mois qu’une fois que chacun de ses jours est vérifié d’après les calendriers publiés.",
+    "waiting_index": "Villes sans horaires ce mois-ci",
+    "waiting_index_note": "Leurs pages affichent de nouveau les horaires une fois que chaque jour du mois en cours est vérifié.",
+    "checks_waiting_body": "Une exception : une ville qui a déjà eu sa page garde son adresse, quelle que soit l’étiquette de l’application pour cette ville, quand les vérifications ne couvrent pas tout ce mois-ci. La page le dit alors et n’affiche aucun horaire, jusqu’à ce que chaque jour du mois en cours soit vérifié."
   },
   "stores": {
     "beta": "Rejoindre la bêta Android",

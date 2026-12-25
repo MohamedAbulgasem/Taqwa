@@ -182,7 +182,20 @@
     "checks_source_body": "Motor hiçbir takvim taşımaz: her kurumun yayımladığı yöntemi yeniden üretir ve takvimlerle karşılaştırılarak doğrulanır. Takvim başına bir kanıt damgası ve motorun tasarımı herkese açık depodadır.",
     "checks_source_stamps": "Kanıt damgaları",
     "checks_source_design": "Motorun tasarımı",
-    "checks_index_line": "Buradaki her şehrin, Taqwa’nın gösterilen her gün için yeniden hesaplayıp doğruladığı bir takvimi var."
+    "checks_index_line": "Buradaki her şehrin, Taqwa’nın gösterilen her gün için yeniden hesaplayıp doğruladığı bir takvimi var.",
+    "waiting_heading": "Bu sayfada {month} için vakit yok",
+    "waiting_body": "Taqwa bu ayı yayımlanan takvimlerle karşılaştırıp doğrulamayı henüz tamamlamadı; bu sayfa yalnızca tamamı doğrulanmış ayları gösterir. İçinde bulunulan ayın her günü doğrulandığında vakitler geri gelir.",
+    "waiting_until": "O zamana kadar caminizin takvimine uyun.",
+    "waiting_app": "Taqwa uygulamasında henüz doğrulanmamış günler için de vakitler vardır; bunlar varsayılan olarak “{label}” etiketini taşır.",
+    "waiting_app_cautious": "Buradaki camiler farklı takvimlere uyuyor; bu yüzden uygulama her namazda, Taqwa’nın hesabına göre en geç olanı bekler.",
+    "waiting_partly": "{date} dahil, o güne kadarki günler doğrulandı; ancak bu sayfa yalnızca tam ayları gösterir.",
+    "waiting_not_out": "{authority}, {period} takvimi: {date} tarihinde henüz kurumun sitesinde yoktu.",
+    "waiting_source": "Burada uyulan takvim:",
+    "waiting_app_body": "Taqwa, {city} için her namaz vaktinde sizi çağırır, internetsiz çalışır ve asla reklam göstermez.",
+    "waiting_description": "{city}, {country}: bu sayfada şimdilik namaz vakti yok. Bu sayfa bir ayı ancak her günü yayımlanan takvimlerle karşılaştırılıp doğrulandığında gösterir.",
+    "waiting_index": "Bu ay vakitleri olmayan şehirler",
+    "waiting_index_note": "Bu şehirlerin sayfaları, içinde bulunulan ayın her günü doğrulandığında vakitleri yeniden gösterir.",
+    "checks_waiting_body": "Bir istisna var: daha önce sayfası olan bir şehir, doğrulamalar bu ayın tamamını kapsamadığında, uygulamanın oradaki etiketi ne olursa olsun adresini korur. Sayfa bunu söyler ve içinde bulunulan ayın her günü doğrulanana kadar vakit göstermez."
   },
   "stores": {
     "beta": "Android beta sürümüne katılın",

@@ -1,6 +1,8 @@
 package world.taqwa.timetables
 
+import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.plus
 import java.io.File
 
 /**
@@ -31,7 +33,6 @@ internal object StampsAsOf {
     /** London's table, and Toronto's cautious entry with the three mosques whose tables it combines. */
     private val LONDON_AND_TORONTO = listOf("gb.london.lupt", "ca.toronto", "ca.ift", "ca.iit", "ca.mac")
     private val END_OF_2026 = LocalDate(2026, 12, 31)
-    private val AFTER_2026 = Checked.parse(listOf("2027-01-01..9999-12-31"))
 
     /**
      * London's and Toronto's proof as it stood while their 2026 tables were the last the gate held, which the site's
@@ -43,21 +44,40 @@ internal object StampsAsOf {
      * so up to that day this is the committed stamps' own proof.
      */
     fun londonAndTorontoThrough2026(official: File, stamps: Map<String, Stamp>): Map<String, Stamp> =
-        stamps + LONDON_AND_TORONTO.associateWith { entry -> Stamp(endingWith2026(json(official, entry))) }
+        endingOn(official, stamps, LONDON_AND_TORONTO, END_OF_2026)
+
+    /**
+     * [stamps] with every day of [entries] checked or excused after [day] left out, whatever the monitor has proven since:
+     * for a case of the page a city keeps once its checked days have ended (ruling R341).
+     */
+    fun endingOn(official: File, stamps: Map<String, Stamp>, entries: List<String>, day: LocalDate): Map<String, Stamp> =
+        stamps + entries.associateWith { entry -> Stamp(ending(json(official, entry), day)) }
+
+    /** [entry]'s committed stamp with every unit's checked runs, and the entry's own, replaced by [runs]. */
+    @Suppress("UNCHECKED_CAST")
+    fun checkedOn(official: File, entry: String, vararg runs: String): Stamp {
+        val root = json(official, entry)
+        root["checked"] = runs.toList()
+        (root["units"] as? Map<String, Any?>)?.let { units ->
+            root["units"] = units.mapValues { (_, unit) -> LinkedHashMap(unit as Map<String, Any?>).also { it["checked"] = runs.toList() } }
+        }
+        return Stamp(root)
+    }
 
     @Suppress("UNCHECKED_CAST")
     private fun json(official: File, entry: String): MutableMap<String, Any?> =
         LinkedHashMap(Json.parse(official.resolve("stamps/$entry.json").readText()) as Map<String, Any?>)
 
-    /** [root] with no day after 2026 in its checked and excused runs, and its last date no later. */
+    /** [root] with no day after [day] in its checked and excused runs, and its last date no later. */
     @Suppress("UNCHECKED_CAST")
-    private fun endingWith2026(root: MutableMap<String, Any?>): Map<String, Any?> {
-        fun runs(value: Any?) = Checked.parse(value).minus(AFTER_2026).runs.map { "${it.start}..${it.endInclusive}" }
+    private fun ending(root: MutableMap<String, Any?>, day: LocalDate): Map<String, Any?> {
+        val after = Checked.parse(listOf("${day.plus(1, DateTimeUnit.DAY)}..9999-12-31"))
+        fun runs(value: Any?) = Checked.parse(value).minus(after).runs.map { "${it.start}..${it.endInclusive}" }
         fun MutableMap<String, Any?>.cut(key: String) {
             if (key in this) this[key] = runs(this[key])
         }
         root.cut("checked")
-        root["last"] = minOf(LocalDate.parse(root["last"] as String), END_OF_2026).toString()
+        root["last"] = minOf(LocalDate.parse(root["last"] as String), day).toString()
         (root["units"] as? Map<String, Any?>)?.let { units ->
             root["units"] = units.mapValues { (_, unit) -> LinkedHashMap(unit as Map<String, Any?>).apply { cut("checked") } }
         }

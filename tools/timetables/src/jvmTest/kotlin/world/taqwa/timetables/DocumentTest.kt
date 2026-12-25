@@ -2,6 +2,7 @@ package world.taqwa.timetables
 
 import kotlinx.datetime.LocalDate
 import world.taqwa.app.domain.Prayer
+import world.taqwa.app.prayer.engine.registry.EntryClass
 import world.taqwa.app.prayer.engine.registry.Registry
 import world.taqwa.timetables.units.ReachRows
 import kotlin.test.Test
@@ -335,6 +336,177 @@ class DocumentTest {
         // A held city still builds on its own (for these tests), with no proof to show.
         assertNull(document.city(tripoli, friday)["proof"])
         assertEquals("D_AUTHORITY", document.city(tripoli, friday)["entryClass"])
+    }
+
+    // ── Ruling R341: a city that has had its page and whose current month is not wholly checked ──
+
+    private val stood = LocalDate(2026, 11, 28)
+    private val january = Instant.parse("2027-01-01T12:07:00Z")
+
+    /** [cities] built at [now] with [entries] checked no further than [last]. */
+    private fun waitingFor(
+        entries: List<String>, last: LocalDate, now: Instant, vararg cities: City, notOut: List<NotOut> = emptyList(),
+    ): Map<String, Any?> = Document(
+        strings, StampsAsOf.endingOn(official, stamps, entries, last), official, ruled = AcceptedReach.ALL, notOut = notOut,
+    ).build(cities.toList(), now)
+
+    private val clockInAnyDigits = Regex("[0-9\u0660-\u0669\u06F0-\u06F9\u09E6-\u09EF]{1,2}:[0-9\u0660-\u0669\u06F0-\u06F9\u09E6-\u09EF]{2}")
+
+    @Test
+    fun aCityWhosePageStoodAndWhoseCheckedDaysEndedWaits() {
+        val built = document.build(listOf(london.copy(stood = stood)), january)
+        assertEquals(emptyList<Map<String, Any?>>(), built.list("cities"))
+        assertEquals(emptyList<Map<String, Any?>>(), built.list("held"))
+        val city = built.list("waiting").single()
+        assertEquals("london-uk", city["slug"])
+        assertEquals("gb.london.lupt", city["method"])
+        assertEquals(mapOf("timetables" to listOf("gb.london.lupt"), "last" to "2026-12-31", "first" to "2027-01-01"), city["gap"])
+        // Its page has no time, no day and no figure of the proof: the keys are held, so none can come in unseen.
+        assertEquals(
+            setOf(
+                "slug", "id", "country", "region", "latitude", "longitude", "languages", "method", "entryClass", "republisher",
+                "partlyRepublisher", "qibla", "gap", "labels", "pages",
+            ),
+            city.keys,
+        )
+        for (language in listOf("en", "ar")) {
+            assertEquals(
+                setOf(
+                    "locale", "digits", "city", "country", "method", "members", "qibla", "qiblaDetail", "bearing", "distance", "month", "through",
+                    "partly", "strings", "notOut",
+                ),
+                city.map("pages").map(language).keys, language,
+            )
+        }
+        assertNull(clockInAnyDigits.find(Json.write(built["waiting"])))
+        val page = city.map("pages").map("en")
+        assertEquals("January 2027", page["month"])
+        assertEquals("31 December 2026", page["through"])
+        assertEquals(false, page["partly"])
+        assertEquals("London Unified", page["method"])
+        assertEquals(document.city(london, friday).map("pages").map("en")["qiblaDetail"], page["qiblaDetail"])
+        assertEquals(document.city(london, friday)["labels"], city["labels"])
+        assertEquals(
+            mapOf(
+                "appSays" to "Taqwa calculates the times for London by the London Unified method, with a safety margin.",
+                "notAffiliated" to "Taqwa is not affiliated with London Unified.",
+            ),
+            page["strings"],
+        )
+    }
+
+    @Test
+    fun aCityWithNoDayOnRecordIsHeldAsBefore() {
+        val built = document.build(listOf(london), january)
+        assertEquals(emptyList<Map<String, Any?>>(), built.list("waiting"))
+        assertEquals(listOf(setOf("slug", "reason")), built.list("held").map { it.keys })
+        assertTrue((built.list("held").single()["reason"] as String).startsWith("gb.london.lupt: no checked table day"))
+    }
+
+    @Test
+    fun aCityHeldForAnotherReasonWaitsForNothingThoughItsPageStood() {
+        val built = document.build(listOf(tripoli.copy(stood = stood)), january)
+        assertEquals(emptyList<Map<String, Any?>>(), built.list("waiting"))
+        assertEquals(
+            listOf(mapOf("slug" to "tripoli-libya", "reason" to "class D_AUTHORITY is not proven", "stood" to "2026-11-28")),
+            built.list("held"),
+        )
+    }
+
+    @Test
+    fun aCityWaitsThoughNoDayWasCheckedBefore() {
+        // A unit of its own whose rows begin inside the month: the day on record decides, not the stamps.
+        val late = stamps + ("gb.london.lupt" to StampsAsOf.checkedOn(official, "gb.london.lupt", "2027-01-10..2027-12-31"))
+        val city = Document(strings, late, official, ruled = AcceptedReach.ALL).build(listOf(london.copy(stood = stood)), january).list("waiting").single()
+        assertEquals(mapOf("timetables" to listOf("gb.london.lupt"), "last" to null, "first" to "2027-01-01"), city["gap"])
+        assertNull(city.map("pages").map("en")["through"])
+    }
+
+    @Test
+    fun theClassIsTheTimetablesOwnWhateverTheAppSaysOfTheDay() {
+        // On a day nothing was compared on, the engine calls Egypt's table its published method (ruling R275); on a day
+        // that was, a checked timetable. The page's words are the same on both.
+        val egypt = listOf("eg.esa")
+        val far = Instant.parse("2035-06-15T12:07:00Z")
+        assertEquals(EntryClass.D_AUTHORITY, Timetable().source(cairo, LocalDate(2035, 6, 15)).effective.entryClass)
+        val march = LocalDate(2027, 3, 10)
+        assertEquals("B", waitingFor(egypt, march, far, cairo.copy(stood = stood)).list("waiting").single()["entryClass"])
+        assertEquals("B", waitingFor(egypt, march, Instant.parse("2027-03-01T12:07:00Z"), cairo.copy(stood = stood)).list("waiting").single()["entryClass"])
+        assertEquals("C", document.build(listOf(toronto.copy(stood = stood)), january).list("waiting").single()["entryClass"])
+    }
+
+    @Test
+    fun theLastDayCheckedIsInEachPagesOwnCalendarFormAndDigits() {
+        val amman = city("amman-jordan", "JO", 31.95522, 35.94503, "Asia/Amman", linkedMapOf("en" to "Amman", "ar" to "عمان"))
+        val end = LocalDate(2026, 12, 31)
+        val jordan = waitingFor(listOf("jo.awqaf"), end, january, amman.copy(stood = stood)).list("waiting").single().map("pages")
+        assertEquals("٣١ كانون الأول ٢٠٢٦", jordan.map("ar")["through"])
+        assertEquals("كانون الثاني ٢٠٢٧", jordan.map("ar")["month"])
+        val canada = document.build(listOf(toronto.copy(stood = stood)), january).list("waiting").single().map("pages")
+        assertEquals("December 31, 2026", canada.map("en")["through"])
+    }
+
+    @Test
+    fun aMonthCheckedInPartSaysSoWithItsLastDay() {
+        val march = waitingFor(listOf("eg.esa"), LocalDate(2027, 3, 10), Instant.parse("2027-03-01T12:07:00Z"), cairo.copy(stood = stood))
+            .list("waiting").single()
+        assertEquals(mapOf("timetables" to listOf("eg.esa"), "last" to "2027-03-10", "first" to "2027-03-11"), march["gap"])
+        assertEquals("١٠ مارس ٢٠٢٧", march.map("pages").map("ar")["through"])
+        assertEquals(true, march.map("pages").map("ar")["partly"])
+    }
+
+    @Test
+    fun aCautiousCityNamesItsTimetablesAndLeavesTheReasonToThePage() {
+        val page = document.build(listOf(toronto.copy(stood = stood)), january).list("waiting").single().map("pages").map("en")
+        assertEquals(document.city(toronto, friday).map("pages").map("en")["members"], page["members"])
+        // The app's own sentence, "shows each prayer once they have all begun it", is a fact only of days that were checked:
+        // the page has its own, of the method (`waiting_app_cautious`).
+        assertEquals(mapOf("appSays" to "", "notAffiliated" to ""), page["strings"])
+    }
+
+    @Test
+    fun aLineKeptByHandIsSaidInEachLanguage() {
+        val file = java.io.File.createTempFile("not-out", ".tsv").apply { writeText("ca.ift\t2027\t2026-12-25\tseen\nca.mac\t2027-02\t2026-12-25\tseen\n") }
+        val lines = NotOut.load(file)
+        val ends = LocalDate(2026, 12, 31)
+        val members = listOf("ca.toronto", "ca.ift", "ca.iit", "ca.mac")
+        val pages = waitingFor(members, ends, january, toronto.copy(stood = stood), notOut = lines).list("waiting").single().map("pages")
+        assertEquals(
+            listOf(mapOf("authority" to "Islamic Foundation Toronto", "period" to "2027", "looked" to "December 25, 2026")),
+            pages.map("en")["notOut"],
+        )
+        val urdu = pages.map("ur").list("notOut").single()
+        assertEquals("اسلامک فاؤنڈیشن ٹورانٹو", urdu["authority"])
+        // A month is written as the page writes its months; a line 36 days old says nothing.
+        val february = waitingFor(members, ends, Instant.parse("2027-02-01T18:07:00Z"), toronto.copy(stood = stood), notOut = NotOut.load(file.apply { writeText("ca.mac\t2027-02\t2027-01-25\tseen\nca.ift\t2027\t2026-12-25\tseen\n") }))
+        assertEquals(listOf("February 2027"), february.list("waiting").single().map("pages").map("en").list("notOut").map { it["period"] })
+    }
+
+    @Test
+    fun thePageIsBackAtTheFirstBuildWhoseStampsCoverTheMonth() {
+        val city = london.copy(stood = stood)
+        val gone = document.build(listOf(city), january)
+        assertEquals(listOf("london-uk"), gone.list("waiting").map { it["slug"] })
+        val covered = stamps + ("gb.london.lupt" to StampsAsOf.checkedOn(official, "gb.london.lupt", "2026-01-01..2027-01-31"))
+        val back = Document(strings, covered, official, ruled = AcceptedReach.ALL).build(listOf(city), january)
+        assertEquals(listOf("london-uk"), back.list("cities").map { it["slug"] })
+        assertEquals(emptyList<Map<String, Any?>>(), back.list("waiting"))
+        assertEquals(gone.list("waiting").single()["languages"], back.list("cities").single()["languages"])
+    }
+
+    @Test
+    fun aWaitingCityChangesNothingOfAnother() {
+        val alone = document.build(listOf(istanbul.copy(stood = stood)), january)
+        val beside = document.build(listOf(london.copy(stood = stood), istanbul.copy(stood = stood)), january)
+        assertEquals(listOf("istanbul-turkiye"), beside.list("cities").map { it["slug"] })
+        assertEquals(Json.write(alone["cities"]), Json.write(beside["cities"]))
+        assertEquals(Json.write(alone["proof"]), Json.write(beside["proof"]))
+    }
+
+    @Test
+    fun aPublishedCityWithNoDayOnRecordIsNamed() {
+        val built = document.build(listOf(london, istanbul.copy(stood = stood)), Instant.parse("2026-11-20T12:07:00Z"))
+        assertEquals(listOf("london-uk"), built["unrecorded"])
     }
 
     @Test

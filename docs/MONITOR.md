@@ -939,6 +939,23 @@ one month held), and the Moonsighting Committee's 2028 calculator for the Americ
 What no fetcher does and nothing else would bring up in time. Each line is also something the monitor
 says by itself when its date comes, so this list is the how, not the reminder.
 
+### While a city page waits: `site/not-out.tsv` (ruling R341)
+
+A city page whose timetable's checked days end keeps its address and says it has no times. Nothing by hand is needed
+for that, nor for the times to come back: the first build after every day of the month is checked brings them. The
+website's build names each waiting city, its timetables, their last day checked and the first that is not.
+
+- **Once a week, with the monitor's report,** look at each authority the build names. Its next table is out: read it in
+  as its own step says, and take its line, if it has one, out of `site/not-out.tsv`. It is seen not to be out: add its
+  line, or move `looked` on. Neither can be told (the site does not answer, a calendar without a year), or it is out and
+  Taqwa's check is not finished (Morocco's month, each month): no line. A line adds one dated sentence to the page and
+  goes from it after 35 days; the build says when one has had its day.
+- **In mid-January 2027** look in Search Console at the pages it calls soft 404s, for these addresses, and when a
+  city's times come back ask there for its page to be indexed again.
+- **A warning, not a notice,** in the build: a published city has no day in `cities.tsv`'s last column (put today's
+  there), or a city whose page stood is held for another reason, a demotion for one, and its address now answers "not
+  found" (look at why).
+
 ### By 1 March 2027, then as ESA serves them: the rest of ESA's 2027 pages (eg.esa)
 
 ESA's pages of 1 January to 10 March 2027 were read by hand on 25 December 2026 (69 pages, one a day, each with all 78
@@ -949,9 +966,9 @@ behind its own date form, a postback, which the monitor does not drive (the owne
 line `eg-esa-2027`, due from 1 February 2027).
 
 - **11 to 31 March, before 1 March.** The Egyptian city pages on taqwa.world need the whole current month checked. The
-  three on cities of the 48 (Mansoura, Tanta, Asyut) go dark on 1 March without them; the seven on towns of the 30
-  (Cairo, Alexandria, Giza, Port Said, Suez, Luxor, Aswan) are dark from 1 March until the monitor's first run of the
-  month has brought Dar al-Ifta's table.
+  three on cities of the 48 (Mansoura, Tanta, Asyut) show no times from 1 March without them; the seven on towns of
+  the 30 (Cairo, Alexandria, Giza, Port Said, Suez, Luxor, Aswan) show none from 1 March until the monitor's first run
+  of the month has brought Dar al-Ifta's table. Each keeps its address and says so ("While a city page waits", above).
 - **April to September.** They settle Berenice, whose margins from 2027 are a projection (ruling R337).
 
 How: `archive/code/manual/eg-esa/esa_cities_2027.py` (the first and last day at its head) checks the pages and writes

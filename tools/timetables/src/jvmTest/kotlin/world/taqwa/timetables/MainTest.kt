@@ -1,7 +1,11 @@
 package world.taqwa.timetables
 
+import kotlinx.datetime.LocalDate
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import kotlin.time.Instant
 
 /**
@@ -15,10 +19,12 @@ class MainTest {
         languages = listOf("en"), featured = emptySet(), names = mapOf("en" to slug), admin1 = admin1,
     )
 
-    private val london = city("london-uk", "GB", 51.50853, -0.12574, "Europe/London", "England")
+    // A day each published city's page stood, as every row of the site's list has (ruling R341).
+    private val stood = LocalDate(2026, 11, 28)
+    private val london = city("london-uk", "GB", 51.50853, -0.12574, "Europe/London", "England").copy(stood = stood)
     private val tripoli = city("tripoli-libya", "LY", 32.88743, 13.18733, "Africa/Tripoli")
-    private val toronto = city("toronto-canada", "CA", 43.70643, -79.39864, "America/Toronto", "Ontario")
-    private val istanbul = city("istanbul-turkiye", "TR", 41.01384, 28.94966, "Europe/Istanbul", "Istanbul")
+    private val toronto = city("toronto-canada", "CA", 43.70643, -79.39864, "America/Toronto", "Ontario").copy(stood = stood)
+    private val istanbul = city("istanbul-turkiye", "TR", 41.01384, 28.94966, "Europe/Istanbul", "Istanbul").copy(stood = stood)
     private val official = TestPaths.repoRoot.resolve("tools/timetables/official")
 
     // London's and Toronto's proof through 2026 (StampsAsOf), however far the monitor has proven them since.
@@ -63,5 +69,45 @@ class MainTest {
             listOf("::notice::london-uk: showing December alone — the next month is not yet checked: gb.london.lupt, first unchecked day 1 Jan 2027"),
             notices(document.build(listOf(london), Instant.parse("2026-12-01T12:00:00Z"))),
         )
+    }
+
+    // ── Ruling R341: a city that has had its page and waits for its month's check ──
+
+    private val january = Instant.parse("2027-01-01T12:07:00Z")
+
+    @Test fun aWaitingCityGetsANoticeWithItsTimetablesAndTheFirstDayNotChecked() {
+        val built = document.build(listOf(london, toronto), january)
+        assertEquals(
+            listOf(
+                "::notice::london-uk: waiting — gb.london.lupt: last day checked 31 Dec 2026, this month's first day not checked 1 Jan 2027",
+                "::notice::toronto-canada: waiting — ca.ift, ca.iit, ca.mac (members of ca.toronto): last day checked 31 Dec 2026, " +
+                    "this month's first day not checked 1 Jan 2027",
+            ),
+            notices(built),
+        )
+        assertEquals("Wrote 0 cities (0 held) and 0 pages, and 2 pages for 2 cities waiting for their check", summary(built))
+    }
+
+    @Test fun aWaitingCityWithNoCheckedDayBeforeSaysTheFirstDayAlone() {
+        val none = stamps + ("gb.london.lupt" to StampsAsOf.checkedOn(official, "gb.london.lupt", "2027-01-10..2027-12-31"))
+        val built = Document(AppStrings(TestPaths.appResources), none, official, ruled = AcceptedReach.ALL).build(listOf(london), january)
+        assertEquals(listOf("::notice::london-uk: waiting — gb.london.lupt: this month's first day not checked 1 Jan 2027"), notices(built))
+    }
+
+    @Test fun aCityWhosePageStoodAndIsHeldForAnotherReasonIsAWarning() {
+        val built = document.build(listOf(tripoli.copy(stood = stood)), january)
+        assertEquals(listOf("::warning::tripoli-libya: held — class D_AUTHORITY is not proven; its address now answers not found"), notices(built))
+    }
+
+    @Test fun aPublishedCityWithNoDayRecordedIsTheFirstLineAndStopsAPush() {
+        val built = document.build(listOf(tripoli, london.copy(stood = null), toronto), Instant.parse("2026-09-25T00:07:00Z"))
+        val line = "::warning::london-uk: its page stands and site/cities.tsv has no day for it: put today's date in its last column, " +
+            "or its address goes when its checked days end"
+        assertEquals(listOf(line, "::notice::tripoli-libya: held — class D_AUTHORITY is not proven"), notices(built))
+        assertTrue("london-uk" in assertNotNull(refusal(built, "push")))
+        // The six-hourly run publishes all the same: the line is bookkeeping, and nobody may be there to write it.
+        assertNull(refusal(built, "schedule"))
+        assertNull(refusal(built, null))
+        assertNull(refusal(document.build(listOf(london), Instant.parse("2026-09-25T00:07:00Z")), "push"))
     }
 }

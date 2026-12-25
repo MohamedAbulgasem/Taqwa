@@ -14,6 +14,10 @@ without script: every day of its months is in the markup, today's row is lit for
 was built, and the Today card shows that date. assets/timetable.js then makes it live in the
 city's own time zone (see that file).
 
+A city that has had its page and whose current month is not wholly checked (the document's "waiting",
+ruling R341) keeps its address: its page says there are no times, why, and what to do until they are
+back, and holds no time, no table and no script.
+
 Every sentence on a city page is one of two things: an app string the generator filled for the
 city in the page's language (`pages[lang].strings`, so the page says exactly what the app's About
 screen says), or a site sentence from meta.json. A site sentence may carry a "|" where its opening
@@ -39,6 +43,9 @@ CHECKS_PAGE_SLUG = "how-taqwa-checks"  # reserved for the "How Taqwa checks" pag
 # (the regions' countries take the bare codes, which the city pages' breadcrumbs link to).
 OTHERS_ID = "others"
 OTHERS_PREFIX = "o-"
+# The index's last section, of the cities waiting for their month's check (ruling R341), and its countries' prefix.
+WAITING_ID = "waiting"
+WAITING_PREFIX = "w-"
 # Where the checks page sends a reader who wants to see the proof for themselves (spec §5.6).
 STAMPS_URL = "https://github.com/MohamedAbulgasem/Taqwa/tree/main/tools/timetables/official/stamps"
 DESIGN_URL = "https://github.com/MohamedAbulgasem/Taqwa/blob/main/docs/superpowers/specs/2026-09-26-taqwa-prayer-times-engine-design.md"
@@ -424,13 +431,19 @@ class Timetables:
         self.langs = langs
         self.doc = doc
         self.cities = doc["cities"]
+        if "waiting" not in doc:
+            raise DataError("the document has no list of waiting cities: it is older than the site; "
+                            "regenerate it with ./gradlew -p tools/timetables generate")
+        # The cities that keep their address while their current month's check is awaited (ruling R341).
+        self.waiting = doc["waiting"]
         self.by_slug = {c["slug"]: c for c in self.cities}
+        self.waiting_by_slug = {c["slug"]: c for c in self.waiting}
         self.arabic = doc["prayersArabic"]
         self.page_count = 0
         for lang, cfg in langs.items():
             if "timetable" not in cfg:
                 raise DataError(f"site/pages/{lang}/meta.json has no \"timetable\" sentences")
-        for city in self.cities:
+        for city in self.cities + self.waiting:
             for lang in city["languages"]:
                 if lang not in langs:
                     raise DataError(f"{city['slug']} has a {lang} page but the site has no {lang}")
@@ -473,6 +486,14 @@ class Timetables:
         """The city's country in `lang`, as its page there prints it or, where it has none, as the generator's label."""
         return city["pages"][lang]["country"] if lang in city["pages"] else city["labels"][lang]["country"]
 
+    def country_anchor(self, city: dict, lang: str) -> str:
+        """The id of the city's country on `lang`'s index: the bare code in the regions, or, for a waiting city whose
+        country has no city with times in this language, the code in the waiting cities' section."""
+        code = city["country"].lower()
+        if city["slug"] in self.by_slug or any(c["country"] == city["country"] for c in self.cities_in(lang)):
+            return code
+        return WAITING_PREFIX + code
+
     def english_page(self, from_dir: str, slug: str) -> str:
         """The address of a city's English page relative to the page in `from_dir`: up to the site root, where
         English lives, then down into the section ("../../prayer-times/london-uk/" from "fr/prayer-times/")."""
@@ -504,6 +525,10 @@ class Timetables:
             twins = {lang: self.city_dir(lang, city["slug"]) for lang in city["languages"]}
             for lang in city["languages"]:
                 self.build_city(city, lang, template, write_page, twins)
+        for city in self.waiting:
+            twins = {lang: self.city_dir(lang, city["slug"]) for lang in city["languages"]}
+            for lang in city["languages"]:
+                self.build_waiting(city, lang, template, write_page, twins)
 
     def build_index(self, lang: str, template: str, write_page) -> None:
         t = self.langs[lang]["timetable"]
@@ -557,6 +582,34 @@ class Timetables:
                    head=self.breadcrumbs(city, lang))
         self.page_count += 1
 
+    def build_waiting(self, city: dict, lang: str, template: str, write_page, twins: dict) -> None:
+        """The page of a city waiting for its month's check (ruling R341), at the address and in the languages it has
+        when it shows times. Its title names no month, and its description leads with there being no times."""
+        cfg = self.langs[lang]
+        t = cfg["timetable"]
+        mark = line_sep(lang, city["pages"][lang]["digits"])
+        values = self.waiting_values(city, lang)
+        og_title = plain(t["og_title"], **values)
+        description = plain(t["waiting_description"], **values)
+        if not at_kaaba(city):
+            description += plain(t["description_qibla"], **values)
+        meta = {
+            "title": separated(og_title + DOT + cfg["brand"], mark),
+            "og_title": separated(og_title, mark),
+            "description": separated(description, mark),
+        }
+        write_page(self.langs, lang, template, out_dir=twins[lang], meta=meta, body=self.waiting_body(city, lang),
+                   twins=twins, picker=self.picker_to_city(city), current="prayer_times",
+                   head=self.breadcrumbs(city, lang))
+        self.page_count += 1
+
+    def waiting_values(self, city: dict, lang: str) -> dict:
+        """What a site sentence may name on a waiting city's page: never a prayer, a clock or an offset."""
+        page = city["pages"][lang]
+        return dict(city=page["city"], country=page["country"], method=page["method"],
+                    qibla=separated(page["qiblaDetail"], line_sep(lang, page["digits"])),
+                    bearing=page["bearing"], distance=page["distance"])
+
     def sentence_values(self, city: dict, lang: str) -> dict:
         page = city["pages"][lang]
         names = page["prayers"]
@@ -577,12 +630,80 @@ class Timetables:
             "@type": "BreadcrumbList",
             "itemListElement": [
                 {"@type": "ListItem", "position": 1, "name": t["nav"], "item": index},
-                {"@type": "ListItem", "position": 2, "name": page["country"], "item": f'{index}#{city["country"].lower()}'},
+                {"@type": "ListItem", "position": 2, "name": page["country"], "item": f'{index}#{self.country_anchor(city, lang)}'},
                 {"@type": "ListItem", "position": 3, "name": page["city"]},
             ],
         }
         text = json.dumps(data, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
         return f'  <script type="application/ld+json">{text}</script>\n'
+
+    def crumbs(self, city: dict, lang: str) -> str:
+        """The trail over a city page's heading: the index, the country on it, the city."""
+        cfg = self.langs[lang]
+        t = cfg["timetable"]
+        page = city["pages"][lang]
+        sep = "‹" if cfg["dir"] == "rtl" else "›"
+        return (f'<nav class="crumbs" aria-label="{attr(t["crumbs"])}"><a href="../">{esc(t["nav"])}</a>'
+                f'<span aria-hidden="true">{sep}</span><a href="../#{self.country_anchor(city, lang)}">{esc(page["country"])}</a>'
+                f'<span aria-hidden="true">{sep}</span><span aria-current="page">{esc(page["city"])}</span></nav>')
+
+    # ---------------------------------------------------------------- the page of a waiting city (ruling R341)
+
+    def waiting_body(self, city: dict, lang: str) -> str:
+        """The city page without its times: the heading, the card that says why there are none, the Qibla, which
+        depends on no timetable, the app and the links. It holds no script and none of the day's own parts."""
+        t = self.langs[lang]["timetable"]
+        page = city["pages"][lang]
+        values = self.waiting_values(city, lang)
+        return f'''<main class="wrap city">
+  <div class="city-hero">
+    <div class="city-copy">
+      {self.crumbs(city, lang)}
+      <h1>{fill(t["h1"], **values)}</h1>
+      <p class="city-meta"><span>{esc(page["country"])}</span></p>
+    </div>
+    {self.waiting_card(city, lang)}
+    {self.qibla_line(city, lang, values)}
+  </div>
+  <div class="app-row">
+    {self.app_section(city, lang, values, title="cta_button", body="waiting_app_body")}
+    {self.after(city, lang, values, nearby=False)}
+  </div>
+</main>
+'''
+
+    def waiting_card(self, city: dict, lang: str) -> str:
+        """What stands where the Today card does: that there are no times and why, what to do now, how the app works out
+        the times of such a day (its own sentence or, for a city of several timetables, the page's, since the app's says
+        as a fact what only a checked day proves), and in small print the timetable, a dated line kept by hand where there is
+        one, and through when it was checked."""
+        t = self.langs[lang]["timetable"]
+        page = city["pages"][lang]
+        words = page["strings"]
+        mark = line_sep(lang, page["digits"])
+        cautious = city["entryClass"] == "C"
+        label = f'<a href="../{CHECKS_PAGE_SLUG}/">{esc(t["checks_kind_cautious" if cautious else "checks_kinds_published"])}</a>'
+        app = f'{esc(t["waiting_app"]).replace("{label}", label)} {esc(words["appSays"] or t["waiting_app_cautious"])}'
+        notes = [f'<p>{fill(t["waiting_not_out"], **line_values)}</p>'
+                 for line_values in ({"date": n["looked"], "authority": n["authority"], "period": n["period"]} for n in page["notOut"])]
+        if cautious:
+            source = [f'{esc(t["members_intro"])} <b>{esc(list_comma(lang).join(page["members"]))}</b>', esc(t["not_affiliated_any"])]
+        else:
+            copied = [fill(t[key], republisher=city[whose]) for whose, key in
+                      (("republisher", "reproduced_copy"), ("partlyRepublisher", "reproduced_part")) if city.get(whose)]
+            source = [f'{esc(t["waiting_source"])} <b>{esc(page["method"])}</b>', *copied[:1], esc(words["notAffiliated"])]
+        notes.append(f"<p>{mark.join(source)}</p>")
+        if page["through"] and page["partly"]:
+            notes.append(f'<p>{fill(t["waiting_partly"], date=page["through"])}</p>')
+        elif page["through"]:
+            notes.append(f'<dl class="waiting-through"><dt>{esc(t["checks_head_through"])}</dt><dd>{esc(page["through"])}</dd></dl>')
+        return f'''<section class="waiting" aria-labelledby="waiting-h">
+      <h2 id="waiting-h">{fill(t["waiting_heading"], month=page["month"])}</h2>
+      <p>{esc(t["waiting_body"])}</p>
+      <p class="waiting-until">{esc(t["waiting_until"])}</p>
+      <div class="today-foot">{MIHRAB_LIT}<span class="foot-text">{app}</span><a class="pill quiet small" href="#app">{esc(t["cta_button"])}</a></div>
+      <div class="waiting-notes">{"".join(notes)}</div>
+    </section>'''
 
     # ---------------------------------------------------------------- the city page
 
@@ -591,26 +712,20 @@ class Timetables:
         t = cfg["timetable"]
         page = city["pages"][lang]
         values = self.sentence_values(city, lang)
-        rtl = cfg["dir"] == "rtl"
         dates = [d["date"] for d in city["days"]]
         today = dates.index(city["today"])
-        sep = "‹" if rtl else "›"
         mark = line_sep(lang, page["digits"])
-
-        crumbs = (f'<nav class="crumbs" aria-label="{attr(t["crumbs"])}"><a href="../">{esc(t["nav"])}</a>'
-                  f'<span aria-hidden="true">{sep}</span><a href="../#{city["country"].lower()}">{esc(page["country"])}</a>'
-                  f'<span aria-hidden="true">{sep}</span><span aria-current="page">{esc(page["city"])}</span></nav>')
         # The pitch shows on desktop beside the card; on phones the app section carries it (CSS).
         pitch = (f'<div class="pitch"><p><b>{esc(t["pitch_title"])}</b> <span>{esc(t["pitch_body"])}</span></p>'
                  f'{store_block(cfg, lang, beta_anchor=False, channel=campaigns.CITY)}</div>')
         hero = f'''<div class="city-hero">
     <div class="city-copy">
-      {crumbs}
+      {self.crumbs(city, lang)}
       <h1>{fill(t["h1"], **values)}</h1>
       <p class="city-meta"><span>{esc(page["country"])}</span>{mark}<span data-tt="full">{esc(page["today"]["full"])}</span>{mark}<span data-tt="hijri">{esc(page["today"]["hijri"])}</span></p>
     </div>
     {self.today_card(city, lang, today)}
-    {self.qibla_line(city, lang)}
+    {self.qibla_line(city, lang, values)}
     {pitch}
   </div>'''
 
@@ -621,8 +736,8 @@ class Timetables:
   {self.whence(city, lang, today)}
   {self.months_section(city, lang, today)}
   <div class="app-row">
-    {self.app_section(city, lang)}
-    {self.after(city, lang)}
+    {self.app_section(city, lang, values)}
+    {self.after(city, lang, values)}
   </div>
   {self.print_foot(city, lang)}
 </main>
@@ -670,12 +785,11 @@ class Timetables:
       <p class="tt-stale" hidden>{esc(t["stale"])} <a href="#app">{esc(t["cta_button"])}</a></p>
     </section>'''
 
-    def qibla_line(self, city: dict, lang: str) -> str:
+    def qibla_line(self, city: dict, lang: str, values: dict) -> str:
         """The dial and one line: the bearing and the distance, or in Makkah itself, where a bearing
         and "0 km to Makkah" mean nothing, that the Kaaba is there."""
         t = self.langs[lang]["timetable"]
         page = city["pages"][lang]
-        values = self.sentence_values(city, lang)
         mark = line_sep(lang, page["digits"])
         if at_kaaba(city):
             return f'<p class="qibla-line"><span><b>{esc(page["qibla"])}</b>{mark}{esc(t["qibla_here"])}</span></p>'
@@ -839,21 +953,21 @@ class Timetables:
         return separated(fill(t["fajr_ruler_text"], eat=day["endOfEating"], list=mark.join(parts), fajr=fajr,
                               shown=day["times"][FAJR]), mark)
 
-    def app_section(self, city: dict, lang: str) -> str:
+    def app_section(self, city: dict, lang: str, values: dict, title: str = "app_title", body: str = "app_body") -> str:
         """The app, once (spec §3.5, R98): the pitch, four checked points, the stores block the home
         hero uses — the official badges once a store is live, the coming-soon line until then —
-        and the platforms line."""
+        and the platforms line. A waiting city's page has its own `title` and `body`: the app's speak of
+        the times above them."""
         cfg = self.langs[lang]
         t = cfg["timetable"]
-        values = self.sentence_values(city, lang)
         # A cautious page's first two points are the app's Timetable screen's: follow one of the
         # timetables here alone, and see where they differ (spec §3.5).
         keys = ("app_point_match", "app_point_differ") if city["entryClass"] == "C" else ("app_point_adhan", "app_point_widgets")
         points = "".join(f'<li>{CHECK}<span>{lead(t[key])}</span></li>' for key in keys + ("app_point_qibla", "app_point_free"))
         return f'''<section class="app" id="app" aria-labelledby="app-h">
       <div class="icon-tile">{MIHRAB_LIT}</div>
-      <h2 id="app-h">{esc(t["app_title"])}</h2>
-      <p>{fill(t["app_body"], **values)}</p>
+      <h2 id="app-h">{esc(t[title])}</h2>
+      <p>{fill(t[body], **values)}</p>
       <ul class="points">{points}</ul>
       {store_block(cfg, lang, beta_anchor=False, channel=campaigns.CITY)}
       <p class="platforms">{esc(t["app_platforms"])}</p>
@@ -962,11 +1076,11 @@ class Timetables:
     {"".join(notes)}
   </section>'''
 
-    def after(self, city: dict, lang: str) -> str:
+    def after(self, city: dict, lang: str, values: dict, nearby: bool = True) -> str:
+        """The links under a city page: the country's other cities with times, those near it across a border (not on a
+        waiting city's page: another country's times are not its own), the index and the checks page, and support."""
         cfg = self.langs[lang]
         t = cfg["timetable"]
-        page = city["pages"][lang]
-        values = self.sentence_values(city, lang)
         same = [c for c in self.cities_in(lang) if c["country"] == city["country"] and c["slug"] != city["slug"]]
         near = sorted(
             (c for c in self.cities_in(lang) if c["country"] != city["country"]),
@@ -980,7 +1094,7 @@ class Timetables:
         groups = []
         if same:
             groups.append(f'<div><h2>{fill(t["other_cities"], **values)}</h2><div class="chips">{chips(same[:MAX_SAME_COUNTRY])}</div></div>')
-        if near:
+        if near and nearby:
             groups.append(f'<div><h2>{elide(lang, fill(t["nearby"], **values))}</h2><div class="chips">{chips(near)}</div></div>')
         groups.append(f'<div><h2>{esc(t["more_times"])}</h2><div class="chips"><a class="all" href="../">{esc(t["all_cities"])}</a>'
                       f'<a href="../{CHECKS_PAGE_SLUG}/">{esc(t["checks_nav"])}</a></div></div>')
@@ -1123,6 +1237,8 @@ class Timetables:
         # And those only some of whose tables are (ruling R276).
         for copied in proof.get("partlyRepublished", []):
             gate += " " + fill(t["checks_gate_part"], authority=copied["names"][lang], republisher=copied["republisher"])
+        # The rule's one exception, said only while a city stands on it (ruling R341).
+        waiting = f'\n  <p>{esc(t["checks_waiting_body"])}</p>' if self.waiting else ""
         return f'''<main class="wrap prose checks">
   <h1>{esc(t["checks_h1"])}</h1>
   <p class="meta">{esc(t["checks_lede"])}</p>
@@ -1144,7 +1260,7 @@ class Timetables:
   <div class="tt-wrap"><table class="checks-table">
     <thead><tr>{heads}</tr></thead>
     <tbody>{"".join(rows)}</tbody>
-  </table></div>
+  </table></div>{waiting}
   <h2>{esc(t["checks_source_h"])}</h2>
   <p>{esc(t["checks_source_body"])}</p>
   <ul>
@@ -1184,7 +1300,7 @@ class Timetables:
   <p class="lede">{fill(t["index_lede"], count=count)}</p>
   <p class="index-checks">{esc(t["checks_index_line"])} <a href="{CHECKS_PAGE_SLUG}/">{esc(t["checks_nav"])} {sep}</a></p>
   <label class="search" hidden>{SEARCH}<input id="city-filter" type="search" placeholder="{attr(t["search"])}" aria-label="{attr(t["search"])}" autocomplete="off" spellcheck="false"></label>
-  {"".join(regions)}{self.others_section(lang)}
+  {"".join(regions)}{self.others_section(lang)}{self.waiting_section(lang)}
   <p class="no-match" hidden>{esc(t["no_match"])}</p>
 </main>
 <script src="{{root}}assets/timetable.js?v={{script_version}}" defer></script>
@@ -1212,6 +1328,28 @@ class Timetables:
                                  f'<ul class="cities">{links}</ul></div>')
         return (f'\n  <section class="region others" id="{OTHERS_ID}"><h2 class="label">{esc(t["index_others"])}</h2>'
                 f'<p class="others-note">{esc(t["index_others_note"])}</p><div class="countries">{"".join(countries)}</div></section>')
+
+    def waiting_section(self, lang: str) -> str:
+        """The index's last section: the cities whose pages show no times this month (ruling R341), apart from those
+        that do and in no count. By country in the regions' order, each linked to its page in this language or, marked
+        as English, to its English one; it carries the regions' classes, so the search filters it with them."""
+        if not self.waiting:
+            return ""
+        t = self.langs[lang]["timetable"]
+        countries = []
+        for region in self.doc["regions"]:
+            for code in dict.fromkeys(c["country"] for c in self.waiting if c["region"] == region):
+                links = []
+                here = [c for c in self.waiting if c["country"] == code]
+                for c in here:
+                    if lang in c["pages"]:
+                        links.append(f'<li><a href="{c["slug"]}/" data-k="{attr(self.keys(c, lang))}">{esc(c["pages"][lang]["city"])}</a></li>')
+                    else:
+                        links.append(f'<li>{self.english_link(c, lang, self.index_dir(lang), keys=True)} <bdi lang="en">(English)</bdi></li>')
+                countries.append(f'<div class="country" id="{WAITING_PREFIX}{code.lower()}"><h3>{esc(self.country_in(here[0], lang))}</h3>'
+                                 f'<ul class="cities">{"".join(links)}</ul></div>')
+        return (f'\n  <section class="region others" id="{WAITING_ID}"><h2 class="label">{esc(t["waiting_index"])}</h2>'
+                f'<p class="others-note">{esc(t["waiting_index_note"])}</p><div class="countries">{"".join(countries)}</div></section>')
 
     def keys(self, city: dict, lang: str) -> str:
         """Every name the index filter should find a city by: in this language and in English,
@@ -1255,7 +1393,9 @@ def check_page(rel_path: str, doc: str, data: Timetables) -> list:
     problems = []
     parts = rel_path.split("/")
     if SECTION.rstrip("/") not in parts:
-        return problems
+        # The home page's strip is of cities with times: never one that waits (ruling R341).
+        return [f"timetable: {rel_path} links {slug}, whose page shows no times this month"
+                for slug in data.waiting_by_slug if f'{SECTION}{slug}/"' in doc]
     at = parts.index(SECTION.rstrip("/"))
     lang = parts[0] if at == 1 else "en"
     rest = parts[at + 1:]
@@ -1264,7 +1404,12 @@ def check_page(rel_path: str, doc: str, data: Timetables) -> list:
         # others holds exactly those with no page in its language, and is there only when one has none.
         found = re.search(rf'<section class="region others" id="{OTHERS_ID}">(.*?)</section>', doc, re.S)
         others = found.group(1) if found else ""
-        own = doc[:found.start()] + doc[found.end():] if found else doc
+        waits = re.search(rf'<section class="region others" id="{WAITING_ID}">(.*?)</section>', doc, re.S)
+        waiting = waits.group(1) if waits else ""
+        # What is left is the regions: a city listed in either section must not pass for one listed there.
+        own = doc
+        for part in (found, waits):
+            own = own.replace(part.group(0), "") if part else own
         for city in data.cities:
             english = f'href="{data.english_page(data.index_dir(lang), city["slug"])}" hreflang="en"'
             if lang in city["pages"]:
@@ -1274,6 +1419,17 @@ def check_page(rel_path: str, doc: str, data: Timetables) -> list:
                     problems.append(f"timetable index: {rel_path} lists {city['slug']} among the other cities, though it has a {lang} page")
             elif english not in others:
                 problems.append(f"timetable index: {rel_path} does not list {city['slug']} among the other cities, by its English page")
+            if f'{city["slug"]}/"' in waiting:
+                problems.append(f"timetable index: {rel_path} lists {city['slug']} among the cities without times, though its page shows them")
+        for city in data.waiting:
+            there = (f'href="{city["slug"]}/"' if lang in city["pages"]
+                     else f'href="{data.english_page(data.index_dir(lang), city["slug"])}" hreflang="en"')
+            if there not in waiting:
+                problems.append(f"timetable index: {rel_path} does not list {city['slug']} among the cities without times")
+            if f'{city["slug"]}/"' in own + others:
+                problems.append(f"timetable index: {rel_path} lists {city['slug']} among the cities with times, though it waits for its check")
+        if waits and not data.waiting:
+            problems.append(f"timetable index: {rel_path} has a section of cities without times, though no city waits")
         if found and not data.cities_without(lang):
             problems.append(f"timetable index: {rel_path} has a section of other cities, though every city has a {lang} page")
         if f'href="{CHECKS_PAGE_SLUG}/"' not in doc:
@@ -1291,6 +1447,8 @@ def check_page(rel_path: str, doc: str, data: Timetables) -> list:
         if rows != len(proof["published"]):
             problems.append(f"checks page: {rel_path} lists {rows} timetables, not {len(proof['published'])}")
         return problems
+    if slug in data.waiting_by_slug:
+        return check_waiting_page(rel_path, doc, data.waiting_by_slug[slug], lang)
     city = data.by_slug.get(slug)
     if city is None:
         return [f"timetable: {rel_path} is not a city in the document"]
@@ -1338,4 +1496,28 @@ def check_page(rel_path: str, doc: str, data: Timetables) -> list:
     for piece, name in (('<details class="whence"', "explainer"), ('<section class="app"', "app section")):
         if doc.count(piece) != 1:
             problems.append(f"timetable: {rel_path} has {doc.count(piece)} {name}s, not 1")
+    return problems
+
+
+def check_waiting_page(rel_path: str, doc: str, city: dict, lang: str) -> list:
+    """What --check asks of the page of a city waiting for its month's check (ruling R341): the card, the app section
+    and the link to the checks page, its timetable or every one of its timetables by name, the last day checked where
+    the document has one; and no time, table, ring, button or script of a page with times."""
+    problems = []
+    page = city["pages"][lang]
+    for piece, name in (('<section class="waiting"', "waiting card"), ('<section class="app"', "app section")):
+        if doc.count(piece) != 1:
+            problems.append(f"timetable: {rel_path} has {doc.count(piece)} {name}s, not 1")
+    if f'href="../{CHECKS_PAGE_SLUG}/"' not in doc:
+        problems.append(f"timetable: {rel_path} does not link to the checks page")
+    for words in [*(page["members"] or [page["method"]]), page["month"], page["through"]]:
+        if words and esc(words) not in doc:
+            problems.append(f"timetable: {rel_path} waits for its check and does not say {words}")
+    for piece in ('id="tt-data"', "timetable.js", "<table", 'class="ring', "data-tt=", "<button"):
+        if piece in doc:
+            problems.append(f"timetable: {rel_path} waits for its check and has {piece}")
+    # Read as text, in any script's digits: a clock in the markup is a prayer time nobody checked.
+    main = re.sub(r"<[^>]*>", " ", doc[doc.find("<main"):doc.rfind("</main>")])
+    if re.search(r"\d{1,2}:\d{2}", main):
+        problems.append(f"timetable: {rel_path} waits for its check and shows a time")
     return problems

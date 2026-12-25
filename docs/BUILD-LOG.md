@@ -17552,3 +17552,49 @@ settled the weekly monitor cannot bring a new capture to `main`.
 | 15 February 2027 | 57 | the same, and Chicago, checked through 31 January |
 
 No table of 2027 was out for those nine on 25 December, and none of their pages comes back before one is read.
+
+## City pages that keep their address (25 December 2026) — ruling R341, branch `site/awaiting`
+
+The owner's decision: a city page whose checked days end keeps its address and says so. Until now it went, and its
+address answered "not found": Morocco's six since 1 December, nine more from 1 January 2027.
+
+**R341.** A page stands, without times, for a city that has had its page (`stood`, a new last column of
+`site/cities.tsv`: 28 November 2026 for all 73, when a build showed every one of them) and that
+the proven rule holds for one reason alone, that some day of the current month is not checked (`Verdict.Held.gap`).
+Every other hold has no page, as before. The rule itself, the engine, the stamps and the gate are not touched, and no
+page with times changes. The design is §4a of the city pages design; what to do by hand is `docs/MONITOR.md`, "While a
+city page waits".
+
+**The cities that wait** (`generate -Pnow=`, today's stamps):
+
+| now | with times | waiting | which |
+|---|---|---|---|
+| 26 December 2026 | 67 cities, 189 pages | 6 cities, 18 pages | Casablanca, Rabat, Marrakesh, Fes, Tangier, Agadir |
+| 1 and 15 January 2027 | 58, 164 | 15, 43 | those, and Amman, Zarqa, Cape Town, Paris, Brussels, Antwerp, Oslo, Toronto, Mississauga |
+| 1 February 2027 | 57, 161 | 16, 46 | those, and Chicago |
+| 1 March 2027 | 47, 140 | 26, 67 | those, and Egypt's ten: Cairo, Alexandria, Giza, Port Said, Suez, Luxor, Aswan, Mansoura, Tanta, Assiut |
+
+**Before and after.** The site was built from this branch and from `a5d51b171` for those five dates. Every page with
+times is the same byte for byte but for the stylesheet's fingerprint in its link; so is every other page but the ten
+city indexes (one section more) and the ten "How Taqwa checks" pages (one paragraph more), which are the same once
+those are taken out. The sitemap gains the waiting addresses and nothing else. On a day when no city waits (15 November
+2026) only the stylesheet differs. With `be.emb` checked through January in a scratch copy of the stamps, Brussels and
+Antwerp had their times back at the same addresses on 15 January, with nothing else done.
+
+**Choices.** The page's sentence about the app is only what the app shows on a day not checked: a timetable alone is
+"Published method" there, a city of several "Cautious times", and no sentence says those are checked. For the second the
+page gives the method (the app waits for the latest of the timetables, as Taqwa calculates them) and not the app's own
+"shows each prayer once they have all begun it", which is proven of checked days alone. Of the check itself the page
+says that Taqwa has not finished it: Morocco's December was compared, and put back. A cautious city whose member is
+absent because that member's own unit is red has no page, as before: that is a broken promise, not a check to finish.
+"Not on its website yet" needs a dated line in `site/not-out.tsv`, and two stand today, for Belgium's EMB and Toronto's IFT.
+Morocco has none: its ministry did publish December. A published city with no day in `stood` fails a push and only
+warns a scheduled run, whose times are right all the same.
+
+**What is still to watch.** Google may call many short pages like these "soft 404" and leave them out: look in
+mid-January. No native reader has read the thirteen new texts in the ten languages. At midnight on the first
+of a month a page still says for one to three hours that it is out of date, as it did before.
+
+**Tests.** The tools' `jvmTest` as the website's build runs it (`CI=true`, without the archive): 582 tests, all green,
+38 of them new. `site/test_timetables.py` 102, 31 of them new, and `site/test_campaigns.py` 29 (three skipped, as before):
+green. `site/build.py --check` is green on all the dates above and on today's own run.

@@ -47,6 +47,10 @@ class Checked(runs: List<ClosedRange<LocalDate>>) {
     /** The first checked date after [date], or null. */
     fun nextStartAfter(date: LocalDate): LocalDate? = runs.map { it.start }.filter { it > date }.minOrNull()
 
+    /** The latest checked date before [date], or null. */
+    fun lastBefore(date: LocalDate): LocalDate? = runs.filter { it.start < date }
+        .maxOfOrNull { minOf(it.endInclusive, date.minus(1, DateTimeUnit.DAY)) }
+
     /** The days both hold. */
     fun intersect(other: Checked): Checked = union(
         listOf(
@@ -249,8 +253,20 @@ sealed interface Verdict {
         val excused: List<Excused> = emptyList(),
     ) : Verdict
 
-    data class Held(val reason: String) : Verdict
+    /** [gap] where clause 4 alone holds the city, some day of its current month unchecked; null for every other reason. */
+    data class Held(val reason: String, val gap: Gap? = null) : Verdict
 }
+
+/**
+ * What keeps a city's current month from being whole (ruling R341): the [timetables] that leave its [first] unchecked
+ * day unchecked, the [last] day checked before it, null where there is none, and [through], the day a page may say the
+ * place is checked through: [last], unless a day after [first] in the same month is checked, where "checked through"
+ * would be untrue (Jordan lists a new year from the day its site is read, so its first days may never be checked).
+ */
+data class Gap(val timetables: List<Lacking>, val first: LocalDate, val last: LocalDate?, val through: LocalDate?)
+
+/** A timetable that leaves a day unchecked, with its [checked] days at the place. */
+data class Lacking(val timetable: String, val checked: Checked)
 
 /** A day the gate did not check, and the timetable it was not checked against (ruling R116). */
 data class Unchecked(val timetable: String, val day: LocalDate)
@@ -333,7 +349,7 @@ object Proven {
         val current = months.first()
         for ((who, checked) in proven) {
             val hole = hole(checked, current.start, current.endInclusive) ?: continue
-            return Verdict.Held("$who: no checked table day $hole")
+            return Verdict.Held("$who: no checked table day $hole", gap(checked, current, listOf(Lacking(who, checked))))
         }
         // Each later month, whole, or the page ends before it (ruling R116): a partly checked
         // month is never shown, and the first timetable leaving a day of it unchecked is named.
@@ -370,14 +386,27 @@ object Proven {
         months: List<ClosedRange<LocalDate>>,
         stamps: Map<String, Stamp>,
     ): Verdict {
-        val here = resolution.members.map { member ->
-            memberHere(stamp, member, resolution.point, place, stamps)
-                ?: return Verdict.Held("${member.id} (a member of ${stamp.entry}): no checked table at this place")
+        val found = resolution.members.map { memberHere(stamp, it, resolution.point, place, stamps) }
+        val current = months.first()
+        /** The members' tables that leave [day] uncovered: every one of them, a member with no table here among them. */
+        fun lacking(day: LocalDate) = resolution.members.zip(found)
+            .filter { (_, member) -> member == null || !member.covered.covers(day) }
+            .map { (member, at) -> Lacking(member.id, at?.checked ?: Checked.NONE) }
+        found.indexOf(null).takeIf { it >= 0 }?.let { missing ->
+            return Verdict.Held(
+                "${resolution.members[missing].id} (a member of ${stamp.entry}): no checked table at this place",
+                // A member absent because its own unit here is red broke a promise: that is no check still to be finished.
+                if (resolution.members.zip(found).any { (member, at) -> at == null && ownUnitRed(member, place, stamps) }) {
+                    null
+                } else {
+                    Gap(lacking(current.start), current.start, last = null, through = null)
+                },
+            )
         }
+        val here = found.filterNotNull()
         val covered = here.fold(Checked.union(here.map { it.checked })) { days, member -> days.intersect(member.covered) }
         /** Who leaves [day] uncovered: the first member neither checked nor excused on it, else every member excused. */
         fun who(day: LocalDate): MemberHere? = here.firstOrNull { !it.covered.covers(day) }
-        val current = months.first()
         covered.firstUncovered(current.start, current.endInclusive)?.let { day ->
             val member = who(day)
             return Verdict.Held(
@@ -386,6 +415,7 @@ object Proven {
                 } else {
                     "${stamp.entry}: no member's table checked day ${hole(covered, day, current.endInclusive)} (every member's excused)"
                 },
+                gap(covered, current, lacking(day).ifEmpty { listOf(Lacking(stamp.entry, covered)) }),
             )
         }
         var shown = 1
@@ -444,6 +474,20 @@ object Proven {
         val unit = Units.of(member.id)?.unitFor(place) ?: return null
         if (own.unitEvents(unit.id) == null || own.unitBroken(unit.id) != 0) return null
         return own.unitChecked(unit.id)
+    }
+
+    /** Whether [member]'s own entry has a unit covering [place] whose stamp is red. */
+    private fun ownUnitRed(member: Member, place: Place, stamps: Map<String, Stamp>): Boolean {
+        val unit = Units.of(member.id)?.unitFor(place) ?: return false
+        return stamps[member.id]?.let { it.unitBroken(unit.id) != 0 } ?: false
+    }
+
+    /** The [Gap] that [checked], the days covered at the place, leaves in the [current] month, by [timetables]. */
+    private fun gap(checked: Checked, current: ClosedRange<LocalDate>, timetables: List<Lacking>): Gap {
+        val first = checked.firstUncovered(current.start, current.endInclusive)!!
+        val last = checked.lastBefore(first)
+        val after = checked.nextStartAfter(first)
+        return Gap(timetables, first, last, through = last.takeIf { after == null || after > current.endInclusive })
     }
 
     /** The first stretch of [first]..[last] [checked] leaves unchecked — "26 Oct 2026 – 31 Dec 2026", or "from 1 Oct 2026" with nothing checked after — or null. */

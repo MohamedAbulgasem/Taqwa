@@ -1,0 +1,16 @@
+# What an authority had not published when somebody last looked (ruling R341). One line per timetable, tab-separated:
+#
+#   entry  period  looked  where
+#
+# entry    the timetable's id in the app's registry; for a cautious city, the member's, never the cautious entry's own.
+# period   the year (2027) or the month (2027-02) that was not out.
+# looked   the day somebody looked, YYYY-MM-DD.
+# where    the address and what stood there, in English; it is not shown.
+#
+# A line stands only for what was seen on the authority's own website. "The site did not answer", "a calendar without
+# a year" and "out, but Taqwa's check is not finished" (Habous's December 2026) are none of them "not out": no line.
+# The page of a city waiting for that timetable says it, with the date, for 35 days after the look, and never once a
+# day of the period is checked. Nothing else is read from here, and no page waits for a line to come back.
+# docs/MONITOR.md, "While a city page waits", says who looks and when; tools/timetables checks every line.
+be.emb	2027	2026-12-25	https://www.emb-net.be/fr/horaires-des-prieres links 2025 and 2026 only
+ca.ift	2027	2026-12-25	islamicfoundation.ca has no 2027 link, and the PDF its schedule page links answers 404

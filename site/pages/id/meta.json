@@ -183,7 +183,20 @@
     "checks_source_body": "Mesin ini tidak membawa jadwal apa pun: ia mereproduksi metode terbitan setiap otoritas dan diperiksa terhadap jadwal-jadwalnya. Stempel bukti, satu per jadwal, dan rancangan mesinnya ada di repositori publik.",
     "checks_source_stamps": "Stempel bukti",
     "checks_source_design": "Rancangan mesin",
-    "checks_index_line": "Setiap kota di sini punya jadwal yang telah Taqwa hitung ulang dan periksa untuk setiap hari yang ditampilkan."
+    "checks_index_line": "Setiap kota di sini punya jadwal yang telah Taqwa hitung ulang dan periksa untuk setiap hari yang ditampilkan.",
+    "waiting_heading": "Tidak ada waktu salat di halaman ini untuk {month}",
+    "waiting_body": "Taqwa belum selesai mencocokkan bulan ini dengan jadwal yang diterbitkan, dan halaman ini hanya menampilkan bulan yang sudah diperiksa seluruhnya. Waktu salat kembali ditampilkan setelah setiap hari dalam bulan berjalan selesai diperiksa.",
+    "waiting_until": "Sampai saat itu, ikuti jadwal masjid Anda.",
+    "waiting_app": "Aplikasi Taqwa juga punya waktu salat untuk hari yang belum diperiksa, secara bawaan dengan label “{label}”.",
+    "waiting_app_cautious": "Masjid di sini mengikuti jadwal yang berbeda, jadi untuk setiap salat aplikasi menunggu jadwal yang paling akhir, menurut perhitungan Taqwa.",
+    "waiting_partly": "Hari-hari hingga {date} sudah diperiksa, tetapi halaman ini hanya menampilkan bulan yang utuh.",
+    "waiting_not_out": "Pada {date}, jadwal {period} dari {authority} belum ada di situs webnya.",
+    "waiting_source": "Jadwal yang diikuti di sini:",
+    "waiting_app_body": "Taqwa memanggil Anda di setiap waktu salat di {city}, bekerja tanpa internet, dan tidak pernah menampilkan iklan.",
+    "waiting_description": "{city}, {country}: untuk saat ini tidak ada waktu salat di halaman ini. Halaman ini menampilkan suatu bulan hanya setelah setiap harinya dicocokkan dengan jadwal yang diterbitkan.",
+    "waiting_index": "Kota tanpa waktu salat bulan ini",
+    "waiting_index_note": "Halaman kota-kota ini menampilkan waktu salat lagi setelah setiap hari dalam bulan berjalan selesai diperiksa.",
+    "checks_waiting_body": "Satu pengecualian: kota yang sudah pernah punya halaman tetap memiliki alamatnya, apa pun label aplikasi di sana, ketika pemeriksaan tidak mencakup seluruh bulan ini. Halamannya menyatakan hal itu dan tidak menampilkan waktu salat, sampai setiap hari dalam bulan berjalan selesai diperiksa."
   },
   "stores": {
     "beta": "Ikut beta Android",

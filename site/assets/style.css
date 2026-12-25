@@ -578,6 +578,27 @@ a { color: var(--accent-text); }
 .today .tt-stale { width: 100%; padding-bottom: 14px; }
 html[dir="rtl"] .today-foot .pill, html[dir="rtl"] .today-foot a { direction: rtl; }
 
+/* The card of a city whose current month is not wholly checked (ruling R341): the Today card's
+   surface in its place, holding words where the times would be. Why there are none and what to do
+   until they are back come first; the app and the small print stand under a hairline each. */
+.waiting { grid-area: today; background: var(--surface); border: 1px solid var(--hair); border-radius: 22px; padding: 26px 24px 18px; display: flex; flex-direction: column; gap: 12px; }
+.waiting h2 { font-size: 22px; line-height: 1.3; font-weight: 700; margin: 0; text-wrap: balance; }
+.waiting > p { font-size: 16px; line-height: 1.5; color: var(--t2); text-wrap: pretty; }
+.waiting > .waiting-until { color: var(--t1); font-weight: 600; }
+.waiting .today-foot { margin-top: 4px; padding: 14px 0 0; }
+.waiting .foot-text { flex-basis: 200px; line-height: 1.5; }
+/* The app's label stands between quotation marks, so on a right-to-left page it is part of the line,
+   not a block of its own that leaves the opening mark behind on the line before. */
+html[dir="rtl"] .waiting .foot-text a { display: inline; }
+.waiting-notes { display: grid; gap: 8px; margin-top: 4px; padding-top: 14px; border-top: 1px solid var(--hair); font-size: 14px; line-height: 1.5; color: var(--t2); }
+.waiting-notes p { text-wrap: pretty; }
+.waiting-notes b { color: var(--t1); font-weight: 700; }
+.waiting-through { display: flex; flex-wrap: wrap; gap: 2px 8px; margin: 0; }
+.waiting-through dd { margin: 0; color: var(--t1); font-weight: 700; }
+/* Urdu's letters hang under and over the line, and this card is all sentences: the taller line of its pages. */
+html[lang="ur"] .waiting h2 { line-height: 1.7; }
+html[lang="ur"] .waiting > p, html[lang="ur"] .waiting .foot-text, html[lang="ur"] .waiting-notes { line-height: 1.9; }
+
 /* "Where these times come from" (R97): the authority line and the stamp's proof sentence are the
    summary, always visible; the working is folded, opened by the native element on tap, click,
    Enter or Space. The chevron turns to point down when open (mirrored on RTL pages). */
@@ -653,7 +674,13 @@ main[data-digits="bengali"] .steps > li::before { content: counter(step, bengali
 @media screen and (max-width: 720px) {
   .city-copy h1 { font-size: 36px; }
   .city-hero { grid-template-areas: "copy" "today" "qibla"; }
-  .city-hero .today { margin-top: 22px; }
+  .city-hero .today, .waiting { margin-top: 22px; }
+  .waiting { padding: 22px 20px 16px; }
+  /* With the letters at twice their size a long word is wider than the screen: it breaks, at a syllable where the
+     browser knows the language's, and what stands under the heading stays inside the screen. */
+  .city-hero:has(.waiting) { grid-template-columns: minmax(0, 1fr); }
+  .city-hero:has(.waiting) h1 { overflow-wrap: break-word; hyphens: auto; }
+  .city:has(.waiting) .after a { overflow-wrap: anywhere; }
   .qibla-line { margin-top: 16px; font-size: 14px; }
   .pitch { display: none; }
   .today-head { display: flex; align-items: center; gap: 16px; width: 100%; height: auto; }
@@ -662,6 +689,7 @@ main[data-digits="bengali"] .steps > li::before { content: counter(step, bengali
   .today-head .ring-count { font-size: 30px; }
   .whence summary { padding-block: 14px 8px; }
   .app-row { grid-template-columns: 1fr; gap: 24px; padding-block: 36px 40px; }
+  .city:has(.waiting) .app-row { grid-template-columns: minmax(0, 1fr); }
   .app { padding: 24px 22px 22px; }
   .app h2 { font-size: 24px; }
   .points { grid-template-columns: 1fr; gap: 8px; }
@@ -823,6 +851,9 @@ html[dir="rtl"] .index-checks a { direction: rtl; }
   .city-hero { display: block; padding: 0; }
   .city-copy h1 { font-size: 26px; }
   .city-meta { font-size: 13px; margin-top: 4px; }
+  /* A waiting city's sheet says what its card says, without the app's part. */
+  .waiting { border: 0; border-radius: 0; padding: 12px 0 0; margin: 0; }
+  .waiting .today-foot { display: none; }
   .months { margin-top: 0; }
   .month { break-before: page; border: 0; padding: 12px 0 0; }
   .month:first-of-type { break-before: auto; }

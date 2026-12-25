@@ -182,7 +182,20 @@
     "checks_source_body": "The engine ships no table: it reproduces each authority’s published method and is checked against the tables. The proof stamps, one per timetable, and the engine’s design are in the public repository.",
     "checks_source_stamps": "The proof stamps",
     "checks_source_design": "The engine’s design",
-    "checks_index_line": "Every city here has a timetable Taqwa has rebuilt and checked over every day shown."
+    "checks_index_line": "Every city here has a timetable Taqwa has rebuilt and checked over every day shown.",
+    "waiting_heading": "No times on this page for {month}",
+    "waiting_body": "Taqwa has not finished checking this month against the published timetables, and this page shows only months checked in full. Times return once every day of the current month is checked.",
+    "waiting_until": "Until then, follow your mosque’s timetable.",
+    "waiting_app": "The Taqwa app also has times for days not checked yet, by default under the label “{label}”.",
+    "waiting_app_cautious": "Mosques here follow different timetables, so for each prayer the app waits for the latest of them, as Taqwa calculates them.",
+    "waiting_partly": "The days up to {date} are checked, but this page shows only whole months.",
+    "waiting_not_out": "On {date}, {authority}’s timetable for {period} was not yet on its website.",
+    "waiting_source": "The timetable followed here:",
+    "waiting_app_body": "Taqwa calls you to every prayer in {city}, works offline, and never shows an ad.",
+    "waiting_description": "{city}, {country}: no prayer times on this page for now. This page shows a month only once every day of it is checked against the published timetables.",
+    "waiting_index": "Cities without times this month",
+    "waiting_index_note": "Their pages show times again once every day of the current month is checked.",
+    "checks_waiting_body": "One exception: a city that has already had its page keeps its address, whatever the app’s label there, when the checks do not cover the whole of this month. The page then says so and shows no times, until every day of the current month is checked."
   },
   "stores": {
     "beta": "Join the Android beta",

@@ -183,7 +183,20 @@
     "checks_source_body": "Enjin ini tidak menyertakan sebarang jadual: ia menghasilkan semula kaedah terbitan setiap pihak berkuasa dan disemak dengan jadual-jadual itu. Cap bukti, satu bagi setiap jadual, dan reka bentuk enjin terdapat dalam repositori awam.",
     "checks_source_stamps": "Cap bukti",
     "checks_source_design": "Reka bentuk enjin",
-    "checks_index_line": "Setiap bandar di sini mempunyai jadual yang telah dihasilkan semula dan disemak oleh Taqwa bagi setiap hari yang dipaparkan."
+    "checks_index_line": "Setiap bandar di sini mempunyai jadual yang telah dihasilkan semula dan disemak oleh Taqwa bagi setiap hari yang dipaparkan.",
+    "waiting_heading": "Tiada waktu solat di halaman ini untuk {month}",
+    "waiting_body": "Taqwa belum selesai menyemak bulan ini dengan jadual yang diterbitkan, dan halaman ini hanya memaparkan bulan yang telah disemak sepenuhnya. Waktu solat dipaparkan semula setelah setiap hari dalam bulan semasa disemak.",
+    "waiting_until": "Sehingga itu, ikutlah jadual masjid anda.",
+    "waiting_app": "Aplikasi Taqwa juga mempunyai waktu solat bagi hari yang belum disemak, secara lalai dengan label “{label}”.",
+    "waiting_app_cautious": "Masjid di sini mengikut jadual yang berbeza, jadi bagi setiap solat aplikasi menunggu jadual yang paling lewat, menurut pengiraan Taqwa.",
+    "waiting_partly": "Hari-hari sehingga {date} telah disemak, tetapi halaman ini hanya memaparkan bulan yang penuh.",
+    "waiting_not_out": "Pada {date}, jadual {period} daripada {authority} belum ada di laman webnya.",
+    "waiting_source": "Jadual yang diikuti di sini:",
+    "waiting_app_body": "Taqwa memanggil anda untuk setiap solat di {city}, berfungsi di luar talian, dan tidak pernah memaparkan iklan.",
+    "waiting_description": "{city}, {country}: tiada waktu solat di halaman ini buat masa ini. Halaman ini memaparkan sesuatu bulan hanya setelah setiap harinya disemak dengan jadual yang diterbitkan.",
+    "waiting_index": "Bandar tanpa waktu solat bulan ini",
+    "waiting_index_note": "Halaman bandar-bandar ini memaparkan semula waktu solat setelah setiap hari dalam bulan semasa disemak.",
+    "checks_waiting_body": "Satu pengecualian: bandar yang pernah mempunyai halaman mengekalkan alamatnya, walau apa pun label aplikasi di sana, apabila semakan tidak meliputi seluruh bulan ini. Halaman itu menyatakannya dan tidak memaparkan waktu solat, sehingga setiap hari dalam bulan semasa disemak."
   },
   "stores": {
     "beta": "Sertai beta Android",

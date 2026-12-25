@@ -1,5 +1,6 @@
 package world.taqwa.timetables
 
+import kotlinx.datetime.LocalDate
 import java.io.File
 
 /** The ten languages the site and the app are written in, in the app's order ([world.taqwa.app.i18n.UiLanguage]). */
@@ -33,6 +34,11 @@ data class City(
      * language's index and checks page call it when it has no page there (the owner's decision of 25 November 2026).
      */
     private val labels: Map<String, String> = names,
+    /**
+     * A day the city's page stood, from the list (ruling R341), or null where it has had none yet: with a day here the
+     * city keeps its page's address when its checked days end ([Document]'s `waiting`).
+     */
+    val stood: LocalDate? = null,
 ) {
     fun name(language: String): String = names.getValue(language)
 
@@ -46,13 +52,14 @@ class CatalogError(problems: List<String>) :
 /**
  * Reads `site/cities.tsv`, one city per line, tab-separated:
  *
- *     slug  id  languages  featured  names
+ *     slug  id  languages  featured  names  stood
  *
  * `languages` and `featured` are space-separated language codes; `names` is `lang=Name` pairs
  * separated by `;`. Where the app names the city (English in `cities.csv`, eight languages in their
  * `city-names-<lang>.csv`), a pair only corrects a name the app's data has wrong; in Malay, which has
  * no city file in the app, the pairs are the only source of every city's name, and `CityLabelsTest`
- * fails a city without its Persian, Malay or Hindi name. Lines starting with `#` are comments.
+ * fails a city without its Persian, Malay or Hindi name. `stood` is a day the city's page stood, or
+ * `-` for a row that has had none yet (ruling R341). Lines starting with `#` are comments.
  *
  * There is no Asr or method column: a page shows what the app shows a user there who has changed
  * nothing, and the app's engine decides both from the place.
@@ -81,7 +88,7 @@ object Catalog {
             val line = raw.trimEnd()
             if (line.isBlank() || line.trimStart().startsWith("#")) return@forEachIndexed
             val where = "line ${index + 1}"
-            val cells = line.split('\t').map { it.trim() } + List(5) { "" }
+            val cells = line.split('\t').map { it.trim() } + List(6) { "" }
             val (slug, idText, languagesText, featuredText, namesText) = cells
 
             if (!SLUG.matches(slug)) problems += "$where: slug '$slug' must be lowercase letters, digits and hyphens"
@@ -103,6 +110,12 @@ object Catalog {
 
             val overrides = namesText.split(';').filter { it.contains('=') }.associate {
                 it.substringBefore('=').trim() to it.substringAfter('=').trim()
+            }
+            // A day the city's page stood, or nothing yet: the run says when a row that has its page lacks one.
+            val stoodText = cells[5]
+            val stood = if (stoodText.isEmpty() || stoodText == "-") null else LocalDate.Formats.ISO.parseOrNull(stoodText)
+            if (stood == null && stoodText.isNotEmpty() && stoodText != "-") {
+                problems += "$where: stood '$stoodText' is not a date (YYYY-MM-DD) or -"
             }
             // The name in every site language, by one rule: the list's override, else the app's (English from
             // cities.csv). A page language must have one; any other may lack it, and then another index names the
@@ -136,6 +149,7 @@ object Catalog {
                 names = names,
                 admin1 = row.getValue("region").ifEmpty { null },
                 labels = labels,
+                stood = stood,
             )
         }
         if (problems.isNotEmpty()) throw CatalogError(problems)

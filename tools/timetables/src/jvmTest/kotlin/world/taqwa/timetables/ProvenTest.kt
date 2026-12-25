@@ -12,6 +12,7 @@ import world.taqwa.timetables.units.ReachRows
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -558,6 +559,166 @@ class ProvenTest {
         )
         assertEquals(6, b.daysIn(LocalDate(2026, 11, 1), LocalDate(2026, 11, 22)))
         assertEquals(0, Checked.NONE.daysIn(LocalDate(2026, 11, 1), LocalDate(2026, 11, 22)))
+    }
+
+    // ── Ruling R341: why the month is not whole, for a city that keeps its page's address ──
+
+    /** The gap of a city held by clause 4 alone, its timetables by id. */
+    private fun gap(v: Verdict): Gap {
+        assertIs<Verdict.Held>(v)
+        return assertNotNull(v.gap, v.reason)
+    }
+
+    private fun Gap.ids() = timetables.map { it.timetable }
+
+    @Test fun aHoleInTheCurrentMonthSaysWhoLeavesItAndTheLastDayChecked() {
+        val holed = londonChecked("2026-01-01..2026-10-25", "2027-01-01..2027-12-31")
+        val gap = gap(verdict(london, oct1, with = mapOf(holed.entry to holed)))
+        assertEquals(listOf("gb.london.lupt"), gap.ids())
+        assertEquals(LocalDate(2026, 10, 26), gap.first)
+        assertEquals(LocalDate(2026, 10, 25), gap.last)
+        assertEquals(LocalDate(2026, 10, 25), gap.through)
+        // The days its table is checked on here go with it.
+        assertEquals(holed.unitChecked("gb.london.lupt").runs, gap.timetables.single().checked.runs)
+    }
+
+    @Test fun aCautiousHoleNamesEveryMemberThatLacksTheDay() {
+        val toOctober = listOf("2026-01-01..2026-10-31")
+        val holed = torontoMembers(
+            "ca.ift" to mapOf(mosque to toOctober),
+            "ca.iit" to mapOf(mosque to year),
+            "ca.mac" to mapOf(mosque to toOctober),
+        )
+        val gap = gap(verdict(toronto, nov1, with = mapOf(holed.entry to holed)))
+        assertEquals(listOf("ca.ift", "ca.mac"), gap.ids())
+        assertEquals(nov1, gap.first)
+        assertEquals(oct31, gap.last)
+        assertEquals(oct31, gap.through)
+        assertEquals(Checked.parse(toOctober).runs, gap.timetables.first().checked.runs)
+    }
+
+    @Test fun aDayEveryMemberIsExcusedOnNamesTheEntry() {
+        val all = torontoMembers(
+            "ca.ift" to mapOf(mosque to yearWithoutNov1to6),
+            "ca.iit" to mapOf(mosque to yearWithoutNov1to6),
+            "ca.mac" to mapOf(mosque to yearWithoutNov1to6),
+            excused = listOf("ca.ift", "ca.iit", "ca.mac").associateWith { mapOf(mosque to nov1to6) },
+        )
+        val gap = gap(verdict(toronto, nov1, with = mapOf(all.entry to all)))
+        assertEquals(listOf("ca.toronto"), gap.ids())
+        assertEquals(nov1, gap.first)
+        assertEquals(oct31, gap.last)
+        // From the 7th the month is checked, so no "through 31 October" beside it.
+        assertNull(gap.through)
+    }
+
+    @Test fun aMonthCheckedFromItsFourthDayHasALastDayButNoThrough() {
+        // Jordan's table lists the new year from the day it is read: the first three days may never be checked.
+        val holed = londonChecked("2026-01-01..2026-09-30", "2026-10-04..2026-12-31")
+        val gap = gap(verdict(london, oct1, with = mapOf(holed.entry to holed)))
+        assertEquals(oct1, gap.first)
+        assertEquals(sep30, gap.last)
+        assertNull(gap.through)
+    }
+
+    @Test fun aMonthCheckedToItsTenthDayGivesTheTenth() {
+        // Egypt's March 2027: read to the 10th, the rest by hand later.
+        val part = londonChecked("2026-01-01..2026-10-10")
+        val gap = gap(verdict(london, oct1, with = mapOf(part.entry to part)))
+        assertEquals(LocalDate(2026, 10, 11), gap.first)
+        assertEquals(LocalDate(2026, 10, 10), gap.last)
+        assertEquals(LocalDate(2026, 10, 10), gap.through)
+    }
+
+    @Test fun aDayCheckedFarAheadLeavesTheLastDayStanding() {
+        // Oman's stamp holds single days of 2029 and months of 2031: the year before them ends all the same.
+        val samples = londonChecked("2026-01-01..2026-09-30", "2026-11-05", "2029-01-15", "2031-03-01..2031-03-31")
+        val gap = gap(verdict(london, oct1, with = mapOf(samples.entry to samples)))
+        assertEquals(sep30, gap.last)
+        assertEquals(sep30, gap.through)
+    }
+
+    @Test fun rowsThatBeginInsideTheMonthAreAGapWithNoDayBeforeIt() {
+        val late = londonChecked("2026-10-10..2026-12-31")
+        val unit = gap(verdict(london, oct1, with = mapOf(late.entry to late)))
+        assertEquals(oct1, unit.first)
+        assertNull(unit.last)
+        assertNull(unit.through)
+        // A mosque's table that joins a cautious place in the middle of the month: the others' years stand behind it.
+        val joined = torontoMembers(
+            "ca.ift" to mapOf(mosque to year),
+            "ca.iit" to mapOf(mosque to listOf("2026-10-05..2026-12-31")),
+            "ca.mac" to mapOf(mosque to year),
+        )
+        val member = gap(verdict(toronto, oct1, with = mapOf(joined.entry to joined)))
+        assertEquals(listOf("ca.iit"), member.ids())
+        assertEquals(oct1, member.first)
+        assertNull(member.last)
+        assertNull(member.through)
+    }
+
+    @Test fun aMemberWithNoTableAtThePlaceIsAGapFromTheMonthsFirstDay() {
+        val without = torontoMembers("ca.ift" to mapOf(mosque to year), "ca.iit" to mapOf(trondheim to year), "ca.mac" to mapOf(mosque to year))
+        val held = verdict(toronto, oct1, with = mapOf(without.entry to without))
+        assertEquals("ca.iit (a member of ca.toronto): no checked table at this place", (held as Verdict.Held).reason)
+        val gap = gap(held)
+        assertEquals(listOf("ca.iit"), gap.ids())
+        assertEquals(oct1, gap.first)
+        assertNull(gap.last)
+        assertNull(gap.through)
+        assertEquals(emptyList(), gap.timetables.single().checked.runs)
+    }
+
+    @Test fun everyOtherReasonHasNoGap() {
+        val committed = "gb.london.lupt"
+        val red = stamp(committed) { it["broken"] = 1L }
+        val demoted = stamp(committed) { it["demoted"] = listOf(mapOf("since" to "2027-01-12", "reason" to "r")) }
+        val redUnit = stamp(committed) { it["units"] = Json.parse("""{"gb.london.lupt": {"broken": 2, "events": {}}}""") }
+        val elsewhere = stamp(committed) { it["units"] = Json.parse("""{"gb.elsewhere": {"broken": 0, "events": {}}}""") }
+        val held = listOf(
+            verdict(city("tripoli-libya", "LY", 32.88743, 13.18733, "Africa/Tripoli")), // its class
+            verdict(city("birmingham-uk", "GB", 52.48142, -1.89983, "Europe/London", "England")), // not measured
+            verdict(london, with = emptyMap()), // no stamp
+        ) + listOf(red, demoted, redUnit, elsewhere).map { verdict(london, with = mapOf(it.entry to it)) }
+        for (v in held) {
+            assertIs<Verdict.Held>(v)
+            assertNull(v.gap, v.reason)
+        }
+        val kazan = city("kazan-russia", "RU", 55.78874, 49.12214, "Europe/Moscow", "Tatarstan Republic")
+        val unruled = Proven.verdict(timetable.source(kazan, sep1).effective, place(kazan), stamps, months(sep1), emptyMap())
+        assertIs<Verdict.Held>(unruled)
+        assertNull(unruled.gap, unruled.reason)
+    }
+
+    @Suppress("UNCHECKED_CAST")
+    @Test fun aMemberWhoseOwnUnitIsRedIsNoGap() {
+        // Diyanet stands at Paris through its own entry's unit alone. Red there, it reads as no table at the place, but a
+        // table that broke a promise is no check still to be finished: the city has no page, as before.
+        val paris = city("paris-france", "FR", 48.85341, 2.3488, "Europe/Paris", "Île-de-France")
+        val red = stamp("tr.diyanet.europe") { root ->
+            root["units"] = (root["units"] as Map<String, Any?>).mapValues { (_, unit) -> LinkedHashMap(unit as Map<String, Any?>).also { it["broken"] = 1L } }
+        }
+        val held = verdict(paris, with = stamps + (red.entry to red))
+        assertIs<Verdict.Held>(held)
+        assertEquals("tr.diyanet.europe (a member of fr.cautious): no checked table at this place", held.reason)
+        assertNull(held.gap)
+        // Nor where another member, named before it, has no table there at all.
+        val without = stamp("fr.cautious") { root -> root["members"] = (root["members"] as Map<String, Any?>) - "fr.twelve" }
+        val both = verdict(paris, with = stamps + (red.entry to red) + (without.entry to without))
+        assertIs<Verdict.Held>(both)
+        assertEquals("fr.twelve (a member of fr.cautious): no checked table at this place", both.reason)
+        assertNull(both.gap)
+        // With Diyanet's own units green, that member's missing table is a gap (whatever days the others are checked on).
+        assertEquals("fr.twelve", gap(verdict(paris, with = stamps + (without.entry to without))).ids().first())
+    }
+
+    @Test fun theLastCheckedDayBeforeADateIsReadFromTheRuns() {
+        val runs = Checked.parse(listOf("2026-02-14..2026-02-18", "2026-02-25..2026-03-10"))
+        assertEquals(LocalDate(2026, 2, 16), runs.lastBefore(LocalDate(2026, 2, 17)))
+        assertEquals(LocalDate(2026, 2, 18), runs.lastBefore(LocalDate(2026, 2, 19)))
+        assertEquals(LocalDate(2026, 2, 18), runs.lastBefore(LocalDate(2026, 2, 25)))
+        assertEquals(LocalDate(2026, 3, 10), runs.lastBefore(LocalDate(2027, 1, 1)))
+        assertNull(runs.lastBefore(LocalDate(2026, 2, 14)))
     }
 
     // ── The figures ──

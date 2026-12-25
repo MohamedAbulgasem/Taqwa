@@ -137,6 +137,9 @@ tasks.withType<Test>().configureEach {
     // CityLabelsTest reads the site's own list of cities.
     inputs.file(repoRoot.resolve("site/cities.tsv")).withPathSensitivity(PathSensitivity.RELATIVE)
         .withPropertyName("siteCities")
+    // NotOutTest reads the site's list of timetables not out yet.
+    inputs.files(repoRoot.resolve("site/not-out.tsv")).withPathSensitivity(PathSensitivity.RELATIVE)
+        .withPropertyName("siteNotOut")
     // NeverEarlyGateTest reads the gate rows and every official table they name.
     inputs.files(fileTree(repoRoot.resolve("tools/timetables/official/gate")) { include("*.tsv") })
         .withPathSensitivity(PathSensitivity.RELATIVE).withPropertyName("gateRows")
@@ -202,6 +205,8 @@ tasks.register<JavaExec>("generate") {
     inputs.files(
         fileTree(checkoutOfficial) { include("stamps/*.json", "gate/*.tsv", "survey/**/*.tsv") },
     ).withPathSensitivity(PathSensitivity.RELATIVE).withPropertyName("proof")
+    // What an authority's website did not have yet, kept by hand (ruling R341): absent, it says nothing.
+    inputs.files(repoRoot.resolve("site/not-out.tsv")).withPathSensitivity(PathSensitivity.RELATIVE).withPropertyName("notOut")
     val out = providers.gradleProperty("out").orElse("_data/timetables.json")
     val now = providers.gradleProperty("now").orElse("")
     val cities = providers.gradleProperty("cities").orElse("site/cities.tsv")
