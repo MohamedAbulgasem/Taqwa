@@ -1,12 +1,16 @@
 package world.taqwa.app.prayer.engine.registry
 
+import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.plus
+import world.taqwa.app.prayer.engine.astro.SunModel
 import world.taqwa.app.prayer.engine.day.DayComputer
 import world.taqwa.app.prayer.engine.day.PrayerDay
 import world.taqwa.app.prayer.engine.method.AsrSchool
 import world.taqwa.app.prayer.engine.method.FixedPointMode
 import world.taqwa.app.prayer.engine.method.GeoPoint
+import world.taqwa.app.prayer.engine.method.on
 import world.taqwa.app.prayer.engine.registry.authorities.Europe
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -47,6 +51,42 @@ class LondonUnifiedTest {
             }
             val west = day(hounslow, date)
             assertTrue(west.sunrise <= atTable.sunrise && west.endOfEating <= atTable.endOfEating, "$date")
+        }
+    }
+
+    @Test
+    fun `ruling R335 leaves every day of 2026 as the 2026 method gives it at the point and across the m25`() {
+        val places = listOf(resolve(point.lat, point.lon), resolve(51.57515, 0.18582), resolve(51.46839, -0.36092))
+        val first = LocalDate(2026, 1, 1)
+        for (r in places) {
+            val method = r.method!!
+            val without = method.copy(since = null)
+            for (i in 0 until 365) {
+                val date = first.plus(DatePeriod(days = i))
+                val ramadan = Registry.ramadanCalendarFor(r.entry)
+                assertEquals(
+                    DayComputer.compute(without, r.point, date, zone, AsrSchool.HANAFI, ramadan),
+                    DayComputer.compute(method, r.point, date, zone, AsrSchool.HANAFI, ramadan),
+                    "${r.point} $date",
+                )
+            }
+        }
+    }
+
+    @Test
+    fun `from 1 january 2027 the m25 follows LUPT's 2027 table on the sun read at its transit`() {
+        val table = resolve(point.lat, point.lon)
+        val method = table.method!!
+        assertEquals(SunModel.EXACT, method.on(LocalDate(2026, 12, 31)).sunModel)
+        val from = method.on(LocalDate(2027, 1, 1))
+        assertEquals(SunModel.CLASSIC_NOON, from.sunModel)
+        assertNull(from.since)
+        for (date in listOf(LocalDate(2027, 1, 1), LocalDate(2027, 2, 8), LocalDate(2027, 6, 21), LocalDate(2027, 12, 31))) {
+            assertEquals(
+                DayComputer.compute(method.on(date), table.point, date, zone, AsrSchool.HANAFI, Registry.ramadanCalendarFor(table.entry)),
+                day(table, date),
+                "$date",
+            )
         }
     }
 

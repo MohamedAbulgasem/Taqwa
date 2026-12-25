@@ -235,6 +235,14 @@ data class PrintedLater(val from: LocalDate, val to: LocalDate, val starts: Even
  * horizon keeps its own, is its change on 1 January 2027 ([world.taqwa.app.prayer.engine.registry.authorities.Maghreb]).
  * A margin found for one side of the date is no margin for the other: each side is fitted on its own days (the gate's
  * fitter fits a method with a change side by side) and proved on its own tables.
+ *
+ * A change may also carry how the authority's new tables are computed (ruling R335, London Unified from 1 January 2027):
+ * a [sunModel], an [asrModel], a day-of-year Fajr and Isha curve ([fajrAngleByDayOfYear], [ishaAngleByDayOfYear]) and an
+ * [endOfEating], each in place of the method's own from [from] on where it is set, the method's own where it is null.
+ * Each is a field the method has and reads on the day alone, never on another date, so the day computed from the method
+ * as it stands reads no other year's (a curve by [curveSlot], the sun and the shadow on the day itself). The day's own
+ * solar date is found on the method's own [TimetableMethod.sunModel] ([TimetableMethod.onDay]), the same before and
+ * after the change.
  */
 data class Since(
     val from: LocalDate,
@@ -242,6 +250,11 @@ data class Since(
     val margins: EventOffsets,
     val endOfEatingMarginSeconds: Int,
     val twilightDipDeg: Double,
+    val sunModel: SunModel? = null,
+    val asrModel: AsrModel? = null,
+    val fajrAngleByDayOfYear: DoubleArray? = null,
+    val ishaAngleByDayOfYear: DoubleArray? = null,
+    val endOfEating: EndOfEating? = null,
 ) {
     /**
      * The date, in [zone], of the solar day that the civil [date] in [civil] carries at [point]: the date there of that
@@ -290,7 +303,13 @@ fun TimetableMethod.on(date: LocalDate): TimetableMethod {
     } else {
         copy(
             margins = change.margins, endOfEatingMarginSeconds = change.endOfEatingMarginSeconds,
-            twilightDipDeg = change.twilightDipDeg, since = null,
+            twilightDipDeg = change.twilightDipDeg,
+            sunModel = change.sunModel ?: sunModel,
+            asrModel = change.asrModel ?: asrModel,
+            fajrAngleByDayOfYear = change.fajrAngleByDayOfYear ?: fajrAngleByDayOfYear,
+            ishaAngleByDayOfYear = change.ishaAngleByDayOfYear ?: ishaAngleByDayOfYear,
+            endOfEating = change.endOfEating ?: endOfEating,
+            since = null,
         )
     }
 }
@@ -415,7 +434,8 @@ sealed interface HighLatRule {
  *   never before it ([PrintedLater]; JAKIM's SBH09 on 28 to 31 March 2026). Only for a method whose starts are all
  *   the margins' own: no clock rule, no day held around its Dhuhr, no DUM RT summer rule and no fixed table year.
  * - [since]: the authority's own change of method on a date ([Since], ruling R330: INM from 1 January 2027): from that
- *   date of the authority's own zone the change's margins, end-of-eating margin and twilight dip, before it the
+ *   date of the authority's own zone the change's margins, end-of-eating margin and twilight dip, and the sun model, Asr
+ *   model, curves and end of eating it carries (ruling R335: London Unified from 1 January 2027), before it the
  *   method's own, each day by the date of its own solar day there ([onDay]). A day takes the method as it stands on its
  *   own date and reads every other date it needs with that same method (`DayComputer`'s `Place`), so a change is
  *   refused where the method's own rules read another date: a day rule, a fixed table year or a phase year (another
@@ -492,6 +512,12 @@ data class TimetableMethod(
         }
         require(fajrAngleByDayOfYear == null || fajrAngleByDayOfYear.size == DAYS_IN_CURVE) {
             "$id: fajrAngleByDayOfYear needs $DAYS_IN_CURVE values"
+        }
+        require(since?.fajrAngleByDayOfYear == null || since.fajrAngleByDayOfYear.size == DAYS_IN_CURVE) {
+            "$id: the change's fajrAngleByDayOfYear needs $DAYS_IN_CURVE values"
+        }
+        require(since?.ishaAngleByDayOfYear == null || (since.ishaAngleByDayOfYear.size == DAYS_IN_CURVE && isha is IshaRule.Angle)) {
+            "$id: the change's ishaAngleByDayOfYear needs $DAYS_IN_CURVE values and replaces an IshaRule.Angle"
         }
         require(ishaAngleByDayOfYear == null || ishaAngleByDayOfYear.size == DAYS_IN_CURVE) {
             "$id: ishaAngleByDayOfYear needs $DAYS_IN_CURVE values"

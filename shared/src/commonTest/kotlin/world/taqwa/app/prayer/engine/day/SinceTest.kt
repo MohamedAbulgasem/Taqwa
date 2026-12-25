@@ -6,9 +6,11 @@ import kotlinx.datetime.TimeZone
 import kotlinx.datetime.minus
 import kotlinx.datetime.plus
 import kotlinx.datetime.toLocalDateTime
+import world.taqwa.app.prayer.engine.astro.AsrModel
 import world.taqwa.app.prayer.engine.astro.SunModel
 import world.taqwa.app.prayer.engine.method.AsrSchool
 import world.taqwa.app.prayer.engine.method.DayRule
+import world.taqwa.app.prayer.engine.method.EndOfEating
 import world.taqwa.app.prayer.engine.method.GeoPoint
 import world.taqwa.app.prayer.engine.method.HighLatRule
 import world.taqwa.app.prayer.engine.method.IshaRule
@@ -21,9 +23,11 @@ import world.taqwa.app.prayer.engine.registry.Registry
 import world.taqwa.app.prayer.engine.registry.SAFE_END
 import world.taqwa.app.prayer.engine.registry.Units
 import world.taqwa.app.prayer.engine.registry.atEdge
+import world.taqwa.app.prayer.engine.registry.authorities.Europe
 import world.taqwa.app.prayer.engine.registry.authorities.IrnArctic
 import world.taqwa.app.prayer.engine.registry.authorities.Maghreb
 import world.taqwa.app.prayer.engine.registry.authorities.SouthAfrica
+import world.taqwa.app.prayer.engine.registry.data.LondonUnifiedCurve
 import world.taqwa.app.prayer.engine.registry.margins
 import world.taqwa.app.prayer.engine.registry.widened
 import kotlin.math.abs
@@ -39,8 +43,9 @@ import kotlin.test.assertTrue
  * exactly; from it, the change's margins, end-of-eating margin and twilight dip, every other field the method's. A day
  * is on one side or the other by its own solar day, the date of its transit in the zone the authority dates its tables
  * in (the review of 27 Nov 2026), whatever zone labels it: under that zone, and any within about twelve hours of the
- * place's solar time, the change begins at the place's own midnight. The figures here are invented: the rule, not a
- * table.
+ * place's solar time, the change begins at the place's own midnight. A change may also carry its own sun model, Asr
+ * model, curves and end of eating (ruling R335), each the method's own where it carries none. The figures here are
+ * invented: the rule, not a table.
  */
 class SinceTest {
     private val noRamadan = RamadanCalendar { false }
@@ -184,7 +189,7 @@ class SinceTest {
      * the only methods carrying a change today.
      */
     @Test
-    fun `a change is refused on a method whose own rules read another date and neither inm's method nor the MJC's is`() {
+    fun `a change is refused on a method whose own rules read another date and none of inm's or the MJC's or London Unified's is`() {
         val reading: List<Pair<String, (TimetableMethod) -> TimetableMethod>> = listOf(
             "MUIS's neighbours" to { it.copy(dayRule = DayRule.NEIGHBOURS_MUIS) },
             "Umm al-Qura's lag dates" to { it.copy(dayRule = DayRule.LAG_DATES_UQ) },
@@ -217,13 +222,70 @@ class SinceTest {
         assertEquals(mjc.endOfEatingMarginSeconds, change.endOfEatingMarginSeconds)
         assertEquals(mjc.twilightDipDeg, change.twilightDipDeg)
         assertTrue(change.margins.asr > mjc.margins.asr, "the change moves za.mjc's Asr later, never earlier")
+        // London Unified's change (ruling R335): on 1 January 2027 in London's own zone, LUPT's 2027 construction, the sun
+        // read at its transit, the shadow at 12:00 UTC and the 2027 curves; at the M25's unit, beyond it and at its edge.
+        val london = Europe.londonMethod
+        val luptChange = london.since!!
+        assertEquals(LocalDate(2027, 1, 1), luptChange.from)
+        assertEquals(TimeZone.of("Europe/London"), luptChange.zone)
+        assertEquals(SunModel.CLASSIC_NOON, luptChange.sunModel)
+        assertEquals(AsrModel.UTC12_ONE_SHOT, luptChange.asrModel)
+        assertTrue(luptChange.fajrAngleByDayOfYear === LondonUnifiedCurve.fajr2027, "the 2027 Fajr curve")
+        assertTrue(luptChange.ishaAngleByDayOfYear === LondonUnifiedCurve.isha2027, "the 2027 Isha curve")
+        assertTrue((luptChange.endOfEating as EndOfEating.DawnAngle).bySlot === LondonUnifiedCurve.endOfEating2027, "the 2027 end of eating")
+        assertEquals(SunModel.EXACT, london.sunModel, "2026 keeps the sun at each moment")
+        assertTrue(london.fajrAngleByDayOfYear === LondonUnifiedCurve.fajr, "2026 keeps its own Fajr curve")
+        val m25 = Units.of("gb.london.lupt")!!
+        val beyond = listOf(GeoPoint(51.75, -0.34), GeoPoint(52.4, -1.5)).map { m25.outside(it) }
+        for (method in m25.units.mapNotNull { it.method } + beyond) {
+            assertEquals(LocalDate(2027, 1, 1), method.since?.from, method.id)
+            assertEquals(SunModel.CLASSIC_NOON, method.since?.sunModel, method.id)
+        }
         // No other method in the registry carries a change today.
         for (entry in Registry.entries) {
             val units = Units.of(entry.id)?.units?.mapNotNull { it.method }.orEmpty()
             val all = listOfNotNull(entry.method) + entry.members.map { it.method } + units
             for (method in all.filter { it.since != null }) {
-                assertTrue(method.id.startsWith("tn.inm") || method.id == "za.mjc", "${entry.id}: ${method.id}")
+                assertTrue(
+                    method.id.startsWith("tn.inm") || method.id == "za.mjc" || method.id.startsWith("gb.london.lupt"),
+                    "${entry.id}: ${method.id}",
+                )
             }
+        }
+    }
+
+    @Test
+    fun `a change carries its own sun model and asr model and curves from its date and never before`() {
+        val fajrCurve = DoubleArray(366) { 16.0 + it / 366.0 }
+        val ishaCurve = DoubleArray(366) { 15.0 + it / 366.0 }
+        val eatingCurve = DoubleArray(366) { 16.5 + it / 366.0 }
+        val built = change.copy(
+            sunModel = SunModel.CLASSIC_NOON, asrModel = AsrModel.UTC12_ONE_SHOT,
+            fajrAngleByDayOfYear = fajrCurve, ishaAngleByDayOfYear = ishaCurve,
+            endOfEating = EndOfEating.DawnAngle(eatingCurve.max(), eatingCurve),
+        )
+        val method = own.copy(since = built)
+        val asItWouldBe = changed.copy(
+            sunModel = SunModel.CLASSIC_NOON, asrModel = AsrModel.UTC12_ONE_SHOT,
+            fajrAngleByDayOfYear = fajrCurve, ishaAngleByDayOfYear = ishaCurve, endOfEating = built.endOfEating!!,
+        )
+        assertEquals(own, method.on(from.moved(-1)))
+        assertEquals(asItWouldBe, method.on(from))
+        for (date in days(from.moved(-40), 40)) assertEquals(day(own, date), day(method, date), "$date")
+        for (date in days(from, 40)) assertEquals(day(asItWouldBe, date), day(method, date), "$date")
+        // Each is the method's own where the change carries none: the changes above carry none.
+        assertEquals(changed, changing.on(from))
+        // At the edge the change keeps what it carries, its margins widened as the method's own are.
+        val edge = method.atEdge("test.since.edge", method.margins.widened(60)).since!!
+        assertEquals(SunModel.CLASSIC_NOON, edge.sunModel)
+        assertEquals(AsrModel.UTC12_ONE_SHOT, edge.asrModel)
+        assertTrue(edge.fajrAngleByDayOfYear === fajrCurve && edge.ishaAngleByDayOfYear === ishaCurve)
+        assertEquals(built.margins.widened(60), edge.margins)
+        // A change's curve is a year's 366 slots, and an Isha curve replaces an angle's Isha.
+        assertFailsWith<IllegalArgumentException> { own.copy(since = change.copy(fajrAngleByDayOfYear = DoubleArray(365))) }
+        assertFailsWith<IllegalArgumentException> { own.copy(since = change.copy(ishaAngleByDayOfYear = DoubleArray(365))) }
+        assertFailsWith<IllegalArgumentException> {
+            own.copy(isha = IshaRule.AfterMaghrib(90), since = change.copy(ishaAngleByDayOfYear = ishaCurve))
         }
     }
 

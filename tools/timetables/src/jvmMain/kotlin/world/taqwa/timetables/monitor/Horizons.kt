@@ -74,7 +74,8 @@ object Horizons {
             "gb.london.lupt", 12, 1, "London Unified's next year",
             "fetch the East London Mosque's table for the coming year as London Prayer Times republishes it " +
                 "(free for all use, ruling R33), add gate rows for it in official/gate/gb-london-lupt.tsv " +
-                "(split test), re-run the gate; where its gaps changed, rederive LondonUnifiedCurve.",
+                "(split test), re-run the gate; where its gaps or the sun it is computed on changed, refit as ruling " +
+                "R335 did for 2027 (a dated change, LondonUnifiedCurve's curves derived again on its gaps and sun).",
         ),
         NextYearRule(
             "no.irn", 11, 1, "IRN's next-year calendars (Tromsø's rule, ruling R82)",

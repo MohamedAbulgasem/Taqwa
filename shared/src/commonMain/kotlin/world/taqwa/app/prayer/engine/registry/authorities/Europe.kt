@@ -1,6 +1,10 @@
 package world.taqwa.app.prayer.engine.registry.authorities
 
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
 import world.taqwa.app.domain.Prayer
+import world.taqwa.app.prayer.engine.astro.AsrModel
+import world.taqwa.app.prayer.engine.astro.SunModel
 import world.taqwa.app.prayer.engine.day.Cautious
 import world.taqwa.app.prayer.engine.method.Alongside
 import world.taqwa.app.prayer.engine.method.AsrSchool
@@ -9,6 +13,7 @@ import world.taqwa.app.prayer.engine.method.EventOffsets
 import world.taqwa.app.prayer.engine.method.GeoPoint
 import world.taqwa.app.prayer.engine.method.HighLatRule
 import world.taqwa.app.prayer.engine.method.IshaRule
+import world.taqwa.app.prayer.engine.method.Since
 import world.taqwa.app.prayer.engine.method.TimetableMethod
 import world.taqwa.app.prayer.engine.registry.ADHAN2_ASR_ALLOWANCE
 import world.taqwa.app.prayer.engine.registry.AuthorityUnit
@@ -60,6 +65,33 @@ object Europe {
     // United Kingdom.
 
     /**
+     * Ruling R335: from 1 January 2027, in London's own solar day (a dated change as R330's, [Since]), LUPT's 2027
+     * table. The weekly monitor's capture of 7 Dec 2026 holds the year, and against it the 2026 fit was early at Asr on
+     * most days, early at Fajr, Maghrib and Isha and late at sunrise and the end of eating on some. The table keeps 2026's
+     * gaps (but Isha's on four days); its sunrise and Maghrib each lie within one minute's rounding of the sun read once a
+     * day at its transit ([SunModel.CLASSIC_NOON]), as its Dhuhr does on either sun, and both Asr within one minute's
+     * width of the shadow read with the declination at 12:00 UTC ([AsrModel.UTC12_ONE_SHOT], at most a quarter of an
+     * hour from London's transit). On this engine's sun at each moment sunrise and Maghrib spread about a minute wider
+     * through the year, later than the table's in spring and earlier in late summer, as the declination moves between
+     * the transit and the moment. So from that date the method reads that sun, its curves the same gaps on it
+     * ([LondonUnifiedCurve.fajr2027], [LondonUnifiedCurve.isha2027], [LondonUnifiedCurve.endOfEating2027]), and margins
+     * fitted on the table's 2027 days outside Ramadan 1448's guarded days (7 February to 10 March 2027, held out, as the
+     * Ramadan guard counts held-out days alone: ruling R246). 2026 is the method's own, unchanged. Fajr's margin is the
+     * fitted one less two seconds, 3 s of safety in place of the Conventions' 5: at the fitted margin one day at the
+     * M25's far south-west, read across its reach (ruling R297), came a second past the 5 min [londonUnits] records for
+     * Fajr, and ruling R270 would have raised the unit's figure to 6, over the 4-min ceiling that waits for the owner.
+     * At the point, the edges and across the reach every event keeps the limit [londonUnits] records.
+     */
+    private val londonJanuary2027 = Since(
+        LocalDate(2027, 1, 1), TimeZone.of("Europe/London"),
+        margins(start = -24, sunrise = 23, fajr = -26, dhuhr = -24, asr = 96, isha = -25),
+        endOfEatingMarginSeconds = 24, twilightDipDeg = 0.0,
+        sunModel = SunModel.CLASSIC_NOON, asrModel = AsrModel.UTC12_ONE_SHOT,
+        fajrAngleByDayOfYear = LondonUnifiedCurve.fajr2027, ishaAngleByDayOfYear = LondonUnifiedCurve.isha2027,
+        endOfEating = EndOfEating.DawnAngle(LondonUnifiedCurve.endOfEating2027.max(), LondonUnifiedCurve.endOfEating2027),
+    )
+
+    /**
      * London Unified Prayer Timetable (inside the M25; 37 of 55 sampled London mosques, a clear
      * majority, spec §3.6 and §10.2): Fajr and Isha from Shaukat's model, whole-minute gaps before its
      * sunrise and after its Maghrib ([LondonUnifiedCurve]); sunrise = HMNAO − 3 "for safety", Zuhr =
@@ -67,7 +99,8 @@ object Europe {
      * begins the fast (no imsak), here its own earliest curve. Margins fitted on its 2026 table at its
      * point (Task 7g). Class B: at the point every time is within a minute of the table but Fajr, Isha
      * and the end of eating, which take a day's gap either side from 1 March for the leap years and so
-     * run 2 min on some days. Its school is not known, so the later Asr leads (spec §3.7).
+     * run 2 min on some days. Its school is not known, so the later Asr leads (spec §3.7). From 1 January 2027 it
+     * follows LUPT's 2027 table ([londonJanuary2027], ruling R335).
      */
     val londonMethod = TimetableMethod(
         id = "gb.london.lupt",
@@ -79,6 +112,7 @@ object Europe {
         endOfEatingMarginSeconds = 34,
         fajrAngleByDayOfYear = LondonUnifiedCurve.fajr,
         ishaAngleByDayOfYear = LondonUnifiedCurve.isha,
+        since = londonJanuary2027,
     )
 
     /** London Unified's table's point (the M25's one table, ruling R44). */

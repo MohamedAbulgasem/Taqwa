@@ -879,3 +879,39 @@ R155–R157 R130–R132.)
   at or after the MJC's printed Asr, and every January 2027 day's margin at or above the October to December line's ask
   on the larger of the two December reads' bounds each day: red at 0 s (from 15 January) and at +14 s (31 January),
   green at +20, with no printed time (R69).
+- **R335** (the Ramadan 1448 build's London lane, 14–15 Dec 2026, under the owner's never-early standard; the owner has
+  not ruled on it): from 1 January 2027 gb.london.lupt follows LUPT's 2027 table, a dated change as R330's
+  (`TimetableMethod.since`, in Europe/London's solar day), and a dated change may now carry its own sun model, Asr
+  model, Fajr and Isha curves and end of eating, each a field the method has and reads on the day alone. The weekly
+  monitor's capture of 7 Dec 2026 holds the year. Against it the 1.8.0 and 1.9.0 engine is early at Asr on 319 days
+  (Standard) and 307 (Hanafi), by a minute and on 10 and 12 of them by two, early at Fajr on 15 days, Maghrib on 22 and
+  Isha on 10, and ends sunrise on 65 days and the end of eating on 56 a minute after the table (13 and 14 of them among
+  Ramadan's guarded days). LUPT 2027 keeps 2026's gaps but Isha's on four days; its sunrise and Maghrib lie within one
+  minute's rounding of the sun read once a day at its transit (`SunModel.CLASSIC_NOON`), where on the sun at each moment
+  they spread about two minutes through the year (later than the table in spring, earlier in late summer, as the
+  declination moves between the transit and the moment), and both its Asr within one minute's width of the shadow read
+  with the declination at 12:00 UTC (`AsrModel.UTC12_ONE_SHOT`, at most a quarter of an hour from London's transit); its
+  Dhuhr is the same on either sun. So from that date the method reads that sun and that shadow, its curves are R28's and
+  R49's rule on that sun (`LondonUnifiedCurve`'s `fajr2027`, `isha2027` and `endOfEating2027`: 2026's gaps and 2027's on
+  the fit's days, every year from 2025 to 2040), and its margins are the Fitter's on 2027's days outside Ramadan 1448's
+  guarded days with the Conventions' 5 s (sunrise +23 s, Dhuhr −24, Asr +96, Maghrib −24, Isha −25, the end of eating
+  +24), Fajr's two seconds below the Fitter's (−26, not −24; below). 2026 keeps its own fit exactly. The split is
+  R330's: fit, LUPT 2027 but the guarded days (7 February to 10 March 2027) at the table's point; held out, the guarded
+  days at the point and at the ten points the 2026 rows read the M25's edges and corners at, as the Ramadan guard counts
+  held-out days alone (R246); the edges read the fit's file too, each a replay of the table the point reads (R214). The
+  table is the monitor's capture, pinned as it is and cut in two beside it
+  (`archive/code/manual/gb-london-lupt/r335_split.py`). Nothing in 2027 is early or ends late at the point, the edges,
+  the M25's sweep (R297) or the envelope's cities; at the point 2027's worst is 2 min (Fajr, Isha, the end of eating)
+  and 1 min for every other event, on the guarded days 1 min, and at the edges and across the sweep every event is
+  within its recorded limit. Fajr's margin: at the Fitter's −24 the sweep found one day at one point of the M25's far
+  south-west a second past Fajr's recorded 5 min (the user's own dawn there, as R44 has it, on a day a step of LUPT's
+  gaps leaves the point itself late by most of a minute). R270 would record 6 min as the unit's reach limit, over the
+  4-min ceiling that waits for the owner and until then holds a release and London's page. A second less margin still
+  leaves that day at 6; two seconds less, 3 s of safety in place of the Conventions' 5, keeps the sweep's worst at 5.
+  The owner may instead accept 6 (R270) and take −24. Five of the 2027 rows west of the table's point read a minute past
+  2026's rows at the same places, the user's own sun as R44 has it (Fajr 4 at Uxbridge, Heathrow, Kings Langley and
+  London Colney, Asr Hanafi 3 at Cobham), each within the unit's limits, so the 22 rows join `own-points-worst.tsv` as
+  `generateOwnPointWorst` measures them. The change has no end date: LUPT 2028's capture (the monitor's December run,
+  `Horizons`) is its check. `LondonUnifiedCurveTest` derives both years' curves again from the held tables; `SinceTest`
+  and `LondonUnifiedTest` hold the rule (every 2026 day the method's own, the change's fields from its date and never
+  before), with no printed time (R69).

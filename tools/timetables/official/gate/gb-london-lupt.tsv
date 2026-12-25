@@ -1,12 +1,20 @@
-# London Unified Prayer Timetable (LUPT): the East London Mosque's 2026 table as London Prayer Times
-# republishes it ("completely free for all use"), both Asr columns (elm2026_std: Standard, elm2026_han:
-# Hanafi). The Fajr printed is also when the fast begins (no imsak): F+E. The whole M25 follows the one
-# table computed at its point (ruling R44), so every row names the M25 unit.
+# London Unified Prayer Timetable (LUPT): the East London Mosque's table as London Prayer Times
+# republishes it ("completely free for all use"), both Asr columns (2026: elm2026_std Standard, elm2026_han
+# Hanafi; 2027: one file, As and Ah). The Fajr printed is also when the fast begins (no imsak): F+E. The whole
+# M25 follows the one table computed at its point (ruling R44), so every row names the M25 unit.
 # - Fit: the 2026 year files at the table's point (the curve's own source).
 # - Test: the October 2026 file (off-elm-oct.txt: the same table as republished for October, so not
-#   independent of the fit; no other year of LUPT is held, see proof.md), and the 2026 table at points
-#   across the M25 where the same printed times apply, its western and eastern edges and its corners,
-#   for the edges' lateness (rulings R44, R49).
+#   independent of the fit), and the 2026 table at points across the M25 where the same printed times
+#   apply, its western and eastern edges and its corners, for the edges' lateness (rulings R44, R49).
+# And 2027, the weekly monitor's capture of 7 Dec 2026 (archive/tables/monitor/gb-london-lupt/elm-2027.txt),
+# pinned as it is under archive/tables/pinned/gb-london-lupt/2026-12-07/ and read as the two files
+# archive/code/manual/gb-london-lupt/r335_split.py cuts from it there (ruling R335: from 1 January 2027 the method
+# follows this table, on the sun read at its transit). Split of 2027, as R330's of INM's: fit on its days outside
+# Ramadan 1448's guarded days (7 February to 10 March 2027) at the table's point (the 2027 margins, and the 2027
+# curves' gaps beside 2026's); held out, the guarded days, at the point and at the ten points the 2026 rows read
+# the M25's edges and corners at, as the Ramadan guard counts held-out days alone (ruling R246). The edges read both
+# files, each a replay of the table the point reads (ruling R214), and every 2027 row both Asr columns. The whole
+# capture is pinned beside them and is no row: its days are the two files'.
 path	entry	lat	lon	zone	columns	format	school	split	note
 archive/tables/moral-auth-world/ukfr/elm2026_std.txt	gb.london.lupt/gb.london.lupt			Europe/London	F+E S D As M I	daily	-	fit	LUPT 2026, Standard Asr
 archive/tables/moral-auth-world/ukfr/elm2026_han.txt	gb.london.lupt/gb.london.lupt			Europe/London	- - - Ah - -	daily	-	fit	LUPT 2026, Hanafi Asr
@@ -23,3 +31,25 @@ archive/tables/moral-auth-world/ukfr/elm2026_std.txt	gb.london.lupt/gb.london.lu
 archive/tables/moral-auth-world/ukfr/elm2026_std.txt	gb.london.lupt/gb.london.lupt	51.5230	0.2000	Europe/London	F+E S D As M I	daily	-	test	Rainham
 archive/tables/moral-auth-world/ukfr/elm2026_std.txt	gb.london.lupt/gb.london.lupt	51.5000	0.2850	Europe/London	F+E S D As M I	daily	-	test	the M25's eastern edge (Thurrock)
 archive/tables/moral-auth-world/ukfr/elm2026_std.txt	gb.london.lupt/gb.london.lupt	51.3000	0.1250	Europe/London	F+E S D As M I	daily	-	test	the south-east (Sevenoaks junction)
+archive/tables/pinned/gb-london-lupt/2026-12-07/elm-2027.fit-r335.txt	gb.london.lupt/gb.london.lupt			Europe/London	F+E S D As M I Ah	daily	-	fit	LUPT 2027 but Ramadan 1448's guarded days, the monitor capture of 7 Dec 2026 (ruling R335's fit)
+archive/tables/pinned/gb-london-lupt/2026-12-07/elm-2027.ramadan-r335.txt	gb.london.lupt/gb.london.lupt			Europe/London	F+E S D As M I Ah	daily	-	test	LUPT 2027, Ramadan 1448's guarded days (7 Feb to 10 Mar 2027), held out of ruling R335's fit
+archive/tables/pinned/gb-london-lupt/2026-12-07/elm-2027.fit-r335.txt	gb.london.lupt/gb.london.lupt	51.5462	-0.4786	Europe/London	F+E S D As M I Ah	daily	-	test	Uxbridge: LUPT 2027 but Ramadan 1448's guarded days
+archive/tables/pinned/gb-london-lupt/2026-12-07/elm-2027.ramadan-r335.txt	gb.london.lupt/gb.london.lupt	51.5462	-0.4786	Europe/London	F+E S D As M I Ah	daily	-	test	Uxbridge: LUPT 2027, Ramadan 1448's guarded days, held out
+archive/tables/pinned/gb-london-lupt/2026-12-07/elm-2027.fit-r335.txt	gb.london.lupt/gb.london.lupt	51.4700	-0.4543	Europe/London	F+E S D As M I Ah	daily	-	test	Heathrow: LUPT 2027 but Ramadan 1448's guarded days
+archive/tables/pinned/gb-london-lupt/2026-12-07/elm-2027.ramadan-r335.txt	gb.london.lupt/gb.london.lupt	51.4700	-0.4543	Europe/London	F+E S D As M I Ah	daily	-	test	Heathrow: LUPT 2027, Ramadan 1448's guarded days, held out
+archive/tables/pinned/gb-london-lupt/2026-12-07/elm-2027.fit-r335.txt	gb.london.lupt/gb.london.lupt	51.4000	-0.5300	Europe/London	F+E S D As M I Ah	daily	-	test	the M25's western edge (Thorpe): LUPT 2027 but Ramadan 1448's guarded days
+archive/tables/pinned/gb-london-lupt/2026-12-07/elm-2027.ramadan-r335.txt	gb.london.lupt/gb.london.lupt	51.4000	-0.5300	Europe/London	F+E S D As M I Ah	daily	-	test	the M25's western edge (Thorpe): LUPT 2027, Ramadan 1448's guarded days, held out
+archive/tables/pinned/gb-london-lupt/2026-12-07/elm-2027.fit-r335.txt	gb.london.lupt/gb.london.lupt	51.6900	-0.4450	Europe/London	F+E S D As M I Ah	daily	-	test	the north-west (Kings Langley): LUPT 2027 but Ramadan 1448's guarded days
+archive/tables/pinned/gb-london-lupt/2026-12-07/elm-2027.ramadan-r335.txt	gb.london.lupt/gb.london.lupt	51.6900	-0.4450	Europe/London	F+E S D As M I Ah	daily	-	test	the north-west (Kings Langley): LUPT 2027, Ramadan 1448's guarded days, held out
+archive/tables/pinned/gb-london-lupt/2026-12-07/elm-2027.fit-r335.txt	gb.london.lupt/gb.london.lupt	51.3300	-0.4350	Europe/London	F+E S D As M I Ah	daily	-	test	the south-west (Cobham): LUPT 2027 but Ramadan 1448's guarded days
+archive/tables/pinned/gb-london-lupt/2026-12-07/elm-2027.ramadan-r335.txt	gb.london.lupt/gb.london.lupt	51.3300	-0.4350	Europe/London	F+E S D As M I Ah	daily	-	test	the south-west (Cobham): LUPT 2027, Ramadan 1448's guarded days, held out
+archive/tables/pinned/gb-london-lupt/2026-12-07/elm-2027.fit-r335.txt	gb.london.lupt/gb.london.lupt	51.7200	-0.3600	Europe/London	F+E S D As M I Ah	daily	-	test	the north (London Colney): LUPT 2027 but Ramadan 1448's guarded days
+archive/tables/pinned/gb-london-lupt/2026-12-07/elm-2027.ramadan-r335.txt	gb.london.lupt/gb.london.lupt	51.7200	-0.3600	Europe/London	F+E S D As M I Ah	daily	-	test	the north (London Colney): LUPT 2027, Ramadan 1448's guarded days, held out
+archive/tables/pinned/gb-london-lupt/2026-12-07/elm-2027.fit-r335.txt	gb.london.lupt/gb.london.lupt	51.2500	-0.0700	Europe/London	F+E S D As M I Ah	daily	-	test	the south (Godstone): LUPT 2027 but Ramadan 1448's guarded days
+archive/tables/pinned/gb-london-lupt/2026-12-07/elm-2027.ramadan-r335.txt	gb.london.lupt/gb.london.lupt	51.2500	-0.0700	Europe/London	F+E S D As M I Ah	daily	-	test	the south (Godstone): LUPT 2027, Ramadan 1448's guarded days, held out
+archive/tables/pinned/gb-london-lupt/2026-12-07/elm-2027.fit-r335.txt	gb.london.lupt/gb.london.lupt	51.5230	0.2000	Europe/London	F+E S D As M I Ah	daily	-	test	Rainham: LUPT 2027 but Ramadan 1448's guarded days
+archive/tables/pinned/gb-london-lupt/2026-12-07/elm-2027.ramadan-r335.txt	gb.london.lupt/gb.london.lupt	51.5230	0.2000	Europe/London	F+E S D As M I Ah	daily	-	test	Rainham: LUPT 2027, Ramadan 1448's guarded days, held out
+archive/tables/pinned/gb-london-lupt/2026-12-07/elm-2027.fit-r335.txt	gb.london.lupt/gb.london.lupt	51.5000	0.2850	Europe/London	F+E S D As M I Ah	daily	-	test	the M25's eastern edge (Thurrock): LUPT 2027 but Ramadan 1448's guarded days
+archive/tables/pinned/gb-london-lupt/2026-12-07/elm-2027.ramadan-r335.txt	gb.london.lupt/gb.london.lupt	51.5000	0.2850	Europe/London	F+E S D As M I Ah	daily	-	test	the M25's eastern edge (Thurrock): LUPT 2027, Ramadan 1448's guarded days, held out
+archive/tables/pinned/gb-london-lupt/2026-12-07/elm-2027.fit-r335.txt	gb.london.lupt/gb.london.lupt	51.3000	0.1250	Europe/London	F+E S D As M I Ah	daily	-	test	the south-east (Sevenoaks junction): LUPT 2027 but Ramadan 1448's guarded days
+archive/tables/pinned/gb-london-lupt/2026-12-07/elm-2027.ramadan-r335.txt	gb.london.lupt/gb.london.lupt	51.3000	0.1250	Europe/London	F+E S D As M I Ah	daily	-	test	the south-east (Sevenoaks junction): LUPT 2027, Ramadan 1448's guarded days, held out

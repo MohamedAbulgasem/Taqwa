@@ -17385,3 +17385,74 @@ official data, its gate or its stamps changes, and Persian is Sunni only, as the
 - **Live.** The owner sent the phone's and the watch's builds to Google Play's review and the iPhone's to App Review on
   11 December. 1.9.0 (48) went live on the App Store on 12 December and is live on Google Play (the owner's word of
   16 December).
+
+## London Unified's 2027 table (14–15 December) — ruling R335, branch `ramadan/london`
+
+The weekly monitor's run of 7 December captured London Unified's (LUPT's) 2027 table, and against it the engine that
+1.8.0 and 1.9.0 carry is early from 1 January 2027. At the table's point: Asr a minute early on 309 days (Standard) and
+295 (Hanafi) and two minutes on 10 and 12 more, Fajr a minute early on 15 days, Maghrib on 22 and Isha on 10, and
+sunrise and the end of eating ending a minute late on 65 and 56 days. Ramadan 1448's guard refused gb.london.lupt for
+its 32 days (7 February to 10 March 2027), where sunrise ends late on 13 of them, the end of eating on 14, and Asr is
+early on 23 (Standard) and 20 (Hanafi). 2026 was never early, and nothing of it moves.
+
+**R335. From 1 January 2027 gb.london.lupt follows LUPT 2027**, a dated change as R330's, in Europe/London's solar day.
+LUPT 2027 keeps 2026's gaps (Isha's but on four days); what moved is the sun it is computed on. Its sunrise and Maghrib
+lie within one minute's rounding of the sun read once a day at its transit (`SunModel.CLASSIC_NOON`), where on the sun
+at each moment they spread about two minutes through the year, and both its Asr within one minute's width of the shadow
+read with the declination at 12:00 UTC (`AsrModel.UTC12_ONE_SHOT`). So from that date the method reads that sun and that
+shadow, its Fajr, Isha and end-of-eating curves are R28's and R49's rule on that sun, and its margins are the Fitter's
+on 2027's days outside the guarded days, held out as R330's split holds INM's (R246). The spec's entry gives the reasons
+in full.
+
+- **The engine.** `TimetableMethod.Since` may carry a sun model, an Asr model, a Fajr and an Isha curve and an end of
+  eating, each in place of the method's own from its date, the method's own where it is null; the method checks that a
+  change's curves have 366 slots and that an Isha curve replaces an angle Isha. INM's and the MJC's changes set none of
+  them, so their days are what they were. `SinceTest` holds the rule on invented curves (each field from the date and
+  never before, for forty days on each side, kept at the edge with the margins widened, bad curves refused) and London's
+  change as built.
+- **London.** `Europe.londonJanuary2027` and `londonMethod.since`; `LondonUnifiedCurve.fajr2027`, `isha2027` and
+  `endOfEating2027`. Margins: sunrise +23 s, Dhuhr −24, Asr +96, Maghrib −24, Isha −25, the end of eating +24, and Fajr
+  −26, two seconds below the Fitter's −24 (3 s of safety in place of the Conventions' 5). At −24 the M25's sweep
+  (`generateReachRows --args="--only gb.london.lupt"`, R297) found one day at one point of the M25's far south-west 6
+  min late against the unit's Fajr limit of 5 (the user's own dawn there, on a day a step of LUPT's gaps leaves the
+  table's point late by most of a minute); R270 would record 6 min, over the 4-min ceiling, which holds a release and
+  London's page until the owner rules. −25 still leaves that day at 6; −26 keeps every point at 5 or less.
+  `LondonUnifiedTest` holds every day of 2026 at the point and at two points of the M25 as the method without the change
+  gives it, and 2027 on the change; `LondonUnifiedCurveTest` (tools) derives the 2026 and 2027 curves again from the
+  held tables and checks that the fit's file holds no guarded day. No test, comment or file of this repository holds a
+  printed time (R69).
+- **The gate.** `gb-london-lupt.tsv` gains 22 rows: the fit's file and the guarded days' file, at the table's point and
+  at the ten points where the 2026 rows read the M25's edges and corners, each with both Asr columns. The reach rows are
+  swept again (11 points, 55 rows) and the envelope rows written again (`generateEnvelopeRows`: only London's file
+  moves).
+- **The archive** (`ramadan-london`, one commit): the capture pinned as it is under
+  `archive/tables/pinned/gb-london-lupt/2026-12-07/`, and `archive/code/manual/gb-london-lupt/r335_split.py`, which
+  checks the capture against the monitor's index and cuts the two files the gate reads beside it.
+- **Horizons.** London Unified's next-year reminder says to refit as R335 did where the sun a year is computed on
+  changes, not only its gaps.
+- **The own-point baseline.** `CityUnitsTest` holds a row new since the last `generateOwnPointWorst`, for an entry whose
+  limits `ReachLimits.kt` raises (R270; London's end of eating, R305), to the worst already measured at its place. Five
+  2027 fit rows read a minute past it: Fajr 4 min at Uxbridge, Heathrow, Kings Langley and London Colney (2026's rows
+  there: 3) and Asr (Hanafi) 3 at Cobham (its place: 2), each the user's own sun 0.2 to 0.35 degrees of longitude west
+  of the table's point (R44) on a day the point itself reads a minute or two late, and each within the unit's recorded
+  limits. So the 22 rows join `own-points-worst.tsv` as the run measures them; no other row moves, and the eight rows of
+  other entries the run would also take in (my.jakim's WLY02 2027, za.cape's December 2026) are left for their own
+  change.
+- **Checks** (against the archive's `ramadan-london`). The sweep: 14,353 points of the M25's claim on the grid and 8,399
+  on the finer one, none early or late, worst Fajr 5, sunrise 3, Dhuhr 2, Asr 3 and 3, Maghrib 3, Isha 5 and the end of
+  eating 5 min, each within the unit's recorded limit. `gate -Pentry=gb.london.lupt`: 314 rows, 16,060 place-days (730
+  the tables' own, 15,330 replays) and 4,380 more held to the promise alone, none early and none over a limit; the 32
+  held-out days at most 1 min late at every event. The whole gate: 134,401 rows, 16,574,777 place-days (951,213 the
+  tables' own) and 6,666,552 more held to the promise alone, green; of its 81 stamps 78 move in their engine hash alone,
+  London's counts 2027, and ly.awqaf's and tn.inm's also take in the archive's monitor run of 7 December, which their
+  committed stamps predate (213 to 220 place-days and 3,844 to 3,859), no worst or limit moving. `generateReachLimits`
+  moved nothing, `checkEnvelopeRows` and `checkStamps` are green, and `checkStamps -Pramadan=1448` no longer names
+  gb.london.lupt (it names 17 checked timetables, the 18 it named before but London). The tools' `jvmTest`: 544 tests,
+  543 green in one run, and the 544th, `CityUnitsTest`'s own-point check (the only reader of `own-points-worst.tsv`),
+  red on the five rows above until the baseline took the 22 rows in, then green. `:shared:testAndroidHostTest`: 3,134
+  tests, all green. A probe of the engine (a scratch test, not kept) at the table's point and 33 points across the M25:
+  every 2026 cell read under both engines (64,240, at 22 of the points) is what 1.9.0 gives, and none of 2027's 99,280
+  is early, ends late or is over a limit.
+
+The branch reaches main as one commit (R60), after the archive's `b489015a`; as a 1.9.1 patch its commits apply in order
+on `release-1.9.0` (`7b985891f`), whose stamps they carry.
