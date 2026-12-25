@@ -10,6 +10,7 @@ import world.taqwa.app.prayer.engine.registry.Place
 import world.taqwa.app.prayer.engine.registry.Registry
 import world.taqwa.app.prayer.engine.registry.Units
 import world.taqwa.app.prayer.engine.registry.authorities.Diyanet
+import world.taqwa.app.prayer.engine.registry.authorities.Maghreb
 import world.taqwa.app.prayer.engine.registry.data.JakimZones
 import world.taqwa.app.prayer.engine.registry.data.ProofStamps
 import world.taqwa.app.prayer.engine.registry.data.QmdbPlaceList
@@ -433,6 +434,24 @@ class CityUnitsTest {
                 val read = Event.entries.filter { it.timed in limit.events }.mapNotNull { measured[it.key] }
                 assertTrue(read.isNotEmpty(), "$entry/${unit.id}: a limit for events the gate reads none of")
                 assertEquals(limit.minutes, read.max(), "$entry/${unit.id}: ${limit.events} limit against the reach's measured worst")
+            }
+        }
+    }
+
+    /**
+     * Ruling R342 (the owner, 25 Dec 2026): a limit kept by hand for Habous's winter rounding is what the gate measured
+     * across the place's reach, no more: the committed stamp reads exactly that at its worst for the event it names.
+     */
+    @Test
+    fun `a habous winter limit is its reach's measured worst`() {
+        val figures = requireNotNull(ProofStamps.of("ma.habous")).worstLateByUnit
+        assertTrue(Maghreb.habousWinterMinutes.isNotEmpty(), "ma.habous: no winter limit")
+        for ((unit, events) in Maghreb.habousWinterMinutes) {
+            val measured = requireNotNull(figures[unit]) { "ma.habous/$unit: a winter limit and no figure" }
+            for ((event, minutes) in events) {
+                val read = Event.entries.filter { it.timed == event }.mapNotNull { measured[it.key] }
+                assertTrue(read.isNotEmpty(), "ma.habous/$unit: a winter limit for an event the gate reads none of")
+                assertEquals(minutes, read.max(), "ma.habous/$unit: $event limit against the reach's measured worst")
             }
         }
     }

@@ -609,12 +609,15 @@ object Maghreb {
         setOf(TimedEvent.MAGHRIB),
     )
 
+    /** The two events a place's elevation moves, each held to a limit of the place's own. */
+    private val sunEvents = setOf(TimedEvent.SUNRISE, TimedEvent.MAGHRIB)
+
     /** A place with its own table is held to its class's own limit, not the national margin's. */
-    private val fittedCityLimit = LateLimit(
-        2,
+    private fun fittedCityLimit(events: Set<TimedEvent>) = LateLimit(
+        FITTED_MINUTES,
         "This place's own Habous table gives its sunrise and Maghrib (its elevation), so the national margin for " +
             "other places does not apply here.",
-        setOf(TimedEvent.SUNRISE, TimedEvent.MAGHRIB),
+        events,
     )
 
     /**
@@ -622,20 +625,36 @@ object Maghreb {
      * (rulings R198, R199): further from its own table than the class's two minutes, at its own point or at an app
      * city inside it.
      */
-    private fun riderLimit(minutes: Int) = LateLimit(
+    private fun riderLimit(minutes: Int, events: Set<TimedEvent>) = LateLimit(
         minutes,
-        "Another place Habous prints a table for lies within 25 km, and its table is kept beside this place's own so " +
-            "that neither is ever shown early: sunrise up to $minutes min before this place's own table and Maghrib up " +
-            "to $minutes min after it.",
-        setOf(TimedEvent.SUNRISE, TimedEvent.MAGHRIB),
+        "$RIDER_BESIDE: " + when {
+            events == sunEvents -> "sunrise up to $minutes min before this place's own table and Maghrib up to $minutes min after it."
+            TimedEvent.SUNRISE in events -> "sunrise up to $minutes min before this place's own table."
+            else -> "Maghrib up to $minutes min after this place's own table."
+        },
+        events,
+    )
+
+    /**
+     * Habous's winter rounding (ruling R342, the owner's of 25 Dec 2026): a place's own limit for one event, a minute
+     * past the one it had, where the December 2026 table measured it. The table prints whole minutes, and in winter one
+     * minute stands in it for several days while the sun moves on; Taqwa's time follows the sun, so toward the edge of the
+     * place's area it can step a minute further from the table before the table steps too. The limit is what the gate
+     * measured, and moves no time: a start is still never before the table and an end never after it. [ridden]: a
+     * higher place's table rides beside the place's own at that event as well ([riderLimit]), and the reason says both.
+     */
+    private fun winterRounding(minutes: Int, event: TimedEvent, ridden: Boolean) = LateLimit(
+        minutes,
+        (if (ridden) "$RIDER_BESIDE, and " else "") +
+            "Habous's winter table keeps one printed minute over several days while the sun moves on, so at the edge of this " +
+            "place's area the shown minute can stand one further from the table, always on the safe side: up to $minutes min.",
+        setOf(event),
     )
 
     /** And its other times, where a rider's table lies to the west of the place's own. */
     private fun riderStarts(events: Set<TimedEvent>) = LateLimit(
         RIDER_STARTS_MINUTES,
-        "Another place Habous prints a table for lies within 25 km, and its table is kept beside this place's own so " +
-            "that neither is ever shown early: up to $RIDER_STARTS_MINUTES min after this place's own table, the end " +
-            "of eating as much before it.",
+        "$RIDER_BESIDE: up to $RIDER_STARTS_MINUTES min after this place's own table, the end of eating as much before it.",
         events,
     )
 
@@ -716,10 +735,47 @@ object Maghreb {
         setOf(TimedEvent.SUNRISE, TimedEvent.MAGHRIB),
     )
 
-    private fun habousLimits(id: String): List<LateLimit> = listOfNotNull(
-        if (id == "agoudal") agoudalLimit else habousRiderMinutes[id]?.let(::riderLimit) ?: fittedCityLimit,
-        habousRiderStarts[id]?.let(::riderStarts),
+    /**
+     * Where December 2026's table read a minute past the place's own limit, or the class's, for the winter rounding's
+     * reason ([winterRounding], ruling R342): the event and the minutes the gate measured, nothing to spare. The places
+     * whose limit for the event was already their reach's measured worst (Tangier's, Nador's and El Jebha's sunrise,
+     * Arbaoua's and Saidia's Maghrib, Ouezzane's Isha) keep it there, in `ReachLimits.kt`, a minute higher.
+     */
+    internal val habousWinterMinutes: Map<String, Map<TimedEvent, Int>> = mapOf(
+        "rabat" to mapOf(TimedEvent.ISHA to 3),
+        "bouznika" to mapOf(TimedEvent.SUNRISE to 4),
+        "larache" to mapOf(TimedEvent.MAGHRIB to 3),
+        "chefchaouen" to mapOf(TimedEvent.END_OF_EATING to 3),
+        "ksar-el-kebir" to mapOf(TimedEvent.ISHA to 3),
+        "farkhana" to mapOf(TimedEvent.SUNRISE to 3),
+        "el-aioun" to mapOf(TimedEvent.END_OF_EATING to 3),
+        "beni-drar" to mapOf(TimedEvent.ISHA to 3),
+        "ifrane" to mapOf(TimedEvent.END_OF_EATING to 3),
     )
+
+    /**
+     * The minutes the place's limit for [event] stood at before the winter rounding's ([habousWinterMinutes]): the class's
+     * two, or its riders' ([riderLimit], [riderStarts]); null where no winter limit is recorded. The winter minute is
+     * measured toward the edge of the reach, and the stronger question of Manual adjustments keeps to the place's own
+     * limit, not to its reach's (rulings R270, R289), so `marginMinutes` reads this one.
+     */
+    internal fun habousMinutesBeforeWinter(id: String, event: TimedEvent): Int? = when {
+        event !in habousWinterMinutes[id].orEmpty() -> null
+        event in sunEvents -> habousRiderMinutes[id] ?: FITTED_MINUTES
+        event in habousRiderStarts[id].orEmpty() -> RIDER_STARTS_MINUTES
+        else -> FITTED_MINUTES
+    }
+
+    private fun habousLimits(id: String): List<LateLimit> {
+        if (id == "agoudal") return listOf(agoudalLimit)
+        val winter = habousWinterMinutes[id].orEmpty()
+        val rider = habousRiderMinutes[id]
+        val sun = sunEvents - winter.keys
+        return listOfNotNull(
+            if (rider != null) riderLimit(rider, sun) else fittedCityLimit(sun),
+            habousRiderStarts[id]?.let(::riderStarts),
+        ) + winter.map { (event, minutes) -> winterRounding(minutes, event, ridden = rider != null && event in sunEvents) }
+    }
 
     private val habousUnits: List<AuthorityUnit> = HabousCities.cities.map(::habous)
 
@@ -947,6 +1003,13 @@ object Maghreb {
     private const val EDGE_MAGHRIB_MINUTES = 8
     private const val HABOUS_REACH_KM = 25.0
     private const val RIDER_STARTS_MINUTES = 3
+
+    /** Class B's two minutes, a Habous place's limit where no other place's table rides beside its own. */
+    private const val FITTED_MINUTES = 2
+
+    /** How every limit of a place another place's table rides beside begins ([riderLimit], [riderStarts], [winterRounding]). */
+    private const val RIDER_BESIDE = "Another place Habous prints a table for lies within 25 km, and its table is kept beside this " +
+        "place's own so that neither is ever shown early"
     private const val PLAIN_HORIZON_DEG = -0.8333
     private const val LATE_ASR_SECONDS = 450
     private const val WILAYA_REACH_KM = 700.0

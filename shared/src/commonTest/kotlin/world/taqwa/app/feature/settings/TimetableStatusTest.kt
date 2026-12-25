@@ -9,6 +9,8 @@ import world.taqwa.app.prayer.engine.method.AsrSchool
 import world.taqwa.app.prayer.engine.registry.EntryClass
 import world.taqwa.app.prayer.engine.registry.Place
 import world.taqwa.app.prayer.engine.registry.Registry
+import world.taqwa.app.prayer.engine.registry.Resolution
+import world.taqwa.app.prayer.engine.registry.Units
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -153,6 +155,38 @@ class TimetableStatusTest {
         val calculated = PrayerEngine.dayTimes(apia, date, PrayerTimesEngine.engineSettingsOf(PrayerSettings())).effective
         assertEquals(EntryClass.D_NONE, calculated.entryClass)
         assertNull(marginMinutes(calculated, Prayer.MAGHRIB))
+    }
+
+    /**
+     * Rulings R270, R289 and R342: Habous's winter minute is measured toward the edge of a place's reach, so it is About's
+     * and the gate's figure and not the point where Manual adjustments asks its stronger question: that stays at the
+     * place's earlier limit, all year.
+     */
+    @Test
+    fun habousWinterMinuteLeavesTheStrongerQuestionWhereItWas() {
+        val units = Units.of("ma.habous")!!.units
+        fun resolution(id: String, on: LocalDate): Resolution {
+            val point = units.single { it.id == id }.point
+            val place = Place(point.lat, point.lon, "Africa/Casablanca", "MA")
+            return PrayerEngine.dayTimes(place, on, PrayerTimesEngine.engineSettingsOf(PrayerSettings())).effective
+                .also { assertEquals(id, it.unitId) }
+        }
+        val raised = listOf("rabat" to Prayer.ISHA, "ksar-el-kebir" to Prayer.ISHA, "beni-drar" to Prayer.ISHA, "larache" to Prayer.MAGHRIB)
+        for (on in listOf(date, LocalDate(2026, 12, 16), LocalDate(2027, 1, 16))) {
+            for ((id, prayer) in raised) assertEquals(2, marginMinutes(resolution(id, on), prayer), "$id $prayer on $on")
+        }
+        // Larache's Maghrib, confirmed 2 min earlier: the third minute asks again, in the stronger words.
+        val larache = resolution("larache", LocalDate(2026, 12, 16))
+        assertEquals(
+            AdjustStep.Ask(-3, strong = true),
+            adjustStep(-2, -3, confirmedUnder = larache.entry.id, effectiveId = larache.entry.id, margin = marginMinutes(larache, Prayer.MAGHRIB)),
+        )
+        // Where a higher place's table rides beside the place's own, its limit before the winter's was 3 (Bouznika's sunrise).
+        assertEquals(3, marginMinutes(resolution("bouznika", date), Prayer.SUNRISE))
+        assertEquals(2, marginMinutes(resolution("farkhana", date), Prayer.SUNRISE))
+        // And what no winter limit names is untouched: the rider's Asr at Rabat, its Maghrib at Fes.
+        assertEquals(3, marginMinutes(resolution("rabat", date), Prayer.ASR))
+        assertEquals(5, marginMinutes(resolution("fes", date), Prayer.MAGHRIB))
     }
 
     @Test

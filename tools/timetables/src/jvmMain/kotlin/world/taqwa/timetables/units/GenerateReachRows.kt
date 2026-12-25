@@ -379,6 +379,11 @@ object ReachRows {
      * (rulings R310 and R313; the BUILD-LOG's "JAKIM's zones read across their ground", For the owner): each value is the
      * figure `ReachLimits.kt` gives after the merge of that lane and its regenerated rows, checked by a script against
      * the lane's table (all 32 equal), merged into the zone's earlier line where it had one.
+     *
+     * On 25 Dec 2026 (ruling R342, verbatim "Yes I accept for Morocco") he accepted, as measured and per event, the minute
+     * more that Habous's December 2026 table reads where its winter print keeps one minute over several days. Five of those
+     * figures are over 4: Tangier's and Nador's sunrise 5, El Jebha's sunrise 7 (6 before), Ouezzane's Isha 5 and Saidia's
+     * Maghrib 5.
      */
     val RULED: Map<String, Map<TimedEvent, Int>> = mapOf(
         "at.iggo/at.iggo" to mapOf(FAJR to 8, ISHA to 8, END_OF_EATING to 9),
@@ -404,7 +409,7 @@ object ReachRows {
         "ma.habous/chichaoua" to mapOf(MAGHRIB to 5),
         "ma.habous/driouch" to mapOf(MAGHRIB to 5),
         "ma.habous/el-aioun" to mapOf(SUNRISE to 5),
-        "ma.habous/el-jebha" to mapOf(SUNRISE to 6, MAGHRIB to 6),
+        "ma.habous/el-jebha" to mapOf(SUNRISE to 7, MAGHRIB to 6),
         "ma.habous/el-kelaa-des-srarhna" to mapOf(SUNRISE to 6),
         "ma.habous/essaouira" to mapOf(SUNRISE to 6),
         "ma.habous/guercif" to mapOf(SUNRISE to 5),
@@ -414,15 +419,17 @@ object ReachRows {
         "ma.habous/khemisset" to mapOf(SUNRISE to 5),
         "ma.habous/ksar-sghir" to mapOf(SUNRISE to 5),
         "ma.habous/matmata" to mapOf(SUNRISE to 7),
+        "ma.habous/nador" to mapOf(SUNRISE to 5),
         "ma.habous/oued-laou" to mapOf(SUNRISE to 5, MAGHRIB to 6),
-        "ma.habous/ouezzane" to mapOf(ASR to 5),
+        "ma.habous/ouezzane" to mapOf(ASR to 5, ISHA to 5),
         "ma.habous/oulad-ayad-tahla" to mapOf(SUNRISE to 6, MAGHRIB to 5),
         "ma.habous/rabat" to mapOf(SUNRISE to 5),
         "ma.habous/ras-el-ma" to mapOf(SUNRISE to 6, MAGHRIB to 5),
         "ma.habous/rommani" to mapOf(SUNRISE to 5),
-        "ma.habous/saidia" to mapOf(SUNRISE to 5),
+        "ma.habous/saidia" to mapOf(SUNRISE to 5, MAGHRIB to 5),
         "ma.habous/sidi-slimane" to mapOf(MAGHRIB to 5),
         "ma.habous/souk-el-arbaa" to mapOf(SUNRISE to 6),
+        "ma.habous/tangier" to mapOf(SUNRISE to 5),
         "ma.habous/tassoultante" to mapOf(SUNRISE to 7, MAGHRIB to 5),
         "ma.habous/tata" to mapOf(MAGHRIB to 5),
         "ma.habous/tifentane" to mapOf(MAGHRIB to 6),

@@ -17574,6 +17574,9 @@ city page waits".
 | 1 February 2027 | 57, 161 | 16, 46 | those, and Chicago |
 | 1 March 2027 | 47, 140 | 26, 67 | those, and Egypt's ten: Cairo, Alexandria, Giza, Port Said, Suez, Luxor, Aswan, Mansoura, Tanta, Assiut |
 
+The first row was measured before Morocco's December was proven later the same day (ruling R342, next section): with it no
+city waits on 26 December.
+
 **Before and after.** The site was built from this branch and from `a5d51b171` for those five dates. Every page with
 times is the same byte for byte but for the stylesheet's fingerprint in its link; so is every other page but the ten
 city indexes (one section more) and the ten "How Taqwa checks" pages (one paragraph more), which are the same once
@@ -17598,3 +17601,50 @@ of a month a page still says for one to three hours that it is out of date, as i
 **Tests.** The tools' `jvmTest` as the website's build runs it (`CI=true`, without the archive): 582 tests, all green,
 38 of them new. `site/test_timetables.py` 102, 31 of them new, and `site/test_campaigns.py` 29 (three skipped, as before):
 green. `site/build.py --check` is green on all the dates above and on today's own run.
+
+## Morocco's December 2026 and Habous's winter minute (25 December) — ruling R342, branch `data/morocco`
+
+Habous's December table was held since 2 December and proven nowhere: at some places it reads one minute past the limit
+toward the edge of the place's reach, and landing it would have taken the checked label from Rabat, Tangier and Ifrane.
+The owner accepted the minute as measured on 25 December. No time changes; the reasons are in the spec's R342.
+
+- **The input.** The private archive's own December equals the capture of 2 December at all 188 tables on every day (5,828
+  place-days), and its October and November equal the pinned copies. Nothing was asked of Habous.
+- **The limits.** Fifteen, each one minute more: nine by hand with a reason of their own (`Maghreb.habousWinterMinutes`: the
+  Isha of Rabat, Beni Drar and Ksar El Kebir; Larache's Maghrib; the sunrise of Bouznika and Farkhana; the end of eating of
+  Ifrane, Chefchaouen and El Aioun), six written by `generateReachLimits` (the sunrise of Tangier, Nador and El Jebha, the
+  Maghrib of Arbaoua and Saidia, Ouezzane's Isha), the five of those over 4 min in `ReachRows.RULED`.
+- **The proof.** 167 December tables at 166 places, held out whole, at each place's own point and across its reach: 5,578
+  more place-days of Habous's own, no start early, no end late, nothing past its limit. The parts of `prove` were run by
+  themselves (its own plan and rows, `generateReachRows`, the gate, `generateReachLimits`, the stamps): `prove` alone would
+  have demoted Tangier before the generator could write its figure.
+- **21 places left out.** The table of places the owner was shown came from `CityUnitsTest`'s grids of at most 216 points a
+  place. The reach sweep reads about 1,700, finds the same fifteen figures, and 25 more events at 21 other places, each one
+  minute past its limit and never early. He was not asked about those, so their December row is not in the gate
+  (`ma-habous.tsv` names them) and their December stays the published method: Ahfir, Ain El Aouda, Ait Ourir, Asguine, Ben
+  Ahmed, Beni Mellal, Bou Izakarn, El Kelaa des Srarhna, El Ksiba, Essaouira, Khemis Zemamra, Khouribga, Oulad Ayad Tahla,
+  Sefrou, Sidi Ghanem, Sidi Ifni, Tahla, Tameslouht, Tétouan, Tifentane and Tinghir. Until he rules, a `scripts/prove.sh`
+  that reads Habous plans their rows again and puts its proof back; one of other sources (`--only`) is not held up
+  (`docs/MONITOR.md`, "Habous's winter months").
+- **Rises no limit had to move for.** Fes's Maghrib measures 5 min across its reach in December, 4 before; its limit is 5
+  since R199, so the gate is green by itself, but Fes's page and About now say "at most 5 minutes after" and the figure is
+  over 4: for the owner. The other three stay inside class B's 2, each 1 before: Azemmour's Dhuhr, and the Fajr of Khemis Sidi
+  Abdeljalil and of Souk El Arbaa.
+- **Manual adjustments unchanged.** The stronger question before a prayer is moved earlier follows the place's own limit (R270,
+  R289), and the hand limits had moved it from 2 min to 3 for the Isha of Rabat, Beni Drar and Ksar El Kebir and for Larache's
+  Maghrib. `marginMinutes` now reads the limit from before the winter minute there (`Maghreb.habousMinutesBeforeWinter`);
+  About and the gate keep the measured 3. Held by `TimetableStatusTest`.
+
+**Pages and label** (`generate -Pnow=`): Morocco's six pages (Casablanca, Rabat, Marrakesh, Fes, Tangier, Agadir) are back
+on 26 and 31 December 2026, showing December alone, 73 of 73 pages up; from 1 January 2027 the six keep their address and
+wait without times (ruling R341) until January's table is read. In the app a town of the 166 places carries the checked label on every day of December
+(`CheckedPerDateTest`); that reaches people with the next build.
+
+**The times stay.** The golden vector is byte for byte the same, and so is every time from 1 December 2026 to 31 March 2027
+at the 187 units' points, Habous's own points and the app's 184 towns in Morocco and Western Sahara (67,518 days).
+
+**Tests.** `:shared:testAndroidHostTest`: 3,141 tests, one red, the engine's timing budget (`EngineBudgetBenchmarkTest`, Tromsø's
+night at 2.9 ms against 2, on a Mac running other builds; no engine code changed). The touched tests on the iOS simulator
+green. `site/build.py --check` and `site/test_timetables.py` (71) green. The whole gate, `checkStamps` and
+`checkEnvelopeRows` green. The tools' `jvmTest` with the archive: 546 tests, one red, the two points of Tripoli's area the
+section above names; Belgium's survey is green now.

@@ -14,6 +14,7 @@ import world.taqwa.app.prayer.engine.registry.RegistryEntry
 import world.taqwa.app.prayer.engine.registry.Resolution
 import world.taqwa.app.prayer.engine.registry.TimedEvent
 import world.taqwa.app.prayer.engine.registry.Units
+import world.taqwa.app.prayer.engine.registry.authorities.Maghreb
 import world.taqwa.app.prayer.engine.registry.ownLateLimitFor
 import kotlin.time.Instant
 
@@ -188,6 +189,8 @@ fun timetableRowIds(automatic: RegistryEntry, place: Place, storedId: String?): 
  * The recorded exception alone ([ownLateLimitFor]), not a reach's measured figure (ruling R270, the review of 15 Nov
  * 2026): a reach can read far later than its own point (Kazan's Fajr 135 min toward a white-night onset), and the
  * stronger question exists to catch a step that early; whether it should follow the reach is the owner's to say.
+ * Habous's winter minute is such a figure though it is kept by hand with the unit's own limits (ruling R342), so there it is
+ * the limit from before it ([Maghreb.habousMinutesBeforeWinter]).
  */
 fun marginMinutes(resolution: Resolution, prayer: Prayer): Int? {
     if (!resolution.measured || resolution.entryClass == EntryClass.D_NONE) return null
@@ -201,6 +204,9 @@ fun marginMinutes(resolution: Resolution, prayer: Prayer): Int? {
     }
     val unit: AuthorityUnit? = resolution.unitName?.let { name ->
         Units.of(resolution.entry.id)?.units?.firstOrNull { it.name == name && it.point == resolution.unitPoint }
+    }
+    if (unit != null && resolution.entry.id == Maghreb.moroccoUnits.entryId) {
+        Maghreb.habousMinutesBeforeWinter(unit.id, event)?.let { return it }
     }
     // A checked authority shown as its published method on a day no table was compared on (ruling R275) keeps its own
     // class's figure: the times are the same, and the smaller margin asks again sooner, never later.

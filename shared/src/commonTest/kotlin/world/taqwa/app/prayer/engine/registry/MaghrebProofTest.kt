@@ -721,11 +721,13 @@ class MaghrebProofTest {
             val ridden = unit.id == "agoudal" ||
                 units.any { it.id != unit.id && distanceKm(unit.point, it.point) <= unit.radiusKm + it.radiusKm }
             // Its recorded limits (ruling R199); its reach's measured figures (ruling R270, ReachLimits) stand beside them.
-            val limit = ownLateLimitFor(TimedEvent.SUNRISE, unit, entry)!!.minutes
-            assertEquals(limit, ownLateLimitFor(TimedEvent.MAGHRIB, unit, entry)!!.minutes, unit.id)
+            // A winter rounding (ruling R342) is a minute of its own past these, tested by itself below.
+            val winter = Maghreb.habousWinterMinutes[unit.id].orEmpty()
+            val sun = listOf(TimedEvent.SUNRISE, TimedEvent.MAGHRIB).filter { it !in winter }.map { ownLateLimitFor(it, unit, entry)!!.minutes }.distinct()
+            val limit = assertNotNull(sun.singleOrNull(), unit.id)
             assertTrue(limit >= 2 && limit < minOf(limits[TimedEvent.SUNRISE]!!, limits[TimedEvent.MAGHRIB]!!), unit.id)
             if (limit > 2) assertTrue(ridden, unit.id)
-            for (event in TimedEvent.entries - setOf(TimedEvent.SUNRISE, TimedEvent.MAGHRIB)) {
+            for (event in TimedEvent.entries - setOf(TimedEvent.SUNRISE, TimedEvent.MAGHRIB) - winter.keys) {
                 val other = ownLateLimitFor(event, unit, entry) ?: continue
                 assertTrue(ridden && other.minutes > 2, "${unit.id} $event")
             }
@@ -760,6 +762,49 @@ class MaghrebProofTest {
             assertTrue(own.margins.maghrib < edge.margins.maghrib && own.margins.sunrise > edge.margins.sunrise, unit.id)
         }
         assertEquals(9, HabousCities.cities.count { it.seasons })
+    }
+
+    /**
+     * Ruling R342 (the owner, 25 Dec 2026): the minute more Habous's December 2026 table measured where its winter print
+     * keeps one minute over several days, recorded by hand at the nine places and events whose limit was the place's own or
+     * the class's (the others' limits are their reach's, ReachLimits), and nowhere else. A limit moves no time.
+     */
+    @Test
+    fun `habous's winter rounding is one minute more at the nine accepted places and events and nowhere else`() {
+        val entry = Registry.byId("ma.habous")!!
+        val accepted = mapOf(
+            "rabat" to (TimedEvent.ISHA to 3), "bouznika" to (TimedEvent.SUNRISE to 4), "larache" to (TimedEvent.MAGHRIB to 3),
+            "chefchaouen" to (TimedEvent.END_OF_EATING to 3), "ksar-el-kebir" to (TimedEvent.ISHA to 3), "farkhana" to (TimedEvent.SUNRISE to 3),
+            "el-aioun" to (TimedEvent.END_OF_EATING to 3), "beni-drar" to (TimedEvent.ISHA to 3), "ifrane" to (TimedEvent.END_OF_EATING to 3),
+        )
+        assertEquals(accepted.mapValues { mapOf(it.value) }, Maghreb.habousWinterMinutes)
+        for (unit in Units.of("ma.habous")!!.units) {
+            val winter = accepted[unit.id]
+            for (event in TimedEvent.entries) {
+                val limit = ownLateLimitFor(event, unit, entry)
+                if (event == winter?.first) {
+                    assertEquals(winter.second, limit?.minutes, "${unit.id} $event")
+                    // One minute past what the place had: the class's two, or its rider's three.
+                    val before = unit.lateLimits.filter { "winter" !in it.reason && event in setOf(TimedEvent.SUNRISE, TimedEvent.MAGHRIB) }
+                        .firstOrNull { TimedEvent.SUNRISE in it.events || TimedEvent.MAGHRIB in it.events }?.minutes ?: 2
+                    assertEquals(before + 1, winter.second, "${unit.id} $event")
+                    assertEquals(before, Maghreb.habousMinutesBeforeWinter(unit.id, event), "${unit.id} $event")
+                    assertTrue("winter" in limit!!.reason && "${winter.second} min" in limit.reason, "${unit.id}: ${limit.reason}")
+                    // Where a higher place's table rides too, the one reason says both.
+                    assertEquals(before > 2, "Another place" in limit.reason, "${unit.id}: ${limit.reason}")
+                } else {
+                    assertTrue(limit == null || "winter" !in limit.reason, "${unit.id} $event: ${limit?.reason}")
+                    assertNull(Maghreb.habousMinutesBeforeWinter(unit.id, event), "${unit.id} $event")
+                }
+            }
+        }
+        // What stood beside the raised event stands: the rider's Maghrib at Bouznika, the class's own at Larache and Farkhana.
+        fun own(id: String, event: TimedEvent) = ownLateLimitFor(event, Units.of("ma.habous")!!.units.single { it.id == id }, entry)
+        assertEquals(3, own("bouznika", TimedEvent.MAGHRIB)?.minutes)
+        assertTrue("sunrise" !in own("bouznika", TimedEvent.MAGHRIB)!!.reason, "a reason names only the times it covers")
+        assertEquals(2, own("larache", TimedEvent.SUNRISE)?.minutes)
+        assertEquals(2, own("farkhana", TimedEvent.MAGHRIB)?.minutes)
+        assertEquals(listOf(3, 3, 3), listOf(TimedEvent.SUNRISE, TimedEvent.MAGHRIB, TimedEvent.ASR).map { own("rabat", it)?.minutes })
     }
 
     @Test

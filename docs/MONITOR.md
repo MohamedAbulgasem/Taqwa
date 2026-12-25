@@ -491,6 +491,54 @@ point turns `prove` red, and for a checked timetable's own capture demotes the e
 and a release. Read the row left out: if it is the reach's edge, the figure rises by `generateReachLimits` and is
 reported to the owner; if it is the unit's own point, `own-points-worst.tsv` has already failed `CityUnitsTest`.
 
+**Habous's winter months (ruling R342).** Habous's print keeps one minute over several days in winter while the sun moves
+on, so a winter month can read a minute past a place's limit toward the edge of its reach, always on the safe side.
+December 2026 did at 15 places and the owner accepted those minutes on 25 December 2026. A new month is his
+question again wherever it reads past what the limits say; nothing widens one ahead of it. By hand, for a new month:
+
+1. **The rows, by hand.** No task writes only the rows, and `prove` is not to be used for this, not even with
+   `-Ponly=ma-habous`: it runs the whole gate first, leaves out every row past a limit and writes an `@demoted` line
+   for the place (R185), which holds its page and every release: Rabat or Tangier would lose its checked timetable
+   over a figure the owner has not been asked about yet. It would also plan the 21 places owed below again. Instead,
+   in an archive checkout whose monitor captures hold the new month, copy each capture to
+   `archive/tables/pinned/ma-habous/<date>/` (the day the monitor read it) and append its row to `ma-habous.tsv`:
+   December's rows with the date changed, in the path and in the note. From the repository's root in bash, once (`A`,
+   `D` and `N` are examples):
+
+   ```bash
+   A=../Taqwa-official; D=2027-01-05; N='5 Jan 2027'; T=tools/timetables/official/gate/ma-habous.tsv
+   R=$(grep '^archive/tables/pinned/ma-habous/2026-12-02/' "$T" | sed "s#/2026-12-02/#/$D/#; s#2 Dec 2026#$N#")
+   mkdir -p "$A/archive/tables/pinned/ma-habous/$D"
+   cut -f1 <<< "$R" | while read -r p; do cp -n "$A/archive/tables/monitor/ma-habous/${p##*/}" "$A/$p"; done
+   printf '# by hand, %s: the captures of the monitor pinned as they were (docs/MONITOR.md, winter months)\n%s\n' "$D" "$R" >> "$T"
+   ```
+
+   That is 167 tables at 166 places. The 21 owed have no December row, so they stay out by themselves, and must: the
+   fetcher keeps every month in one file, so a January row there would bring its December in too. Then the reach files
+   over every place: `generateReachRows -Pthreads=6 --args="--only ma.habous"` (about 15 min) and `generateEnvelopeRows`.
+   The recipe's `same` line would clone the reach points already there, so it reads the new month at last month's worst
+   points and not at its own: the sweep does. The pinned copies are committed in the archive with the rows here.
+2. `gate -Pentry=ma.habous`. It names each event past its limit. A figure the owner has not accepted: its place's row for
+   that month comes out of `ma-habous.tsv` and its pinned copy out of the archive, step 1's two generators run again
+   (not its rows), and he is asked.
+3. An accepted figure whose limit is the place's own or the class's goes into `Maghreb.habousWinterMinutes`; one whose limit
+   is in `ReachLimits.kt` is written by `generateReachLimits`, and over 4 min it goes into `ReachRows.RULED` too. Then the
+   gate again, `generateProofStamps`, `generateOwnPointWorst`, and the tests.
+4. `git diff` of `ProofStamps.kt`: a measured figure can also rise under a limit already recorded, with nothing red (Fes's
+   Maghrib, 4 to 5 in December 2026). A place's page and About say that figure, so each rise is reported to the owner, by
+   itself where it is over 4 min.
+
+**Owed: December 2026 at 21 places.** The sweep read 25 more events a minute past their limit there than the owner was
+asked about, so their December row is left out (`ma-habous.tsv` names them) and they say the published method for it. The
+monitor's captures still hold those days, so until the owner rules, a `prove` that reads Habous (`--only ma-habous`, or no
+`--only` at all, as the weekly run) plans their row again: it is green at the places' own points and has no reach rows,
+and the tools' test `every measured unit's own tables are replayed across its reach` then makes `scripts/prove.sh` put
+that whole proof back, every source's rows with it. A proof of other sources alone is not held up by the 21:
+`scripts/prove.sh --only za-mjc` (or `jo-awqaf`, `my-jakim`) never plans a row of Habous's. When he has ruled, two
+places change besides the limits: `ma-habous.tsv` (each place's row, a December row with the place's own file, unit and
+name, and the comment that names the 21) and `CheckedPerDateTest`'s `decemberAwaited`, which a proven place leaves, with
+the count of 21 in the test above it.
+
 **A red to expect from those rows.** The towns' reach limits are what the replay of 13 November 2026 found, with
 nothing to spare, and for the 30 fetched towns on some 137 days each (Cairo 494): 28 towns carry class B's 2 raised
 to 3 for the events that reached it (`Egypt.reachLate`), the other 50 keep 2, and 22 of the fetched towns already

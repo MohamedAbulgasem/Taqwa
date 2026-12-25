@@ -947,3 +947,27 @@ R155–R157 R130–R132.)
   counted as held out). Before, three Fajrs of 2027 were early on nights the sun only just reaches 18°. The white-night
   figures 2027 raises at 15 towns past those of R291 are measured (R270) and wait for the owner; none is Kazan's. The
   proof is 7b.
+- **R342** (owner, 25 Dec 2026, "Yes I accept for Morocco": his exit under R185, and R270's figures over 4 min): Habous's
+  winter rounding is recorded as the measured limit, and no place is demoted for it. Habous prints whole minutes, and in
+  winter one minute stands in its table for several days while the sun moves on; Taqwa's time follows the sun, so toward
+  the edge of a place's reach it steps a minute further from the table before the table steps too. The December 2026 table
+  reads one minute past the limit at 15 places, always on the safe side (a start late, a sunrise or end of eating early):
+  Rabat's, Beni Drar's and Ksar El Kebir's Isha 3 min, Ouezzane's Isha 5, Larache's Maghrib 3, Arbaoua's 4, Saidia's 5,
+  Farkhana's sunrise 3, Bouznika's 4, Tangier's and Nador's 5, El Jebha's 7, and Ifrane's, Chefchaouen's and El Aioun's
+  end of eating 3. Nine were the unit's own limit or the class's and are by hand (`Maghreb.habousWinterMinutes`, held to
+  the stamp's measured worst); six were their reach's and are generated (`ReachLimits.kt`), the five over 4 of them in
+  `ReachRows.RULED`. The baseline of the tables' own points takes El Gara's sunrise 3 (`generateOwnPointWorst`). It is not a refit: a margin
+  fitted on December would govern every later month (R330's date lasts), and a seasonal margin would need every held month
+  proven again; and nothing is early for it, because a limit bounds lateness alone: the golden vector and every time of 1
+  December 2026 to 31 March 2027 at the 187 units and Morocco's app towns are the same. **Not in the ruling, and left out
+  of the gate:** the reach sweep (`generateReachRows`, about 1,700 points a place, where the table he was shown came
+  from `CityUnitsTest`'s grids of at most 216) reads 25 more events at 21 places one minute past their limit in the same December, never early:
+  their December row is not in the gate (`ma-habous.tsv` names them), so those places say the published method in December.
+  Ait Ourir is one of them, by its Isha, so its own-point Maghrib of 4 is not recorded either.
+  **Manual adjustments stay as they were** (R270, R289): the nine by hand are figures of the reach, not of the place's own
+  point, so the point where a prayer moved earlier asks its stronger question keeps the place's earlier limit
+  (`Maghreb.habousMinutesBeforeWinter`, read by `marginMinutes`), 2 min for the Isha of Rabat, Beni Drar and Ksar El Kebir and
+  for Larache's Maghrib. **Measured figures that rose under a limit already recorded,** so no limit moved and none was
+  in the table he was shown: Fes's Maghrib 5 min (limit 5 since R199, 4 measured until now), which Fes's page and About now
+  say, and which is over 4 and so is put to him by itself; Azemmour's Dhuhr and the Fajr of Khemis Sidi Abdeljalil and of
+  Souk El Arbaa 2 (1 before), inside class B's 2.

@@ -598,6 +598,13 @@ class CheckStampsTest {
         }
     }
 
+    /** Rulings R291 and R342: no figure of Habous's over the ceiling waits for the owner, so none of its places' pages is held. */
+    @Test
+    fun `every habous figure over the ceiling is one the owner has accepted`() {
+        val units = ReachLimits.MINUTES.getValue("ma.habous").keys
+        assertEquals(emptyMap(), units.associateWith { ReachRows.unruled("ma.habous", it) }.filterValues { it.isNotEmpty() })
+    }
+
     @Test
     fun `a figure claimed across an area no reach row reads is owed until an area sweep reads it`() {
         // Ruling R297 (16 Nov 2026): the rule, on entries and unit sets made up here. An entry with no units that is measured

@@ -18,6 +18,7 @@ import world.taqwa.app.resources.Res
 import world.taqwa.app.resources.prayer_source_published_method
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
@@ -93,6 +94,58 @@ class CheckedPerDateTest {
             assertEquals(registered.entry.id, shown.entry.id, name)
             assertEquals(registered.unitId, shown.unitId, name)
             assertEquals(registered.measured, shown.measured, name)
+        }
+    }
+
+    /**
+     * Ruling R342 (the owner, 25 Dec 2026): Habous's December 2026 is proven at every place it prints a table for but the
+     * [decemberAwaited], so a Moroccan town carries the checked timetable on each of its days: no "Published method" on the
+     * card, About's checked page. A day once proven stays so, whatever later captures add.
+     */
+    @Test
+    fun `a moroccan town carries the checked label on every day of december 2026`() {
+        val towns = Units.of("ma.habous")!!.units.filter { it.id !in decemberAwaited }.associate { it.id to Place(it.point.lat, it.point.lon, "Africa/Casablanca", "MA") } +
+            // The app's own points for the six cities with a page and for Ifrane.
+            mapOf(
+                "Casablanca" to Place(33.58831, -7.61138, "Africa/Casablanca", "MA"), "Rabat" to Place(34.01325, -6.83255, "Africa/Casablanca", "MA"),
+                "Marrakesh" to Place(31.63416, -7.99994, "Africa/Casablanca", "MA"), "Fes" to Place(34.03313, -5.00028, "Africa/Casablanca", "MA"),
+                "Tangier" to Place(35.76727, -5.79975, "Africa/Casablanca", "MA"), "Agadir" to Place(30.42018, -9.59815, "Africa/Casablanca", "MA"),
+                "Ifrane" to Place(33.52666, -5.11019, "Africa/Casablanca", "MA"),
+            )
+        assertEquals(187 - 21 + 7, towns.size)
+        for ((name, place) in towns) {
+            assertEquals("ma.habous", Registry.resolve(place).entry.id, name)
+            for (d in 1..31) {
+                val date = LocalDate(2026, 12, d)
+                if (d in setOf(1, 16, 31)) {
+                    val shown = day(place, date)
+                    assertEquals(EntryClass.B, shown.effective.entryClass, "$name on $date")
+                    assertNull(shown.effective.checkedClass, "$name on $date")
+                    assertNull(sourceLabelRes(WhoseTimes.of(shown)), "$name on $date")
+                } else {
+                    assertTrue(CheckedDays.covers("ma.habous", Registry.resolve(place).unitId, date), "$name on $date")
+                }
+            }
+        }
+    }
+
+    /**
+     * The places whose December row is left out (ma-habous.tsv says why): one minute past a limit the owner has not been
+     * asked about, on the safe side. A place leaves this list when its December is proven.
+     */
+    private val decemberAwaited = setOf(
+        "ahfir", "ain-el-aouda", "ait-ourir", "asguine", "ben-ahmed", "beni-mellal", "bou-izakarn", "el-kelaa-des-srarhna",
+        "el-ksiba", "essaouira", "khemis-zemamra", "khouribga", "oulad-ayad-tahla", "sefrou", "sidi-ghanem", "sidi-ifni",
+        "tahla", "tameslouht", "tetouan", "tifentane", "tinghir",
+    )
+
+    @Test
+    fun `a moroccan place whose december is not proven keeps its time and says published method`() {
+        for (unit in Units.of("ma.habous")!!.units.filter { it.id in decemberAwaited }) {
+            val place = Place(unit.point.lat, unit.point.lon, "Africa/Casablanca", "MA")
+            assertTrue(CheckedDays.covers("ma.habous", unit.id, LocalDate(2026, 11, 30)), unit.id)
+            assertFalse(CheckedDays.covers("ma.habous", unit.id, LocalDate(2026, 12, 16)), unit.id)
+            assertEquals(Res.string.prayer_source_published_method, sourceLabelRes(WhoseTimes.of(day(place, LocalDate(2026, 12, 16)))), unit.id)
         }
     }
 
