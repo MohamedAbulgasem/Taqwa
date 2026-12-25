@@ -1294,7 +1294,7 @@ KNOWN = [
      r"No ads, no account, offline by design\.|alt=\"Offline by design\"|^- \*\*Offline first\.\*\*"),
     ("item 4: works offline", r"site/pages/en/home\.html", r"No ads, no account, works offline\."),
     ("item 4: works offline", r"site/pages/en/meta\.json",
-     r'"(description|pitch_body|app_body|app_point_qibla)": "[^"]*\boffline\b'),
+     r'"(description|pitch_body|app_body|waiting_app_body|app_point_qibla)": "[^"]*\boffline\b'),
     ("item 4: works offline", r"shared/src/commonMain/composeResources/values/strings\.xml", r'name="onboarding_welcome_body"'),
     ("item 4: works offline", r"docs/store/listing/en\.md", r"and Qibla\. Works offline\.$|It works offline, costs nothing"),
     ("item 4: works offline", r"docs/store/listing/id\.md", r"dan kiblat\. Tanpa internet\.$|Berfungsi offline, tidak berbayar"),
