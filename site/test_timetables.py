@@ -74,6 +74,10 @@ def city(cautious: bool, shift_hours: int) -> dict:
     return {"slug": "made-up-city", "timeZone": ZONE, "today": "2026-10-05", "days": facts, "pages": pages}
 
 
+# A document whose cities have no Ramadan page: test_ramadan.py has the pages.
+NO_RAMADAN = {"sheet": None, "cities": [], "after": [], "without": []}
+
+
 class CorrectClocksTest(unittest.TestCase):
     def assert_every_clock_right(self, c: dict) -> None:
         for lang, page in c["pages"].items():
@@ -242,7 +246,7 @@ def made_up_document(months: list, today: str) -> dict:
         "labels": {lang: {"city": "Made-up City", "country": "United Kingdom"} for lang in SITE_LANGS},
     }
     return {"generated": f"{today}T06:07:00Z", "prayersArabic": ["الفجر", "الشروق", "الظهر", "العصر", "المغرب", "العشاء"],
-            "regions": ["europe"], "cities": [city], "waiting": [], "held": [], "proof": {"published": []}}
+            "regions": ["europe"], "cities": [city], "waiting": [], "held": [], "proof": {"published": []}, "ramadan": NO_RAMADAN}
 
 
 def rendered(months: list, today: str) -> tuple:
@@ -457,6 +461,23 @@ class OneMonthPageTest(unittest.TestCase):
         self.assertEqual(31, two["first"])
         self.assertEqual({"w": "Monday", "n": "30", "m": "November 2026"}, two["end"])
 
+    def test_every_hijri_date_is_the_documents_word_for_word(self):
+        # A country's first day of Ramadan noted by hand moves them in the document (spec §13.3): the page's head, its table, which
+        # is what it prints, and the dates its script shows on a later day must all move with it, so none is worked out here.
+        document = made_up_document([(2026, 10), (2026, 11)], "2026-10-05")
+        page = document["cities"][0]["pages"]["en"]
+        for i, day in enumerate(page["days"]):
+            day["hijri"], day["hijriLong"] = f"label {i}", f"long label {i}"
+        page["months"][0]["hijri"], page["months"][1]["hijri"], page["today"]["hijri"] = "first head", "second head", "long label 4"
+        tables = timetables.Timetables({"en": language("en")}, document)
+        body = tables.city_body(document["cities"][0], "en")
+        self.assertIn('<span data-tt="hijri">long label 4</span>', body)
+        self.assertEqual(re.findall(r'<td class="h">([^<]*)</td>', body), [f"label {i}" for i in range(61)])
+        self.assertEqual([d["hijri"] for d in live(body)["days"]], [f"long label {i}" for i in range(61)])
+        self.assertEqual(re.findall(r'<div class="month-head"><div><h2[^>]*>[^<]*</h2><p>([^<]*)</p>', body), ["first head", "second head"])
+        with open(os.path.join(SITE, "assets", "timetable.js"), encoding="utf-8") as f:
+            self.assertNotIn("islamic", f.read())  # Intl's Hijri calendars
+
     def test_check_page_accepts_one_month_or_two_as_the_document_gives(self):
         for months in ([OCTOBER], [OCTOBER, NOVEMBER]):
             body, data = rendered(months, "2026-10-29")
@@ -658,9 +679,23 @@ class FrenchElisionTest(unittest.TestCase):
                               ("Près de Anvers", "Près d’Anvers"), ("Près de Île-de-France", "Près d’Île-de-France"),
                               ("chaque jour de novembre", "chaque jour de novembre"), ("Près de Hambourg", "Près de Hambourg"),
                               ("Près de Yaoundé", "Près de Yaoundé"), ("Les horaires de 41 villes", "Les horaires de 41 villes"),
-                              ("le monde entier", "le monde entier"), ("Moscou de Octobre", "Moscou d’Octobre")):
+                              ("le monde entier", "le monde entier"), ("Près de Le Caire", "Près du Caire"), ("De Les Lilas", "Des Lilas"), ("Moscou de Octobre", "Moscou d’Octobre")):
             self.assertEqual(said, timetables.elide("fr", written))
         self.assertEqual("de octobre", timetables.elide("en", "de octobre"))  # French alone
+
+    def test_a_city_whose_name_begins_with_an_article_takes_it_after_a_and_de(self):
+        """The app's own rule (French.kt) for "à", and the same one for "de": "au Caire", "près du Caire"."""
+        for city, at, near in (("Le Caire", "au Caire", "du Caire"), ("Le Cap", "au Cap", "du Cap"), ("Les Lilas", "aux Lilas", "des Lilas"),
+                               ("La Mecque", "à La Mecque", "de La Mecque"), ("Leeds", "à Leeds", "de Leeds"), ("Lens", "à Lens", "de Lens")):
+            page = self.page(city, "octobre 2026")
+            for said in (page["meta"]["title"], page["meta"]["og_title"], page["meta"]["description"], page["body"]):
+                self.assertIn(f"{at}", said, city)
+                self.assertNotRegex(said, r"\b([àÀ]|[dD]e) Les? ")
+            self.assertIn(f"<h2>Près {near}</h2>", page["body"])
+            self.assertEqual(f"{at[0].upper()}{at[1:]}, les", timetables.plain("À {city}, les", city=city))
+        self.assertEqual("Taqwa calcule pour Le Caire", timetables.fill("Taqwa calcule pour {city}", city="Le Caire"))
+        for lang in set(SITE_LANGS) - {"fr"}:  # no other language has the word before a name, so none can be touched
+            self.assertNotRegex(json.dumps(language(lang), ensure_ascii=False), r"[àÀ] \{")
 
     def test_every_month_after_de_in_the_description(self):
         for month in self.FRENCH_MONTHS:
@@ -1328,6 +1363,19 @@ class SearchFoldTest(unittest.TestCase):
         self.assertEqual(timetables.fold("\u09df\u09be"), timetables.fold("\u09af\u09bc\u09be"))
 
 
+class ButtonWordsTest(unittest.TestCase):
+    """The button that leads to the app: in the Today card, over the badges and in the line of a page that is behind."""
+    WORDS = {
+        "en": "Get Taqwa", "ar": "حمّل تطبيق تقوى", "fr": "Télécharger Taqwa", "tr": "Taqwa’yı indirin", "id": "Unduh aplikasi Taqwa",
+        "ms": "Dapatkan aplikasi Taqwa", "ur": "تقویٰ ایپ ڈاؤن لوڈ کریں", "bn": "তাকওয়া অ্যাপ নিন", "fa": "دریافت اپلیکیشن تقوا",
+        "hi": "तक़वा ऐप डाउनलोड करें",
+    }
+
+    def test_the_button_offers_the_app_and_not_piety(self):
+        """In most of these languages taqwa is the word for piety: "get" it alone read as "attain piety". Two native readers' words, to the letter."""
+        self.assertEqual(self.WORDS, {lang: language(lang)["timetable"]["cta_button"] for lang in SITE_LANGS})
+
+
 def find_chrome():
     """Chrome, to run the page script in: $CHROME, the Mac's, or one on the PATH."""
     for candidate in (os.environ.get("CHROME"), "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
@@ -1395,6 +1443,34 @@ def run_page(body: str, instant: str) -> dict:
     }
 
 
+def styled(lang: str, markup: str, wanted: str, printed: bool = False) -> list:
+    """What Chrome makes of `markup` in a page of `lang` under style.css, on a screen or on paper: the value of the JavaScript
+    expression `wanted` for every element of class "it"; `s` is the element's computed style."""
+    with open(os.path.join(SITE, "assets", "style.css"), encoding="utf-8") as f:
+        css = f.read()
+    if printed:  # as test_ramadan.py lays out its sheet
+        css = css.replace("@media print", "@media all").replace("@media screen", "@media (max-width: 0px)")
+    way = "rtl" if lang in ("ar", "ur", "fa") else "ltr"
+    dom = dump_dom(f'<!doctype html><html lang="{lang}" dir="{way}"><head><meta charset="utf-8"><style>{css}</style></head><body>{markup}<script>'
+                   "const p=document.createElement('p');p.id='styled';p.textContent=JSON.stringify([...document.querySelectorAll('.it')]"
+                   f".map(e=>{{const s=getComputedStyle(e);return {wanted}}}));document.body.append(p)</script></body></html>")
+    return json.loads(re.search(r'<p id="styled">(.*?)</p>', dom).group(1))
+
+
+@unittest.skipUnless(CHROME and sys.platform == "darwin", "a button's width is measured on a Mac, which has a phone's faces")
+class ButtonFitTest(unittest.TestCase):
+    def test_the_button_stands_whole_on_one_line_in_the_card_of_the_narrowest_phone(self):
+        """The card's foot is 230 px wide on a phone of 320."""
+        for lang in SITE_LANGS:
+            t = language(lang)["timetable"]
+            foot = (f'<div style="width:230px"><div class="today"><div class="today-foot">{timetables.MIHRAB_LIT}<span class="foot-text">{timetables.lead(t["card_foot"])}</span>'
+                    f'<a class="pill quiet small it" href="#app">{t["cta_button"]}</a></div></div></div>')
+            (width, height, lines), = styled(lang, foot, "(r=>[r.width,r.height,(g=>(g.selectNodeContents(e),new Set([...g.getClientRects()].map(b=>Math.round(b.top/6))).size))"
+                                                         "(document.createRange())])(e.getBoundingClientRect())")
+            self.assertLessEqual(width, 230, lang)
+            self.assertEqual((40, 1), (height, lines), lang)
+
+
 @unittest.skipUnless(CHROME, "no Chrome to run the page script in")
 class LastEveningTest(unittest.TestCase):
     """The page script never shows a time the page does not carry (ruling R116): on the last
@@ -1452,6 +1528,24 @@ class LastEveningTest(unittest.TestCase):
         self.assertFalse(shown["stale"])
 
 
+@unittest.skipUnless(CHROME and sys.platform == "darwin", "a layout is measured on a Mac: none holds back the site's build")
+class UrduHeadingsTest(unittest.TestCase):
+    """The headings of all the site's pages, under the one style.css."""
+    HEADINGS = ('<h1 class="it">x</h1><h2 class="it">x</h2><div class="card"><h3 class="it">x</h3></div>'
+                '<section class="watch"><div class="watch-top"><h2 class="it">x</h2></div><div class="watch-block"><h3 class="it">x</h3></div></section>'
+                '<ol class="steps"><li><h2 class="it">x</h2></li></ol>')
+    LEADING = "+(parseFloat(s.lineHeight)/parseFloat(s.fontSize)).toFixed(2)"
+
+    def test_urdus_headings_have_room_for_nastaliqs_height_on_a_screen(self):
+        """At 1.15 to 1.35, the other scripts', the first line of a heading of two ran into the second on a phone."""
+        self.assertEqual([1.8] * 6, styled("ur", self.HEADINGS, self.LEADING))
+
+    def test_on_paper_and_in_every_other_language_the_headings_stand_as_they_did(self):
+        self.assertEqual([1.35, 1.15, 1.33, 1.35, 1.2, 1.3], styled("ur", self.HEADINGS, self.LEADING, printed=True))
+        for lang, first, on_the_watch in (("en", 1.15, 1.08), ("ar", 1.3, 1.3), ("fa", 1.35, 1.35), ("bn", 1.35, 1.35), ("hi", 1.35, 1.35)):
+            self.assertEqual([first, 1.15, 1.33, on_the_watch, 1.2, 1.3], styled(lang, self.HEADINGS, self.LEADING), lang)
+
+
 @unittest.skipUnless(CHROME, "no Chrome to run the page script in")
 class CautiousGuardScriptTest(unittest.TestCase):
     """The page script redraws the cautious explainer for the reader's today (ruling R155): the
@@ -1498,6 +1592,18 @@ class CautiousGuardScriptTest(unittest.TestCase):
         shown = run_page(self.plain, instant)
         self.assertIn("now", shown["rows"][timetables.ASR])
         self.assertEqual("Maghrib in", shown["label"])
+
+
+@unittest.skipUnless(CHROME and sys.platform == "darwin", "a layout is measured on a Mac: none holds back the site's build")
+class RowLinksTest(unittest.TestCase):
+    def test_a_link_inside_a_rows_sentence_stays_in_its_line_on_a_right_to_left_page(self):
+        """The credits' link to how Taqwa checks its times: as a block of its own it broke out of the sentence, before and after."""
+        row = ('<div style="width:300px"><div class="row"><b><a class="it" href="#">x</a></b><span>'
+               + "ب " * 30 + f'<a class="it" href="#">{"ب " * 40}</a>، ' + "ب " * 30 + "</span></div></div>")
+        for lang in ("ar", "ur", "fa"):
+            title, sentence = styled(lang, row, "[s.display,s.direction,e.getClientRects().length>1]")
+            self.assertEqual(["inline", "rtl", True], sentence, lang)
+            self.assertEqual(["inline-block", "rtl", False], title, lang)
 
 
 @unittest.skipUnless(CHROME, "no Chrome to run the page script in")

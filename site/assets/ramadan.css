@@ -1,0 +1,292 @@
+/* A city's Ramadan page (spec §13), over style.css: the crescent of thirty that the owner picked on
+   25 December 2026, the thirty days as the sheet's nine columns or, on a phone, as a line a day, and
+   the printed sheet.
+
+   The build puts a :root block before this file with the drawing's and the sheet's numbers and
+   colours (--moon-radius, --body-size, --moon-colour …), from the app's own CrescentSheet by way of
+   the generator. None of them is repeated here. What is here is the web's own: sizes in px, and the
+   columns' shares, of which the drawing needs the middle of the eighth. */
+main.ramadan {
+  --c1: 9.5; --c2: 16.5; --c3: 14; --c4: 10; --c5: 10.5; --c6: 10; --c7: 9.5; --c8: 11.5; --c9: 8.5;
+  /* The middle of the iftar column from the reading start, in per cent of the table's width. */
+  --iftar: calc(var(--c1) + var(--c2) + var(--c3) + var(--c4) + var(--c5) + var(--c6) + var(--c7) + var(--c8) / 2);
+  --radius: 104px;
+  --u: calc(var(--radius) / var(--moon-radius));
+}
+
+/* ── The head and the crescent ── */
+.ramadan .rm-head { position: relative; padding-block: 18px 30px; display: flex; flex-direction: column; align-items: flex-start; }
+.ramadan .rm-head > .crumbs, .ramadan .rm-title > :not(svg), .ramadan .rm-head > .pill { position: relative; z-index: 1; }
+.ramadan .rm-title { width: 100%; }
+.ramadan h1 { font-size: clamp(34px, 5.2vw, 54px); font-weight: 800; }
+.ramadan h1 span { display: block; }
+.ramadan h1 i { position: absolute; opacity: 0; font-style: normal; white-space: pre; }
+.ramadan h1 span:last-child { font-weight: 600; font-size: 0.71em; letter-spacing: -0.015em; line-height: 1.25; margin-top: 2px; text-wrap: balance; }
+html:is([lang="ar"], [lang="ur"], [lang="fa"], [lang="bn"], [lang="hi"]) .ramadan h1 span:last-child { letter-spacing: 0; }
+.ramadan .rm-head > .pill { margin-top: 24px; }
+.ramadan .rm-head > .pill[hidden] { display: none; }
+.ramadan .pill.quiet { background: var(--bg); }
+.ramadan:lang(ur) .pill.print { min-height: 46px; padding-top: 9px; }
+/* One drawing, in the site's own amber for light and dark: the body is a tint of it, the thirty its
+   full strength. Its middle stands over the iftar column's, its foot level with the button's. The
+   side is set by hand for each direction, so nothing about the drawing itself is ever mirrored. */
+.rm-moon {
+  position: absolute; bottom: 30px; pointer-events: none; overflow: visible;
+  width: calc((var(--moon-right) - var(--moon-left)) * var(--u)); height: calc((var(--moon-foot) - var(--moon-top)) * var(--u));
+  left: calc(var(--iftar) * 1% + var(--moon-left) * var(--u));
+}
+html[dir="rtl"] .rm-moon { left: calc(100% - var(--iftar) * 1% + var(--moon-left) * var(--u)); }
+.rm-body { fill: var(--ring); fill-opacity: 0.45; }
+.rm-thirty { fill: var(--ring); }
+
+/* ── The table ── */
+main.ramadan .tt { table-layout: fixed; }
+main.ramadan .tt thead th { font-size: 13px; font-weight: 600; letter-spacing: 0; text-transform: none; text-align: center; white-space: normal; line-height: 1.6; padding: 12px 8px; }
+main.ramadan:is(:lang(ar), :lang(ur), :lang(fa)) .tt thead th { font-size: 14px; }
+main.ramadan .tt thead th:nth-child(1) { width: calc(var(--c1) * 1%); }
+main.ramadan .tt thead th:nth-child(2) { width: calc(var(--c2) * 1%); }
+main.ramadan .tt thead th:nth-child(3) { width: calc(var(--c3) * 1%); }
+main.ramadan .tt thead th:nth-child(4) { width: calc(var(--c4) * 1%); }
+main.ramadan .tt thead th:nth-child(5) { width: calc(var(--c5) * 1%); }
+main.ramadan .tt thead th:nth-child(6) { width: calc(var(--c6) * 1%); }
+main.ramadan .tt thead th:nth-child(7) { width: calc(var(--c7) * 1%); }
+main.ramadan .tt thead th:nth-child(8) { width: calc(var(--c8) * 1%); }
+main.ramadan .tt thead th:nth-child(9) { width: calc(var(--c9) * 1%); }
+main.ramadan .tt td, main.ramadan .tt tbody th { text-align: center; padding: 9px 8px; font-size: 16px; line-height: 1.6; vertical-align: baseline; }
+main.ramadan .tt .d { text-align: start; }
+main.ramadan .tt tbody th.n { font-weight: 700; }
+main.ramadan .tt td.s { font-weight: 700; font-size: 18px; }
+main.ramadan .tt thead th.s { color: var(--t1); font-weight: 700; }
+.ramadan .iftar { display: block; color: var(--accent-text); }
+main.ramadan .tt tr.past > * { color: var(--t1); }  /* quiet ink is the mark of the 30th alone */
+main.ramadan .tt tr.is-today > * { font-weight: 600; }
+main.ramadan .tt tr.is-today > .s, main.ramadan .tt tr.is-today > .n { font-weight: 800; }
+main.ramadan .tt tr.last > * { color: var(--t2); }
+/* The month in three tens: more air, and amber between them. */
+@media screen {
+  main.ramadan .tt tr.ten > * { border-top: 1.5px solid var(--ring); padding-top: 13px; }
+  main.ramadan .tt tr.before-ten > * { border-bottom: 0; padding-bottom: 13px; }
+}
+
+/* ── The days gone, behind one control: <details>, and no script. A browser without :has() shows them all. ── */
+.ramadan .fold[hidden] { display: none; }
+main.ramadan .tt tr.fold td { padding: 0; text-align: start; }
+.ramadan .rm-fold { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px; font-size: 14px; color: var(--t1); font-weight: 700; cursor: pointer; list-style: none; }
+.ramadan summary::-webkit-details-marker { display: none; }
+.ramadan .rm-fold b { color: var(--accent-text); font-size: 20px; font-weight: 800; line-height: 1; margin-inline-start: auto; }
+.ramadan details[open] > .rm-fold b { transform: rotate(45deg); }
+.ramadan summary:focus-visible { outline-offset: -3px; border-radius: 12px; }
+@supports not selector(:has(a)) { .ramadan .fold { display: none; } }
+
+/* ── A phone's list ── */
+.ramadan .rm-list { display: none; background: var(--surface); border: 1px solid var(--hair); border-radius: 18px; overflow: hidden; }
+.ramadan .rm-line, .ramadan .rm-heads { display: grid; grid-template-columns: minmax(0, 1fr) 74px 74px 14px; gap: 2px; align-items: center; padding: 8px 12px; }
+.ramadan .rm-heads { font-size: 12.5px; font-weight: 700; line-height: 1.3; text-align: center; border-bottom: 1px solid var(--hair); align-items: end; }
+.ramadan .rm-heads > :first-child { text-align: start; color: var(--t2); font-weight: 600; }
+.ramadan .rm-day { border-top: 1px solid var(--hair); }
+.ramadan .fold[hidden] + .rm-day { border-top: 0; }
+.ramadan .rm-line { cursor: pointer; list-style: none; min-height: 52px; }
+.ramadan .rm-when { display: grid; grid-template-columns: 25px minmax(0, 1fr); column-gap: 7px; align-items: center; line-height: 1.25; }
+.ramadan .rm-when b { font-size: 17px; font-weight: 700; text-align: center; font-variant-numeric: tabular-nums; }
+.ramadan .rm-when span { font-size: 14px; color: var(--t2); text-wrap: balance; }
+.ramadan .rm-when em { display: none; grid-column: 2; font-style: normal; font-size: 12px; font-weight: 700; color: var(--accent-text); }
+.ramadan .rm-big { font-size: 21px; font-weight: 700; text-align: center; font-variant-numeric: tabular-nums; line-height: 1.2; }
+html[dir] .ramadan .rm-line .chev { width: 12px; height: 12px; color: var(--t2); transform: rotate(90deg); }
+html[dir] .ramadan .rm-day[open] .rm-line .chev { transform: rotate(-90deg); }
+.ramadan .rm-more { display: grid; grid-template-columns: repeat(5, 1fr); gap: 2px; margin: 0; padding: 2px 10px 12px; text-align: center; }
+.ramadan .rm-more div { display: flex; flex-direction: column; justify-content: flex-end; min-width: 0; }
+.ramadan .rm-more dt { font-size: 12px; color: var(--t2); line-height: 1.3; }
+.ramadan .rm-more dd { margin: 0; font-size: 15px; font-variant-numeric: tabular-nums; line-height: 1.4; }
+.ramadan .rm-day.is-today { background: color-mix(in srgb, var(--ring) 14%, var(--surface)); }
+.ramadan .rm-day.is-today .rm-when em { display: block; }
+.ramadan .rm-day.is-today .rm-when span, .ramadan .rm-day.is-today dt { color: var(--t1); }
+.ramadan .rm-day.last { color: var(--t2); }
+.ramadan .rm-day.ten { border-top: 1.5px solid var(--ring); }
+.ramadan .rm-day.ten > .rm-line { min-height: 58px; padding-top: 14px; }
+.ramadan .rm-day.before-ten > .rm-line { min-height: 58px; padding-bottom: 14px; }
+.ramadan:lang(ur) .rm-when, .ramadan:lang(ur) .rm-heads, .ramadan:lang(ur) .rm-more dt { line-height: 1.7; }
+
+/* ── Under the days ── */
+.ramadan .rm-foot { margin-top: 22px; }
+.ramadan .rm-foot p { font-size: 14px; color: var(--t2); text-wrap: pretty; max-width: 72ch; }
+.ramadan .rm-foot p + p { margin-top: 8px; }
+.ramadan .rm-foot b { color: var(--t1); }
+.ramadan:lang(ur) .rm-foot p { line-height: 1.9; }
+.ramadan .rm-way { margin-top: 4px; }
+.ramadan .rm-sheet-foot { display: none; }
+
+@media screen {
+  main.ramadan .tt tbody:has(.fold:not([hidden]) details:not([open])) tr.past { display: none; }
+  .ramadan .rm-list:has(> .fold:not([hidden]):not([open])) .past { display: none; }
+}
+@media screen and (max-width: 900px) {
+  main.ramadan .tt td, main.ramadan .tt tbody th, main.ramadan .tt thead th { padding-inline: 4px; }
+}
+@media screen and (max-width: 720px) {
+  /* The crescent stands beside the three lines, over the list's iftar. */
+  main.ramadan { --radius: 40px; --column: 66px; }
+  .ramadan .rm-head { padding-block: 10px 22px; }
+  .ramadan .rm-title { position: relative; }
+  .ramadan .rm-moon { bottom: auto; top: 50%; translate: 0 -50%; left: calc(100% - var(--column) + var(--moon-left) * var(--u)); }
+  html[dir="rtl"] .ramadan .rm-moon { left: calc(var(--column) + var(--moon-left) * var(--u)); }
+  .ramadan h1 { font-size: clamp(26px, 8.2vw, 32px); }
+  .ramadan h1 span:last-child, .ramadan .city-meta { max-width: calc(100% - var(--column) - 1.3 * var(--radius)); }
+  .ramadan .rm-head > .pill { margin-top: 18px; }
+  .ramadan .pill.print svg { flex: none; }
+  .ramadan .tt-wrap { display: none; }
+  .ramadan .rm-list { display: block; }
+}
+@media screen and (max-width: 380px) {
+  .ramadan .pill.print { padding: 8px 14px; height: auto; min-height: 40px; white-space: normal; text-align: start; text-wrap: balance; line-height: 1.3; }
+  .ramadan:lang(ur) .pill.print { line-height: 1.9; padding-block: 7px 2px; }
+}
+@media screen and (max-width: 350px) {
+  main.ramadan { --radius: 34px; --column: 62px; }
+  .ramadan .rm-line, .ramadan .rm-heads { grid-template-columns: minmax(0, 1fr) 66px 66px 14px; }
+  .ramadan .rm-when em { grid-column: 1 / -1; }
+}
+
+/* Nastaliq is tall. The design draws a date's Urdu letters at the size an iPhone's own interface has for them, 1000/1440 of the
+   face's, beside numerals of the full 11 pt; without this Chrome draws them whole, and one day's name runs into the next. Named
+   by the iPhone's and the Mac's name for the face and by Android's; where there is none of them the page's own face stays. */
+@font-face { font-family: "Date Nastaliq"; src: local("NotoNastaliqUrdu"), local("NotoNastaliqUrdu-Regular"), local("Noto Nastaliq Urdu"), local("Noto Nastaliq Urdu Regular"); size-adjust: 69.444%; unicode-range: U+600-6FF; }
+@font-face { font-family: "Date Nastaliq Small"; src: local("NotoNastaliqUrdu"), local("NotoNastaliqUrdu-Regular"), local("Noto Nastaliq Urdu"), local("Noto Nastaliq Urdu Regular"); size-adjust: 60%; unicode-range: U+600-6FF; }
+
+/* ── The printed sheet: the picked design on one A4 or one Letter page ──
+
+   The page's own table under the sheet's sizes, in points of the paper. --pt is one of them: CSS's
+   own in Chrome and Firefox; 1.25 px in WebKit, which lays a print out 1.25 times as wide as the
+   paper and scales it back. Everything between the head and the foot is the thirty days: each takes
+   an equal share of the height left, so a longer foot costs every day a little and never a page. */
+@media print {
+  html, body { height: 100%; }  /* the sheet's height, in every engine; 100vh is the window's in WebKit's print */
+  main.ramadan {
+    --pt: 1pt; --t1: #16160F; --t2: #6F6E62; --t3: #A5A498; --accent-text: #8A6407; --ring: var(--thirty-colour);
+    --u: var(--pt); --paper-top: var(--moon-top); --heads-top: var(--heads-top-a4); --bottom: var(--foot-edge);
+    --body: calc(var(--body-size) * var(--pt)); --strong: calc(var(--strong-size) * var(--pt)); --small: calc(7.5 * var(--pt));
+    color: var(--t1);
+  }
+  /* The month's name over the day numbers is long in Latin letters, and at the screen's share stood so near the date's head that
+     the two read as one phrase. These have the picked sheet's own first column, taken from the next two: the first three still
+     add up to 40, so the crescent stays over iftar. */
+  main.ramadan:is(:lang(en), :lang(fr), :lang(tr), :lang(id), :lang(ms)) { --c1: 12; --c2: 15.5; --c3: 12.5; }
+  main.ramadan { --rise: 8.8; }  /* pt: how far the letters of a language's dates stand up, less how far they hang (see the days) */
+  main.ramadan:lang(ur) { --rise: 7.75; }
+  main.ramadan:is(:lang(ar), :lang(fr), :lang(id), :lang(ms), :lang(hi), :lang(fa)) { --rise: 7; }
+  main.ramadan:lang(tr) { --rise: 6.5; }
+  main.ramadan:lang(bn) { --rise: 6.7; }
+  main.wrap.city.ramadan {
+    display: flex; flex-direction: column; box-sizing: border-box; box-decoration-break: slice; margin: 0 auto;
+    width: calc(var(--width) * var(--pt)); max-width: 100%; height: calc(100% - 1px); overflow: hidden;
+    padding: calc(var(--paper-top) * var(--pt)) 0 calc(var(--bottom) * var(--pt));
+  }
+  main.ramadan .rm-list, main.ramadan .rm-foot, main.ramadan .fold, main.ramadan caption, main.ramadan .rm-head > .crumbs { display: none !important; }
+
+  /* The three lines on the design's own baselines, level with the moon's middle: a line of no height
+     hangs from a strut as tall as its step. */
+  .ramadan .rm-head { flex: none; display: block; padding: 0; height: calc((var(--heads-top) - var(--moon-top)) * var(--pt)); }
+  .ramadan .rm-title { position: static; }
+  .ramadan h1, .ramadan h1 span:last-child, .ramadan .city-meta { margin: 0; line-height: 0; max-width: none; white-space: nowrap; letter-spacing: 0; }
+  main.ramadan .rm-title h1 { font-size: calc(var(--title-size) * var(--pt)); line-height: 0; }  /* over the scripts' own line heights */
+  .ramadan h1 span:last-child { font-size: calc(var(--place-size) * var(--pt)); font-weight: var(--place-weight); }
+  .ramadan .city-meta { font-size: calc(var(--range-size) * var(--pt)); color: var(--t2); }
+  .ramadan h1 span::before, .ramadan .city-meta::before { content: ""; display: inline-block; }
+  .ramadan h1 span:first-child::before { height: calc((var(--moon-middle) - var(--moon-top) + var(--title-line)) * var(--pt)); }
+  .ramadan h1 span:last-child::before { height: calc(var(--place-line) * var(--pt)); }
+  .ramadan .city-meta::before { height: calc(var(--range-line) * var(--pt)); }
+  html:not(:is([lang="ar"], [lang="ur"], [lang="fa"], [lang="bn"], [lang="hi"])) .ramadan h1 { letter-spacing: -0.02em; }
+  .rm-moon { top: 0; bottom: auto; }
+  .rm-body { fill: var(--moon-colour); fill-opacity: 1; }
+  .rm-thirty { fill: var(--thirty-colour); }
+
+  .ramadan .tt-wrap { flex: 1 1 0; min-height: 0; display: flex; overflow: visible; background: none; }
+  main.ramadan .tt { flex: 1; display: flex; flex-direction: column; font-size: var(--body); }
+  main.ramadan .tt tr { display: grid; grid-template-columns: calc(var(--c1) * 1%) calc(var(--c2) * 1%) calc(var(--c3) * 1%) calc(var(--c4) * 1%) calc(var(--c5) * 1%) calc(var(--c6) * 1%) calc(var(--c7) * 1%) calc(var(--c8) * 1%) calc(var(--c9) * 1%); }
+  main.ramadan .tt thead { display: block; flex: none; border-bottom: calc(0.6 * var(--pt)) solid var(--t1); }
+  main.ramadan .tt thead tr { align-items: end; }
+  main.ramadan .tt thead th, main.ramadan .tt thead th:nth-child(n) { width: auto; padding: 0 calc(3 * var(--pt)) calc(5 * var(--pt)); border: 0; font-size: calc((var(--body-size) - 2) * var(--pt)); font-weight: 600; line-height: 1.45; }
+  main.ramadan .tt thead th.s { font-weight: 700; }
+  main.ramadan .tt thead th.d:nth-child(n), main.ramadan .tt thead th:first-child:nth-child(n) { padding-inline: 0; }
+  main.ramadan .tt tbody { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  main.ramadan .tt tbody tr { flex: 1 1 0; min-height: 0; align-items: baseline; align-content: center; border-bottom: calc(0.3 * var(--pt)) solid var(--t3); }
+  main.ramadan .tt tbody tr:last-child { border-bottom: 0; }
+  /* A day stands on the design's baseline: the ink of its date, from the highest letter of the month to the lowest, in the
+     row's middle. --rise is that baseline under the top of a strut as tall, so that no engine's own measure of a face moves it. */
+  main.ramadan .tt tbody tr > * { padding: 0; border: 0; background: none; font-size: var(--body); line-height: 0; white-space: nowrap; }
+  main.ramadan .tt tbody tr > *::before { content: ""; display: inline-block; height: calc(var(--rise) * var(--pt)); }
+  main.ramadan .tt tbody tr > .s { font-size: var(--strong); font-weight: 700; }
+  main.ramadan .tt tbody tr > .n { font-weight: 700; }
+  main.ramadan .tt tbody tr > .t:not(.s), main.ramadan .tt tbody tr > .d { font-weight: 400; }
+  @supports font-tech(variations) {  /* as old as size-adjust in Safari, where the face would come whole without it */
+    main.ramadan:lang(ur) .tt tbody tr > .d { font-family: var(--date-face, "Date Nastaliq"), var(--font-ar); }
+  }
+  main.ramadan .tt tbody tr > .d { font-size: var(--date, var(--body)); }
+  /* Where the days have less than 480 pt between them (an iPhone's sheet, Safari's with wide margins), the dates of the three
+     tallest scripts are set a little smaller, and not one time is: whole, their letters would stand on the rules. The same
+     two rules are below for WebKit, whose point is 1.25 px here. */
+  main.ramadan .tt tbody { container: days / size; }
+  @supports not (font: -apple-system-body) {
+    @container days (max-height: 640px) {
+      main.ramadan:lang(ur) .tt tbody tr { --rise: 6.6; --date-face: "Date Nastaliq Small"; }
+      main.ramadan:is(:lang(bn), :lang(hi)) .tt tbody tr { --rise: 6.1; --date: calc(10 * var(--pt)); }
+    }
+  }
+  main.ramadan .tt tr.before-ten { border-bottom: 0; padding-bottom: calc(var(--tens-gap) / 2 * var(--pt)); }
+  main.ramadan .tt tr.ten { border-top: calc(var(--tens-rule) * var(--pt)) solid var(--ring); padding-top: calc(var(--tens-gap) / 2 * var(--pt)); }
+
+  .ramadan .rm-sheet-foot { --foot-air: 5; display: flex; align-items: flex-start; gap: calc(var(--code-clear) * var(--pt)); flex: none; margin-top: calc(8 * var(--pt)); border-top: calc(0.8 * var(--pt)) solid var(--ring); padding-top: calc(var(--foot-air) * var(--pt)); }
+  .ramadan .rm-said { flex: 1; min-width: 0; }
+  .ramadan .rm-sheet-foot p { font-size: var(--small); line-height: var(--foot-leading); color: var(--t2); margin-top: calc(2 * var(--pt)); text-wrap: pretty; }
+  .ramadan .rm-sheet-foot b { color: var(--t1); font-weight: 700; }
+  .ramadan .rm-sheet-foot .rm-brand { display: flex; align-items: center; gap: calc(3 * var(--pt)); margin: 0; }
+  .ramadan .rm-brand bdi { color: var(--accent-text); }
+  .ramadan .rm-mark { width: calc(var(--mark-size) * var(--pt)); height: calc(var(--mark-size) * var(--pt)); color: var(--t1); flex: none; }
+  .ramadan .rm-sheet-foot .rm-made { font-size: calc(7 * var(--pt)); }
+  main.ramadan:lang(ur) .rm-sheet-foot p { line-height: 1.7; }
+  /* "Get Taqwa" in the foot's far corner, a link and a code to scan: as wide as the wider of the code and its words, so the
+     foot's texts keep clear of both, and with its outer edge on the table's. The direction is the page's own: style.css sets
+     every link of a right-to-left page left to right. */
+  .ramadan .rm-sheet-foot .rm-get { flex: none; max-width: none; direction: inherit; display: flex; flex-direction: column; align-items: flex-end; gap: calc(var(--code-words-under) * var(--pt)); margin-top: calc((var(--code-under-rule) - var(--foot-air)) * var(--pt)); color: var(--t1); text-decoration: none; }
+  .ramadan .rm-code { flex: none; width: calc(var(--code-size) * var(--pt)); height: calc(var(--code-size) * var(--pt)); }
+  .ramadan .rm-sheet-foot .rm-get b { align-self: stretch; text-align: center; font-size: calc(var(--code-words-size) * var(--pt)); font-weight: var(--code-words-weight); line-height: 1.2; white-space: nowrap; }
+  main.ramadan:lang(ur) .rm-sheet-foot .rm-get b { line-height: 1.7; }
+}
+/* Letter is shorter: its heads stand a little higher. (Chrome's print reads the paper's height.) And where the highest letters
+   of the days would come to stand on the rules, because the foot is higher for the code, the code gives way: before any text does,
+   and no smaller than 42 pt. An engine puts both letters and rules on its own dots, so these were measured on its prints. */
+@media print and (max-height: 1080px) {
+  main.ramadan { --heads-top: var(--heads-top-letter); }
+  main.ramadan:lang(bn) { --code-size: 50; }
+}
+@media print {
+  @supports (font: -apple-system-body) {
+    /* With the print dialog's margins WebKit draws the page as much higher and nearer the sides, so it starts a little
+       lower and keeps clear of both edges: nothing is cut with margins of 36 pt, and little moves without any. */
+    main.ramadan { --pt: 1.25px; --paper-top: 40; }
+    main.wrap.city.ramadan { max-width: calc(100% - 44 * var(--pt)); }
+    /* The code of the three tallest scripts gives way here, as Bengali's does on Letter in Chrome (above). */
+    main.ramadan:is(:lang(ur), :lang(bn), :lang(hi)) { --code-size: 46; }
+    main.ramadan:lang(ur) { --rise: 7.9; }
+    @container days (max-height: 600px) {
+      main.ramadan:lang(ur) .tt tbody tr { --rise: 6.6; --date-face: "Date Nastaliq Small"; }
+      main.ramadan:is(:lang(bn), :lang(hi)) .tt tbody tr { --rise: 6.1; --date: calc(10 * var(--pt)); }
+    }
+    /* An iPhone keeps margins of its own around the page. Its shortest sheet, on US Letter, was measured at about 660 by
+       803 px (November 2026), so the page's top and bottom come off and it stays under that. */
+    @supports (-webkit-touch-callout: none) {
+      main.ramadan { --paper-top: 0; --bottom: 0; --heads-top: calc(var(--heads-top-letter) - 2); --tens-gap: 3; }
+      main.wrap.city.ramadan { height: 790px; max-width: 100%; }
+      /* Its thirty rows are the lowest of all: the heads and the foot give them the air they can spare. */
+      main.ramadan .tt thead th:nth-child(n) { padding-bottom: calc(3 * var(--pt)); }
+      main.ramadan:not(:lang(ur)) .tt thead th:nth-child(n) { line-height: 1.25; }
+      .ramadan .rm-sheet-foot { --foot-air: 3; margin-top: calc(5 * var(--pt)); }
+      .ramadan .rm-sheet-foot p { margin-top: calc(1 * var(--pt)); }
+      /* Two of a phone's dots, not one: WebKit rounds both edges of a line, and now and then a single dot rounds away. */
+      main.ramadan .tt tbody tr { border-bottom-width: calc(0.6 * var(--pt)); }
+      main.ramadan:lang(ur) .rm-sheet-foot p { line-height: 1.5; }
+      /* The page ends under the code's words here, so their line holds the lowest letter too. */
+      .ramadan .rm-sheet-foot .rm-get b { line-height: 1.3; }
+      main.ramadan:is(:lang(ur), :lang(bn)) { --code-size: 42; }
+    }
+  }
+}

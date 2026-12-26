@@ -28,8 +28,9 @@ POSTER = {"utm_source": "cape-town-masjids", "utm_medium": "print", "utm_campaig
 
 
 def with_placements(extra: dict) -> dict:
-    """A campaigns.json that has the site's own two channels, plus `extra`."""
-    return {campaigns.HOME: {"utm_source": "taqwa.world", "utm_medium": "website", "utm_campaign": "site-home"},
+    """A campaigns.json that has the site's own two channels and the printed sheet's, plus `extra`."""
+    return {campaigns.RAMADAN: {"utm_source": "ramadan-timetable", "utm_medium": "print", "utm_campaign": "ramadan"},
+            campaigns.HOME: {"utm_source": "taqwa.world", "utm_medium": "website", "utm_campaign": "site-home"},
             campaigns.CITY: {"utm_source": "taqwa.world", "utm_medium": "website", "utm_campaign": "site-city"},
             **extra}
 
@@ -129,6 +130,16 @@ class CampaignsFileTest(unittest.TestCase):
         found = campaigns.problems({"poster": POSTER})
         self.assertTrue(any(campaigns.HOME in message for message in found), found)
         self.assertTrue(any(campaigns.CITY in message for message in found), found)
+
+    def test_the_printed_ramadan_timetables_channel_is_there_for_good(self):
+        """Paper keeps its code: every sheet that was ever printed leads to this address (GetTaqwaCode.kt)."""
+        self.assertEqual({"utm_source": "ramadan-timetable", "utm_medium": "print", "utm_campaign": "ramadan"}, campaigns.load()[campaigns.RAMADAN])
+        without = {channel: tags for channel, tags in with_placements({}).items() if channel != campaigns.RAMADAN}
+        self.assertEqual(["no ramadan channel: the code on every printed Ramadan timetable leads to taqwa.world/get/ramadan/, for good"],
+                         campaigns.problems(without))
+        path = os.path.join(SITE, "..", "shared", "src", "commonMain", "kotlin", "world", "taqwa", "app", "ramadan", "sheet", "GetTaqwaCode.kt")
+        with open(path, encoding="utf-8") as f:
+            self.assertIn(f'const val ADDRESS: String = "https://taqwa.world/get/{campaigns.RAMADAN}/"', f.read())
 
     def test_something_that_is_not_an_object_of_channels_is_refused(self):
         for bad in ([], {}, "poster"):

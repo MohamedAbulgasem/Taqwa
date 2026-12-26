@@ -10,6 +10,9 @@
    does not carry: on the page's last evening the next prayer is on no day it holds, so the card
    counts down to nothing (see showLeaf). On the index it filters the cities as you type.
 
+   A city's Ramadan page (spec §13) is complete without it too: it lights the reader's day in both
+   of the page's lists, folds the days gone, and prints.
+
    It makes no request and stores nothing. */
 (function () {
   "use strict";
@@ -45,6 +48,12 @@
     indexFilter(filter);
     return;
   }
+  var ramadan = document.querySelector("main.ramadan[data-tz]");
+  if (ramadan) {
+    ramadanPage(ramadan);
+    return;
+  }
+
   var holder = document.getElementById("tt-data");
   if (!holder) return;
   detailedView();
@@ -157,25 +166,75 @@
     if (input.value) apply();
   }
 
+  /* The date in a time zone at an instant, "2027-02-08"; null in a browser that does not know the
+     zone, which keeps the page as it was built. */
+  function dateIn(zone) {
+    var format;
+    try {
+      format = new Intl.DateTimeFormat("en-CA", { timeZone: zone, year: "numeric", month: "2-digit", day: "2-digit" });
+    } catch (e) {
+      return null;
+    }
+    return function (ms) {
+      var parts = {};
+      format.formatToParts(new Date(ms)).forEach(function (p) { parts[p.type] = p.value; });
+      return parts.year + "-" + parts.month + "-" + parts.day;
+    };
+  }
+
+  /* A city's Ramadan page: the reader's day marked in the table and in the phone's list, where it
+     also stands open, and the days gone behind one control in each, once there are three. Outside
+     the thirty days no day is marked and none is gone, as site/timetables.py writes it. */
+  function ramadanPage(main) {
+    var FOLD_FROM = 3;
+    var days = [].slice.call(main.querySelectorAll("[data-d]"));
+    var folds = [].slice.call(main.querySelectorAll(".fold"));
+    var button = main.querySelector("button.print");
+    var cityDate = dateIn(main.getAttribute("data-tz"));
+    var shown = null;
+
+    if (button) {
+      button.hidden = false;
+      button.addEventListener("click", function () { window.print(); });
+    }
+
+    function show() {
+      var date = cityDate(Date.now());
+      if (date === shown) return;
+      shown = date;
+      var during = days.some(function (day) { return day.getAttribute("data-d") === date; });
+      var gone = [];
+      days.forEach(function (day) {
+        var on = day.getAttribute("data-d") === date;
+        var past = during && day.getAttribute("data-d") < date;
+        if (day.tagName === "DETAILS" && on !== day.classList.contains("is-today")) day.open = on;
+        day.classList.toggle("is-today", on);
+        day.classList.toggle("past", past);
+        if (on) day.setAttribute("aria-current", "date");
+        else day.removeAttribute("aria-current");
+        if (past && day.tagName === "TR") gone.push(day);
+      });
+      folds.forEach(function (fold) {
+        fold.hidden = gone.length < FOLD_FROM;
+        if (fold.hidden) return;
+        fold.querySelector(".rm-fold span").textContent =
+          main.getAttribute("data-fold").replace("#", gone[gone.length - 1].querySelector("th").textContent);
+      });
+    }
+
+    if (!cityDate) return;
+    show();
+    window.setInterval(show, 30000);
+    document.addEventListener("visibilitychange", function () { if (!document.hidden) show(); });
+  }
+
   function cityPage(data) {
     var days = data.days;
     var byDate = {};
     days.forEach(function (day, i) { byDate[day.d] = i; });
 
-    var dateInCity;
-    try {
-      dateInCity = new Intl.DateTimeFormat("en-CA", {
-        timeZone: data.tz, year: "numeric", month: "2-digit", day: "2-digit"
-      });
-    } catch (e) {
-      return; // a browser that does not know the zone keeps the page as it was built
-    }
-
-    function cityDate(ms) {
-      var parts = {};
-      dateInCity.formatToParts(new Date(ms)).forEach(function (p) { parts[p.type] = p.value; });
-      return parts.year + "-" + parts.month + "-" + parts.day;
-    }
+    var cityDate = dateIn(data.tz);
+    if (!cityDate) return;
 
     function local(text) {
       return String(text).replace(/[0-9]/g, function (d) { return data.digits.charAt(+d); });

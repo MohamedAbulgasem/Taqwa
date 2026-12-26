@@ -462,7 +462,7 @@ once, and adds Safari's Smart App Banner to every page (existing `app_banner`). 
 Every sentence is one of: an app string read from `strings.xml` by the generator (`AppStrings`), filled
 in Kotlin and written into the document per language, so the site says exactly what the app says; or a
 site sentence in each language's `site/pages/<lang>/meta.json` under `timetable`. The seven `timetable`
-blocks carry the same keys (the build fails otherwise). New site keys and their English:
+blocks carry the same keys (the build fails otherwise; the one exception is in §13.5). New site keys and their English:
 
 | Key | English |
 |---|---|
@@ -509,6 +509,11 @@ Removed keys: `method`, `asr`, `why`, `note`, `high_latitude`, `cta_label`, `cta
 and the authority short names. Translations of new site sentences follow the app's terms (Cautious times =
 الأوقات الأحوط / İhtiyatlı vakitler / احتیاطی اوقات / সতর্কতামূলক সময় / Horaires par précaution; Set by rule
 = تقديري / Takdirî / تقدیری) and the site's existing register in each language.
+
+French writes the first of a month "1er" in every date with a month in it, the Hijri ones too ("lun. 1er mars", "1er Ramadan"); a
+number that stands alone, in a table or on a leaf, stays a number. It writes "à" and "de" with a city's own article as one word: "au
+Caire", "aux Lilas", "près du Caire", and "à La Mecque". The rules are the app's (`French.kt`), in `tools/timetables` for what the
+app's strings and the dates say and in `site/timetables.py` for the site's own sentences.
 
 ## 4. States
 
@@ -625,7 +630,8 @@ with no page in that language follow under "Other cities, in English" (`index_ot
 `cities.tsv` or the app's city files give one (the document's `labels`), else in English; the filter
 covers them, and the index's and the home strip's count is every published city's.* *Since ruling R341
 the cities waiting for their month's check follow in a last section, "Cities without times this month"
-(`waiting_index`, `waiting_index_note`), in no count and never on a home page (§4a).*
+(`waiting_index`, `waiting_index_note`), in no count and never on a home page (§4a).* *Since the Ramadan
+pages it has a second line, to the list of them (§13.7).*
 
 ## 7. Get-the-app states (R98)
 
@@ -659,6 +665,8 @@ and check both places show the badge."
   `aria-label` on rulers; the ring `aria-hidden`; the dial `aria-hidden` with the text beside it.
 - Type: Manrope; Arabic, Urdu and Bengali the system faces with no tracking (existing rules extended to
   the new labels); table heads 10 px on phones (11 px Arabic-script/Bengali), 11 px desktop.
+  Urdu's headings have a line of 1.8 on every page of the site, on screens alone: at 1.15 to 1.35 the first line of a heading of
+  two ran into the second. What prints keeps the lines it was measured with.
 
 ## 9. Data and code
 
@@ -703,6 +711,16 @@ no day, clock, zone or figure of the proof. `held` entries carry `stood` where t
 `unrecorded` lists the published slugs with no day in the last column of `cities.tsv`. The site refuses a
 document without `waiting`: it is older than the site.
 
+*Added by §13:* `ramadan` = `{sheet, cities, after, without}`. `sheet` is what the site takes from the app's `CrescentSheet`:
+the four paths, the two colours, the days that begin a ten, the three lines' baselines by language and every measure; and from
+its `GetTaqwaCode` the code of §13.6: `getCode`, `getAddress` and the measures that begin with `code-`. A city of
+`cities` has `slug, country, timeZone, languages, method, entryClass, republisher, partlyRepublisher, year, first, announced`
+(`{first, noted}` or null)`, today, printedImsak`, thirty `days` (`date, friday, offset, epochs, asrOther, endOfEating, imsak,
+stop, setByRule`) and per page language the names, `range, firstDay, noted, today`, `asrSchool` (the school of the Asr shown where the
+engine does not know which one the place follows, else null: §13.2), the sentences and thirty rows of clocks. A
+city of `after` has its names, the year it waits for and `over`; `without` lists `{slug, year, over, reason}` for the rest. `over`
+is whether the thirtieth day of that year's Ramadan is past at the city (§13.7). The site refuses a document without `ramadan`.
+
 ### 9.2 The proven rule in code
 
 `tools/timetables/src/jvmMain/kotlin/world/taqwa/timetables/Proven.kt`: reads the stamps
@@ -740,13 +758,18 @@ words. `NotOut.kt` reads `site/not-out.tsv` (`--not-out`).*
 - `site/cities.tsv`: §2, and since ruling R341 its last column, `stood` (§4a). `site/not-out.tsv`: §4a.
 - `site/timetables.py` since ruling R341: `build_waiting`, `waiting_card` and the index's `waiting_section`;
   `check_waiting_page`.
+- The Ramadan page (§13): `build_ramadan`, `sheet_css` and `check_ramadan_page` in `site/timetables.py`; `ramadanPage` in
+  `timetable.js`; `site/assets/ramadan.css`, which no other page loads; `site/ramadan-first-day.tsv`; the `ramadan_*` words;
+  `site/test_ramadan.py`. The way there (§13.7): `ramadan_link`, `hub_line`, `build_hub` and `check_hub`; the index and the hub
+  share `region_sections`, `country_lists` and `last_section`. The share cards: `tools/site-og.py --ramadan`.
 
 ### 9.4 The workflow
 
 Unchanged: `./gradlew -p tools/timetables jvmTest generate` then `python3 site/build.py --check`; the
 proven rule's notices appear in the run summary. The stamps are inputs of the generator (the
 `generate` task declares `official/stamps/*.json` and `official/gate/*.tsv`, `official/survey/**` as
-inputs, so a stamp refresh rebuilds the pages).
+inputs, so a stamp refresh rebuilds the pages). Since §13 it also runs `python3 site/test_ramadan.py`, and the run says how
+many Ramadan pages it wrote, with a notice for each city that has none and the first day that is not checked.
 
 ## 10. The app change (R100)
 
@@ -782,7 +805,246 @@ of Toronto's About screen on `emulator-5556`.
   method your mosque follows"); the new city page no longer links to it. Rewrite it with the app's
   Timetable / Match my mosque wording in a later pass.
 - The home page's and the store listing's "Prayer times" bullets (pre-engine wording) — separate.
-- Per-city share cards; a per-place cautious figure (units in cautious stamps); the monitor that would
-  extend London Unified's stamp into 2027 before 1 December.
-- The Ramadan release's suhoor/iftar rows; the app's "Show where timetables differ" on the site.
+- Per-city share cards (the Ramadan pages share one per language, §13.8); a per-place cautious figure (units in
+  cautious stamps); the monitor that would extend London Unified's stamp into 2027 before 1 December.
+- The app's "Show where timetables differ" on the site. (The Ramadan release's suhoor and iftar: §13.)
 - Any change to the app's colours, the engine or the stamps.
+
+## 13. A city's Ramadan page
+
+`/<lang>/prayer-times/<city>/ramadan/`: the thirty days of the month on one page, which prints as one sheet. The design is the
+crescent of thirty, which the owner picked on 25 December 2026. It goes live only with his yes.
+
+### 13.1 Which cities
+
+A city has the page exactly while every one of its thirty days is a checked day of its timetable: §2's rule (`Proven.verdict`),
+asked for those thirty days instead of for whole months. Egypt's checked days end on 10 March 2027, so its cities have the page
+while their page for March waits. Nothing is switched by hand: a table that comes later brings its cities' pages at the next
+build, and a build names every city without one and why. The page is in the languages of the city's own.
+
+One thing besides the days holds a page back: an imsak its authority prints in Ramadan and the engine does not have
+(`RamadanPages.IMSAK_IN_RAMADAN`; §13.2). So Egypt's ten cities, whose days are all checked, have no page while the site is
+built with an engine from before ruling R332.
+
+### 13.2 What a day shows
+
+Nine columns, in the sheet's order: the day of the fast; the weekday and date; the end of suhoor; Fajr; sunrise; Dhuhr; Asr;
+Maghrib, with iftar; Isha. They are the city page's own times for the date (§9.1's `Timetable.day`), with one difference:
+
+- **A row is that day if it is Ramadan** (`RamadanPages.evening`). Umm al-Qura's Isha is 120 minutes after Maghrib in Ramadan and
+  90 outside it, and its calendar gives Ramadan 1448 29 days. The thirtieth row has the 120 too, and 90 stands in no row; the
+  city's own page keeps the table's time for 9 March.
+- *A date another first day brings in* (10 March, for a month begun on the 9th) lies outside the engine's Ramadan for every other
+  authority too, which is Umm al-Qura's month with a day more on either side. The same holds there for each of an authority's
+  Ramadan rules: the seconds MUIS and Qatar add to Maghrib, so that iftar is never early, and an imsak printed in Ramadan alone,
+  so that the thirtieth row has the word and the time of the other twenty-nine. On the days inside the engine's Ramadan nothing
+  changes, so no date has two times.
+
+*The end of suhoor* is the imsak the authority prints, where it prints one that is not after the end of eating, else the end of
+eating. The document has both, and says which. The column is headed "Imsak" only where all thirty days have a printed one, and
+only in English, French, Malay, Indonesian and Arabic; the plain phrase stands everywhere else. No day has two times for it.
+
+*The mark †* stands on a time the high-latitude rule set, and on the end of suhoor where that rule set Fajr and the stop is the
+end of eating worked out from it, as in the app (its month sheet's spec, §4.1). A printed imsak carries none. No city that has the
+page today shows the mark; Oslo's days will.
+
+*The school of Asr.* Where the engine does not know which school a place follows (`schoolKnown = false`) the page shows the later Asr,
+and says so at the end of its source line, on the page and in the printed sheet's foot: "Asr: Hanafi", in the words of the app's
+sheet (`ramadan_asr_school`, its `pdf_asr_school`) and with the school's name as the city pages have it. London's own table prints both
+schools' Asr, and a sheet that is passed on must say which it has. A checked timetable is no exception, and the city's own page says it
+in its detailed view. Of the 47 cities with a page today London alone has the line; Toronto, Mississauga and Oslo get it with
+theirs. London's sheet and one with Toronto's longer source line were measured in ten languages on both papers: one page each, no text
+smaller. Where the line breaks into one more, the thirty days pay for it as for any longer foot (§13.6), less than half a point a row.
+
+*Egypt.* ESA's daily Ramadan table prints an imsak twenty minutes before its Fajr, and the 1.10.0 app shows it (ruling R332). The
+1.9.0 engine has none, so a page built with it would say "Suhoor ends" about nineteen minutes after the imsak on ESA's own sheet,
+be printed and shared so, and change both its time and its word when the engine comes. So Egypt's pages are held back until the
+engine has it, and then stand by themselves, with nothing to switch: ruling R332's part for ESA can come to main before the pages
+go live, or with 1.10.0.
+
+### 13.3 The first day
+
+The month begins on the day the new moon is seen, which nobody knows before the eve. The numbers count from the day the Hijri
+calendar expects (Monday 8 February 2027), and one quiet line says so, and that if Ramadan begins a day later where the reader is
+every time still belongs to its date and only the day's number moves. From the first day on the line says "counted from".
+
+`site/ramadan-first-day.tsv` holds what a country announced (country, first day, day noted, who said it, and the day of Eid once
+that is known). A country with a line is counted from it at the next build, and the page says when it was noted. The day noted
+decides nothing: written after midnight, it is still the day before in London and for hours longer in the Americas, on the one
+evening the list is for. The build's log warns of a line whose country has no city with a page, and of one noted on a day that
+has not come anywhere. A line whose country has city pages and no Ramadan page of that year is in use all the same, by the Hijri
+dates of those pages (below), and a notice says so and that it stays in the list. The dates move by a day with it, at both ends;
+no time does, which a test holds for every date. A day more than two from the expected one, a second line for a year, or a
+country that is none stops the build, and so does an Eid that is not 29 or 30 days after the first day. The thirty checked days
+of §13.1 are counted from the same day.
+
+*The city's own page says the same day* (`HijriDates.kt`). For a country with a line its cities' Hijri dates count from the noted
+day too: the one under the city's name, the table's column, on paper as well, the months' heads, and the ones the page's script
+puts there, since it reads each day's from the page and works out none. The search description has no Hijri date. The dates are
+the calendar's until two days before its 1 Ramadan. From there to the eve they are Sha'ban's, counted back from the noted day,
+and the eve is the 30th where that day is later than the calendar's and the 29th where it is earlier. Then come the days of the
+Ramadan page: all thirty, or 29 where the line says that Eid came after them. Nobody knows that before the evening of the 29th, so
+it is written into the line then; the city's page, unlike the Ramadan page, has no words that would qualify a 30th of Ramadan on
+the day of Eid. After the month no date is left out or repeated and no month has other than 29 or 30 days, so the calendar's own
+date returns at the first month that can begin with the calendar's:
+- *a day later, and Eid after 29 days*, which the new moon of 8 March 2027 makes likely: Eid is the calendar's 1 Shawwal (10
+  March 2027), and every date from there on is the calendar's;
+- *a day earlier*, and thirty days: Shawwal has a thirtieth day, and 1 Dhu al-Qi'dah is the calendar's (8 April 2027);
+- *a day later*, and thirty days: Shawwal has its 29 days, to 8 April 2027. To return with the calendar's 1 Dhu al-Qi'dah it
+  would have 28, which no month has. Dhu al-Qi'dah has 29 for the calendar's 30, and 1 Dhu al-Hijjah is the calendar's (8 May
+  2027);
+- *the calendar's own first day, and Eid after 29 days*: as a day earlier, the thirtieth day of Shawwal gives the day back;
+- *two days*, the most the list takes for a first day, need a second month of the kind.
+
+Eid moves nothing else: the Ramadan page keeps its thirty rows and its line on the thirtieth, §13.7's month is over the day after
+the thirtieth, and no time is read from it.
+
+In the days before the month the calendar's own dates stay as they were, so one join shows: a day earlier, the 27th of Sha'ban
+is followed by the 29th; two days earlier, by 1 Ramadan; two days later, the 27th stands twice. A day later, nothing shows.
+Without a line, or with one that names the calendar's own day and no other Eid than its, every page is byte for byte what it
+was. No time depends on any of it, and the evenings in Saudi Arabia whose Isha is Ramadan's stay those of Umm al-Qura's
+calendar.
+
+The thirtieth row is in quiet ink, and a line under the days says "only if Ramadan has 30 days", in the words of the app's sheet. Quiet ink means that alone: a
+day gone keeps its own.
+
+### 13.4 The address is for good
+
+Next year it holds 1449. From four days after the latest Eid (14 March 2027) it is about the next Ramadan: the thirty days, if
+they are checked by then, or §4a's card, which says that there are no times yet, when they come, and that the city's page has
+today's. It has no clock, no table and no script. Only an address that had a month has that page: a city whose Ramadan 1448 was
+never checked has none.
+
+### 13.5 The page
+
+The city page's head, foot and app card, with one line of its own: "The same times are in the Taqwa app, free and without ads."
+That is true from version 1.10.0, the first whose app has the end of suhoor, Egypt's printed imsak and the Saudi Isha of a
+thirtieth day, and these pages go live before it. So the build reads the app's version in the tree it is built from
+(`androidApp/build.gradle.kts`, the file the release cut writes and the other version files are held to). Below 1.10.0 the card
+has the sentence of the waiting pages (§4a, `waiting_app_body`), and the printed sheet's last line says that a corrected time is
+on taqwa.world instead of in the app (`ramadan_made_on_site`). The sheet's line turns with the push that brings 1.10.0, by itself.
+
+The card's waits for one thing more. The app opens the month's timetable at the start of the day fifteen days before its first day, 24
+January 2027 for 8 February (Mohamed, 26 December 2026: so that people can print it in time), and until then nobody would find "the
+same times" in it. The page says so from the first build after that day's Maghrib (`Timetables.app_shows_ramadan`), some hours after
+the app and never before it, and has the waiting pages' sentence until then. It ends with the app's month too: the app closes the month
+at the end of the later Eid day, the day after the thirtieth (10 March 2027), and the page still stands for some days. From the first
+build after that day's Maghrib the card has the waiting pages' sentence again. The first day is the expected one, or the one noted for
+the country, and the last follows it. `RAMADAN_APP_OPENS` in `site/timetables.py` holds the fifteen days: when the app's day moves,
+that number moves with it.
+
+*The words* are the ones five native readers and two second readers left (25 December 2026). A sentence that the app's own printed
+sheet has too is said as the app says it, and `site/test_ramadan.py` compares the two where the tree's app has them: on a Mac, from
+`scripts/test.sh`, and not in the site's build, which a sentence changed in the app would otherwise stop (§13.6).
+
+The crescent stands at the side of the iftar column, its middle over the column's, and is the only drawing: `aria-hidden`, never
+mirrored, a tint of the site's amber with the thirty in its full strength. Every path and number of it comes from
+`CrescentSheet.kt` through the document (`--moon-*`, `--title-line` …); the site holds the web's sizes and the columns' shares.
+
+- *Above 720 px* the nine columns, in three tens. *On a phone* a line a day with the two times of the fast, and the other five
+  behind one tap (`<details>`). A visually hidden word before each of the two says which it is: a screen reader hears the heads
+  once, over the whole list.
+- *Today* is marked, and open on a phone, and the days gone fold behind one control once there are three. The build writes the
+  state of its own day, so the page is whole without a script; `timetable.js` moves it to the reader's day at the city.
+- *Styles.* `assets/ramadan.css` is loaded by these pages alone, so no other page changes.
+
+### 13.6 The printed sheet
+
+One A4 or one Letter page, from the page's own table, in points: the times 11 pt, the two strong columns 12.5 pt, as the picked
+design. The day's number has the picked sheet's 12 % of the width under a month's name in Latin letters, where the screen has
+9.5: "Ramadan" and "Date" read as one phrase otherwise. It takes them from the next two columns, so the crescent stays over
+iftar. The head and the foot have their heights and the thirty days share the rest, so a longer foot takes a little of every
+row's height and nothing goes to a second page. The foot has the page's address, whose timetable it is, the thirtieth, the first
+day's line, the day it was made, and that paper does not update. Whose timetable it is ends with the school of Asr where §13.2 asks for it.
+
+*The code* (the owner's wish of 26 December 2026, for the sheets that go from hand to hand). In the foot's far corner, on the right
+of a left-to-right sheet and on the left of the others, stands a QR code of `https://taqwa.world/get/ramadan/`, a channel of its own
+in `site/campaigns.json`: an iPhone goes on to the App Store, an Android phone to Google Play, and a computer sees both badges.
+Paper keeps its code, so that address stays for good; the build refuses a `campaigns.json` without it.
+
+- *One home.* Its drawing, its address and its measures are the app's `GetTaqwaCode.kt`, by way of the document, as the crescent's
+  are; the app's own sheet has the same. `GetTaqwaCodeTest` reads the address back out of the drawing, as a phone does.
+- *Its place.* 54 pt (19 mm) a side, 8 pt under the foot's rule, its outer edge on the table's; one filled path in the sheet's ink on
+  the bare paper, never mirrored.
+- *Its words*, 3.5 pt under it, in 7.5 pt and bold, name the app: "Get Taqwa", and in the other languages words that say app,
+  because taqwa is the word for piety in most of them (`ramadan_get`, two native readers' choice, the same to the letter as the
+  app's `pdf_get_taqwa`). In the middle under the code; flush with the sheet's edge where they are wider than it.
+- *Code and words are one link*, for whoever has the sheet on the phone itself and cannot scan their own screen. The words are its
+  name; the drawing is `aria-hidden`. On a screen the foot does not show, and so neither does the code.
+- *The foot's texts* keep their size and order and break earlier, 12 pt or more from the code and its words. The foot is as high as the
+  higher of the two, and the thirty days pay for it, a point a row at most (half a point in most languages, less in Urdu, whose foot
+  was the highest before). No text is smaller for it, on any of the 140 pages.
+- *Where the days have no air to give* the code is drawn smaller, down to 42 pt, before any text is, or the tallest letters would
+  touch the rules between the days: 50 pt on Letter in Bengali; 46 in WebKit in Urdu, Bengali and Hindi; 42 on an iPhone's sheet in
+  Urdu and Bengali. Everywhere else it is 54. These come from the engines' own prints: each puts letters and rules on dots of its own,
+  so a sheet that is right as a page can still touch on paper.
+- *Known and left:* in Safari on a plain (1x) screen, on Letter with 36 pt margins, letters and times in seven languages (Arabic,
+  Bengali, Persian, French, Hindi, Turkish and Urdu; Urdu's without margins as well) touch the grey rules between the days. Every time
+  stays readable. A4 and prints at 2x are clean, but for three tips of 0.24 pt on Urdu's Letter sheet.
+
+- *Chrome* reads the paper's height; Letter has the design's own lower head.
+- *WebKit* lays a page out at 1.25 px to the point and answers `100vh` and height queries from the window, not the paper;
+  `height: 100%` follows the sheet, so the page takes that. With the dialog's margins it draws the page higher and nearer the
+  sides, so the sheet starts a little lower there.
+- *An iPhone's* sheet is shorter (about 643 by 860 px on A4, 662 by 803 on Letter): the page's own top and bottom come off, the
+  heads and the foot stand closer, and the days share what is left. Its hairlines are two of the phone's dots: of one, WebKit's
+  rounding now and then leaves none.
+- *No letter reaches a rule.* A day stands on the design's baseline, its month's ink from the highest letter to the lowest in the
+  row's middle (`--rise`, by language), on a strut, so no engine's own measure of a face moves it. Urdu's Nastaliq is drawn in the
+  date at the design's 69.444 % of the face, beside numerals of 11 pt: by name, so where a device has the face and names it
+  differently the browser's own size stays.
+- Where the thirty days have less than 480 pt between them (an iPhone's sheet, Safari's Letter with half-inch margins) the dates
+  alone are smaller in the three tallest scripts: Urdu's letters at 60 %, Bengali's and Hindi's dates at 10 pt. No time is.
+- The page shows a 24-hour clock in every language (§3.4's `Formats.clock`), so the sheet does. A 12-hour one would fit at this
+  size but in Persian and Malay, whose sheets alone would need to go down to 10 pt.
+
+`site/test_ramadan.py` lays the sheet out in Chrome at both papers and an iPhone's and measures it: thirty days, nothing over
+anything, the painted ink of every cell clear of the rules and 10 pt between any two heads, with real dates and heads in all ten
+languages, the moon's middle over the iftar column in both directions, the type's sizes, and the code's size, its place and the clear
+ground around it. It does so on a Mac alone, which has the
+iPhone's faces, from `scripts/test.sh`, which runs the whole file. The site's build runs the page's data, words, states and script,
+and neither this nor the comparison with the app's own words and version: it builds every six hours with corrected prayer times
+among the rest, in a Chrome that GitHub changes when it likes and beside strings edited for the app, and neither a measured point
+nor a sentence may stop that. Page counts, and WebKit's print, are measured by hand with the harness in
+`docs/superpowers/reports/2026-11-08-site-print`.
+
+### 13.7 The way there
+
+- *From the city's page*, one line under its date: "Ramadan 1448 timetable ›". It stands from sixty days before the first day,
+  two Hijri months, to the thirtieth day, and moves with an announced first day. A city whose own month waits (§4a) has it too: in
+  March 2027 Egypt's cities have no page for the month and all thirty days of Ramadan. A city without them has no link. Paper does
+  not carry it: the printed month is as it was.
+- *The list*, `/<lang>/ramadan/`, in all ten languages: the Ramadan pages by region and country as the index has the cities, with
+  its search. A city with no page in the language leads to its English one, under the index's own heading for that: no stand-in
+  page is built. Last come the cities whose Ramadan timetables are still to come, each leading to what it has: those whose thirty
+  days are not all checked, and Egypt's ten, whose days are and which wait for the engine with ESA's imsak (§13.1); the section's
+  heading and note are true of both. The sentence the index has on the checks ("Every city here …") is not on this page, whose last
+  cities it is not true of; its link is. The count is the cities that have their days. The list is for good, as the pages are;
+  while no city has its days it says so and has no search.
+- *The list is of one Hijri year*, the earliest any city has its days for. The pages turn to the next year four days after Eid,
+  each at its own city's midnight, so for some hours on 13 and 14 March 2027 (and wherever a noted first day has moved it) some are
+  about 1449 and others still about 1448. In those hours the title, the count and the cities are 1448's alone, and a city whose
+  page has turned stands in neither part. Nor does a city that never had its days for the list's year, from the day after its
+  thirtieth (10 March 2027 without a noted first day): nothing of that month is still to come, and the city is on the list again
+  with the next year's. So on those last days the list may have no last section.
+- *From the index*, one line under the one on the checks, while a city has its days. It outlasts the season, so that the list is
+  never a page that only a search engine finds. The Ramadan pages lead to the list as well, by its name with the year in the page's
+  own digits: Latin ones on Dubai's Arabic page, though the Arabic list has Arabic ones.
+- *From the home page*, one quiet line, the index's own two sentences, under what the prayer times' part says of itself and before
+  its cities: that part is the one place where the home page is about prayer times, and on a phone the line is read before the
+  cities are. It stands on the days on which a city's own page has its link, from sixty days before the month to its thirtieth
+  day, and is gone by itself after them (`home_leads_to_ramadan`). `site/build.py --check` asks every language's home page for it.
+
+### 13.8 For search engines and shared links
+
+- *Titles* are what people type, in each language's own words, with the common era's year: "Ramadan timetable 2027 London: suhoor
+  and iftar times". The description has the Hijri year, the place, the days, the page's one word for the end of suhoor, and whose
+  timetable it is and how Taqwa has it. The heading stays the picked design's. A page with no times yet promises none. A city
+  that has its country's name in the page's language (Singapore, in English and Malay) is named once.
+- *A name is not a time.* "İmsakiye", "jadwal imsakiyah" and "إمساكية" are what the printed Ramadan timetable is called; the time in
+  it still follows §13.2.
+- *Structured data* is the trail the page shows, and nothing else.
+- *The sitemap* gives a date for one kind of page: a Ramadan page whose country's first day was noted, the day it was. The build
+  knows no true date for any other, and a wrong one is worse than none.
+- *Share cards*: two per language, `ramadan-<lang>.jpg` for every city's page and `ramadan-hub-<lang>.jpg` for the list, drawn by
+  `tools/site-og.py --ramadan` with the document's crescent and the pages' own words. They have no year, so they stay true.

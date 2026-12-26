@@ -1029,6 +1029,33 @@ website's build names each waiting city, its timetables, their last day checked 
   there), or a city whose page stood is held for another reason, a demotion for one, and its address now answers "not
   found" (look at why).
 
+### On the eve of Ramadan: `site/ramadan-first-day.tsv`
+
+A city's Ramadan page counts its days from the day the Hijri calendar expects (8 February 2027), and says so. Where a country's
+authority announces another day, add its line on the evening it is announced: the country's two letters, the first day of the
+fast, today's date where you are, who said it and where, with a tab between them. The next build renumbers that country's pages
+and says when it was noted, also where it is still the day before; no time moves. The Hijri dates on the cities' own pages count
+from the line too, whether the city has a Ramadan page or not, until the calendar's months are in step with them again: leave it
+in the list after the month, or those pages go back to the calendar's date at the next build. No line is needed where the
+expected day is the announced one. The build stops at a day more than two from the expected one, and warns of a line whose country
+has no city with a page (look at the two letters) and of a date noted that has not come anywhere yet: read its log that evening.
+Its notice that no Ramadan page counts from a line, but the Hijri dates on the cities' own pages do, is no fault: some countries
+have city pages and no Ramadan page. **Leave that line in**: without it all those city pages say the wrong day of Ramadan.
+
+**On the evening before Eid, go back to every line of this Ramadan.** After the 29th day of a country with a line, its authority
+says whether the next day is Eid. If it is, add that day, the first of Shawwal, as the line's fifth field (after who announced the
+first day; leave that field empty, with its tab, where there is nothing in it), the same evening. Without it the month is
+taken to have thirty days, and the cities' own pages say "30 Ramadan" on the day of Eid. A country that began on 9 February 2027
+fasts its 29th day on 9 March; with Eid noted as 10 March its pages say 1 Shawwal that day, and the calendar's own dates are right
+again from there on. If the month completes, nothing need be written: the thirtieth is the next day, and Eid the day after. The
+field also takes the Eid of a country that began on the expected day and has 29 days where the calendar has 30: it needs a line
+then, with that first day. The build stops at an Eid that is not 29 or 30 days after the first day, and at a date in the field of
+who announced it. The Ramadan pages do not change with it: they keep their thirty rows, the last "only if the month completes".
+
+A build names each city without a Ramadan page and the first of the thirty days that is not checked: a new table's stamp is
+all it waits for. Egypt's ten cities wait for one thing more, an engine with the imsak ESA prints in Ramadan (ruling R332): the
+build says so, and their pages come with that engine.
+
 ### By 1 March 2027, then as ESA serves them: the rest of ESA's 2027 pages (eg.esa)
 
 ESA's pages of 1 January to 10 March 2027 were read by hand on 25 December 2026 (69 pages, one a day, each with all 78

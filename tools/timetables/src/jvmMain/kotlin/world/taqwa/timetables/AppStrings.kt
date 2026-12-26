@@ -23,11 +23,11 @@ class AppStrings(private val resources: File) {
     /** [key] in [language], or null where the app has no such string yet (a key another task adds). */
     fun getOrNull(language: String, key: String): String? = table(language)[key]
 
-    /** [key] with `%1$s`, `%2$s`... replaced by [args] in order. */
+    /** [key] with `%1$s`, `%2$s`... replaced by [args] in order, and French's "à" contracted with a city's article. */
     fun format(language: String, key: String, vararg args: String): String {
         var text = get(language, key)
         args.forEachIndexed { i, arg -> text = text.replace("%${i + 1}\$s", arg) }
-        return text
+        return placedInFrench(text, language)
     }
 
     fun prayer(language: String, prayer: Prayer): String = get(language, "prayer_${prayer.name.lowercase()}")

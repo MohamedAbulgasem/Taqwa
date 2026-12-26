@@ -162,4 +162,66 @@ class FormatsTest {
         assertEquals("Rabi’ al-Awwal – Rabi’ al-Thani 1448", english.hijriSpan(listOf(1448 to 3, 1448 to 4)))
         assertEquals("Dhu al-Hijjah 1448 – Muharram 1449", english.hijriSpan(listOf(1448 to 12, 1449 to 1)))
     }
+
+    @Test
+    fun aDayOfRamadanIsAShortWeekdayAndDateInTheLanguagesOwnOrder() {
+        val first = LocalDate(2027, 2, 8)
+        val expected = mapOf(
+            "en" to "GB" to "Mon 8 Feb", "en" to "ZA" to "Mon 8 Feb", "en" to "US" to "Mon, Feb 8", "ar" to "DZ" to "الاثنين، 8 فيفري",
+            "ar" to "EG" to "الاثنين، ٨ فبراير", "fr" to "FR" to "lun. 8 févr.", "tr" to "TR" to "8 Şub Pzt", "id" to "ID" to "Sen, 8 Feb",
+            "ur" to "GB" to "پیر، 8 فروری", "bn" to "GB" to "সোম, ৮ ফেব", "fa" to "GB" to "دوشنبه ۸ فوریه", "ms" to "MY" to "Isn, 8 Feb",
+            "hi" to "GB" to "सोम, 8 फ़र॰",
+        )
+        for ((locale, text) in expected) assertEquals(text, Formats(locale.first, locale.second).shortDay(first), "$locale")
+    }
+
+    @Test
+    fun aRangeWritesItsYearOnceWhereBothDaysShareIt() {
+        val expected = mapOf(
+            "en" to "GB" to "8 Feb – 9 Mar 2027", "en" to "ZA" to "8 Feb – 9 Mar 2027", "en" to "US" to "Feb 8 – Mar 9, 2027",
+            "ar" to "DZ" to "8 فيفري – 9 مارس 2027", "fr" to "FR" to "8 févr. – 9 mars 2027", "tr" to "TR" to "8 Şub – 9 Mar 2027",
+            "id" to "ID" to "8 Feb – 9 Mar 2027", "ur" to "GB" to "8 فروری – 9 مارچ، 2027", "bn" to "GB" to "৮ ফেব – ৯ মার্চ, ২০২৭",
+            "fa" to "GB" to "۸ فوریه تا ۹ مارس ۲۰۲۷", "ms" to "MY" to "8 Feb – 9 Mac 2027", "hi" to "GB" to "8 फ़र॰ – 9 मार्च 2027",
+        )
+        for ((locale, text) in expected) {
+            assertEquals(text, Formats(locale.first, locale.second).dateRange(LocalDate(2027, 2, 8), LocalDate(2027, 3, 9)), "$locale")
+        }
+        assertEquals("26 Dec 2030 – 24 Jan 2031", Formats("en", "GB").dateRange(LocalDate(2030, 12, 26), LocalDate(2031, 1, 24)))
+    }
+
+    @Test
+    fun theFirstOfAMonthIsAnOrdinalInFrenchAsInTheApp() {
+        val french = Formats("fr", "FR")
+        assertEquals("lun. 1er mars", french.shortDay(LocalDate(2027, 3, 1)))
+        assertEquals("1er janvier 2027", french.longDate(LocalDate(2027, 1, 1)))
+        assertEquals("lundi 1er mars 2027", french.fullDate(LocalDate(2027, 3, 1)))
+        assertEquals("1er Ramadan 1448", french.hijri(1448, 9, 1))
+        assertEquals("1er Ramadan", french.hijriDayMonth(9, 1))
+        assertEquals("1er mars – 1er avr. 2027", french.dateRange(LocalDate(2027, 3, 1), LocalDate(2027, 4, 1)))
+        assertEquals("1er déc. 2030 – 1er janv. 2031", french.dateRange(LocalDate(2030, 12, 1), LocalDate(2031, 1, 1)))
+        for (country in listOf("DZ", "TN", "MA", "BE", "CH", "CA", "")) {
+            assertTrue(Formats("fr", country).longDate(LocalDate(2027, 3, 1)).startsWith("1er mars"), country)
+        }
+    }
+
+    @Test
+    fun everyOtherFrenchDayAndEveryOtherLanguagesFirstIsAPlainNumber() {
+        val french = Formats("fr", "FR")
+        for (day in listOf(11, 21, 31)) {
+            val date = LocalDate(2027, 3, day)
+            assertEquals("$day mars 2027", french.longDate(date))
+            assertTrue(french.shortDay(date).endsWith(" $day mars"), french.shortDay(date))
+            if (day < 30) assertEquals("$day Ramadan 1448", french.hijri(1448, 9, day))
+        }
+        // A month's name alone, a bare number and a time have no first.
+        assertEquals("mars 2027", french.monthYear(2027, 3))
+        assertEquals("1", french.digits(1))
+        assertEquals("1:00", french.clock(1, 0))
+        for (language in listOf("en", "ar", "tr", "id", "ur", "bn", "fa", "ms", "hi")) {
+            val f = Formats(language, "")
+            for (text in listOf(f.longDate(LocalDate(2027, 3, 1)), f.shortDay(LocalDate(2027, 3, 1)), f.hijri(1448, 9, 1))) {
+                assertTrue(!Regex("\\der").containsMatchIn(text), "$language $text")
+            }
+        }
+    }
 }

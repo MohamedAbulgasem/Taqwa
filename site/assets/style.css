@@ -80,6 +80,9 @@ html[lang="fa"] h1, html[lang="fa"] h2, html[lang="fa"] h3, html[lang="fa"] .lab
 html[lang="bn"] h1, html[lang="bn"] h2, html[lang="bn"] h3, html[lang="bn"] .label,
 html[lang="hi"] h1, html[lang="hi"] h2, html[lang="hi"] h3, html[lang="hi"] .label { letter-spacing: 0; }
 html[lang="ur"] h1, html[lang="fa"] h1, html[lang="bn"] h1, html[lang="hi"] h1 { line-height: 1.35; }
+/* Nastaliq stands and hangs far more than any of them: at those heights the first line of an Urdu heading ran into its
+   second on a phone. On screens only: the printed months and sheets were measured with the values above. */
+@media screen { html[lang="ur"] h1, html[lang="ur"] h2, html[lang="ur"] h3 { line-height: 1.8; } }
 html[lang="ur"] .brand, html[lang="fa"] .brand, html[lang="bn"] .brand, html[lang="hi"] .brand,
 html[lang="ur"] [lang="en"], html[lang="fa"] [lang="en"], html[lang="bn"] [lang="en"], html[lang="hi"] [lang="en"] { font-family: var(--font); }
 html[lang="ur"] body { line-height: 1.9; }
@@ -101,6 +104,8 @@ html[dir="rtl"] .row b a { direction: rtl; }
 /* And the hero's and the free-software section's "Source on GitHub" and the Exodus Privacy row's
    link: left to right, "الشفرة المصدرية على GitHub" was read GitHub-first. */
 html[dir="rtl"] .soon a, html[dir="rtl"] .after a, html[dir="rtl"] .row span a { direction: rtl; }
+/* A link in a row's sentence runs on with it: as an inline block, the credits' long one stood on lines of its own. */
+html[dir="rtl"] .row span a { display: inline; }
 /* So do the prayer-time pages' links, which are all city names or sentences. */
 html[dir="rtl"] .crumbs a, html[dir="rtl"] .chips a, html[dir="rtl"] .cities a,
 html[dir="rtl"] .month-head a, html[dir="rtl"] .tt-stale a { direction: rtl; }
@@ -292,6 +297,7 @@ html[lang="ar"] .watch h3, html[lang="ur"] .watch h3, html[lang="fa"] .watch h3,
 html[lang="ar"] .watch .watch-top h2 { line-height: 1.3; }
 html[lang="ur"] .watch .watch-top h2, html[lang="fa"] .watch .watch-top h2, html[lang="bn"] .watch .watch-top h2,
 html[lang="hi"] .watch .watch-top h2 { line-height: 1.35; }
+@media screen { html[lang="ur"] .watch .watch-top h2 { line-height: 1.8; } }
 
 @media (max-width: 720px) {
   .watch-top { grid-template-columns: minmax(0, 1fr); gap: 28px; }
@@ -846,7 +852,7 @@ html[dir="rtl"] .index-checks a { direction: rtl; }
   :root { color-scheme: light; --bg: #fff; --surface: #fff; --t1: #000; --t2: #333; --t3: #555; --hair: #999; --accent: #8A6407; --accent-text: #8A6407; --ring: #000; }
   /* .app-row too, not only what it holds: its own padding would push a month's last rows onto a
      second, blank sheet on Letter (review I2). */
-  .top, .langs, .crumbs, .today, .qibla-line, .pitch, .whence, .dv-switch, .app-row, .app, .after, .foot, .tt-stale, button.print, tr.fold, .note-engine { display: none !important; }
+  .top, .langs, .crumbs, .today, .qibla-line, .pitch, .whence, .dv-switch, .app-row, .app, .after, .foot, .tt-stale, button.print, tr.fold, .note-engine, .city-ramadan { display: none !important; }
   main.wrap { max-width: none; padding: 12mm 14mm 0; }
   .city-hero { display: block; padding: 0; }
   .city-copy h1 { font-size: 26px; }

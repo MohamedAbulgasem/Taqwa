@@ -1,14 +1,15 @@
 """Which way a reader came to the app: the campaign tags on taqwa.world's links to the stores.
 
 site/campaigns.json names every channel a link to the app is handed out through (a poster in a
-masjid, a post, a README, a creator's bio, the app's own Share row) and gives it the three tags
-Google Play's reports read. Each channel has a short address of its own on the site,
-taqwa.world/get/<channel>/ (build.py writes them, and taqwa.world/get/ with no tags at all): a
+masjid, a post, a README, a creator's bio, the app's own Share row, the code on the printed
+Ramadan timetable) and gives it the three tags Google Play's reports read. Each channel has a
+short address of its own on the site, taqwa.world/get/<channel>/ (build.py writes them, and taqwa.world/get/ with no tags at all): a
 phone is sent straight on to its store with the channel's tags on the link, and anything else
 sees the two badges. The site's own badges are channels too, so installs that begin on
 taqwa.world are told apart from the rest: the home pages' as `site-home` (HOME), the city pages'
-as `site-city` (CITY). Each channel's utm_campaign is its own name, so Play Console's campaign
-column and App Store Connect's campaign list read the same names side by side.
+as `site-city` (CITY). One channel can never go: `ramadan` (RAMADAN), which is printed on paper.
+Each channel's utm_campaign is its own name, so Play Console's campaign column and App Store
+Connect's campaign list read the same names side by side.
 
 Nothing here counts anyone. Each store counts, in aggregate, in its own console, the visits to
 its listing that arrived with a channel's tags and the installs that followed; the pages set no
@@ -53,6 +54,10 @@ SITE = os.path.dirname(os.path.abspath(__file__))
 # The site's own placements: the badges in every home page's hero, and the city pages' two.
 HOME = "site-home"
 CITY = "site-city"
+# The code in the foot of every printed Ramadan timetable, the site's and the app's, leads to this one's address (GetTaqwaCode.kt).
+# It stays for good: a sheet once printed or sent on keeps its code, so taqwa.world/get/ramadan/ must go on leading to the stores
+# after this Ramadan, and after every change of the site.
+RAMADAN = "ramadan"
 
 # A channel's name is its address under /get/ and the App Store's campaign token, so it is short,
 # lower case and safe in both: Apple allows at most 30 characters.
@@ -94,6 +99,8 @@ def problems(campaigns) -> list:
     for placement in (HOME, CITY):
         if placement not in campaigns:
             found.append(f"no {placement} channel: the site's own badges are tagged with it")
+    if RAMADAN not in campaigns:
+        found.append(f"no {RAMADAN} channel: the code on every printed Ramadan timetable leads to taqwa.world/get/{RAMADAN}/, for good")
     return found
 
 

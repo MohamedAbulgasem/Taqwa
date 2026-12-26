@@ -59,7 +59,7 @@ SITE = os.path.join(ROOT, "site")
 OUT = os.path.join(ROOT, "_site")
 ORIGIN = "https://taqwa.world"
 
-SKIP = {"build.py", "timetables.py", "test_timetables.py", "stores.py", "cities.tsv", "not-out.tsv", "stores.json", "campaigns.py",
+SKIP = {"build.py", "timetables.py", "test_timetables.py", "test_ramadan.py", "stores.py", "cities.tsv", "not-out.tsv", "ramadan-first-day.tsv", "stores.json", "campaigns.py",
         "campaigns.json", "test_campaigns.py", "templates", "pages", "README.md", "__pycache__"}
 
 # The order the picker lists them in: English first, then the app's own order (UiLanguage.kt).
@@ -68,7 +68,7 @@ LANGUAGE_ORDER = ["en", "ar", "fr", "tr", "id", "ur", "bn", "fa", "ms", "hi"]
 # Output directory per page, relative to the language root ("" is the language's home).
 PAGE_DIRS = {"home": "", "support": "support/", "privacy": "privacy/"}
 
-# Every page written, as (directory, {language: twin directory}, x-default directory): the
+# Every page written, as (directory, {language: twin directory}, x-default directory, lastmod): the
 # sitemap is written from this, so it can only list pages that exist, with the alternates the
 # pages themselves carry.
 SITEMAP = []
@@ -302,6 +302,13 @@ def asset_versions() -> dict:
     return {"style_version": fingerprint("style.css"), "script_version": fingerprint("timetable.js")}
 
 
+def write_ramadan_css(data: timetables.Timetables) -> None:
+    """The Ramadan pages' own stylesheet as it is served, with the sheet's numbers in it (Timetables.ramadan_css). Those
+    pages alone load it and put its fingerprint in its address, so no other page asks anything of it."""
+    with open(os.path.join(OUT, "assets", "ramadan.css"), "w", encoding="utf-8") as f:
+        f.write(data.ramadan_css())
+
+
 def page_links(cfg: dict, out_dir: str) -> dict:
     """The links every page carries, relative to it: the site root for assets, and this
     language's home, privacy, support and prayer-times pages."""
@@ -325,11 +332,12 @@ def picker_name(cfg: dict) -> str:
 
 
 def write_page(langs: dict, lang: str, template: str, *, out_dir: str, meta: dict, body: str,
-               twins: dict, picker: dict, current: str = "", head: str = "") -> None:
+               twins: dict, picker: dict, current: str = "", head: str = "", lastmod: str = None) -> None:
     """One page of the site. `twins` maps each language that has this page to its directory
     (the hreflang alternates and the sitemap entry); `picker` maps every language to where its
     name in the language row leads: the twin where there is one, else that language's nearest
-    page. `current` names the header link to mark ("privacy", "support", "prayer_times")."""
+    page. `current` names the header link to mark ("privacy", "support", "prayer_times"). A page
+    with a share card of its own names it in meta["card"]; `lastmod` is for write_sitemap."""
     cfg = langs[lang]
     links = page_links(cfg, out_dir)
     entries = []
@@ -352,7 +360,7 @@ def write_page(langs: dict, lang: str, template: str, *, out_dir: str, meta: dic
         "og_title": html.escape(meta["og_title"]),
         "description": html.escape(meta["description"]),
         "og_locale": cfg["og_locale"],
-        "og_image": f"{ORIGIN}/assets/og/{lang}.jpg",
+        "og_image": f"{ORIGIN}/assets/og/{meta.get('card', lang)}.jpg",
         "canonical": canonical,
         "link_tags": f'  <link rel="canonical" href="{canonical}">\n{alternates}',
         "app_banner": app_banner(),
@@ -371,7 +379,7 @@ def write_page(langs: dict, lang: str, template: str, *, out_dir: str, meta: dic
     os.makedirs(target, exist_ok=True)
     with open(os.path.join(target, "index.html"), "w", encoding="utf-8") as f:
         f.write(render(template, values))
-    SITEMAP.append((out_dir, twins, x_default))
+    SITEMAP.append((out_dir, twins, x_default, lastmod))
 
 
 def build_page(langs: dict, lang: str, page: str, template: str, data: timetables.Timetables) -> None:
@@ -525,15 +533,18 @@ def check_get_pages() -> list:
 
 def write_sitemap() -> None:
     """Every page written, each listing its twins in the other languages: the same alternates the
-    pages carry in their heads. No lastmod: Google only trusts one that is exact, and the build
-    has no honest date to give."""
+    pages carry in their heads. A lastmod only where a page brings one: Google only trusts one that
+    is exact, and the build itself has no honest date to give. A Ramadan page brings the day its
+    country's first day was noted, when its days were numbered again (site/ramadan-first-day.tsv)."""
     lines = [
         '<?xml version="1.0" encoding="UTF-8"?>',
         '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">',
     ]
-    for out_dir, twins, x_default in SITEMAP:
+    for out_dir, twins, x_default, lastmod in SITEMAP:
         lines.append("  <url>")
         lines.append(f"    <loc>{ORIGIN}/{out_dir}</loc>")
+        if lastmod:
+            lines.append(f"    <lastmod>{lastmod}</lastmod>")
         for other in LANGUAGE_ORDER:
             if other in twins:
                 lines.append(f'    <xhtml:link rel="alternate" hreflang="{other}" href="{ORIGIN}/{twins[other]}"/>')
@@ -596,16 +607,8 @@ def check_site(data: timetables.Timetables) -> int:
     alternates = {}
     texts = {}
 
-    # Every language says every sentence of the timetable pages itself: a key missing from one
-    # language would otherwise surface as a KeyError on the first city page that needs it, or as
-    # English on a page that is not.
-    english = data.langs["en"]["timetable"]
-    for language, cfg in data.langs.items():
-        keys, regions = set(cfg["timetable"]), set(cfg["timetable"].get("regions", {}))
-        if keys != set(english) or regions != set(english["regions"]):
-            problem(f"meta: {language} timetable keys differ from English: "
-                    f"missing {sorted((set(english) - keys) | (set(english['regions']) - regions))}, "
-                    f"extra {sorted((keys - set(english)) | (regions - set(english['regions'])))}")
+    for message in check_timetable_keys(data.langs):
+        problem(message)
     for city in data.cities:
         if city["slug"] == timetables.CHECKS_PAGE_SLUG:
             problem(f"cities: the slug {timetables.CHECKS_PAGE_SLUG} is reserved for the checks page")
@@ -693,14 +696,15 @@ def check_site(data: timetables.Timetables) -> int:
             problem(f"sitemap: no page for {loc}")
     if len(locs) != len(pages) or len(set(locs)) != len(locs):
         problem(f"sitemap: {len(locs)} addresses ({len(set(locs))} distinct) for {len(pages)} pages")
-    # The stylesheet's own references (the fonts) are files of the site, and nothing from elsewhere.
-    with open(os.path.join(OUT, "assets", "style.css"), encoding="utf-8") as f:
-        css = f.read()
-    for ref in third_party_loads(css):
-        problem(f"third party: assets/style.css loads {ref}")
-    for ref in re.findall(r"url\(\s*[\"']?([^\"')\s]+)", css):
-        if not re.match(r"(https?:|data:|#)", ref) and not os.path.exists(os.path.join(OUT, "assets", ref.partition("?")[0])):
-            problem(f"dangling: assets/style.css -> {ref}")
+    # The stylesheets' own references (the fonts) are files of the site, and nothing from elsewhere.
+    for sheet in ("style.css", "ramadan.css"):
+        with open(os.path.join(OUT, "assets", sheet), encoding="utf-8") as f:
+            css = f.read()
+        for ref in third_party_loads(css):
+            problem(f"third party: assets/{sheet} loads {ref}")
+        for ref in re.findall(r"url\(\s*[\"']?([^\"')\s]+)", css):
+            if not re.match(r"(https?:|data:|#)", ref) and not os.path.exists(os.path.join(OUT, "assets", ref.partition("?")[0])):
+                problem(f"dangling: assets/{sheet} -> {ref}")
     with open(os.path.join(OUT, "robots.txt"), encoding="utf-8") as f:
         if f"Sitemap: {ORIGIN}/sitemap.xml" not in f.read():
             problem("robots.txt: no Sitemap line")
@@ -773,6 +777,21 @@ MALAY_REFUSED = re.compile(r"translit|\brumi\b", re.I)
 # and its privacy/ page, English at the root), so every language the app speaks needs both here.
 UI_LANGUAGE = os.path.join(ROOT, "widgetcore", "src", "commonMain", "kotlin", "world", "taqwa", "app", "i18n",
                            "UiLanguage.kt")
+
+
+def check_timetable_keys(langs: dict) -> list:
+    """Every language says every sentence of the timetable pages itself: a key missing from one
+    language would otherwise surface as a KeyError on the first city page that needs it, or as
+    English on a page that is not."""
+    problems = []
+    english = langs["en"]["timetable"]
+    for language, cfg in langs.items():
+        keys, regions = set(cfg["timetable"]), set(cfg["timetable"].get("regions", {}))
+        if keys != set(english) or regions != set(english["regions"]):
+            problems.append(f"meta: {language} timetable keys differ from English: "
+                            f"missing {sorted((set(english) - keys) | (set(english['regions']) - regions))}, "
+                            f"extra {sorted((keys - set(english)) | (regions - set(english['regions'])))}")
+    return problems
 
 
 def check_malay_words() -> list:
@@ -1081,6 +1100,7 @@ if __name__ == "__main__":
     data = timetables.Timetables(langs, timetables.load(os.path.join(ROOT, "_data", "timetables.json")))
     PRAYER_TIMES_LIVE = bool(data.cities)
     copy_static()
+    write_ramadan_css(data)
     with open(os.path.join(SITE, "templates", "base.html"), encoding="utf-8") as f:
         template = f.read()
     for lang in langs:

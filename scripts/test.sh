@@ -45,6 +45,16 @@ if ! listing_test=$(python3 tools/test_store_listing_check.py 2>&1); then echo "
 echo "test_store_listing_check.py: PASS"
 if ! listing=$(python3 tools/store-listing-check.py 2>&1); then echo "$listing"; exit 1; fi
 echo "${listing##*$'\n'}"
+if [ "$#" -eq 0 ] && [ "$(uname)" = Darwin ]; then
+  # The website's Ramadan pages, the whole of their tests, about a minute and a half. Two kinds of them run nowhere else
+  # (the Pages workflow's Linux skips them, and the iOS workflow names its tasks): the printed sheet, laid out and measured
+  # in this Mac's Chrome, and the site's words and version held to the app's strings. On GitHub's runner a new Chrome or a
+  # sentence changed in the app would stop every site build, corrected prayer times among them, so a difference has to be
+  # found here: where the app's sheet (pdf_*) changes its words, site/pages/<language>/meta.json follows in the same push.
+  # Without Chrome the tests that need it are skipped, and the line says how many.
+  if ! ramadan_test=$(python3 site/test_ramadan.py 2>&1); then echo "$ramadan_test"; exit 1; fi
+  echo "test_ramadan.py: $(echo "$ramadan_test" | grep -E '^OK')"
+fi
 if [ "$(uname)" = Darwin ]; then . scripts/xcode.sh; fi
 if [ "$#" -eq 0 ] && [ "$(uname)" = Darwin ]; then
   # The Apple Watch's core, the Swift port of :watchcore, against the vectors Kotlin writes in

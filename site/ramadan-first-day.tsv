@@ -1,0 +1,19 @@
+# The day Ramadan began in a country, where it is known (spec §13). One line per country and Ramadan, tab-separated:
+#
+#   country  first  noted  who  eid
+#
+# country  its two letters, as in cities.tsv (GB).
+# first    the first day of the fast there, YYYY-MM-DD.
+# noted    the day this was written down where you are, YYYY-MM-DD: the pages say it. The line counts from the next build on,
+#          everywhere, whatever the date is at the city.
+# who      who announced it and where it was read, in English; it is not shown.
+# eid      the first day of Shawwal there, YYYY-MM-DD: 29 or 30 days after the first. Left out until it is known; written into the
+#          same line on the evening before Eid. Without it the month has thirty days, and after a month of 29 the cities' own
+#          pages would say "30 Ramadan" on the day of Eid.
+#
+# Without a line a country's Ramadan pages count their days from the day the Hijri calendar expects, and say so. With one
+# they count from here and say when it was noted, and the Hijri dates on the cities' own pages count from here too, until the
+# calendar's months are in step again, at Eid or some months later: leave the line in the list. Only the numbers of the days
+# move: every time stays with its date, and no time is read from here. Write a line only for what a country's own authority
+# announced, and only where it differs or is asked about; a day more than two from the expected one stops the build, and so does
+# an Eid that is not 29 or 30 days after the first day.

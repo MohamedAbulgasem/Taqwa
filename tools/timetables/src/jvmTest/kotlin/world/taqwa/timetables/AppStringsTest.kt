@@ -67,4 +67,15 @@ class AppStringsTest {
         val error = assertFailsWith<IllegalStateException> { strings.get("fr", "no_such_key") }
         assertTrue(error.message!!.contains("no_such_key") && error.message!!.contains("fr"), error.message)
     }
+
+    @Test
+    fun frenchContractsAWithACitysArticleAsTheAppDoes() {
+        fun cautious(language: String, city: String) = strings.format(language, "about_cautious_body", city, "ISNA")
+        assertTrue(cautious("fr", "Le Caire").startsWith("Au Caire, les mosquées"), cautious("fr", "Le Caire"))
+        assertTrue(cautious("fr", "Les Lilas").startsWith("Aux Lilas, les mosquées"))
+        for (city in listOf("La Mecque", "Lens", "Leeds", "Alger")) assertTrue(cautious("fr", city).startsWith("À $city, les mosquées"), city)
+        // After any other word the name keeps its article, and so it does in every other language.
+        assertTrue(strings.format("fr", "about_who_publishes_body", "ISNA", "Le Caire").endsWith("suivis pour Le Caire."))
+        assertTrue(cautious("tr", "Le Caire").contains("Le Caire"))
+    }
 }

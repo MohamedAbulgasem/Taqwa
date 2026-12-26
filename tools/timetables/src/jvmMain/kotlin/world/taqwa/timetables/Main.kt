@@ -1,7 +1,11 @@
 package world.taqwa.timetables
 
+import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.UtcOffset
+import kotlinx.datetime.asTimeZone
+import kotlinx.datetime.plus
 import kotlinx.datetime.toLocalDateTime
 import java.io.File
 import java.time.Month
@@ -13,12 +17,13 @@ import kotlin.time.Instant
 
 /**
  * `--cities site/cities.tsv --app shared/src/commonMain/composeResources --out _data/timetables.json
- * [--official tools/timetables/official] [--not-out site/not-out.tsv] [--now 2026-09-25T00:07:00Z]`. Exits non-zero, listing
+ * [--official tools/timetables/official] [--not-out site/not-out.tsv]
+ * [--first-days site/ramadan-first-day.tsv] [--now 2026-09-25T00:07:00Z]`. Exits non-zero, listing
  * every problem, when the curated list does not hold up against the app's own city data.
  * `--official` is the folder holding the stamps, the gate rows and the surveys the proven rule
  * and the checks page read (spec §2, §5); relative to the working directory, the repository root
  * under `generate`. `--not-out` is the list kept by hand of what an authority's website did not have
- * yet ([NotOut]).
+ * yet ([NotOut]), and `--first-days` that of the days Ramadan began ([FirstDay]).
  */
 fun main(args: Array<String>) {
     val options = parse(args)
@@ -27,6 +32,7 @@ fun main(args: Array<String>) {
     val out = File(options["--out"] ?: usage("--out is required"))
     val official = File(options["--official"] ?: "tools/timetables/official")
     val notOutFile = File(options["--not-out"] ?: "site/not-out.tsv")
+    val firstDaysFile = File(options["--first-days"] ?: "site/ramadan-first-day.tsv")
     val now = options["--now"]?.let(Instant::parse) ?: Clock.System.now()
 
     val catalog = try {
@@ -42,16 +48,23 @@ fun main(args: Array<String>) {
         System.err.println(error.message)
         exitProcess(1)
     }
+    val firstDays = try {
+        FirstDay.load(firstDaysFile)
+    } catch (error: FirstDayError) {
+        System.err.println(error.message)
+        exitProcess(1)
+    }
     val document = try {
-        Document(AppStrings(app), stamps, official, notOut = notOut).build(catalog, now)
+        Document(AppStrings(app), stamps, official, notOut = notOut, firstDays = firstDays).build(catalog, now)
     } catch (error: IllegalStateException) {
         System.err.println(error.message)
         exitProcess(1)
     }
     out.absoluteFile.parentFile.mkdirs()
     out.writeText(Json.write(document))
-    (notices(document) + NotOut.stale(notOut, stamps, now.toLocalDateTime(TimeZone.UTC).date)).forEach(::println)
+    (notices(document) + ramadanNotices(document) + firstDayNotices(firstDays, document, now) + NotOut.stale(notOut, stamps, now.toLocalDateTime(TimeZone.UTC).date)).forEach(::println)
     println("${summary(document)} for $now to ${out.path}")
+    println(ramadanSummary(document))
     refusal(document, System.getenv("GITHUB_EVENT_NAME"))?.let { refusal ->
         System.err.println(refusal)
         exitProcess(1)
@@ -104,6 +117,51 @@ internal fun notices(document: Map<String, Any?>): List<String> {
     return unrecorded + held + waiting + alone + excused
 }
 
+/** Per city with a page and no Ramadan page, the first of the month's days that keeps it away (spec §13.1). */
+@Suppress("UNCHECKED_CAST")
+internal fun ramadanNotices(document: Map<String, Any?>): List<String> =
+    ((document["ramadan"] as Map<String, Any?>)["without"] as List<Map<String, Any?>>)
+        .map { "::notice::${it["slug"]}: no Ramadan ${it["year"]} page — ${it["reason"]}" }
+
+/**
+ * What there is to say of the list of first days (spec §13.3). A line whose country has no city with a page, published or
+ * waiting, counts for nothing, a warning. Where the country has city pages and none for that Ramadan the line is in use all
+ * the same: the Hijri dates on those pages count from it ([HijriDates]), so a notice says that it stays. Neither is said once
+ * its Ramadan is over, since the evening it is written on is the one it is for. A line dated later than the day is anywhere on
+ * earth is a slip of the pen that the page would repeat, a warning; it counts all the same: the build must not stop on that
+ * evening.
+ */
+@Suppress("UNCHECKED_CAST")
+internal fun firstDayNotices(firstDays: List<FirstDay>, document: Map<String, Any?>, now: Instant): List<String> {
+    val used = ((document["ramadan"] as Map<String, Any?>)["cities"] as List<Map<String, Any?>>).mapNotNull { city ->
+        (city["announced"] as Map<String, Any?>?)?.let { Triple(city["country"], city["year"], it["first"]) }
+    }.toSet()
+    val withPages = listOf("cities", "waiting").flatMap { document[it] as List<Map<String, Any?>> }.map { it["country"] }.toSet()
+    val latest = now.toLocalDateTime(UtcOffset(hours = 14).asTimeZone()).date
+    val list = "site/ramadan-first-day.tsv"
+    return firstDays.flatMap { line ->
+        val over = line.first.plus(RamadanPages.DAYS + RamadanPages.AFTER_EID, DateTimeUnit.DAY) <= latest
+        listOfNotNull(
+            when {
+                over || Triple(line.country, line.year, line.first.toString()) in used -> null
+                line.country in withPages -> "::notice::$list: no Ramadan ${line.year} page counts from ${line.country}'s line (${line.first}), " +
+                    "but the Hijri dates on its cities' own pages do: leave it in the list"
+                else -> "::warning::$list: ${line.country}'s line (${line.first}) counts for nothing: no city of ${line.country} has a page"
+            },
+            "::warning::$list: ${line.country}'s line is noted on ${line.noted}, a day that has not come anywhere yet".takeIf { line.noted > latest },
+        )
+    }
+}
+
+/** "Ramadan 1448: P pages for N cities", a clause a year, and the pages that say they wait for theirs. */
+@Suppress("UNCHECKED_CAST")
+internal fun ramadanSummary(document: Map<String, Any?>): String {
+    val ramadan = document["ramadan"] as Map<String, Any?>
+    fun count(key: String, what: String) = (ramadan[key] as List<Map<String, Any?>>).groupBy { it["year"] }
+        .map { (year, cities) -> "Ramadan $year: ${cities.sumOf { (it["languages"] as List<*>).size }} pages for ${cities.size} cities$what" }
+    return (count("cities", "") + count("after", ", not checked yet")).joinToString("; ").ifEmpty { "No Ramadan page" }
+}
+
 /** "Wrote N cities (M held) and P pages", and the pages of the cities waiting for their check, where any waits. */
 @Suppress("UNCHECKED_CAST")
 internal fun summary(document: Map<String, Any?>): String {
@@ -131,13 +189,13 @@ internal fun refusal(document: Map<String, Any?>, event: String?): String? {
 private fun parse(args: Array<String>): Map<String, String> {
     if (args.size % 2 != 0) usage("every option takes a value")
     return args.toList().chunked(2).associate { (key, value) ->
-        if (key !in setOf("--cities", "--app", "--out", "--official", "--not-out", "--now")) usage("unknown option $key")
+        if (key !in setOf("--cities", "--app", "--out", "--official", "--not-out", "--first-days", "--now")) usage("unknown option $key")
         key to value
     }
 }
 
 private fun usage(problem: String): Nothing {
     System.err.println("timetables: $problem")
-    System.err.println("usage: --cities <tsv> --app <composeResources> --out <json> [--official <dir>] [--not-out <tsv>] [--now <ISO instant>]")
+    System.err.println("usage: --cities <tsv> --app <composeResources> --out <json> [--official <dir>] [--not-out <tsv>] [--first-days <tsv>] [--now <ISO instant>]")
     exitProcess(2)
 }

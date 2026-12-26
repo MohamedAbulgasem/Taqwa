@@ -143,7 +143,8 @@ accounts on day one: the App Store can be live within about a week, Google Play 
 - **Campaign tags on the badges, and the download links (since 11 October 2026):** the badges
   appear in three places: every home page's hero, the two app places on every city page (the
   desktop pitch and `#app`), and the download links at `taqwa.world/get/` and
-  `taqwa.world/get/<channel>/` (English, one per channel). Each place's badges lead to the stores
+  `taqwa.world/get/<channel>/` (English, one per channel; `/get/ramadan/` is the code on the
+  printed Ramadan timetable). Each place's badges lead to the stores
   with that place's tags from `site/campaigns.json`, built in `site/campaigns.py` from the bare
   addresses in `site/stores.json` (whose validation stays strict: never put a tagged link there):
   the home pages as channel `site-home`, the city pages as `site-city`, each `/get/<channel>/`
@@ -170,7 +171,11 @@ accounts on day one: the App Store can be live within about a week, Google Play 
   The build refuses anything malformed, a name used twice, and two channels with the same three
   tags. Run the two commands above and push; the page is live after the Pages run. A channel whose
   address is printed or posted is never renamed or removed: its page would be gone (a 404) under
-  every poster and post that carries it.
+  every poster and post that carries it. **`ramadan` stays for good:** its address is the QR code in
+  the foot of every Ramadan timetable that is printed or shared, the site's and the app's
+  (`GetTaqwaCode.kt`), and paper keeps its code. `taqwa.world/get/ramadan/` must go on leading to
+  the stores after this Ramadan, and after every change of the site; the build refuses a
+  `campaigns.json` without it.
 - **Version until production:** the name stays 1.0.0 and only the code moves (28, 29, …); see
   `scripts/bump-version.sh`. Settings › About shows the name alone; Mohamed tells testers which
   build they are on.

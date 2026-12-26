@@ -21,6 +21,7 @@
   "meta-plus-privacy": {"utm_source": "meta", "utm_medium": "paid-social", "utm_campaign": "meta-plus-privacy"},
   "meta-plus-widgets": {"utm_source": "meta", "utm_medium": "paid-social", "utm_campaign": "meta-plus-widgets"},
   "meta-plus-offline": {"utm_source": "meta", "utm_medium": "paid-social", "utm_campaign": "meta-plus-offline"},
+  "ramadan": {"utm_source": "ramadan-timetable", "utm_medium": "print", "utm_campaign": "ramadan"},
   "share": {"utm_source": "taqwa-app", "utm_medium": "share", "utm_campaign": "share"},
   "site-home": {"utm_source": "taqwa.world", "utm_medium": "website", "utm_campaign": "site-home"},
   "site-city": {"utm_source": "taqwa.world", "utm_medium": "website", "utm_campaign": "site-city"}

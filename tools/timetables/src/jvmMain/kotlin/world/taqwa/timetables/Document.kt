@@ -47,7 +47,10 @@ class Document(
     private val ruled: Map<String, Map<TimedEvent, Int>> = ReachRows.RULED,
     /** What the authorities' websites did not have yet, kept by hand (`site/not-out.tsv`); none where a test gives none. */
     private val notOut: List<NotOut> = emptyList(),
+    /** The day Ramadan began in a country, kept by hand (`site/ramadan-first-day.tsv`); none where a test gives none. */
+    private val firstDays: List<FirstDay> = emptyList(),
 ) {
+    private val hijriDates = HijriDates(firstDays)
 
     fun build(cities: List<City>, now: Instant): Map<String, Any?> {
         val prepared = cities.map { prepare(it, now) }
@@ -70,6 +73,9 @@ class Document(
             "regions" to Regions.ORDER,
             "cities" to built,
             "waiting" to waiting,
+            // The Ramadan pages stand under the cities' own, with times or waiting for them (spec §13).
+            "ramadan" to RamadanPages(strings, stamps, timetable, ruled, firstDays)
+                .build(prepared.filter { p -> (built + waiting).any { it["slug"] == p.city.slug } }.map { it.city }, now),
             "held" to prepared.filter { p -> waiting.none { it["slug"] == p.city.slug } }.mapNotNull { p ->
                 (p.verdict as? Verdict.Held)?.let { held ->
                     linkedMapOf<String, Any?>("slug" to p.city.slug, "reason" to held.reason).also { entry ->
@@ -184,7 +190,8 @@ class Document(
     }
 
     private fun prepare(city: City, now: Instant): Prepared {
-        val months = timetable.months(city, now)
+        // A noted first day of Ramadan moves the Hijri dates of its country's cities, and nothing else on the page (spec §13.3).
+        val months = timetable.months(city, now).map { month -> month.copy(days = month.days.map { it.copy(hijri = hijriDates.on(city.countryCode, it.date)) }) }
         val today = timetable.localToday(city, now)
         val source = timetable.source(city, today)
         val place = PrayerTimesEngine.placeOf(timetable.location(city))

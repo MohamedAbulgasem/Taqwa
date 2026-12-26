@@ -58,6 +58,23 @@ class Formats(val language: String, country: String) {
     private val weekdayFormatter = DateTimeFormatter.ofPattern("EEEE", locale)
     private val weekdayShortFormatter = DateTimeFormatter.ofPattern("EEE", locale)
 
+    private val shortDayFormatter = short("MMMEd") { pattern ->
+        when {
+            // "Mon 8 Feb" and "সোম, ৮ ফেব": as the sheets print them, and CLDR's older and newer forms part over the comma.
+            language == "en" -> pattern.replace("E, d", "E d")
+            language == "bn" -> pattern.replace("E d", "E, d")
+            else -> pattern
+        }
+    }
+    private val dayMonthFormatter = short("MMMd")
+    private val dayMonthYearFormatter = short("yMMMd")
+
+    /** CLDR's own order for [skeleton], with the day unpadded and the month in its short form. */
+    private fun short(skeleton: String, change: (String) -> String = { it }): DateTimeFormatter {
+        val pattern = DateTimeFormatterBuilder.getLocalizedDateTimePattern(skeleton, IsoChronology.INSTANCE, locale)
+        return DateTimeFormatter.ofPattern(change(pattern.replace("dd", "d").replace("MMMM", "MMM")), locale).withDecimalStyle(decimalStyle)
+    }
+
     private val uiLanguage = UiLanguage.of(language)
 
     fun digits(number: Int): String = plain.format(number)
@@ -67,10 +84,22 @@ class Formats(val language: String, country: String) {
 
     fun clock(hour: Int, minute: Int): String = "${plain.format(hour)}:${twoDigits.format(minute)}"
 
-    fun longDate(date: LocalDate): String = longDateFormatter.format(date.toJavaLocalDate())
+    /** A date with its day in it: in French the first of a month is "1er", as the app writes it. */
+    private fun dated(text: String): String = if (language == "fr") withFrenchFirst(text) else text
+
+    fun longDate(date: LocalDate): String = dated(longDateFormatter.format(date.toJavaLocalDate()))
 
     /** CLDR's FULL date, day unpadded: the weekday where the language puts it ("25 Eylül 2026 Cuma"). */
-    fun fullDate(date: LocalDate): String = fullDateFormatter.format(date.toJavaLocalDate())
+    fun fullDate(date: LocalDate): String = dated(fullDateFormatter.format(date.toJavaLocalDate()))
+
+    /** A row's day, short: "Mon 8 Feb", "8 Şub Pzt". */
+    fun shortDay(date: LocalDate): String = dated(shortDayFormatter.format(date.toJavaLocalDate()))
+
+    /** From one day to another: "8 Feb – 9 Mar 2027", with both years where they differ. */
+    fun dateRange(start: LocalDate, end: LocalDate): String {
+        val from = (if (start.year == end.year) dayMonthFormatter else dayMonthYearFormatter).format(start.toJavaLocalDate())
+        return dated(from) + (if (language == "fa") " تا " else " – ") + dated(dayMonthYearFormatter.format(end.toJavaLocalDate()))
+    }
 
     fun monthYear(year: Int, month: Int): String = monthYearFormatter.format(YearMonth.of(year, month))
 
@@ -104,11 +133,11 @@ class Formats(val language: String, country: String) {
     fun countryName(code: String): String =
         SHORT_COUNTRY_NAMES[code]?.get(language) ?: Locale.of("", code).getDisplayCountry(locale)
 
-    /** The day, the app's own month name, the year: "12 Rabi’ al-Thani 1448". */
+    /** The day, the app's own month name, the year: "12 Rabi’ al-Thani 1448", "1er Ramadan 1448". */
     fun hijri(year: Int, month: Int, day: Int): String =
-        "${plain.format(day)} ${HijriMonthNames.of(month, uiLanguage)} ${plain.format(year)}"
+        "${hijriDayMonth(month, day)} ${plain.format(year)}"
 
-    fun hijriDayMonth(month: Int, day: Int): String = "${plain.format(day)} ${HijriMonthNames.of(month, uiLanguage)}"
+    fun hijriDayMonth(month: Int, day: Int): String = dated("${plain.format(day)} ${hijriMonth(month)}")
 
     fun hijriMonth(month: Int): String = HijriMonthNames.of(month, uiLanguage)
 

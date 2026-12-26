@@ -4,12 +4,19 @@ taqwa.world is shared in WhatsApp, Telegram, X, Facebook or iMessage.
 
     python3 tools/site-og.py            # writes site/assets/og/<lang>.jpg for every language
     python3 tools/site-og.py ar ur      # only these
+    python3 tools/site-og.py --ramadan  # the Ramadan pages' two, ramadan-<lang>.jpg and ramadan-hub-<lang>.jpg
 
 Each card is that language's own hero, read from site/pages/<lang>/home.html, so a card never
 says something the page does not: the headline, the lede and the light Prayer screenshot, laid
 out right to left for Arabic, Urdu and Persian. Re-run it whenever a hero changes. The screenshot
 is always the one the page's hero names, so a language whose page shows another language's
 screenshot gets that one on its card too.
+
+The Ramadan pages have two of their own: one for every city's page and one for the list of them. Their
+words are the pages' own names (site/pages/<lang>/meta.json: ramadan_name, ramadan_hub_name and
+ramadan_card_line), with no year in them, so the cards stand from one Ramadan to the next; the drawing is
+the pages' crescent of thirty, in the app's paths and colours (CrescentSheet) as the generated document has
+them, so _data/timetables.json must be there (./gradlew -p tools/timetables generate).
 
 Needs Google Chrome (headless) and macOS's sips for the JPEG step. Manrope comes from the app's own
 font files, inlined into the card, so it runs offline.
@@ -91,11 +98,20 @@ CARD = """<!doctype html>
       <p class="lede">{lede}</p>
       <div class="url" lang="en" dir="ltr">taqwa.world</div>
     </div>
-    <div class="phone"><img src="{shot}" alt=""></div>
+    {picture}
   </div>
 </body>
 </html>
 """
+
+PHONE = '<div class="phone"><img src="{shot}" alt=""></div>'
+# The crescent of thirty, in the document's paths and colours, never mirrored.
+CRESCENT = (
+    '<svg style="flex: none; height: 470px" viewBox="{left:g} {top:g} {width:g} {height:g}">'
+    '<path d="{moon}" fill="{moon_colour}"/><path d="{thirty}" fill="{thirty_colour}"/></svg>'
+)
+# The Ramadan cards by file name: the key of the headline.
+RAMADAN = {"ramadan": "ramadan_name", "ramadan-hub": "ramadan_hub_name"}
 
 
 def font_faces() -> str:
@@ -121,14 +137,29 @@ def hero(lang: str) -> dict:
     return {"h1": html.escape(h1), "lede": lede, "shot": os.path.join(SITE, shot)}
 
 
-def render(lang: str) -> str:
+def crescent() -> str:
+    """The Ramadan pages' drawing, from the document the site is built from."""
+    with open(os.path.join(ROOT, "_data", "timetables.json"), encoding="utf-8") as f:
+        sheet = json.load(f)["ramadan"]["sheet"]
+    n = sheet["numbers"]
+    return CRESCENT.format(
+        left=n["moon-left"], top=n["moon-top"], width=n["moon-right"] - n["moon-left"], height=n["moon-foot"] - n["moon-top"],
+        moon=sheet["moon"], thirty=sheet["thirty"], moon_colour=sheet["colours"]["moon"], thirty_colour=sheet["colours"]["thirty"],
+    )
+
+
+def render(lang: str, kind: str = "") -> str:
+    """The language's card, or its Ramadan card of the `kind` RAMADAN names."""
     with open(os.path.join(SITE, "pages", lang, "meta.json"), encoding="utf-8") as f:
         meta = json.load(f)
-    parts = hero(lang)
-    card = CARD.format(
-        lang=lang, dir=meta["dir"], w=WIDTH, h=HEIGHT, mark=MARK, fonts=font_faces(),
-        h1=parts["h1"], lede=parts["lede"], shot="file://" + parts["shot"],
-    )
+    if kind:
+        words = meta["timetable"]
+        h1, lede = html.escape(words[RAMADAN[kind]]), html.escape(words["ramadan_card_line"])
+        picture = crescent()
+    else:
+        parts = hero(lang)
+        h1, lede, picture = parts["h1"], parts["lede"], PHONE.format(shot="file://" + parts["shot"])
+    card = CARD.format(lang=lang, dir=meta["dir"], w=WIDTH, h=HEIGHT, mark=MARK, fonts=font_faces(), h1=h1, lede=lede, picture=picture)
     work = tempfile.mkdtemp(prefix=f"og-{lang}-")
     page = os.path.join(work, "card.html")
     png = os.path.join(work, "card.png")
@@ -151,14 +182,15 @@ def render(lang: str) -> str:
     if not os.path.exists(png):
         sys.exit(f"{lang}: Chrome wrote no screenshot")
     os.makedirs(OUT, exist_ok=True)
-    jpg = os.path.join(OUT, f"{lang}.jpg")
+    jpg = os.path.join(OUT, f"{kind}-{lang}.jpg" if kind else f"{lang}.jpg")
     subprocess.run(["sips", "-s", "format", "jpeg", "-s", "formatOptions", "86", png, "--out", jpg],
                    check=True, stdout=subprocess.DEVNULL)
     return jpg
 
 
 if __name__ == "__main__":
-    wanted = sys.argv[1:] or LANGUAGES
+    wanted = [arg for arg in sys.argv[1:] if arg != "--ramadan"] or LANGUAGES
     for lang in wanted:
-        path = render(lang)
-        print(f"{lang}: {os.path.relpath(path, ROOT)} ({os.path.getsize(path) // 1024} KB)")
+        for kind in RAMADAN if "--ramadan" in sys.argv else ("",):
+            path = render(lang, kind)
+            print(f"{lang}: {os.path.relpath(path, ROOT)} ({os.path.getsize(path) // 1024} KB)")

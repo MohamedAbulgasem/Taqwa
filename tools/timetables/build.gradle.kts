@@ -7,9 +7,9 @@ plugins {
 /**
  * The app's own files this generator compiles, by path, unchanged. They are the prayer-time
  * engine (the whole `prayer` package, the new engine and its registry included) and everything it
- * reads, the Qibla maths, the tabular Hijri calendar and the Hijri month names: every number and
- * every month name on a city page, and every day the gate checks, comes out of these files,
- * exactly as the app computes them. They must stay free of Compose and platform code; a change
+ * reads, the Qibla maths, the tabular Hijri calendar and the Hijri month names, and the drawing and
+ * the measures of the Ramadan sheet with its "Get Taqwa" code: every number and every month name on a city page, and every
+ * day the gate checks, comes out of these files, exactly as the app computes them. They must stay free of Compose and platform code; a change
  * that breaks that fails this build, and with it the website's nightly run, which is the point.
  *
  * They live in three modules, `:shared`, `:widgetcore` and `:watchcore` (whose `QiblaAngles` the
@@ -30,6 +30,8 @@ val appSources = listOf(
     "world/taqwa/app/i18n/CountdownDigits.kt",
     "world/taqwa/app/i18n/DigitGrouping.kt",
     "world/taqwa/app/i18n/NumberMarks.kt",
+    "world/taqwa/app/ramadan/sheet/CrescentSheet.kt",
+    "world/taqwa/app/ramadan/sheet/GetTaqwaCode.kt",
 )
 
 /** The app's own tests for those files, run here on the JVM to prove this build computes what
@@ -40,6 +42,8 @@ val appTests = listOf(
     "world/taqwa/app/hijri/TabularHijriCalendarTest.kt",
     "world/taqwa/app/i18n/DigitGroupingTest.kt",
     "world/taqwa/app/i18n/NumberMarksTest.kt",
+    "world/taqwa/app/ramadan/sheet/CrescentSheetTest.kt",
+    "world/taqwa/app/ramadan/sheet/GetTaqwaCodeTest.kt",
 )
 
 val repoRoot: File = rootDir.resolve("../..").canonicalFile
@@ -140,6 +144,9 @@ tasks.withType<Test>().configureEach {
     // NotOutTest reads the site's list of timetables not out yet.
     inputs.files(repoRoot.resolve("site/not-out.tsv")).withPathSensitivity(PathSensitivity.RELATIVE)
         .withPropertyName("siteNotOut")
+    // RamadanPagesTest reads the site's list of the days Ramadan began.
+    inputs.files(repoRoot.resolve("site/ramadan-first-day.tsv")).withPathSensitivity(PathSensitivity.RELATIVE)
+        .withPropertyName("siteFirstDays")
     // NeverEarlyGateTest reads the gate rows and every official table they name.
     inputs.files(fileTree(repoRoot.resolve("tools/timetables/official/gate")) { include("*.tsv") })
         .withPathSensitivity(PathSensitivity.RELATIVE).withPropertyName("gateRows")
@@ -207,6 +214,8 @@ tasks.register<JavaExec>("generate") {
     ).withPathSensitivity(PathSensitivity.RELATIVE).withPropertyName("proof")
     // What an authority's website did not have yet, kept by hand (ruling R341): absent, it says nothing.
     inputs.files(repoRoot.resolve("site/not-out.tsv")).withPathSensitivity(PathSensitivity.RELATIVE).withPropertyName("notOut")
+    // The day Ramadan began in a country, kept by hand (spec §13): absent, every page counts from the expected day.
+    inputs.files(repoRoot.resolve("site/ramadan-first-day.tsv")).withPathSensitivity(PathSensitivity.RELATIVE).withPropertyName("firstDays")
     val out = providers.gradleProperty("out").orElse("_data/timetables.json")
     val now = providers.gradleProperty("now").orElse("")
     val cities = providers.gradleProperty("cities").orElse("site/cities.tsv")

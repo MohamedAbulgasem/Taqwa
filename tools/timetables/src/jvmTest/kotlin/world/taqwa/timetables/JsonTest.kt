@@ -14,6 +14,11 @@ class JsonTest {
     }
 
     @Test
+    fun aFloatIsWrittenAsItsSourceHasIt() {
+        assertEquals("[58,85.03,-0.6]", Json.write(listOf(58f, 85.03f, -0.6f)))
+    }
+
+    @Test
     fun prettyJsonPutsEachMemberOnItsOwnLine() {
         assertEquals(
             "{\n  \"a\": 1,\n  \"b\": {\n    \"c\": [1, 2]\n  },\n  \"d\": {}\n}\n",

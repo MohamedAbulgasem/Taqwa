@@ -26,6 +26,10 @@ on:
       - "shared/src/commonMain/kotlin/world/taqwa/app/i18n/CountdownDigits.kt"
       - "shared/src/commonMain/kotlin/world/taqwa/app/i18n/DigitGrouping.kt"
       - "shared/src/commonTest/kotlin/world/taqwa/app/i18n/DigitGroupingTest.kt"
+      - "shared/src/commonMain/kotlin/world/taqwa/app/ramadan/sheet/CrescentSheet.kt"
+      - "shared/src/commonMain/kotlin/world/taqwa/app/ramadan/sheet/GetTaqwaCode.kt"
+      - "shared/src/commonTest/kotlin/world/taqwa/app/ramadan/sheet/CrescentSheetTest.kt"
+      - "shared/src/commonTest/kotlin/world/taqwa/app/ramadan/sheet/GetTaqwaCodeTest.kt"
       - "widgetcore/src/commonMain/kotlin/world/taqwa/app/i18n/UiLanguage.kt"
       - "watchcore/src/commonMain/kotlin/world/taqwa/app/qibla/QiblaAngles.kt"
       - "shared/src/commonTest/kotlin/world/taqwa/app/prayer/**"
@@ -35,6 +39,8 @@ on:
       - "shared/src/commonMain/composeResources/values*/strings.xml"
       - "shared/src/commonMain/composeResources/files/cities.csv"
       - "shared/src/commonMain/composeResources/files/city-names-*.csv"
+      # The app's version: the Ramadan pages say of the app only what it has by then (site/timetables.py).
+      - "androidApp/build.gradle.kts"
       # The app's Manrope files and their licence, which site/build.py serves as the site's type.
       - "shared/src/commonMain/composeResources/font/Manrope-*.ttf"
       - "docs/licences/OFL-1.1-Manrope.txt"
@@ -84,6 +90,12 @@ jobs:
       # The page code's own tests (the clock correction, the minute ruler, a page of one month or
       # two, and its script on the last evening in the runner's Chrome); standard library only.
       - run: python3 site/test_timetables.py
+      # The Ramadan pages: their days, words, states and --check, and their script in the runner's Chrome;
+      # standard library only. Two kinds are left out here (they skip themselves on Linux) and run on a Mac in
+      # scripts/test.sh: the printed sheet's layout, measured in points, since GitHub changes this runner's Chrome
+      # when it likes, and the comparison with the app's own words and version. Neither a measured point nor a
+      # sentence that differs from the app's may hold back a build that carries corrected prayer times.
+      - run: python3 site/test_ramadan.py
       # The store links' campaign tags (Google Play's referrer, Apple's campaign link, the
       # validation of campaigns.json and stores.json) and the /get/ pages' script, in the
       # runner's Node; standard library only.

@@ -130,6 +130,7 @@ object Json {
             is String -> string(out, value)
             is Boolean -> out.append(value)
             is Int, is Long -> out.append(value)
+            is Float -> out.append(if (value % 1f == 0f) value.toLong().toString() else value.toString())
             is Double -> out.append(if (value % 1.0 == 0.0) value.toLong().toString() else value.toString())
             is Map<*, *> -> {
                 out.append('{')

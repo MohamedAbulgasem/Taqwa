@@ -18,6 +18,12 @@ A city that has had its page and whose current month is not wholly checked (the 
 ruling R341) keeps its address: its page says there are no times, why, and what to do until they are
 back, and holds no time, no table and no script.
 
+A city whose thirty days of Ramadan are all checked has them on a page of their own under its page
+(the document's "ramadan", spec §13): the sheet's nine columns, one line on the first day, and the
+picked crescent. The browser's print of that page is the picked sheet (assets/ramadan.css). The city's page links to it
+from two months before the month to its thirtieth day, and one page per language, /<lang>/ramadan/, lists them all by
+country, as the index lists the cities, whose index leads there with one line (spec §13.7).
+
 Every sentence on a city page is one of two things: an app string the generator filled for the
 city in the page's language (`pages[lang].strings`, so the page says exactly what the app's About
 screen says), or a site sentence from meta.json. A site sentence may carry a "|" where its opening
@@ -25,6 +31,7 @@ words are set in bold (the card's foot, the app section's points): the mark is t
 is never shown.
 """
 import datetime
+import hashlib
 import html
 import importlib.resources
 import json
@@ -38,6 +45,20 @@ import campaigns
 from stores import block as store_block
 
 SECTION = "prayer-times/"
+# Under a city's page: its Ramadan page, at the same address every year. Under a language's home: the list of them.
+RAMADAN = "ramadan/"
+# A city's page links to its Ramadan page from so many days before the month's first day, two Hijri months, to its last.
+RAMADAN_LINK_DAYS = 60
+RAMADAN_DAYS = 30
+# The app's version from which it has every time a Ramadan page shows, the end of suhoor among them, and the file the release
+# cut writes the app's version into (scripts/version-files.sh). Until then the pages say of the app only what it does have.
+RAMADAN_APP = (1, 10, 0)
+# How many days before the month's first day the app opens the month's timetable, so that it can be printed in time (Mohamed, 26 December
+# 2026): at the start of that day in the app, 24 January 2027 for 8 February, and here from the day's Maghrib, never before the app.
+# Until then, and again from the later Eid day's Maghrib, the app's card says what the app has all year. When the app's day moves, this
+# one number moves with it.
+RAMADAN_APP_OPENS = 15
+APP_BUILD_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "androidApp", "build.gradle.kts")
 CHECKS_PAGE_SLUG = "how-taqwa-checks"  # reserved for the "How Taqwa checks" page; no city may use it
 # The index's section of the cities with no page in its language, and the prefix of its countries' ids
 # (the regions' countries take the bare codes, which the city pages' breadcrumbs link to).
@@ -56,6 +77,7 @@ FAJR, SUNRISE, ASR, MAGHRIB, ISHA = 0, 1, 3, 4, 5
 NEARBY_KM = 900
 AT_KAABA_KM = 5
 MAX_SAME_COUNTRY = 14
+FOLD_FROM = 3  # as many days gone get a control that folds them away; fewer stay in place (timetable.js has the same)
 MAX_NEARBY = 6
 SUPPORT_EMAIL = "support@taqwa.world"
 
@@ -87,6 +109,15 @@ COUNTER_STYLES = {"٠١٢٣٤٥٦٧٨٩": "arabic-indic", "۰۱۲۳۴۵۶۷۸۹"
 
 class DataError(Exception):
     pass
+
+
+def app_version(path: str = APP_BUILD_FILE) -> tuple:
+    """The version of the app in the tree the site is built from, as numbers: "1.10.0" is after "1.9.0"."""
+    with open(path, encoding="utf-8") as f:
+        found = re.findall(r'^\s*versionName = "(\d+)\.(\d+)\.(\d+)"\s*$', f.read(), re.M)
+    if len(found) != 1:
+        raise DataError(f"{path} has {len(found)} versionName lines like 1.9.0, not one: the Ramadan pages cannot tell what the app has")
+    return tuple(int(n) for n in found[0])
 
 
 def _zone(name: str) -> zoneinfo.ZoneInfo:
@@ -183,7 +214,7 @@ def correct_clocks(city: dict) -> bool:
     first = days[0]["date"].split("-")
     midnight = datetime.datetime(int(first[0]), int(first[1]), int(first[2]), tzinfo=zone)
     before = [int(midnight.utcoffset().total_seconds())] + [d["offset"] for d in days[:-1]]
-    today = [d["date"] for d in days].index(city["today"])
+    dates = [d["date"] for d in days]
     for page in city["pages"].values():
         ds = page["digits"]
         for facts, day in zip(days, page["days"]):
@@ -194,7 +225,9 @@ def correct_clocks(city: dict) -> bool:
                 day["imsak"] = ours(facts["imsak"], ds)
             if facts.get("members") and day.get("members"):
                 day["members"] = [[ours(e, ds) for e in member] for member in facts["members"]]
-        page["offset"] = offset_text(days[today]["offset"], ds)
+        if "clockChanges" not in page:
+            continue  # a Ramadan page says no offset
+        page["offset"] = offset_text(days[dates.index(city["today"])]["offset"], ds)
         page["clockChanges"] = [
             {"index": i, "date": page["days"][i]["date"], "offset": offset_text(days[i]["offset"], ds)}
             for i in range(len(days)) if days[i]["offset"] != before[i]
@@ -221,6 +254,15 @@ def attr(text: str) -> str:
     return html.escape(str(text), quote=True)
 
 
+# French writes "à" and a city's own article as one word: "au Caire", "aux Lilas", where every other name, "La Mecque" among them,
+# stays after "à". The app's rule word for word (French.kt), on every sentence a value is put into: no other language has the "à".
+BEFORE_AN_ARTICLE = re.compile("([àÀ]) (\u2068?)(Les?) ")
+
+
+def placed(sentence: str) -> str:
+    return BEFORE_AN_ARTICLE.sub(lambda m: ("Au" if m[1] == "À" else "au") + ("x" if m[3] == "Les" else "") + " " + m[2], sentence)
+
+
 def fill(sentence: str, **values) -> str:
     """One of the site's sentences with the city's values put in, escaped for HTML."""
     out = esc(sentence)
@@ -228,14 +270,14 @@ def fill(sentence: str, **values) -> str:
         out = out.replace("{" + key + "}", esc(value))
     if re.search(r"\{[a-z_]+\}", out):
         raise DataError(f"unfilled placeholder in: {sentence}")
-    return out
+    return placed(out)
 
 
 def plain(sentence: str, **values) -> str:
     """The same, unescaped, for titles and descriptions that the page writer escapes itself."""
     for key, value in values.items():
         sentence = sentence.replace("{" + key + "}", str(value))
-    return sentence
+    return placed(sentence)
 
 
 def lead(sentence: str, **values) -> str:
@@ -252,8 +294,10 @@ def lead(sentence: str, **values) -> str:
 # follows is known only once the page is built, so the choice is made on the filled sentence, with
 # the typographic apostrophe the French pages use everywhere. An h is left as it is written, since
 # the word decides (d’Helsinki, de Hambourg), and so are a y (de Yaoundé) and a digit (de 41 villes).
-# French's own text is already elided where it should be, so only the junctions with a value change.
-ELISIONS = {"fr": (re.compile(r"\b([Dd])e (?=[aeiouàâäéèêëîïôöùûüœæAEIOUÀÂÄÉÈÊËÎÏÔÖÙÛÜŒÆ])"), r"\1’")}
+# A city's own article goes into the same word: "Près du Caire", "des Lilas". French's own text is
+# already elided where it should be, so only the junctions with a value change.
+ELISIONS = {"fr": ((re.compile(r"\b([Dd])e Le "), r"\1u "), (re.compile(r"\b([Dd])e Les "), r"\1es "),
+                   (re.compile(r"\b([Dd])e (?=[aeiouàâäéèêëîïôöùûüœæAEIOUÀÂÄÉÈÊËÎÏÔÖÙÛÜŒÆ])"), r"\1’"))}
 # The French site sentences that put a value which can begin with a letter after "de"; every other
 # "de {…}" in French is followed by a number. test_timetables.py holds meta.json to this list, so
 # a new one cannot go out unelided.
@@ -262,16 +306,25 @@ ELIDED = ("description_checked", "description_checked_copy", "description_checke
 
 def elide(lang: str, sentence: str) -> str:
     """A filled sentence with the page language's elisions made (French alone has any here)."""
-    if lang not in ELISIONS:
-        return sentence
-    pattern, replacement = ELISIONS[lang]
-    return pattern.sub(replacement, sentence)
+    for pattern, replacement in ELISIONS.get(lang, ()):
+        sentence = pattern.sub(replacement, sentence)
+    return sentence
 
 
 def list_comma(lang: str) -> str:
     """The comma between the members of a list, as the app joins them (MethodWords.listComma): the
     Arabic comma in the languages written in the Arabic script (UiLanguage.arabicScript)."""
     return "، " if lang in ("ar", "ur", "fa") else ", "
+
+
+def full_stop(lang: str) -> str:
+    """What ends a sentence, for the one place that puts two together where the first has no end of its own."""
+    return {"ur": "۔", "bn": "।", "hi": "।"}.get(lang, ".")
+
+
+def named_once(sentence: str, city: str, country: str) -> str:
+    """A sentence that says "{city}, {country}", without the country where that is the city's own name (Singapore)."""
+    return re.sub(r"\{city\}[,،] \{country\}", "{city}", sentence) if city == country else sentence
 
 
 def ruler_svg(shares: dict, rtl: bool, words: dict, digit_set: str) -> str:
@@ -427,7 +480,8 @@ def dial(bearing: float) -> str:
 
 
 class Timetables:
-    def __init__(self, langs: dict, doc: dict):
+    def __init__(self, langs: dict, doc: dict, app: tuple = None):
+        """`app` is the app's version, the tree's own where none is given."""
         self.langs = langs
         self.doc = doc
         self.cities = doc["cities"]
@@ -436,8 +490,32 @@ class Timetables:
                             "regenerate it with ./gradlew -p tools/timetables generate")
         # The cities that keep their address while their current month's check is awaited (ruling R341).
         self.waiting = doc["waiting"]
+        if "ramadan" not in doc:
+            raise DataError("the document has no Ramadan pages: it is older than the site; "
+                            "regenerate it with ./gradlew -p tools/timetables generate")
+        self.app_has_ramadan = (app or app_version()) >= RAMADAN_APP
+        self.written = datetime.datetime.fromisoformat(doc["generated"][:19] + "+00:00").timestamp()  # whole seconds, whatever Kotlin adds
+        self.sheet = doc["ramadan"]["sheet"]
+        self.ramadan = doc["ramadan"]["cities"]
+        self.after_ramadan = doc["ramadan"]["after"]
+        # The list of the Ramadan pages (spec §13.7) is of one Hijri year: the earliest any city has its days for, while the
+        # world's pages turn from one to the next over some hours, each at its own city's midnight.
+        self.list_year = min((c["year"] for c in self.ramadan or self.after_ramadan), default=None)
+        self.listed = [c for c in self.ramadan if c["year"] == self.list_year]
+        # The cities whose month of the list's year is over: those already at the next year's, with days or without, and those
+        # that never had the days of the list's year and whose thirtieth is past ("over", which the generator reads at the city).
+        others = self.after_ramadan + doc["ramadan"]["without"]
+        if any("over" not in c for c in others):
+            raise DataError("the document does not say whose Ramadan is over: it is older than the site; "
+                            "regenerate it with ./gradlew -p tools/timetables generate")
+        if any("asrSchool" not in page for c in self.ramadan for page in c["pages"].values()):
+            raise DataError("the document does not say whose Asr its Ramadan pages show: it is older than the site; "
+                            "regenerate it with ./gradlew -p tools/timetables generate")
+        self.done = ({c["slug"] for c in self.ramadan + others if self.list_year and c["year"] > self.list_year}
+                     | {c["slug"] for c in others if c["year"] == self.list_year and c["over"]})
         self.by_slug = {c["slug"]: c for c in self.cities}
         self.waiting_by_slug = {c["slug"]: c for c in self.waiting}
+        self.ramadan_by_slug = {c["slug"]: c for c in self.ramadan}
         self.arabic = doc["prayersArabic"]
         self.page_count = 0
         for lang, cfg in langs.items():
@@ -453,6 +531,7 @@ class Timetables:
                 raise DataError(f"{city['slug']} has no labels for {', '.join(unnamed)}: the document is older than the site; "
                                 "regenerate it with ./gradlew -p tools/timetables generate")
         self.corrected = [c["slug"] for c in self.cities if correct_clocks(c)]
+        self.corrected += [c["slug"] + "/ramadan" for c in self.ramadan if correct_clocks(c)]
         for slug in self.corrected:
             # A GitHub Actions notice, so the run summary says which pages the JDK was behind on.
             print(f"::notice::{slug}: clock times taken from the newest tzdata; the JDK's zone data is older")
@@ -494,19 +573,19 @@ class Timetables:
             return code
         return WAITING_PREFIX + code
 
-    def english_page(self, from_dir: str, slug: str) -> str:
-        """The address of a city's English page relative to the page in `from_dir`: up to the site root, where
-        English lives, then down into the section ("../../prayer-times/london-uk/" from "fr/prayer-times/")."""
-        return "../" * from_dir.count("/") + self.city_dir("en", slug)
+    def english_page(self, from_dir: str, slug: str, under: str = "") -> str:
+        """The address of a city's English page, or of the one `under` it, relative to the page in `from_dir`: up to the
+        site root, where English lives, then down into the section ("../../prayer-times/london-uk/" from "fr/prayer-times/")."""
+        return "../" * from_dir.count("/") + self.city_dir("en", slug) + under
 
-    def english_link(self, city: dict, lang: str, from_dir: str, *, keys: bool = False) -> str:
+    def english_link(self, city: dict, lang: str, from_dir: str, *, keys: bool = False, under: str = "") -> str:
         """A city with no page in `lang`, linked from the page in `from_dir` to its English page, by its name in
         `lang` where the generator has one, else by its English name marked as English (and, on a right-to-left page,
         laid out left to right, so the name never reorders). With `keys`, the names the index filter finds it by."""
         name, english = self.name_in(city, lang)
         mark = (' lang="en"' + (' dir="ltr"' if self.langs[lang]["dir"] == "rtl" else "")) if english else ""
         found = f' data-k="{attr(self.keys(city, lang))}"' if keys else ""
-        return f'<a href="{self.english_page(from_dir, city["slug"])}" hreflang="en"{mark}{found}>{esc(name)}</a>'
+        return f'<a href="{self.english_page(from_dir, city["slug"], under)}" hreflang="en"{mark}{found}>{esc(name)}</a>'
 
     def picker_to_city(self, city: dict) -> dict:
         """Where each language's name leads from a city page: the twin, or that language's index."""
@@ -529,6 +608,10 @@ class Timetables:
             twins = {lang: self.city_dir(lang, city["slug"]) for lang in city["languages"]}
             for lang in city["languages"]:
                 self.build_waiting(city, lang, template, write_page, twins)
+        self.build_ramadan(template, write_page)
+        if self.has_hub():
+            for lang in self.langs:
+                self.build_hub(lang, template, write_page)
 
     def build_index(self, lang: str, template: str, write_page) -> None:
         t = self.langs[lang]["timetable"]
@@ -660,7 +743,7 @@ class Timetables:
     <div class="city-copy">
       {self.crumbs(city, lang)}
       <h1>{fill(t["h1"], **values)}</h1>
-      <p class="city-meta"><span>{esc(page["country"])}</span></p>
+      <p class="city-meta"><span>{esc(page["country"])}</span></p>{self.ramadan_link(city, lang)}
     </div>
     {self.waiting_card(city, lang)}
     {self.qibla_line(city, lang, values)}
@@ -722,7 +805,7 @@ class Timetables:
     <div class="city-copy">
       {self.crumbs(city, lang)}
       <h1>{fill(t["h1"], **values)}</h1>
-      <p class="city-meta"><span>{esc(page["country"])}</span>{mark}<span data-tt="full">{esc(page["today"]["full"])}</span>{mark}<span data-tt="hijri">{esc(page["today"]["hijri"])}</span></p>
+      <p class="city-meta"><span>{esc(page["country"])}</span>{mark}<span data-tt="full">{esc(page["today"]["full"])}</span>{mark}<span data-tt="hijri">{esc(page["today"]["hijri"])}</span></p>{self.ramadan_link(city, lang)}
     </div>
     {self.today_card(city, lang, today)}
     {self.qibla_line(city, lang, values)}
@@ -858,8 +941,8 @@ class Timetables:
 
     def source_line(self, city: dict, lang: str) -> str:
         """Whose times these are (spec §3.3): the authority line of the explainer's summary, which
-        the foot of a printed month repeats — the timetable, how Taqwa uses it, and that Taqwa is
-        not affiliated with it (with any of them, for a cautious place)."""
+        the foot of a printed month and a Ramadan page repeat — the timetable, how Taqwa uses it, and
+        that Taqwa is not affiliated with it (with any of them, for a cautious place)."""
         t = self.langs[lang]["timetable"]
         page = city["pages"][lang]
         words = page["strings"]
@@ -868,11 +951,15 @@ class Timetables:
             comma = list_comma(lang)
             return (f'<b>{esc(words["whoseTitle"])}</b>{mark}{esc(comma.join(page["members"]))}{esc(comma)}{esc(t["combined"])}'
                     f'{mark}{esc(t["not_affiliated_any"])}')
+        return f'<b>{esc(words["whoseTitle"])}</b>{mark}{esc(self.reproduced(city, lang))}{mark}{esc(words["notAffiliated"])}'
+
+    def reproduced(self, city: dict, lang: str) -> str:
+        """How Taqwa has the timetable: rebuilt and checked, and against whose copy where it was not the authority's own."""
+        t = self.langs[lang]["timetable"]
         republisher = city.get("republisher")
         partly = city.get("partlyRepublisher")
-        reproduced = (fill(t["reproduced_copy"], republisher=republisher) if republisher
-                      else fill(t["reproduced_part"], republisher=partly) if partly else esc(t["reproduced"]))
-        return f'<b>{esc(words["whoseTitle"])}</b>{mark}{reproduced}{mark}{esc(words["notAffiliated"])}'
+        key = "reproduced_copy" if republisher else "reproduced_part" if partly else "reproduced"
+        return plain(t[key], republisher=republisher or partly or "")
 
     def print_foot(self, city: dict, lang: str) -> str:
         """The foot of every printed sheet, hidden on screen: the Taqwa mark and name, the page's
@@ -1171,6 +1258,378 @@ class Timetables:
             })
         return json.dumps(data, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
 
+    # ---------------------------------------------------------------- the Ramadan page (spec §13)
+
+    def ramadan_dir(self, lang: str, slug: str) -> str:
+        return self.city_dir(lang, slug) + RAMADAN
+
+    def sheet_css(self) -> str:
+        """The picked sheet's numbers and colours as custom properties, from the document, which has them from the app's
+        CrescentSheet: assets/ramadan.css names them and holds none of its own (ramadan_css)."""
+        if not self.sheet:
+            return ""
+
+        def rule(selector: str, values: dict) -> str:
+            return selector + " { " + " ".join(f"--{k}: {v:g};" if isinstance(v, (int, float)) else f"--{k}: {v};" for k, v in values.items()) + " }\n"
+        colours = {f"{name}-colour": value for name, value in self.sheet["colours"].items()}
+        return rule(":root", {**self.sheet["numbers"], **colours}) + "".join(
+            rule(f":root:lang({lang})", dict(zip(("title-line", "place-line", "range-line"), lines)))
+            for lang, lines in self.sheet["lines"].items())
+
+    def ramadan_css(self) -> str:
+        """assets/ramadan.css as it is served: the sheet's numbers, then the file."""
+        with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "assets", "ramadan.css"), encoding="utf-8") as f:
+            return self.sheet_css() + f.read()
+
+    def build_ramadan(self, template: str, write_page) -> None:
+        version = hashlib.sha256(self.ramadan_css().encode()).hexdigest()[:10]  # as build.asset_versions does for the others
+        for city, make in [(c, self.ramadan_body) for c in self.ramadan] + [(c, self.after_ramadan_body) for c in self.after_ramadan]:
+            twins = {lang: self.ramadan_dir(lang, city["slug"]) for lang in city["languages"]}
+            # The one day a Ramadan page is known to have changed: a note renumbered it (the sitemap's date, spec §13.7).
+            noted = (city.get("announced") or {}).get("noted")
+            for lang in city["languages"]:
+                write_page(self.langs, lang, template, out_dir=twins[lang], meta=self.ramadan_meta(city, lang),
+                           body=make(city, lang), twins=twins,
+                           picker={other: twins.get(other, self.hub_dir(other)) for other in self.langs}, current="prayer_times",
+                           head=f'  <link rel="stylesheet" href="{{root}}assets/ramadan.css?v={version}">\n' + self.ramadan_trail(city, lang),
+                           lastmod=noted)
+                self.page_count += 1
+
+    def ramadan_meta(self, city: dict, lang: str) -> dict:
+        """The page's title in the words people search with, the common era's year among them, and a description with the
+        Hijri one, the days, what the page has and whose times they are. A page that has no times yet promises none."""
+        cfg = self.langs[lang]
+        t = cfg["timetable"]
+        page = city["pages"][lang]
+        mark = line_sep(lang, page["digits"])
+        if "days" not in city:
+            title = self.ramadan_name(page) + mark + page["city"]
+            country = "" if page["country"] == page["city"] else list_comma(lang) + page["country"]
+            return {"title": title + mark + cfg["brand"], "og_title": title,
+                    "description": f'{title}{country}{full_stop(lang)} {t["ramadan_waiting"]}'}
+        title = plain(t["ramadan_title"], city=page["city"], gregorian=self.gregorian(city, page["digits"]))
+        sentence = t["ramadan_description_imsak" if city["printedImsak"] else "ramadan_description"]
+        description = plain(named_once(sentence, page["city"], page["country"]), year=page["year"], city=page["city"], country=page["country"],
+                            range=page["range"])
+        how = t["combined"] if city["entryClass"] == "C" else self.reproduced(city, lang)
+        return {"title": title + mark + cfg["brand"], "og_title": title, "card": f"ramadan-{lang}",
+                "description": f'{description} {page["strings"]["whoseTitle"]}{list_comma(lang)}{how}'}
+
+    @staticmethod
+    def gregorian(city: dict, digit_set: str) -> str:
+        """The common era's year of a city's month, or both where the month runs into the next."""
+        years = dict.fromkeys(int(city["days"][i]["date"][:4]) for i in (0, -1))
+        return "–".join(digits(year, digit_set) for year in years)
+
+    def ramadan_link(self, city: dict, lang: str) -> str:
+        """The way from a city's page, or from the page of one that waits for its own month, to its Ramadan page, while
+        that has its days: from RAMADAN_LINK_DAYS before the first of them to the thirtieth. The line looks like the
+        index's (index-checks) and has a class of its own, which the print styles hide: paper cannot follow it."""
+        if not self.links_to_ramadan(city["slug"]):
+            return ""
+        cfg = self.langs[lang]
+        sep = "‹" if cfg["dir"] == "rtl" else "›"
+        words = fill(cfg["timetable"]["ramadan_link"], year=self.ramadan_by_slug[city["slug"]]["pages"][lang]["year"])
+        return f'\n      <p class="index-checks city-ramadan"><a href="{RAMADAN}">{words} {sep}</a></p>'
+
+    def links_to_ramadan(self, slug: str) -> bool:
+        city = self.ramadan_by_slug.get(slug)
+        if city is None:
+            return False
+        gone = (datetime.date.fromisoformat(city["today"]) - datetime.date.fromisoformat(city["first"])).days
+        return -RAMADAN_LINK_DAYS <= gone < RAMADAN_DAYS
+
+    # ---------------------------------------------------------------- the list of the Ramadan pages (spec §13.7)
+
+    def hub_dir(self, lang: str) -> str:
+        return self.langs[lang]["prefix"] + RAMADAN
+
+    def has_hub(self) -> bool:
+        """Once a Ramadan page has stood the list stands for good, as the pages do."""
+        return bool(self.ramadan or self.after_ramadan)
+
+    def hub_year(self, lang: str) -> str:
+        """The Hijri year the list is about, in the language's digits."""
+        return digits(self.list_year, self.langs[lang]["timetable"]["digits"])
+
+    def hub_title(self, lang: str, digit_set: str = "") -> str:
+        """The list's name, on its own page in the language's digits and on a city's in that page's `digit_set`."""
+        t = self.langs[lang]["timetable"]
+        return plain(t["ramadan_hub_h1"], year=digits(self.list_year, digit_set or t["digits"]))
+
+    def hub_lede(self, lang: str) -> str:
+        """What the list has, or, while no city's next Ramadan is checked, that its times come once it is."""
+        t = self.langs[lang]["timetable"]
+        if not self.listed:
+            return t["ramadan_waiting"]
+        return plain(t["ramadan_hub_lede"], count=digits(len(self.listed), t["digits"]), year=self.hub_year(lang))
+
+    def hub_line(self, lang: str) -> str:
+        """The index's one line to the list, while a page on it has its days."""
+        if not self.listed:
+            return ""
+        return f"\n  {self.list_line(lang, '../' + RAMADAN)}"
+
+    def list_line(self, lang: str, there: str) -> str:
+        cfg = self.langs[lang]
+        t = cfg["timetable"]
+        sep = "‹" if cfg["dir"] == "rtl" else "›"
+        return (f'<p class="index-checks">{fill(t["ramadan_index_line"], count=digits(len(self.listed), t["digits"]))} '
+                f'<a href="{there}">{fill(t["ramadan_link"], year=self.hub_year(lang))} {sep}</a></p>')
+
+    def home_leads_to_ramadan(self) -> bool:
+        """Whether the home pages have their line to the list: while a city's own page has its link (links_to_ramadan)."""
+        return bool(self.cities) and any(self.links_to_ramadan(slug) for slug in self.ramadan_by_slug)
+
+    def build_hub(self, lang: str, template: str, write_page) -> None:
+        cfg = self.langs[lang]
+        t = cfg["timetable"]
+        twins = {other: self.hub_dir(other) for other in self.langs}
+        title = plain(t["ramadan_hub_title"], gregorian=self.gregorian(self.listed[0], t["digits"])) if self.listed else self.hub_title(lang)
+        meta = {"title": title + line_sep(lang, t["digits"]) + cfg["brand"], "og_title": title, "description": self.hub_lede(lang)}
+        if self.listed:
+            meta["card"] = f"ramadan-hub-{lang}"
+        head = self.trail([(t["nav"], "https://taqwa.world/" + self.index_dir(lang)), (t["ramadan_name"], None)])
+        write_page(self.langs, lang, template, out_dir=twins[lang], meta=meta, body=self.hub_body(lang), twins=twins, picker=twins,
+                   current="prayer_times", head=head)
+        self.page_count += 1
+
+    def hub_body(self, lang: str) -> str:
+        """The Ramadan pages as the index lists the cities: by region and country in this language, then the English
+        pages of the cities with none in it, and last the cities whose thirty days are still to come, each leading to
+        what it has: its Ramadan page, which says so, or its own page. A city whose month of this year is over is in neither."""
+        cfg = self.langs[lang]
+        t = cfg["timetable"]
+        sep = "‹" if cfg["dir"] == "rtl" else "›"
+        here = self.hub_dir(lang)
+        cities = f"../{SECTION}"
+        listed = {c["slug"] for c in self.listed}
+        every = [c for c in self.cities + self.waiting if c["slug"] not in self.done]
+        shown = [c for c in every if c["slug"] in listed]
+        rest = [c for c in every if c["slug"] not in listed]
+        between = {c["slug"] for c in self.after_ramadan}
+        regions = self.region_sections([c for c in shown if lang in c["pages"]], lang, lambda slug: f"{cities}{slug}/{RAMADAN}")
+        others = [c for c in shown if lang not in c["pages"]]
+        if others:
+            lists = self.country_lists(others, lang, lambda c: self.english_link(c, lang, here, keys=True, under=RAMADAN), OTHERS_PREFIX)
+            regions += self.last_section(OTHERS_ID, t["index_others"], t["index_others_note"], lists)
+        if rest:
+            def link(c: dict) -> str:
+                return self.last_link(c, lang, cities, here, RAMADAN if c["slug"] in between else "")
+            regions += self.last_section(WAITING_ID, t["ramadan_hub_waiting"], t["ramadan_hub_waiting_note"] if shown else "",
+                                         self.country_lists(rest, lang, link, WAITING_PREFIX))
+        search = f"\n  {self.search_box(lang)}" if shown else ""
+        script = '<script src="{root}assets/timetable.js?v={script_version}" defer></script>\n' if shown else ""
+        return f'''<main class="wrap index">
+  <nav class="crumbs" aria-label="{attr(t["crumbs"])}"><a href="{cities}">{esc(t["nav"])}</a><span aria-hidden="true">{sep}</span><span aria-current="page">{esc(t["ramadan_name"])}</span></nav>
+  <h1>{esc(self.hub_title(lang))}</h1>
+  <p class="lede">{esc(self.hub_lede(lang))}</p>
+  <p class="index-checks"><a href="{cities}{CHECKS_PAGE_SLUG}/">{esc(t["checks_nav"])} {sep}</a></p>{search}
+  {regions}
+  <p class="no-match" hidden>{esc(t["no_match"])}</p>
+</main>
+{script}'''
+
+    @staticmethod
+    def trail(items: list) -> str:
+        """The trail a page shows, as (name, address) pairs, for search engines."""
+        data = {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [
+            {"@type": "ListItem", "position": n, "name": name, **({"item": item} if item else {})} for n, (name, item) in enumerate(items, 1)]}
+        text = json.dumps(data, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
+        return f'  <script type="application/ld+json">{text}</script>\n'
+
+    @staticmethod
+    def ramadan_name(page: dict) -> str:
+        """The month and its Hijri year, "Ramadan 1448"."""
+        return f'{page["ramadan"]} {page["year"]}'
+
+    def ramadan_heads(self, city: dict, lang: str) -> list:
+        """The sheet's nine heads, the eighth a pair: Maghrib and, under it, iftar. The third is the word for the printed
+        imsak where every day of the month has one, else the plain phrase; never both words on one page."""
+        t = self.langs[lang]["timetable"]
+        page = city["pages"][lang]
+        names = page["prayers"]
+        stop = t["ramadan_imsak" if city["printedImsak"] else "ramadan_suhoor_ends"]
+        return [page["ramadan"], t["ramadan_date"], stop, names[FAJR], names[SUNRISE], names[DHUHR], names[ASR],
+                (names[MAGHRIB], t["ramadan_iftar"]), names[ISHA]]
+
+    def ramadan_trail(self, city: dict, lang: str) -> str:
+        """The trail the page shows, for search engines."""
+        t = self.langs[lang]["timetable"]
+        page = city["pages"][lang]
+        index = "https://taqwa.world/" + self.index_dir(lang)
+        return self.trail([(t["nav"], index), (page["city"], index + city["slug"] + "/"), (page["ramadan"], None)])
+
+    def ramadan_head(self, city: dict, lang: str, under: str) -> str:
+        """The trail, the month over the city over [under], and the crescent of thirty: decoration, in the document's paths
+        and the stylesheet's colours, and never mirrored (ramadan.css moves it to the iftar column's side)."""
+        cfg = self.langs[lang]
+        t = cfg["timetable"]
+        page = city["pages"][lang]
+        n = self.sheet["numbers"]
+        left, top, right, foot = (n.get("moon-" + side, 0) for side in ("left", "top", "right", "foot"))
+        moon = (f'<svg class="rm-moon" viewBox="{left:g} {top:g} {right - left:g} {foot - top:g}" aria-hidden="true" focusable="false">'
+                f'<path class="rm-body" d="{self.sheet["moon"]}"/><path class="rm-thirty" d="{self.sheet["thirty"]}"/></svg>')
+        sep = "‹" if cfg["dir"] == "rtl" else "›"
+        # The mark between the two lines of the heading is read and copied, and not drawn: the city stands under the month.
+        return f'''<div class="rm-head">
+    <nav class="crumbs" aria-label="{attr(t["crumbs"])}"><a href="../../">{esc(t["nav"])}</a><span aria-hidden="true">{sep}</span><a href="../">{esc(page["city"])}</a><span aria-hidden="true">{sep}</span><span aria-current="page">{esc(page["ramadan"])}</span></nav>
+    <div class="rm-title">
+      <h1><span>{esc(self.ramadan_name(page))}</span><i>{line_sep(lang, page["digits"])}</i><span>{esc(page["city"])}</span></h1>
+      {under}
+      {moon}
+    </div>
+  '''
+
+    def ramadan_first(self, city: dict, lang: str) -> str:
+        """The first day (spec §13.3): expected, until it comes; then the day this page counts from; or what the country's
+        note says. And, always, that another first day moves the numbers alone."""
+        t = self.langs[lang]["timetable"]
+        page = city["pages"][lang]
+        if city["announced"]:
+            line = fill(t["ramadan_announced"], country=page["country"], date=page["firstDay"], noted=page["noted"])
+        else:
+            line = fill(t["ramadan_expected" if city["today"] < city["first"] else "ramadan_counted"], date=page["firstDay"])
+        return line + " " + esc(t["ramadan_shift"])
+
+    def ramadan_body(self, city: dict, lang: str) -> str:
+        """The thirty days twice, in the sheet's order: the nine columns, which are also what prints, and for a phone a line
+        a day with the end of suhoor and iftar, each named for a screen reader, which hears the heads once and far above, the
+        five other times behind one tap. The stylesheet shows one of the two.
+        All of it stands without script, for the day the page was built; the script moves it to the reader's."""
+        t = self.langs[lang]["timetable"]
+        page = city["pages"][lang]
+        heads = self.ramadan_heads(city, lang)
+        maghrib, iftar = heads[7]
+        pair = f'{esc(maghrib)}<span class="iftar">{esc(iftar)}</span>'
+        dates = [d["date"] for d in city["days"]]
+        today = dates.index(city["today"]) if city["today"] in dates else None
+        gone = today or 0
+        tens = self.sheet["tens"]
+        rows, cards = [], []
+        any_rule = False
+        for i, (facts, day) in enumerate(zip(city["days"], page["days"])):
+            def clock(text: str, *prayers) -> str:
+                return esc(text) + ("†" if set(prayers) & set(facts["setByRule"]) else "")
+            any_rule = any_rule or bool(facts["setByRule"])
+            # The end of eating is worked out from Fajr, so a rule that set Fajr set it too; a printed imsak stands on its own.
+            stop = clock(day[facts["stop"]], *([FAJR] if facts["stop"] == "endOfEating" else []))
+            fajr, sunrise, dhuhr, asr, sunset, isha = (clock(time, p) for p, time in enumerate(day["times"]))
+            classes = [name for name, on in (
+                ("past", i < gone), ("is-today", i == today), ("fri", facts["friday"]), ("last", i == 29),
+                ("ten", i + 1 in tens), ("before-ten", i + 2 in tens)) if on]
+            current = ' aria-current="date"' if i == today else ""
+            date = esc(day["short"]) + ("*" if i == 29 else "")
+            cls = f' class="{" ".join(classes)}"' if classes else ""
+            rows.append(f'<tr data-d="{facts["date"]}"{cls}{current}><th scope="row" class="n">{esc(day["n"])}</th><td class="d">{date}</td>'
+                        f'<td class="t s">{stop}</td><td class="t">{fajr}</td><td class="t">{sunrise}</td><td class="t">{dhuhr}</td>'
+                        f'<td class="t">{asr}</td><td class="t s">{sunset}</td><td class="t">{isha}</td></tr>')
+            others = "".join(f"<div><dt>{esc(heads[k])}</dt><dd>{time}</dd></div>"
+                             for k, time in ((3, fajr), (4, sunrise), (5, dhuhr), (6, asr), (8, isha)))
+            cards.append(f'<details data-d="{facts["date"]}" class="{" ".join(["rm-day", *classes])}"{current}{" open" if i == today else ""}>'
+                         f'<summary class="rm-line"><span class="rm-when"><b>{esc(day["n"])}</b><span>{date}</span><em>{esc(t["today"])}</em></span>'
+                         f'<span class="sr">{esc(heads[2])}</span><span class="rm-big">{stop}</span>'
+                         f'<span class="sr">{esc(iftar)}</span><span class="rm-big">{sunset}</span>{CHEVRON}</summary>'
+                         f'<dl class="rm-more">{others}</dl></details>')
+        one = page["days"][0]["n"]
+        folded = gone >= FOLD_FROM
+        label = plain(t["ramadan_fold"], first=one, last=page["days"][gone - 1]["n"] if folded else one)
+        fold = f'<summary class="rm-fold"><span>{esc(label)}</span><b aria-hidden="true">+</b></summary>'
+        hidden = "" if folded else " hidden"
+        head = "".join(f'<th scope="col"{cls}>{text}</th>' for cls, text in (
+            ("", esc(heads[0])), (' class="d"', esc(heads[1])), (' class="s"', esc(heads[2])), ("", esc(heads[3])), ("", esc(heads[4])),
+            ("", esc(heads[5])), ("", esc(heads[6])), (' class="s"', pair), ("", esc(heads[8]))))
+        caption = esc(self.ramadan_name(page) + line_sep(lang, page["digits"]) + page["city"])
+        thirtieth = fill(t["ramadan_thirtieth"], day=f'{page["days"][29]["n"]} {page["ramadan"]}')
+        source = f"<p>{self.source_line(city, lang)}{self.ramadan_asr(city, lang)}</p>"
+        rule = f'<p>† {esc(page["strings"]["setByRule"])}</p>' if any_rule else ""
+        first = self.ramadan_first(city, lang)
+        button = f'<button type="button" class="pill quiet small print" hidden>{PRINTER} {esc(t["print_month"])}</button>'
+        head_of_page = self.ramadan_head(city, lang, f'<p class="city-meta">{esc(page["range"])}</p>')
+        return f'''<main class="wrap city ramadan" data-tz="{attr(city["timeZone"])}" data-fold="{attr(plain(t["ramadan_fold"], first=one, last="#"))}">
+  {head_of_page}  {button}
+  </div>
+  <div class="tt-wrap"><table class="tt"><caption class="sr">{caption}</caption><thead><tr>{head}</tr></thead><tbody><tr class="fold"{hidden}><td colspan="9"><details>{fold}</details></td></tr>{"".join(rows)}</tbody></table></div>
+  <div class="rm-list"><div class="rm-heads"><span>{esc(heads[0])}</span><span>{esc(heads[2])}</span><span>{pair}</span><span></span></div><details class="fold"{hidden}>{fold}</details>{"".join(cards)}</div>
+  <div class="rm-foot">{source}{rule}<p class="rm-first">{first}</p><p>{thirtieth}</p></div>
+  <div class="app-row">
+    {self.app_section(city, lang, {"city": page["city"]}, title="cta_button", body="ramadan_app" if self.app_shows_ramadan(city) else "waiting_app_body")}
+    {self.ramadan_after(city, lang)}
+  </div>
+  {self.ramadan_sheet_foot(city, lang, source, rule, thirtieth + " " + first)}
+</main>
+<script src="{{root}}assets/timetable.js?v={{script_version}}" defer></script>
+'''
+
+    def app_shows_ramadan(self, city: dict) -> bool:
+        """Whether the app shows the city's month when the page is built: it has it, and the time is between two Maghribs, of the day on
+        which it opens the month and of the later Eid day, the day after the thirtieth, at whose end it closes it. The first day's own, so
+        many days earlier, and the thirtieth's, a day later, are near enough: the app has the month some hours before the one and after
+        the other."""
+        opens = city["days"][0]["epochs"][MAGHRIB] - RAMADAN_APP_OPENS * 86400
+        closes = city["days"][-1]["epochs"][MAGHRIB] + 86400
+        return self.app_has_ramadan and opens <= self.written < closes
+
+    def ramadan_asr(self, city: dict, lang: str) -> str:
+        """The school of the Asr shown, at the end of the source line, where the engine does not know which one the place follows, as the
+        app's sheet has it: London's own table prints both schools' Asr, the page has the later one, and its sheet is passed on."""
+        page = city["pages"][lang]
+        if not page["asrSchool"]:
+            return ""
+        return line_sep(lang, page["digits"]) + fill(self.langs[lang]["timetable"]["ramadan_asr_school"], school=page["asrSchool"])
+
+    def ramadan_sheet_foot(self, city: dict, lang: str, source: str, rule: str, note: str) -> str:
+        """The printed sheet's foot, hidden on screen: the Ramadan mark, the name and the page's address, whose times these
+        are, the thirtieth and the first day, and when the sheet was made, since paper keeps what it was given: a time corrected
+        since is on the site, and in the app once that has all of the sheet's times. In its far corner the code that leads a phone
+        to its store, a link for whoever has the sheet on the phone itself; drawing, address and measures are the app's own
+        (GetTaqwaCode)."""
+        cfg = self.langs[lang]
+        page = city["pages"][lang]
+        n = self.sheet["numbers"]
+        space = n.get("mark-space", 0)
+        mark = (f'<svg class="rm-mark" viewBox="0 0 {space:g} {space:g}" fill="none" aria-hidden="true" focusable="false">'
+                f'<path d="{self.sheet["markArch"]}" stroke="currentColor" stroke-width="{n.get("mark-stroke", 0):g}" stroke-linecap="round" stroke-linejoin="round"/>'
+                f'<path class="rm-thirty" d="{self.sheet["markCrescent"]}"/></svg>')
+        address = f"taqwa.world/{self.ramadan_dir(lang, city['slug'])}"
+        made = fill(cfg["timetable"]["ramadan_made_on" if self.app_has_ramadan else "ramadan_made_on_site"], date=page["today"])
+        side = f'{n.get("code-modules", 0):g}'
+        get = (f'<a class="rm-get" href="{attr(self.sheet["getAddress"])}"><svg class="rm-code" viewBox="0 0 {side} {side}" fill="currentColor" aria-hidden="true" focusable="false">'
+               f'<path d="{self.sheet["getCode"]}"/></svg><b>{esc(cfg["timetable"]["ramadan_get"])}</b></a>')
+        return (f'<div class="rm-sheet-foot"><div class="rm-said"><p class="rm-brand">{mark}<b>{esc(cfg["brand"])}</b> <bdi dir="ltr">{esc(address)}</bdi></p>'
+                f'{source}{rule}<p>{note}</p><p class="rm-made">{made}</p></div>{get}</div>')
+
+    def ramadan_after(self, city: dict, lang: str) -> str:
+        """The links under the page: the city's own page, the other cities' Ramadan pages, the index and the checks page, and support."""
+        cfg = self.langs[lang]
+        t = cfg["timetable"]
+        page = city["pages"][lang]
+        return (f'<section class="after"><div><h2>{esc(t["more_times"])}</h2><div class="chips">'
+                f'<a href="../">{fill(t["h1"], city=page["city"])}</a><a href="../../../{RAMADAN}">{esc(self.hub_title(lang, page["digits"]))}</a>'
+                f'<a class="all" href="../../">{esc(t["all_cities"])}</a>'
+                f'<a href="../../{CHECKS_PAGE_SLUG}/">{esc(t["checks_nav"])}</a></div></div>'
+                f'<div><h2>{esc(t["questions"])}</h2><div class="chips"><a href="{{support}}">{esc(cfg["nav_support"])}</a>'
+                f'<a href="mailto:{SUPPORT_EMAIL}">{SUPPORT_EMAIL}</a></div></div></section>')
+
+    def after_ramadan_body(self, city: dict, lang: str) -> str:
+        """The page between two Ramadans (spec §13.4), in the waiting city's card (ruling R341): no times for the next one
+        yet, when they come, and the city's page for today's. It holds no time, no table and no script."""
+        t = self.langs[lang]["timetable"]
+        page = city["pages"][lang]
+        return f'''<main class="wrap city ramadan">
+  {self.ramadan_head(city, lang, "")}</div>
+  <section class="waiting" aria-labelledby="waiting-h">
+    <h2 id="waiting-h">{fill(t["waiting_heading"], month=self.ramadan_name(page))}</h2>
+    <p>{esc(t["ramadan_waiting"])}</p>
+    <p class="rm-way"><a class="pill small" href="../">{fill(t["h1"], city=page["city"])}</a></p>
+  </section>
+  <div class="app-row">
+    {self.app_section(city, lang, {"city": page["city"]}, title="cta_button", body="waiting_app_body")}
+    {self.ramadan_after(city, lang)}
+  </div>
+</main>
+'''
+
     # ---------------------------------------------------------------- the checks page
 
     def checks_body(self, lang: str) -> str:
@@ -1278,29 +1737,15 @@ class Timetables:
         every index reaches every city, so the lede counts them all."""
         cfg = self.langs[lang]
         t = cfg["timetable"]
-        cities = self.cities_in(lang)
         count = digits(len(self.cities), t["digits"])
-        regions = []
-        for region in self.doc["regions"]:
-            in_region = [c for c in cities if c["region"] == region]
-            if not in_region:
-                continue
-            countries = []
-            for code in dict.fromkeys(c["country"] for c in in_region):
-                here = [c for c in in_region if c["country"] == code]
-                links = "".join(
-                    f'<li><a href="{c["slug"]}/" data-k="{attr(self.keys(c, lang))}">{esc(c["pages"][lang]["city"])}</a></li>' for c in here
-                )
-                countries.append(f'<div class="country" id="{code.lower()}"><h3>{esc(here[0]["pages"][lang]["country"])}</h3><ul class="cities">{links}</ul></div>')
-            regions.append(f'<section class="region" id="r-{region}"><h2 class="label">{esc(t["regions"][region])}</h2>'
-                           f'<div class="countries">{"".join(countries)}</div></section>')
+        regions = self.region_sections(self.cities_in(lang), lang, lambda slug: f"{slug}/")
         sep = "‹" if cfg["dir"] == "rtl" else "›"
         return f'''<main class="wrap index">
   <h1>{esc(t["index_h1"])}</h1>
   <p class="lede">{fill(t["index_lede"], count=count)}</p>
-  <p class="index-checks">{esc(t["checks_index_line"])} <a href="{CHECKS_PAGE_SLUG}/">{esc(t["checks_nav"])} {sep}</a></p>
-  <label class="search" hidden>{SEARCH}<input id="city-filter" type="search" placeholder="{attr(t["search"])}" aria-label="{attr(t["search"])}" autocomplete="off" spellcheck="false"></label>
-  {"".join(regions)}{self.others_section(lang)}{self.waiting_section(lang)}
+  <p class="index-checks">{esc(t["checks_index_line"])} <a href="{CHECKS_PAGE_SLUG}/">{esc(t["checks_nav"])} {sep}</a></p>{self.hub_line(lang)}
+  {self.search_box(lang)}
+  {regions}{self.others_section(lang)}{self.waiting_section(lang)}
   <p class="no-match" hidden>{esc(t["no_match"])}</p>
 </main>
 <script src="{{root}}assets/timetable.js?v={{script_version}}" defer></script>
@@ -1317,17 +1762,48 @@ class Timetables:
         if not others:
             return ""
         t = self.langs[lang]["timetable"]
-        countries = []
+        lists = self.country_lists(others, lang, lambda c: self.english_link(c, lang, self.index_dir(lang), keys=True), OTHERS_PREFIX)
+        return self.last_section(OTHERS_ID, t["index_others"], t["index_others_note"], lists)
+
+    def search_box(self, lang: str) -> str:
+        """The box that filters the cities as the reader types; the page script shows it (timetable.js, indexFilter)."""
+        words = attr(self.langs[lang]["timetable"]["search"])
+        return (f'<label class="search" hidden>{SEARCH}<input id="city-filter" type="search" placeholder="{words}" aria-label="{words}" '
+                'autocomplete="off" spellcheck="false"></label>')
+
+    def region_sections(self, cities: list, lang: str, to) -> str:
+        """The cities with a page in `lang` by region and country, each linked to where `to` leads from its slug."""
+        t = self.langs[lang]["timetable"]
+
+        def link(c: dict) -> str:
+            return f'<a href="{to(c["slug"])}" data-k="{attr(self.keys(c, lang))}">{esc(c["pages"][lang]["city"])}</a>'
+        sections = []
         for region in self.doc["regions"]:
-            for code in dict.fromkeys(c["country"] for c in self.cities if c["region"] == region):
-                here = [c for c in others if c["region"] == region and c["country"] == code]
-                if not here:
-                    continue
-                links = "".join(f'<li>{self.english_link(c, lang, self.index_dir(lang), keys=True)}</li>' for c in here)
-                countries.append(f'<div class="country" id="{OTHERS_PREFIX}{code.lower()}"><h3>{esc(self.country_in(here[0], lang))}</h3>'
-                                 f'<ul class="cities">{links}</ul></div>')
-        return (f'\n  <section class="region others" id="{OTHERS_ID}"><h2 class="label">{esc(t["index_others"])}</h2>'
-                f'<p class="others-note">{esc(t["index_others_note"])}</p><div class="countries">{"".join(countries)}</div></section>')
+            here = [c for c in cities if c["region"] == region]
+            if here:
+                sections.append(f'<section class="region" id="r-{region}"><h2 class="label">{esc(t["regions"][region])}</h2>'
+                                f'<div class="countries">{self.country_lists(here, lang, link)}</div></section>')
+        return "".join(sections)
+
+    def country_lists(self, cities: list, lang: str, link, prefix: str = "") -> str:
+        """`cities` by country, in the order the regions list countries in the document, each as `link` writes it. The
+        countries' ids are their codes after `prefix`."""
+        place = {code: n for n, code in enumerate(dict.fromkeys(c["country"] for c in self.cities + self.waiting))}
+        lists = []
+        for region in self.doc["regions"]:
+            for code in sorted({c["country"] for c in cities if c["region"] == region}, key=place.get):
+                here = [c for c in cities if c["region"] == region and c["country"] == code]
+                links = "".join(f"<li>{link(c)}</li>" for c in here)
+                lists.append(f'<div class="country" id="{prefix}{code.lower()}"><h3>{esc(self.country_in(here[0], lang))}</h3>'
+                             f'<ul class="cities">{links}</ul></div>')
+        return "".join(lists)
+
+    @staticmethod
+    def last_section(id_: str, title: str, note: str, lists: str) -> str:
+        """A quieter section after the regions. It carries their classes, so the search filters it with them."""
+        said = f'<p class="others-note">{esc(note)}</p>' if note else ""
+        return (f'\n  <section class="region others" id="{id_}"><h2 class="label">{esc(title)}</h2>'
+                f'{said}<div class="countries">{lists}</div></section>')
 
     def waiting_section(self, lang: str) -> str:
         """The index's last section: the cities whose pages show no times this month (ruling R341), apart from those
@@ -1336,20 +1812,15 @@ class Timetables:
         if not self.waiting:
             return ""
         t = self.langs[lang]["timetable"]
-        countries = []
-        for region in self.doc["regions"]:
-            for code in dict.fromkeys(c["country"] for c in self.waiting if c["region"] == region):
-                links = []
-                here = [c for c in self.waiting if c["country"] == code]
-                for c in here:
-                    if lang in c["pages"]:
-                        links.append(f'<li><a href="{c["slug"]}/" data-k="{attr(self.keys(c, lang))}">{esc(c["pages"][lang]["city"])}</a></li>')
-                    else:
-                        links.append(f'<li>{self.english_link(c, lang, self.index_dir(lang), keys=True)} <bdi lang="en">(English)</bdi></li>')
-                countries.append(f'<div class="country" id="{WAITING_PREFIX}{code.lower()}"><h3>{esc(self.country_in(here[0], lang))}</h3>'
-                                 f'<ul class="cities">{"".join(links)}</ul></div>')
-        return (f'\n  <section class="region others" id="{WAITING_ID}"><h2 class="label">{esc(t["waiting_index"])}</h2>'
-                f'<p class="others-note">{esc(t["waiting_index_note"])}</p><div class="countries">{"".join(countries)}</div></section>')
+        lists = self.country_lists(self.waiting, lang, lambda c: self.last_link(c, lang, "", self.index_dir(lang)), WAITING_PREFIX)
+        return self.last_section(WAITING_ID, t["waiting_index"], t["waiting_index_note"], lists)
+
+    def last_link(self, city: dict, lang: str, to: str, from_dir: str, under: str = "") -> str:
+        """A city of the last section, linked to its page in `lang` (or the one `under` it), `to` being the way to the cities'
+        pages, or, marked as English, to its English one."""
+        if lang in city["pages"]:
+            return f'<a href="{to}{city["slug"]}/{under}" data-k="{attr(self.keys(city, lang))}">{esc(city["pages"][lang]["city"])}</a>'
+        return self.english_link(city, lang, from_dir, keys=True, under=under) + ' <bdi lang="en">(English)</bdi>'
 
     def keys(self, city: dict, lang: str) -> str:
         """Every name the index filter should find a city by: in this language and in English,
@@ -1367,12 +1838,13 @@ class Timetables:
         featured = [c for c in self.cities_in(lang) if lang in c["featured"]]
         count = digits(len(self.cities), t["digits"])  # the index it leads to reaches every city
         chips = "".join(f'<a href="{{prayer_times}}{c["slug"]}/">{esc(c["pages"][lang]["city"])}</a>' for c in featured)
+        ramadan = f"\n        {self.list_line(lang, RAMADAN)}" if self.home_leads_to_ramadan() else ""
         return f'''<section class="section" id="prayer-times">
     <div class="wrap cities-strip">
       <div>
         <p class="label">{esc(t["nav"])}</p>
         <h2>{esc(t["home_title"])}</h2>
-        <p class="lede">{fill(t["home_lede"], count=count)}</p>
+        <p class="lede">{fill(t["home_lede"], count=count)}</p>{ramadan}
       </div>
       <div class="chips big">{chips}<a class="all" href="{{prayer_times}}">{esc(t["all_cities"])}</a></div>
     </div>
@@ -1392,10 +1864,16 @@ def check_page(rel_path: str, doc: str, data: Timetables) -> list:
     a row per published timetable."""
     problems = []
     parts = rel_path.split("/")
+    if SECTION.rstrip("/") not in parts and parts[-2:-1] == [RAMADAN.rstrip("/")]:
+        return check_hub(rel_path, doc, parts[0] if len(parts) == 3 else "en", data)
     if SECTION.rstrip("/") not in parts:
         # The home page's strip is of cities with times: never one that waits (ruling R341).
-        return [f"timetable: {rel_path} links {slug}, whose page shows no times this month"
-                for slug in data.waiting_by_slug if f'{SECTION}{slug}/"' in doc]
+        problems = [f"timetable: {rel_path} links {slug}, whose page shows no times this month"
+                    for slug in data.waiting_by_slug if f'{SECTION}{slug}/"' in doc]
+        home = parts == ["index.html"] or parts[1:] == ["index.html"] and parts[0] in data.langs
+        if home and doc.count(f'<a href="{RAMADAN}">') != (1 if data.home_leads_to_ramadan() else 0):
+            problems.append(f"ramadan: {rel_path} does not have its one line to the Ramadan pages, or has it out of season")
+        return problems
     at = parts.index(SECTION.rstrip("/"))
     lang = parts[0] if at == 1 else "en"
     rest = parts[at + 1:]
@@ -1434,6 +1912,8 @@ def check_page(rel_path: str, doc: str, data: Timetables) -> list:
             problems.append(f"timetable index: {rel_path} has a section of other cities, though every city has a {lang} page")
         if f'href="{CHECKS_PAGE_SLUG}/"' not in doc:
             problems.append(f"timetable index: {rel_path} does not link to the checks page")
+        if doc.count(f'href="../{RAMADAN}"') != (1 if data.ramadan else 0):
+            problems.append(f"timetable index: {rel_path} does not have its one line to the Ramadan pages, or has it with none to show")
         return problems
     slug = rest[0]
     if slug == CHECKS_PAGE_SLUG:
@@ -1447,8 +1927,12 @@ def check_page(rel_path: str, doc: str, data: Timetables) -> list:
         if rows != len(proof["published"]):
             problems.append(f"checks page: {rel_path} lists {rows} timetables, not {len(proof['published'])}")
         return problems
+    if rest[1:2] == [RAMADAN.rstrip("/")]:
+        return check_ramadan_page(rel_path, doc, slug, lang, data)
+    if doc.count(f'<a href="{RAMADAN}">') != (1 if data.links_to_ramadan(slug) else 0):
+        problems.append(f"timetable: {rel_path} does not have its one link to the city's Ramadan page, or has it with none to show")
     if slug in data.waiting_by_slug:
-        return check_waiting_page(rel_path, doc, data.waiting_by_slug[slug], lang)
+        return problems + check_waiting_page(rel_path, doc, data.waiting_by_slug[slug], lang)
     city = data.by_slug.get(slug)
     if city is None:
         return [f"timetable: {rel_path} is not a city in the document"]
@@ -1520,4 +2004,75 @@ def check_waiting_page(rel_path: str, doc: str, city: dict, lang: str) -> list:
     main = re.sub(r"<[^>]*>", " ", doc[doc.find("<main"):doc.rfind("</main>")])
     if re.search(r"\d{1,2}:\d{2}", main):
         problems.append(f"timetable: {rel_path} waits for its check and shows a time")
+    return problems
+
+
+def check_hub(rel_path: str, doc: str, lang: str, data: Timetables) -> list:
+    """What --check asks of a language's list of the Ramadan pages (spec §13.7): every city of the document once, by the page
+    it has: its thirty days in this language or in English, or, in the last section, what it has until they come. A city
+    whose month of the list's year is over is not on it."""
+    problems = []
+    last = re.search(rf'<section class="region others" id="{WAITING_ID}">(.*?)</section>', doc, re.S)
+    last = last.group(1) if last else ""
+    first = doc.replace(last, "") if last else doc
+    listed = {c["slug"] for c in data.listed}
+    between = {c["slug"] for c in data.after_ramadan}
+    for city in data.cities + data.waiting:
+        slug = city["slug"]
+        if slug in data.done:
+            if f"/{slug}/" in doc:
+                problems.append(f"ramadan: {rel_path} lists {slug}, whose month of that year is over")
+            continue
+        shown = slug in listed
+        under = RAMADAN if shown or slug in between else ""
+        there = (f'href="../{SECTION}{slug}/{under}"' if lang in city["pages"]
+                 else f'href="{data.english_page(data.hub_dir(lang), slug, under)}" hreflang="en"')
+        if (first if shown else last).count(there) != 1 or doc.count(f"/{slug}/") != 1:
+            problems.append(f"ramadan: {rel_path} does not list {slug} once, where it belongs")
+    if f'href="../{SECTION}{CHECKS_PAGE_SLUG}/"' not in doc or f'href="../{SECTION}"' not in doc:
+        problems.append(f"ramadan: {rel_path} does not link to the index and the checks page")
+    return problems
+
+
+def check_ramadan_page(rel_path: str, doc: str, slug: str, lang: str, data: Timetables) -> list:
+    """What --check asks of a city's Ramadan page (spec §13): thirty rows and thirty of the phone's lines with the
+    document's own dates and clocks in the sheet's order, the school of Asr where the document names one, one line on the
+    first day, the way to the city's page and to the checks page, the app card and the sheet's foot with its code; between
+    two Ramadans, that it shows no time and leads to the city."""
+    problems = []
+    if any(f'href="{there}"' not in doc for there in ("../", f"../../{CHECKS_PAGE_SLUG}/", f"../../../{RAMADAN}")):
+        problems.append(f"ramadan: {rel_path} does not link to the city's page, the checks page and the other cities' Ramadan pages")
+    apps = doc.count('<section class="app"')
+    if apps != 1:
+        problems.append(f"ramadan: {rel_path} has {apps} app sections, not 1")
+    main = doc[doc.find("<main"):doc.rfind("</main>")]
+    if any(c["slug"] == slug and lang in c["pages"] for c in data.after_ramadan):
+        if re.search(r"\d{1,2}:\d{2}", re.sub(r"<[^>]*>", " ", main)):
+            problems.append(f"ramadan: {rel_path} waits for the next Ramadan and shows a time")
+        return problems
+    city = next((c for c in data.ramadan if c["slug"] == slug and lang in c["pages"]), None)
+    if city is None:
+        return problems + [f"ramadan: {rel_path} is not a Ramadan page in the document"]
+    expected = []
+    for facts, day in zip(city["days"], city["pages"][lang]["days"]):
+        times = day["times"]
+        expected.append((facts["date"], [day[facts["stop"]], *times[:MAGHRIB], times[MAGHRIB], times[ISHA]]))
+    rows = [(date, [re.sub(r"<[^>]*>|†", "", cell) for cell in re.findall(r'<td class="t[^>]*>(.*?)</td>', row)])
+            for date, row in re.findall(r'<tr data-d="([^"]*)"[^>]*>(.*?)</tr>', main, re.S)]
+    cards = []
+    for date, card in re.findall(r'<details data-d="([^"]*)"[^>]*>(.*?)</details>', main, re.S):
+        stop, sunset = re.findall(r'<span class="rm-big">([^<†]*)', card)
+        others = re.findall(r"<dd>([^<†]*)", card)
+        cards.append((date, [stop, *others[:4], sunset, *others[4:]]))
+    if rows != expected or len(rows) != 30:
+        problems.append(f"ramadan: {rel_path} does not have the document's thirty days in its table")
+    if cards != expected:
+        problems.append(f"ramadan: {rel_path} does not have the document's thirty days in its phone list")
+    school = data.ramadan_asr(city, lang)
+    if school and main.count(school + "</p>") != 2:
+        problems.append(f"ramadan: {rel_path} does not name the school of its Asr on the page and on the sheet")
+    for piece, name in (('<p class="rm-first"', "line on the first day"), ('<div class="rm-sheet-foot"', "sheet foot"), ('<svg class="rm-moon"', "crescent"),
+                        (f'<a class="rm-get" href="{attr(data.sheet["getAddress"])}"><svg class="rm-code"', "code that leads to the stores")):
+        if doc.count(piece) != 1:
+            problems.append(f"ramadan: {rel_path} has {doc.count(piece)} {name}s, not 1")
     return problems
