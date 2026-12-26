@@ -393,6 +393,18 @@ ROWS = [Row(*r) for r in [
     ('3-4b-policy-none', APPROVED, 'PRIVACY.bn.md', 'bn',
      None,
      'এর কিছুই আমাদের কাছে বা অন্য কারও কাছে পাঠানো হয় না।'),
+    # Three words of two translations put right, the English unchanged: in Arabic the daily check of the reciters begins once
+    # anything to do with recitation was opened, as English and the other eight say, and the button has the app's own name; in
+    # Bengali the phone's mode has Android's own name. The owner approved them on 26 December 2026.
+    ('policy-words-ar-reciter-list', APPROVED, 'PRIVACY.ar.md', 'ar',
+     'وبعد أن تستخدم التلاوة، يتحقق التطبيق مرة في اليوم من وجود قائمة قرّاء محدّثة، من المستودع نفسه.',
+     'وبعد أن تفتح أي شيء يخص التلاوة، سواء قائمة القرّاء أو إعدادات التلاوة أو تنزيل سورة، يتحقق التطبيق مرة في اليوم من وجود قائمة قرّاء محدّثة، من المستودع نفسه.'),
+    ('policy-words-ar-whole-quran', APPROVED, 'PRIVACY.ar.md', 'ar',
+     'أو تختار «تنزيل القرآن كله».',
+     'أو تختار «تنزيل المصحف كاملًا».'),
+    ('policy-words-bn-do-not-disturb', APPROVED, 'PRIVACY.bn.md', 'bn',
+     'নীরব, ভাইব্রেট বা “বিরক্ত করবেন না” মোডে আছে কি না',
+     'নীরব, ভাইব্রেট বা “বিরক্ত করবে না” মোডে আছে কি না'),
     # 4c: deleting Taqwa from the phone and the watch.
     ('3-4c-policy-deleting', APPROVED, 'PRIVACY.md', 'en',
      'Deleting the app deletes all of it.',

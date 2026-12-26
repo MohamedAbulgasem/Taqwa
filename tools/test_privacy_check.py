@@ -397,9 +397,14 @@ class Table(unittest.TestCase):
         for r in pc.ROWS:
             by_line.setdefault(r.id, set()).add(r.lang)
         english_only = {rid for rid in by_line if rid.startswith(("3-4m-", "3-4n-", "1-readme"))}
+        # One translation put right, the English unchanged: the id names the language.
+        one_translation = {rid for rid in by_line if rid.startswith("policy-words-")}
+        for rid in one_translation:
+            self.assertEqual(by_line[rid], {rid.split("-")[2]}, rid)
+            self.assertNotIn("en", by_line[rid], rid)
         held = collections.Counter((r.id, r.lang, r.file) for r in pc.ROWS)
         for rid, langs in by_line.items():
-            if rid in english_only:
+            if rid in english_only | one_translation:
                 continue
             self.assertLessEqual(M3_LANGS, langs, rid)
             self.assertLessEqual(langs, LANGS, rid)
