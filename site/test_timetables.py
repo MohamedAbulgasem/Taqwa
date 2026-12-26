@@ -12,6 +12,8 @@ The instants here are made up (whole minutes on arbitrary days), never a publish
 """
 import copy
 import datetime
+import html
+import importlib.util
 import json
 import os
 import posixpath
@@ -21,6 +23,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+import unittest.mock
 import urllib.parse
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -357,6 +360,63 @@ class PartlyRepublishedCopyTest(RepublishedCopyTest):
             t = language(lang)["timetable"]
             for key in ("replays_part", "description_checked_part", "reproduced_part", "checks_part_note", "checks_gate_part"):
                 self.assertIn("{republisher}", t[key], f"{lang} {key}")
+
+
+class PrintJobNameTest(unittest.TestCase):
+    """A page's name in a print queue is its title. Android's own print service sends the first 64 bytes of it and does not
+    ask where a letter ends; a letter cut in two is no text any more, and a printer refuses the whole job (seen on 26 December
+    2026: an HP Smart Tank printed no Arabic and no Urdu Ramadan page)."""
+
+    NBSP = chr(0xA0)
+
+    def sent(self, title: str) -> str:
+        """The name as Android sends it; an error where a letter is cut."""
+        return title.encode()[:64].decode()
+
+    def is_the_same_to_read(self, title: str) -> None:
+        self.assertEqual(title, timetables.print_title(title).replace(self.NBSP, " "))
+
+    def test_no_letter_is_cut_in_two(self):
+        for title in ("إمساكية رمضان ٢٠٢٧ في مكة المكرمة: مواقيت السحور والإفطار | تقوى",
+                      "رمضان کیلنڈر 2027، مکہ مکرمہ: سحری اور افطار کے اوقات · تقویٰ",
+                      "জাকার্তা রমজানের সময়সূচি ২০২৭: সেহরি ও ইফতারের সময় · তাকওয়া",
+                      "मदीना रमज़ान 2027 की समय-सारणी: सहरी और इफ़्तार का समय · तक़वा"):
+            with self.assertRaises(UnicodeDecodeError, msg="an example that is cut whole proves nothing: " + title):
+                self.sent(title)
+            self.sent(timetables.print_title(title))
+            self.is_the_same_to_read(title)
+
+    def test_wherever_the_cut_falls(self):
+        for letter in ("م", "ক", "’"):
+            for before in range(40):
+                title = "a " * 3 + "b" * before + " " + letter * 60
+                self.sent(timetables.print_title(title))
+                self.is_the_same_to_read(title)
+
+    def test_a_title_that_is_sent_whole_stays_as_it_is(self):
+        for title in ("Ramadan timetable 2027 Makkah: suhoor and iftar times · Taqwa", "تقوى", "",
+                      "جدول اوقات رمضان ۲۰۲۷ در مکه: وقت سحری و افطار | تقوا"):
+            self.assertEqual(title, timetables.print_title(title))
+
+    def test_a_title_without_a_space_stays_as_it_is(self):
+        self.assertEqual("a" + "م" * 60, timetables.print_title("a" + "م" * 60))
+
+    @unittest.skipIf(importlib.util.find_spec("markdown") is None, "site/build.py needs the markdown package")
+    def test_a_page_is_written_with_a_title_that_can_be_sent(self):
+        import build
+        langs = build.load_languages()
+        title = "إمساكية رمضان ٢٠٢٧ في مكة المكرمة: مواقيت السحور والإفطار | تقوى"
+        where = {lang: langs[lang]["prefix"] + "made-up/" for lang in langs}
+        build.asset_versions.cache_clear()
+        self.addCleanup(build.asset_versions.cache_clear)
+        with tempfile.TemporaryDirectory() as out, unittest.mock.patch.object(build, "OUT", out), unittest.mock.patch.object(build, "SITEMAP", []):
+            with open(os.path.join(SITE, "templates", "base.html"), encoding="utf-8") as f:
+                build.write_page(langs, "ar", f.read(), out_dir=where["ar"], body="", twins=where, picker=where,
+                                 meta={"title": title, "og_title": title, "description": title})
+            with open(os.path.join(out, where["ar"], "index.html"), encoding="utf-8") as f:
+                written = html.unescape(re.search(r"<title>(.*?)</title>", f.read()).group(1))
+        self.sent(written)
+        self.assertEqual(title, written.replace(self.NBSP, " "))
 
 
 class LineSeparatorTest(unittest.TestCase):

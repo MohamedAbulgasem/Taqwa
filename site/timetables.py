@@ -429,6 +429,25 @@ def line_sep(lang: str, digit_set: str) -> str:
     return DOT
 
 
+# What Android's own print service sends of a job's name, in bytes (BuiltInPrintService, MAX_ID_STRING_LENGTH).
+PRINT_NAME_BYTES = 64
+
+
+def print_title(title: str) -> str:
+    """A page's title as a browser can hand it to a printer. Printed from a phone, the title is the job's name, and Android
+    sends its first PRINT_NAME_BYTES bytes without asking where a letter ends. Arabic letters take two bytes and Bengali and
+    Hindi ones three; where the cut falls inside one, the printer is sent broken text and refuses the whole job. A no-break
+    space takes one byte more than a space and looks the same, so the last space before the cut becomes one, until the cut
+    falls between two letters."""
+    while True:
+        sent = title.encode()[:PRINT_NAME_BYTES]
+        whole = sent.decode(errors="ignore")
+        space = whole.rfind(" ")
+        if whole.encode() == sent or space < 0:
+            return title
+        title = title[:space] + chr(0xA0) + title[space + 1:]
+
+
 def separated(text: str, sep: str) -> str:
     """[text] with each dot written as [sep]."""
     return text if sep == DOT else text.replace(DOT, sep)

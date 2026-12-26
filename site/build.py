@@ -356,7 +356,7 @@ def write_page(langs: dict, lang: str, template: str, *, out_dir: str, meta: dic
     values = {
         "lang": lang,
         "dir": cfg["dir"],
-        "title": html.escape(meta["title"], quote=False),
+        "title": html.escape(timetables.print_title(meta["title"]), quote=False),
         "og_title": html.escape(meta["og_title"]),
         "description": html.escape(meta["description"]),
         "og_locale": cfg["og_locale"],
@@ -588,7 +588,8 @@ def check_site(data: timetables.Timetables) -> int:
     template placeholder left in a page, an address Cloudflare would rewrite, an image of this
     site named by absolute address that does not exist, structured data that is not valid JSON,
     a sitemap that disagrees with the pages built, an hreflang alternate the other page does not
-    return, a timetable page that is not whole (see timetables.check_page), a download link
+    return, a title no printer takes from an Android phone (timetables.print_title), a timetable
+    page that is not whole (see timetables.check_page), a download link
     under /get/ that is missing, indexable or tagged for another channel (check_get_pages), and a
     page or the stylesheet loading anything from another host or a font that is not there; then the
     watch card, section and answer in every language, a Malay page naming the Quran's
@@ -638,6 +639,12 @@ def check_site(data: timetables.Timetables) -> int:
             markup = re.sub(r'<script type="application/json"[^>]*>.*?</script>', "", doc, flags=re.S)
             for leftover in re.findall(r"\{[a-z_]+\}", markup):
                 problem(f"placeholder: {rel_path} -> {leftover}")
+            # A printer refuses a job whose name ends in half a letter (timetables.print_title).
+            for title in re.findall(r"<title>(.*?)</title>", doc, re.S):
+                try:
+                    html.unescape(title).encode()[:timetables.PRINT_NAME_BYTES].decode()
+                except UnicodeDecodeError:
+                    problem(f"title: {rel_path} cannot be printed from Android, its {timetables.PRINT_NAME_BYTES}th byte is inside a letter")
             # A link to nowhere: the disabled store buttons were this, a tap that did nothing.
             for _ in re.findall(r'href="#"', doc):
                 problem(f"dead link: {rel_path} -> #")
