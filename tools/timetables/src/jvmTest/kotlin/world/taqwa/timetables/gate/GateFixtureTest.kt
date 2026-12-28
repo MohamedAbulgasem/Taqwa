@@ -189,7 +189,8 @@ class GateFixtureTest {
 
     @Test
     fun `a unit's late limit comes before its entry's for its own events`() {
-        // Ben Guerdane: no reach limit of its own (ReachLimits.kt), so the unit's and the entry's alone decide.
+        // Ben Guerdane: its reach asks for no more than the 3 minutes invented for the entry here (ReachLimits.kt), so the
+        // unit's and the entry's alone decide.
         val entry = Registry.byId("tn.inm")!!
         val unit = Units.of("tn.inm")!!.units.first { it.id == "ben-guerdane" }
         assertEquals(Limit(2, "class B", null), Gate.lateLimit(Event.DHUHR, unit, entry, EntryClass.B))

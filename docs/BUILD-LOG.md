@@ -17740,3 +17740,65 @@ is the same picture as before.
 
 **London's Ramadan page names the school of its Asr** at the end of its source line, and in the printed sheet's foot: London's own
 table prints both schools' Asr, and the page shows one.
+
+## INM's 2027 stands on its 2026 rule (28 December 2026) — ruling R349, branch `fix/tunisia-2027`
+
+The monitor's run of 28 December read INM's days for 1 to 3 January 2027, and all six delegations turned red: Isha before INM's at all
+six, and the end of eating after its Fajr at five of them (not Ben Guerdane). The tables had changed, not the engine. On 26 November INM's
+site had printed a 2027 with Fajr later and Isha earlier than its 2026, more where a delegation stands higher, and ruling R330 followed it
+from 1 January. On 28 December the site prints 2027 as it prints 2026. The whole year was read again that day at the six delegations, a
+few seconds from one request to the next, with INM's sunrise, which its ephemeris had refused in November on the days of 2027 it was asked
+for, at Tunis. Date for date the two years differ by a minute at most. Why November's print was different is not known, but INM made the
+year anew between the two readings: none of the 2,190 row numbers in November's answers is among December's.
+
+**R349. One method for every year.** The dated change is gone from `Maghreb.kt`, and Tataouine's and Tala's dip is in their twilight in
+2027 as it is on their horizon. Of R330 one thing stays, the owner's "Refit, 2 s later": Dhuhr −13 and Maghrib +28 are what the fitter
+asks over both years' fit days, so 2026 has them too. Fajr goes with them, by the same rule: one day of October 2027 asks −46 where the
+days of 2026 asked −51, so it is 5 s later in every year; at −51 no day was early, but the fitter's 5 s of safety were gone. The change of
+method on a date itself (`Since`) stays in the engine: the MJC, London Unified and two of ESA's towns use it. The comments of
+`TimetableMethod.kt` still name INM's change on this line: a changed comment there asks for every stamp anew, and the corrected one comes
+with 1.10.0.
+
+**What the versions out there show.** 1.8.0 and 1.9.0 carry R330. Against INM's own tables they show Isha a minute early on 108 days of
+2027 in the town of Tunis, 171 in Ben Gardane, 233 in Tabarka and 239 in Sfax, and every day by 2 to 4 minutes in Tataouine and by 4 to 8
+in Thala. The end of eating comes after INM's Fajr by as much, on 150, 154, 261 and 247 days, and every day in the last two. Fajr is never
+early, and later than it need be: by up to 8 minutes in Thala. That is so in 40 of the list's 130 Tunisian places, those within reach of
+the six delegations. The other 90 stand on the cautious edge. Read at the six delegations' own points it is before none of their new
+tables in any start and after none in any end, with R330 as without it. 1.7.0 and older have no dated change and are right in this.
+
+**What moves for people.** From 1 January, at the 40 places Isha comes 1 to 9 minutes later than in 1.9.0 and the end of eating as much
+earlier, Fajr 0 to 7 minutes earlier, the most in Thala; at the other 90 Isha and the end of eating move by a minute or two and Fajr by a
+minute at most. Sunrise, Dhuhr, Asr and Maghrib stand in all 130, on every day of the year.
+
+**On the website** only Tunis and Sfax are on Tunisia's pages: from 1 January, on their own pages and on their Ramadan pages, Isha is a
+minute or two later every day, the end of eating as much earlier and Fajr a minute earlier on some. Until this mend their pages for
+January and for Ramadan were made by R330's rule.
+
+**Why it was found, and what is kept from it.** The weekly captures at Tabarka, Ben Guerdane and Tala are rows of the gate, and R330's own
+entry had said what would happen should INM correct its tables: the gate judges the days read otherwise. It could only say so once 2027's
+first days came within the seven that the monitor reads. A year read weeks ahead is provisional: where a method changes on a date because
+of such a table, the table is read again in the last ten days before that date. INM's was on this day, and London Unified's on the East
+London Mosque's own page: 365 days, seven times a day, the same as the table held since 7 December. ESA's was read first on 25 December,
+and the MJC's January, whose page shows the current month alone, is read on 1 January. `sources.tsv` asks for INM's and London's next year
+(`tn-inm-next-year`, in place of `tn-inm-sunrise-2027`, which is done, and `gb-london-lupt-next-year`).
+
+**Tests, red before green.** `SinceTest` gained what R330's tests of INM had held by the way: on the eve of a change Isha ends at the new
+method's end of eating, under a far phone zone too (red alone when the pipeline reads the next day on the old side). `MaghrebProofTest`
+holds two sentences in place of R330's five: no method of Tunisia's changes with the year, and no time moves by more than a minute from a
+date of 2026 to the same date of 2027, at the six delegations and beyond them, on every day of the year. Both failed on R330's engine.
+`SinceTest` and `CanonicalTest` no longer name INM among the methods that carry a change; the rule of the solar day keeps its own tests
+there.
+
+**The chain** (28 December). `generateReachRows --only tn.inm`: 14,166 points swept, 0 cells early or late, 388 rows. The gate over them,
+and `generateReachLimits` raises one limit, Ben Guerdane's Fajr across its reach, from 2 minutes to 3, as at the five others. The gate
+again with the stamp of `tn.inm`, `generateProofStamps`, the own points' worst, `checkEnvelopeRows` and `checkStamps`: green. The golden
+vector's eleven days of 2027 to 2030 at its point by Tunis move, Isha a minute later (two on one day) and Fajr a minute earlier on nine;
+its 2,060 others are byte for byte what they were.
+
+**Counted once more, apart from the gate.** The app's own engine was asked for every one of the 130 places on every day of 2027 and held
+to the tables as text, each of the 40 to that of the delegation whose reach it stands in: no start before it and no end after it, on
+14,600 place-days; before the change Isha was early on 5,387 of them and the end of eating late on 5,569. Of the 40, 34 borrow Tunis's or
+Sfax's table. INM's own pages for the delegations of those towns were read for the first time on this day, nine days of 2027 each. Seven
+of them stand higher than the town of Tunis (Mnihla, Oued Ellil, Douar Hicher, Ettadhamen, Mohamedia, Mornaguia and Manouba), and there
+INM's own Maghrib or Isha comes a minute after the borrowed one on some of the days. That is older than R330; no page of the website shows
+these towns, and 1.10.0 gives them their own (ruling R350, on its line).

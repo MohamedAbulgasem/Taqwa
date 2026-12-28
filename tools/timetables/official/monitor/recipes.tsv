@@ -929,7 +929,7 @@ tr-diyanet-europe	*	ch-fids-reach.tsv	same	*	same	all	-
 tn-inm	tunis	tn-inm-reach.tsv	tn.inm/tunis	-	all	all	-
 tn-inm	sfax	tn-inm-reach.tsv	tn.inm/sfax	-	all	all	-
 tn-inm	tataouine	tn-inm-reach.tsv	tn.inm/tataouine	-	all	all	-
-# And 2027 read by hand at the six (archive/tables/manual/tn-inm/2026-11-26/): ruling R287 asks of every hand-read
+# And 2027 read by hand at the six (archive/tables/manual/tn-inm/2026-12-28/): ruling R287 asks of every hand-read
 # table of a fetched source on a reach file a line that reads the source's next capture at `all` the reach's points,
 # by the unit or from the monitor's index. This bare `*` is that line: it stands aside for Tunis, Sfax and Tataouine,
 # whose own lines above name them (Recipes.applies), and reads Tabarka's, Ben Guerdane's and Tala's running captures,

@@ -36,7 +36,8 @@ import kotlin.test.assertTrue
  * October).
  *
  * The samples: Paris (fr.gmp: computed Fajr and Isha curves and an end-of-eating curve), Tromsø (no.irn: IRN's
- * clock rule), Astana (kz.qmdb: its curves at a user's latitude) and Tataouine (tn.inm: monthly offsets).
+ * clock rule), Astana (kz.qmdb: its curves at a user's latitude), Tataouine (tn.inm: monthly offsets) and Cape Town
+ * (za.mjc: a change of method on a date).
  */
 class CanonicalTest {
 
@@ -47,6 +48,7 @@ class CanonicalTest {
     private val tromso = method("no.irn", Place(69.6489, 18.95508, "Europe/Oslo", "NO"))
     private val astana = method("kz.qmdb", Place(51.13, 71.43, "Asia/Almaty", "KZ"))
     private val tataouine = method("tn.inm", Place(32.933, 10.45, "Africa/Tunis", "TN"))
+    private val capeTown = method("za.mjc", Place(-33.9258, 18.4232, "Africa/Johannesburg", "ZA"))
 
     private fun fp(method: TimetableMethod) = Stamps.fingerprint(method)
 
@@ -64,6 +66,7 @@ class CanonicalTest {
         assertTrue(tromso.clockRule is IrnArctic)
         assertTrue(astana.fajrAngleByDayOfYear != null)
         assertTrue(tataouine.monthlyOffsets?.containsKey(Prayer.ASR) == true)
+        assertTrue(capeTown.since != null)
     }
 
     @Test
@@ -124,9 +127,9 @@ class CanonicalTest {
         val monthly = requireNotNull(tataouine.monthlyOffsets) + (Prayer.ASR to asr.copyOf().also { it[7] += 1 })
         assertNotEquals(fp(tataouine), fp(tataouine.copy(monthlyOffsets = monthly)), "tn.inm: one month's Asr by a second")
         // Ruling R330: the change of method, its date and the zone it is dated in.
-        val change = requireNotNull(tataouine.since)
-        assertNotEquals(fp(tataouine), fp(tataouine.copy(since = change.copy(from = LocalDate(2027, 1, 2)))), "tn.inm: the change's date")
-        assertNotEquals(fp(tataouine), fp(tataouine.copy(since = change.copy(zone = TimeZone.of("Africa/Algiers")))), "tn.inm: the change's zone")
+        val change = requireNotNull(capeTown.since)
+        assertNotEquals(fp(capeTown), fp(capeTown.copy(since = change.copy(from = LocalDate(2027, 1, 2)))), "za.mjc: the change's date")
+        assertNotEquals(fp(capeTown), fp(capeTown.copy(since = change.copy(zone = TimeZone.of("Africa/Maputo")))), "za.mjc: the change's zone")
     }
 
     @Test

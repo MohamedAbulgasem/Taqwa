@@ -1056,6 +1056,18 @@ A build names each city without a Ramadan page and the first of the thirty days 
 all it waits for. Egypt's ten cities wait for one thing more, an engine with the imsak ESA prints in Ramadan (ruling R332): the
 build says so, and their pages come with that engine.
 
+### On 1 January 2027: INM's first days read once more (tn.inm, ruling R349)
+
+INM's site has printed two different 2027s within a month, so the year's first days are read again when they are here,
+before a build with them goes to a store. A weekly source is due six days after its last fetch, and INM's was read on 28
+December: on 1 January it is asked for by name.
+
+    scripts/monitor.sh --only tn-inm
+
+The report names no new early start and no late end for `tn.inm`, and the capture's days are those of the tables of 28
+December: done. If they differ, the year is read again as `tn-inm-next-year` says (`sources.tsv`), and nothing with Tunisia's
+times ships until it stands across readings.
+
 ### By 1 March 2027, then as ESA serves them: the rest of ESA's 2027 pages (eg.esa)
 
 ESA's pages of 1 January to 10 March 2027 were read by hand on 25 December 2026 (69 pages, one a day, each with all 78

@@ -6,6 +6,8 @@ import kotlinx.datetime.TimeZone
 import kotlinx.datetime.minus
 import kotlinx.datetime.plus
 import kotlinx.datetime.toLocalDateTime
+import world.taqwa.app.domain.Prayer
+import world.taqwa.app.prayer.engine.DayPipeline
 import world.taqwa.app.prayer.engine.astro.AsrModel
 import world.taqwa.app.prayer.engine.astro.SunModel
 import world.taqwa.app.prayer.engine.method.AsrSchool
@@ -19,13 +21,13 @@ import world.taqwa.app.prayer.engine.method.TimetableMethod
 import world.taqwa.app.prayer.engine.method.changedOn
 import world.taqwa.app.prayer.engine.method.on
 import world.taqwa.app.prayer.engine.method.onDay
+import world.taqwa.app.prayer.engine.registry.Place
 import world.taqwa.app.prayer.engine.registry.Registry
 import world.taqwa.app.prayer.engine.registry.SAFE_END
 import world.taqwa.app.prayer.engine.registry.Units
 import world.taqwa.app.prayer.engine.registry.atEdge
 import world.taqwa.app.prayer.engine.registry.authorities.Europe
 import world.taqwa.app.prayer.engine.registry.authorities.IrnArctic
-import world.taqwa.app.prayer.engine.registry.authorities.Maghreb
 import world.taqwa.app.prayer.engine.registry.authorities.SouthAfrica
 import world.taqwa.app.prayer.engine.registry.data.LondonUnifiedCurve
 import world.taqwa.app.prayer.engine.registry.margins
@@ -37,6 +39,7 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.minutes
 
 /**
  * An authority's own change of method on a date ([Since], ruling R330): before the date the day is the method's own,
@@ -184,12 +187,12 @@ class SinceTest {
      * is refused on a method whose own rules read another date: a day rule, a fixed table year and a phase year (another
      * date's sky), a clock rule (ruling R292's short night reads the next day) and DUM RT's summer rule (the evening before
      * a white morning reads that morning's dawn, ruling R61's close call with it, and ruling R65's band). Each is refused
-     * for the change alone: the same rule with no change is a method. Neither INM's method, at its delegations or beyond
-     * them, nor the MJC's (ruling R331: its Asr margin from 1 January 2027, later, nothing else) is refused, and they are
-     * the only methods carrying a change today.
+     * for the change alone: the same rule with no change is a method. The MJC's (ruling R331: its Asr margin from 1
+     * January 2027, later, nothing else), London Unified's and ESA's are not refused, and they are the only
+     * methods carrying a change today: INM's, the first (ruling R330), was taken back before its day came (ruling R349).
      */
     @Test
-    fun `a change is refused on a method whose own rules read another date and none of inm's or the MJC's or London Unified's or ESA's is`() {
+    fun `a change is refused on a method whose own rules read another date and none of the MJC's or London Unified's or ESA's is`() {
         val reading: List<Pair<String, (TimetableMethod) -> TimetableMethod>> = listOf(
             "MUIS's neighbours" to { it.copy(dayRule = DayRule.NEIGHBOURS_MUIS) },
             "Umm al-Qura's lag dates" to { it.copy(dayRule = DayRule.LAG_DATES_UQ) },
@@ -203,15 +206,6 @@ class SinceTest {
             val refused = assertFailsWith<IllegalArgumentException>(what) { rule(changing) }
             assertTrue("(since)" in refused.message.orEmpty(), "$what: ${refused.message}")
             assertNull(rule(own).since, "$what: the same rule with no change is a method")
-        }
-        // INM's method with its change, each delegation's own and the edge beyond the six: none refused.
-        val inm = Units.of("tn.inm")!!
-        val methods = listOf(Maghreb.tunisiaMethod) + inm.units.mapNotNull { it.method } + inm.outside(GeoPoint(34.0, 9.5))
-        for (method in methods) {
-            assertEquals(Maghreb.INM_2027, method.since?.from, method.id)
-            assertNull(method.clockRule, method.id)
-            assertFalse(method.highLatitude is HighLatRule.DumRtSummer, method.id)
-            assertEquals(DayRule.SAME_DAY, method.dayRule, method.id)
         }
         // The MJC's change (ruling R331) moves its Asr margin alone, on 1 January 2027 in its own zone.
         val mjc = SouthAfrica.mjc.method!!
@@ -255,7 +249,7 @@ class SinceTest {
             val all = listOfNotNull(entry.method) + entry.members.map { it.method } + units
             for (method in all.filter { it.since != null }) {
                 assertTrue(
-                    method.id.startsWith("tn.inm") || method.id == "za.mjc" || method.id.startsWith("gb.london.lupt") ||
+                    method.id == "za.mjc" || method.id.startsWith("gb.london.lupt") ||
                         method.id in setOf("eg.esa.taba", "eg.esa.berenice"),
                     "${entry.id}: ${method.id}",
                 )
@@ -295,6 +289,27 @@ class SinceTest {
         assertFailsWith<IllegalArgumentException> { own.copy(since = change.copy(ishaAngleByDayOfYear = DoubleArray(365))) }
         assertFailsWith<IllegalArgumentException> {
             own.copy(isha = IshaRule.AfterMaghrib(90), since = change.copy(ishaAngleByDayOfYear = ishaCurve))
+        }
+    }
+
+    /**
+     * Isha ends where the next day's eating does, so on the eve of a change it ends by the change's own rule: the day and
+     * the day after it are read each on its own side. The eve is the solar day's and not a label's: a phone in a far zone
+     * says the same of the same night, under another date.
+     */
+    @Test
+    fun `isha on the eve of a change ends at the new method's end of eating under any phone zone`() {
+        val resolution = Registry.resolveEntry(Registry.byId("tn.inm")!!, Place(point.lat, point.lon, zone.id, "TN")).copy(method = changing)
+        val old = day(own, from).endOfEating
+        val new = day(changed, from).endOfEating
+        assertTrue(new - old >= 2.minutes, "the two rules stand ${new - old} apart that morning")
+        for (tz in listOf(zone, TimeZone.of("Pacific/Auckland"), hoursFromUtc(-12))) {
+            val label = day(changing, from).dhuhr.toLocalDateTime(tz).date
+            assertEquals(new, DayPipeline.day(resolution, label.moved(-1), tz).ends[Prayer.ISHA], "the eve, ${tz.id}")
+            assertEquals(
+                day(own, from.moved(-1)).endOfEating, DayPipeline.day(resolution, label.moved(-2), tz).ends[Prayer.ISHA],
+                "the night before the eve, ${tz.id}",
+            )
         }
     }
 

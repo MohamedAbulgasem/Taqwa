@@ -42,7 +42,7 @@ import kotlin.time.Instant
  * Brunei district): only the rows whose point resolves to that unit, and the holdout applies the
  * margins to that unit's own method alone.
  *
- * A method that changes on a date ([TimetableMethod.since], ruling R330: INM from 1 January 2027) is fitted side by
+ * A method that changes on a date ([TimetableMethod.since], ruling R330; the MJC from 1 January 2027, R331) is fitted side by
  * side: the fit days before the change's date fit the method's own margins, the days from it the change's
  * ([FitResult.sinceMargins]), each day probed on the method as it stands that day, each by its own solar day's date
  * in the change's zone as the engine reads it ([changedOn], [onDay]); a margin found on one side says nothing of the

@@ -1,7 +1,6 @@
 package world.taqwa.app.prayer.engine.registry.authorities
 
 import kotlinx.datetime.LocalDate
-import kotlinx.datetime.TimeZone
 import world.taqwa.app.domain.Prayer
 import world.taqwa.app.prayer.engine.astro.AsrModel
 import world.taqwa.app.prayer.engine.method.Alongside
@@ -12,7 +11,6 @@ import world.taqwa.app.prayer.engine.method.FixedPointMode
 import world.taqwa.app.prayer.engine.method.GeoPoint
 import world.taqwa.app.prayer.engine.method.IshaRule
 import world.taqwa.app.prayer.engine.method.RamadanRule
-import world.taqwa.app.prayer.engine.method.Since
 import world.taqwa.app.prayer.engine.method.TimetableMethod
 import world.taqwa.app.prayer.engine.registry.AuthorityUnit
 import world.taqwa.app.prayer.engine.registry.EntryClass
@@ -131,46 +129,6 @@ object Maghreb {
 
     // Tunisia.
 
-    /** Ruling R330: the first day of INM's 2027 tables, a civil date of Tunisia's own zone ([TUNISIA_ZONE]). */
-    internal val INM_2027 = LocalDate(2027, 1, 1)
-
-    /** Tunisia's own zone, the calendar INM's tables date their days in: ruling R330's change is keyed on it. */
-    internal val TUNISIA_ZONE: TimeZone = TimeZone.of("Africa/Tunis")
-
-    /**
-     * Ruling R330 (the owner's ruling of 27 Nov 2026): INM's 2027 tables, read by hand at the six delegations on 26 Nov
-     * 2026 (every day of the year), print Fajr later and Isha earlier than its 2026 tables, more where the delegation
-     * stands higher, while Dhuhr, Asr and Maghrib move only by the rounding: as if INM had dropped the elevation dip
-     * from Fajr and Isha and kept it at sunrise and Maghrib. From 1 January 2027 in Tunisia's own calendar (a day whose
-     * solar day falls on or after it in Tunisia's zone, whatever zone the phone labels it in: [Since.dayOf], the review
-     * of 27 Nov 2026), no delegation's twilight is dipped and the Fajr, Dhuhr, Maghrib, Isha and end-of-eating margins
-     * are these, fitted (the gate's fitter, 5 s safety) on Tunis's and Sfax's 2027 tables outside Ramadan 1448's
-     * guarded days (7 February to 10 March 2027); held out, those guarded days and the other four delegations' whole
-     * year, Tataouine's and Tala's among them. Tataouine's and Tala's horizon dip stays for sunrise and Maghrib. Dhuhr
-     * and Maghrib are the fitter's −13 and +28, each 2 s later than the 2026 fit's (the owner's answer of 27 Nov 2026
-     * to R330's review: "Refit, 2 s later"). The sunrise and Asr margins are the 2026 fit's, which neither the ruling
-     * nor the answer refits: Asr's +14 stands beyond what the fitter asks on 2027's fit days (+6), and INM's 2027
-     * sunrise is not published yet, so its margin is the 2026 fit's until INM's 2027 sunrise is read (the monitor's
-     * captures at Tabarka, Ben Guerdane and Tala; sources.tsv's tn-inm-sunrise-2027 at the other three).
-     *
-     * The change is allowed ([TimetableMethod.since]): Tunisia's method has no day rule, fixed table year, phase year,
-     * clock rule or DUM RT summer rule. The daily rate limit, which a change is not checked against, never runs for it:
-     * every sign INM's method reads is met with a degree to spare on every day at any point south of about 46° N, which
-     * holds Tunisia and every place near it that INM's timetable can be in scope at (`Registry.inScope`). On 31
-     * December 2026, Isha's end is 1 January 2027's end of eating, on 2027's margin, which the gate holds never after
-     * INM's printed Fajr for that day; and the night's last third runs from 31 December's Maghrib, on 2026's margin, to
-     * 1 January's Fajr, on 2027's, each never before INM's printed time for its own day, so the last third never begins
-     * before the last third of INM's own night. Declared before the method, as an object's values are set in the order
-     * they are written.
-     */
-    private val inm2027 = Since(
-        INM_2027,
-        TUNISIA_ZONE,
-        margins(start = 0, sunrise = -27, fajr = -18, dhuhr = -13, asr = 14, maghrib = 28, isha = -19),
-        endOfEatingMarginSeconds = 23,
-        twilightDipDeg = 0.0,
-    )
-
     /**
      * Tunisia: the Institut National de la Météorologie, per delegation at its own coordinates (258;
      * the six checked are at INM's own reference points). Fajr 18°, Isha 18°, Dhuhr = transit + 7 and
@@ -178,35 +136,34 @@ object Maghreb {
      * is none of those tested); no imsak: INM prints none in the tables held, so none is shown and the end of eating
      * is the fast's one time here (ruling R188, the owner, 12 Nov 2026; it was Fajr − 10, unprinted). Margins fitted on
      * the four low delegations' 2026 tables (Tunis and Sfax every day, Tabarka and Ben Guerdane every
-     * third), the end of eating from the dawn − 41 s; held out, Tunis 2019–2025 and the two elevated
-     * delegations, where nothing was early. Elevated delegations apply a horizon dip to Fajr, sunrise,
-     * Maghrib and Isha (Tataouine ~0.45°, Tala ~1.0°, found on their own tables in the research);
-     * their dipped Fajr takes 60 s more. Beyond the six (class D), the deepest dip seen (1°) for
-     * sunrise, Maghrib and Isha, the end of eating at the dipped dawn, and the Fajr start undipped, so
-     * it is never before a low delegation's. Class B: at their own points at most 1 min late at the low
-     * delegations for every event but Asr (2), and 2 at the dipped ones.
+     * third) and on Tunis's and Sfax's 2027 outside Ramadan 1448's guarded days (7 February to 10 March 2027), the end
+     * of eating from the dawn − 41 s; held out, Tunis 2019–2025, the two elevated delegations, and in 2027 the guarded
+     * days and the other four delegations' whole year, where nothing was early. Elevated delegations apply a horizon
+     * dip to Fajr, sunrise, Maghrib and Isha (Tataouine ~0.45°, Tala ~1.0°, found on their own tables in the
+     * research); their dipped Fajr takes 60 s more. Beyond the six (class D), the deepest dip seen (1°) for sunrise,
+     * Maghrib and Isha, the end of eating at the dipped dawn, and the Fajr start undipped, so it is never before a low
+     * delegation's. Class B: at their own points at most 1 min late at the low delegations for every event but Asr (2),
+     * and 2 at the dipped ones.
      *
-     * Ruling R330 (the owner's ruling of 27 Nov 2026): from 1 January 2027 the method is INM's 2027 tables' ([inm2027]),
-     * at the six and beyond them (the edge widens the change as it widens the 2026 fit: Fajr undipped, Isha and the end
-     * of eating on the deepest dip seen, so it is never before and never ends after any delegation's own day). All that
-     * is written above is the 2026 fit, kept exactly through 31 December 2026.
+     * One method for every year (ruling R349, 28 December 2026). In November INM's site printed another 2027, as if it
+     * had dropped the elevation dip from Fajr and Isha (Fajr later and Isha earlier, more where the delegation stands
+     * higher), and ruling R330 followed it from 1 January 2027 as a change of method on that date
+     * ([TimetableMethod.since]). Read again whole four days before the year began, INM's 2027 stands on its 2026 rule, its
+     * sunrise with it, so no method here changes on a date. Three starts take what the fitter asks over both years, a
+     * little later than 2026 asked alone: Dhuhr −13 and Maghrib +28 by the 2 s the owner gave them on 2027's days (27 Nov
+     * 2026, "Refit, 2 s later"; they were −15 and +26), and Fajr −46 by 5 s (it was −51).
      */
     val tunisiaMethod = TimetableMethod(
         id = "tn.inm",
         fajrAngle = 18.0,
         isha = IshaRule.Angle(18.0),
         authorityMinutes = EventOffsets(dhuhr = 7, maghrib = 2),
-        margins = margins(start = 0, sunrise = -27, fajr = -51, dhuhr = -15, asr = 14, maghrib = 26, isha = 43),
+        margins = margins(start = 0, sunrise = -27, fajr = -46, dhuhr = -13, asr = 14, maghrib = 28, isha = 43),
         monthlyOffsets = mapOf(Prayer.ASR to intArrayOf(-57, -58, -45, -38, -35, -35, -15, 7, 20, 10, 9, -20)),
         endOfEatingMarginSeconds = -41,
-        since = inm2027,
     )
 
-    /**
-     * An elevated delegation: in 2026 the dip on its horizon and its twilight, and 60 s more on its Fajr. From 1 January
-     * 2027 (ruling R330) the national change ([inm2027]): its twilight undipped, with the change's margins and no minute
-     * more, and its horizon its own.
-     */
+    /** An elevated delegation: the dip on its horizon and its twilight, and 60 s more on its Fajr. */
     private fun dipped(id: String, dip: Double) = tunisiaMethod.copy(
         id = "tn.inm.$id", horizonDeg = -0.8333 - dip, twilightDipDeg = dip,
         margins = tunisiaMethod.margins.copy(fajr = tunisiaMethod.margins.fajr + 60),

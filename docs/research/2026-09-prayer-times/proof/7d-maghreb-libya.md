@@ -279,8 +279,9 @@ margins had been fitted on Tunis alone with extra seconds for Sfax and Tabarka; 
 **Class B**: at most 1 min late at the four low delegations and on Tunis's earlier years, 2 at the
 dipped ones (Isha and the end of eating), a full year at three places including Ramadan.
 
-**Not proven.** The other 252 delegations (their points are INM's but their elevations are not known:
-the edge takes the deepest dip seen for sunrise, Maghrib and Isha and claims nothing); INM's Asr
+**Not proven.** The other 252 delegations (their points are INM's but their elevations are not
+known; those within reach of the six borrow their tables, see ruling R349's last lines, and beyond
+it the edge takes the deepest dip seen for sunrise, Maghrib and Isha and claims nothing); INM's Asr
 definition (a monthly table fitted on one year); the dips' mechanism (INM's elevation data was not
 found).
 
@@ -292,6 +293,9 @@ of eating 2, as before). Tunis's, Sfax's and Tataouine's print the same minutes 
 only four sunrises each, so they are not rows. `tn.inm` holds 1,531 place-days (was 1,519).
 
 ### Ruling R330: INM's 2027 tables from 1 January 2027 (27 November 2026)
+
+(Taken back by ruling R349, 28 December 2026, below: INM's 2027 stands on its 2026 rule again. What follows is the
+record of November's reading.)
 
 **Evidence.** meteo.tn per delegation at INM's own reference points, every day of 2027 at all six:
 2,190 answers read by hand on 26 November 2026 with copies of the round's scripts (restricted: the
@@ -370,6 +374,60 @@ monitor's captures at Tabarka, Ben Guerdane and Tala, which are rows, carry it w
 serves it; Tunis's, Sfax's and Tataouine's 2027 sunrise is checked by no row, since their captures are
 not rows (a sunrise cell no held row prints is no change, ruling R283), until it is read by hand. The
 change's mechanism (INM's elevation data was not found; the dip's removal is read off the tables).
+
+### Ruling R349: INM's 2027 stands on its 2026 rule (28 December 2026)
+
+**Evidence.** meteo.tn per delegation at INM's own reference points, every day of 2027 at all six, read
+again by hand on 28 December 2026 with the scripts of November's reading: 2,922 answers, INM's sunrise
+on every third day among them, which its ephemeris had refused in November on the days of 2027 it was
+asked for, at Tunis (restricted: the archive's `tables/manual/tn-inm/2026-12-28/`, the answers as served
+beside them). Date for date against 2026, no time of any delegation differs by more than a minute.
+Against November's print Fajr is up to 2 minutes earlier and Isha up to 2 later at the four low
+delegations, each by 2 to 4 at Tataouine and by 4 to 8 at Tala; Dhuhr, Asr and Maghrib are the same
+print. The monitor's captures of 28 December to 3 January say the same. Why November's was different is
+not known; INM made the year anew between the two readings (none of the 2,190 row numbers in November's
+answers is among December's).
+
+**Method.** The one of 2026, in every year: Fajr and Isha 18°, the dips of Tataouine and Tala on their
+horizon and their twilight, the dipped Fajr 60 s more, no change on a date (`Maghreb.kt`). Three starts
+are a little later than 2026 alone asked, each the fitter's ask at its 5 s safety over both years' fit
+days: Fajr −46 (−51), and Dhuhr −13 (−15) and Maghrib +28 (+26), as the owner chose for 2027 on 27
+November ("Refit, 2 s later").
+
+**Split.** R330's: fit, 2026's four low delegations and Tunis's and Sfax's 2027 outside Ramadan 1448's
+guarded days (1,640 place-days); held out, those guarded days at both, the whole of 2027 at the other
+four, and what was held out of 2026 (2,247 place-days).
+
+**Margins (s).** Fajr −46, sunrise −27, Dhuhr −13, Asr +14, Maghrib +28, Isha +43, end of eating −41.
+Each is the fitter's ask but Asr's, which asks +6 and keeps the +14 of 2026's fit; one day of October
+2027 decides Fajr's.
+
+| held out, 2,247 place-days (2026 and 2027) | early / late end | 0 | 1 | 2 | 3+ | exact | worst | limit |
+|---|---|---|---|---|---|---|---|---|
+| Fajr | 0 | 822 | 1,423 | 2 | 0 | 36.6 % | 2 | 3 |
+| sunrise | 0 | 357 | 648 | 3 | 0 | 35.4 % | 2 | 2/3 |
+| Dhuhr | 0 | 1,645 | 602 | 0 | 0 | 73.2 % | 1 | 2 |
+| Asr | 0 | 752 | 1,480 | 15 | 0 | 33.5 % | 2 | 3 |
+| Maghrib | 0 | 847 | 1,398 | 2 | 0 | 37.7 % | 2 | 2/3 |
+| Isha | 0 | 484 | 1,642 | 121 | 0 | 21.5 % | 2 | 2/3 |
+| end of eating | 0 | 496 | 1,615 | 136 | 0 | 22.1 % | 2 | 2/3 |
+
+`gate -PgateGroup=tn-inm,tn-inm-reach` with `generateReachRows --only tn.inm`'s 388 reach rows: 406
+rows, 3,895 place-days (2,247 held out, 298 in Ramadan) and 87,702 more replayed at 137 other points, 0
+early, 0 late ends, nothing over a limit; across the reaches the worst is 3, within ruling R270's
+exceptions as before. One limit rises: across Ben Guerdane's reach Fajr is measured 3 minutes after the
+table at its latest, as at the five others (it was 2). **Class B** as before.
+
+**On the engine before it** (R330's, live in 1.8.0 and 1.9.0) the new tables name 1,522 early Ishas,
+1,577 late ends of eating and 400 Fajrs past their limit, up to 8 minutes after INM's at Tala, on 2027's
+2,190 place-days.
+
+**Not proven.** That INM stays with it: the page has printed two different years within a month. The
+monitor reads its coming seven days every week at all six delegations, and 1 January is read by hand
+once more. And that a borrowed table is enough: 34 of the app's places take Tunis's or Sfax's, while INM
+prints each delegation by its own height. Its own pages for them, first read on 28 December 2026, put
+seven near Tunis higher (Mnihla, Oued Ellil, Douar Hicher, Ettadhamen, Mohamedia, Mornaguia, Manouba), a
+minute later at Maghrib or Isha on some days: ruling R350, on the line of 1.10.0.
 
 ## Algeria — `dz.marw`, class B at the base cities, D at Oran and Tamanrasset
 

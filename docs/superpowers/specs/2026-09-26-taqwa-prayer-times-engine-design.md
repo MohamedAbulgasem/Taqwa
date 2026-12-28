@@ -971,3 +971,15 @@ R155–R157 R130–R132.)
   in the table he was shown: Fes's Maghrib 5 min (limit 5 since R199, 4 measured until now), which Fes's page and About now
   say, and which is over 4 and so is put to him by itself; Azemmour's Dhuhr and the Fajr of Khemis Sidi Abdeljalil and of
   Souk El Arbaa 2 (1 before), inside class B's 2.
+- **R349** (the monitor's run of 28 Dec 2026, under the owner's never-early standard; the owner has not ruled on it): a
+  coming year's table read weeks before the year begins is provisional, and Tunisia has one method for every year. The
+  2027 that INM's site printed on 26 November had Fajr later and Isha earlier than its 2026, more where a delegation
+  stands higher, and R330 (the owner's "yes follow INM 2027", 27 Nov 2026) followed it from 1 January 2027. On 28 December
+  the monitor read 1 to 3 January otherwise, and the whole year, read again that day at all six delegations, is INM's 2026
+  rule: the same dates differ by a minute at most. The answer stands and the tables have changed: INM's 2027 is still what
+  is followed. So the dated change is taken out, Tataouine's and Tala's dip is in their twilight in every year, and of
+  R330 the owner's refit stays (Dhuhr and Maghrib 2 s later), now for 2026 too; Fajr is refitted with them, 5 s later, as
+  the fitter asks over both years. From now on a table from which a method changes on a date is read again in the last
+  ten days before that date, and the change is held to that second reading. London Unified's 2027, read so on 28 December
+  2026, was the same as before; ESA's was read first on 25 December; the MJC's page shows the current month alone, so its
+  January is read on 1 January. `sources.tsv` asks for INM's and London's next year.
