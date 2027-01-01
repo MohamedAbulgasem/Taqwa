@@ -19,8 +19,9 @@
 #      other check reads the release's own contents. The owner's key never comes near this script.
 #
 # The validators are dev tools, fetched once into ~/.cache/taqwa-watchface-tools (never into the
-# repository) and checked against the SHA-256 pinned in lib-validators.sh, which says why a pin and
-# not a tag. Neither is run from inside the repository. Exits non-zero if either validator fails.
+# repository) and pinned in lib-validators.sh: validator-push-cli by its file's SHA-256, and
+# wff-validator, which Google keeps building again under one address, by what it holds. Neither is run
+# from inside the repository. Exits non-zero if either validator fails.
 set -euo pipefail
 
 REPO="$(cd "$(dirname "$0")/../.." && pwd)"
