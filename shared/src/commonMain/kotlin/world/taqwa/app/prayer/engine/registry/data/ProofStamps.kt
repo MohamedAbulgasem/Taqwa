@@ -2292,9 +2292,9 @@ object ProofStamps {
     private fun lyAwqaf() = ProofStamp(
         entryId = "ly.awqaf",
         places = 22,
-        placeDays = 234,
+        placeDays = 241,
         ramadanDays = 3,
-        lastChecked = "2026-12-28",
+        lastChecked = "2027-01-04",
         worstLateMinutes = mapOf("asrStandard" to 4, "dhuhr" to 4, "endOfEating" to 3, "fajr" to 3, "imsak" to 3, "isha" to 5, "maghrib" to 4, "sunrise" to 4),
         worstLateByUnit = lyAwqafUnits(),
         lateLimits = listOf(
@@ -2305,7 +2305,7 @@ object ProofStamps {
             ProofLateLimit(minutes = 4, reason = "Across Tripoli's area the sunrise shown is the earlier of Tripoli's and the place's own, so where the sun rises before it does at Tripoli it comes up to 4 min before the Awqaf's printed sunrise for Tripoli on some days: the safe side for the end of Fajr.", events = listOf("sunrise")),
             ProofLateLimit(minutes = 5, reason = "This place's table, read across the place's reach (the ground around the point it is printed for that follows it), was measured up to 5 min after it on some days, and never before it: toward the edge of the reach the user's own sun, and the tables that ride beside this one, decide the time shown (ruling R270).", events = listOf("isha")),
         ),
-        checked = listOf("2025-03-23", "2025-04-13", "2025-04-19", "2025-06-22", "2025-07-18", "2025-08-03", "2025-09-16", "2025-10-06", "2025-11-17", "2025-12-07", "2026-01-24", "2026-02-18", "2026-03-12", "2026-04-18", "2026-06-16", "2026-09-25..2026-11-18", "2026-11-23..2026-12-28"),
+        checked = listOf("2025-03-23", "2025-04-13", "2025-04-19", "2025-06-22", "2025-07-18", "2025-08-03", "2025-09-16", "2025-10-06", "2025-11-17", "2025-12-07", "2026-01-24", "2026-02-18", "2026-03-12", "2026-04-18", "2026-06-16", "2026-09-25..2026-11-18", "2026-11-23..2027-01-04"),
         checkedByUnit = lyAwqafChecked(),
     )
 
@@ -5544,9 +5544,9 @@ object ProofStamps {
     private fun zaCape() = ProofStamp(
         entryId = "za.cape",
         places = 1,
-        placeDays = 122,
+        placeDays = 153,
         ramadanDays = 0,
-        lastChecked = "2026-12-31",
+        lastChecked = "2027-01-31",
         worstLateMinutes = mapOf("asrStandard" to 1, "dhuhr" to 1, "endOfEating" to 1, "fajr" to 1, "isha" to 1, "maghrib" to 2, "sunrise" to 2),
         worstLateByUnit = emptyMap(),
         lateLimits = listOf(
@@ -5554,7 +5554,7 @@ object ProofStamps {
             ProofLateLimit(minutes = 2, reason = "The three tables print Maghrib from sunset to sunset + 3; Maghrib is the latest member's like every start (ruling R155), never before any, each member with its own margins: up to 2 min after the latest table's.", events = listOf("maghrib")),
             ProofLateLimit(minutes = 2, reason = "Sunrise is the earliest of the three members', each a little before its own table's: up to 2 min before the MJC's printed sunrise.", events = listOf("sunrise")),
         ),
-        checked = listOf("2026-09-01..2026-12-31"),
+        checked = listOf("2026-09-01..2027-01-31"),
     )
 
     private fun zaJamiat() = ProofStamp(
@@ -5605,9 +5605,9 @@ object ProofStamps {
     private fun zaMjc() = ProofStamp(
         entryId = "za.mjc",
         places = 1,
-        placeDays = 122,
+        placeDays = 153,
         ramadanDays = 0,
-        lastChecked = "2026-12-31",
+        lastChecked = "2027-01-31",
         worstLateMinutes = mapOf("asrStandard" to 5, "dhuhr" to 4, "endOfEating" to 5, "fajr" to 5, "isha" to 5, "maghrib" to 4, "sunrise" to 4),
         worstLateByUnit = zaMjcUnits(),
         lateLimits = listOf(
@@ -5616,7 +5616,7 @@ object ProofStamps {
             ProofLateLimit(minutes = 5, reason = "This place's table, read across the place's reach (the ground around the point it is printed for that follows it), was measured up to 5 min before it on some days, and never after it: toward the edge of the reach the user's own sun, and the tables that ride beside this one, decide the time shown (ruling R270).", events = listOf("endOfEating")),
             ProofLateLimit(minutes = 5, reason = "This place's table, read across the place's reach (the ground around the point it is printed for that follows it), was measured up to 5 min after it on some days, and never before it: toward the edge of the reach the user's own sun, and the tables that ride beside this one, decide the time shown (ruling R270).", events = listOf("asrStandard", "fajr", "isha")),
         ),
-        checked = listOf("2026-09-01..2026-12-31"),
+        checked = listOf("2026-09-01..2027-01-31"),
     )
 
     private fun zaMjcUnits(): Map<String, Map<String, Int>> = mapOf(

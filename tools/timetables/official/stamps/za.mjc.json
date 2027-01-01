@@ -5,125 +5,125 @@
   "broken": 0,
   "places": 1,
   "first": "2026-09-01",
-  "last": "2026-12-31",
-  "checked": ["2026-09-01..2026-12-31"],
+  "last": "2027-01-31",
+  "checked": ["2026-09-01..2027-01-31"],
   "checkedByEvent": {
-    "fajr": ["2026-09-01..2026-12-31"],
-    "sunrise": ["2026-09-01..2026-12-31"],
-    "dhuhr": ["2026-09-01..2026-12-31"],
-    "asrStandard": ["2026-09-01..2026-12-31"],
-    "maghrib": ["2026-09-01..2026-12-31"],
-    "isha": ["2026-09-01..2026-12-31"],
-    "endOfEating": ["2026-09-01..2026-12-31"]
+    "fajr": ["2026-09-01..2027-01-31"],
+    "sunrise": ["2026-09-01..2027-01-31"],
+    "dhuhr": ["2026-09-01..2027-01-31"],
+    "asrStandard": ["2026-09-01..2027-01-31"],
+    "maghrib": ["2026-09-01..2027-01-31"],
+    "isha": ["2026-09-01..2027-01-31"],
+    "endOfEating": ["2026-09-01..2027-01-31"]
   },
-  "placeDays": 122,
-  "heldOutDays": 92,
-  "tables": 4,
+  "placeDays": 153,
+  "heldOutDays": 123,
+  "tables": 5,
   "ramadanDays": 0,
   "outOfOrderDays": 0,
   "unreadableLines": 0,
   "repeatedLines": 0,
   "events": {
     "fajr": {
-      "checked": 2928,
+      "checked": 3672,
       "early": 0,
       "late": {
-        "0": 1004,
-        "1": 887,
-        "2": 568,
-        "3+": 469
+        "0": 1341,
+        "1": 1045,
+        "2": 694,
+        "3+": 592
       },
-      "exactShare": 0.3429,
+      "exactShare": 0.3652,
       "worstLate": 5,
       "lateLimit": 5,
       "lateLimitFrom": "unit za.mjc",
       "overLimit": 0
     },
     "sunrise": {
-      "checked": 2928,
+      "checked": 3672,
       "lateEnd": 0,
       "late": {
-        "0": 1157,
-        "1": 869,
-        "2": 423,
-        "3+": 479
+        "0": 1323,
+        "1": 1184,
+        "2": 540,
+        "3+": 625
       },
-      "exactShare": 0.3952,
+      "exactShare": 0.3603,
       "worstLate": 4,
       "lateLimit": 4,
       "lateLimitFrom": "unit za.mjc",
       "overLimit": 0
     },
     "dhuhr": {
-      "checked": 2928,
+      "checked": 3672,
       "early": 0,
       "late": {
-        "0": 963,
-        "1": 734,
-        "2": 609,
-        "3+": 622
+        "0": 1229,
+        "1": 904,
+        "2": 774,
+        "3+": 765
       },
-      "exactShare": 0.3289,
+      "exactShare": 0.3347,
       "worstLate": 4,
       "lateLimit": 4,
       "lateLimitFrom": "unit za.mjc",
       "overLimit": 0
     },
     "asrStandard": {
-      "checked": 2928,
+      "checked": 3672,
       "early": 0,
       "late": {
-        "0": 155,
-        "1": 1001,
-        "2": 708,
-        "3+": 1064
+        "0": 310,
+        "1": 1263,
+        "2": 849,
+        "3+": 1250
       },
-      "exactShare": 0.0529,
+      "exactShare": 0.0844,
       "worstLate": 5,
       "lateLimit": 5,
       "lateLimitFrom": "unit za.mjc",
       "overLimit": 0
     },
     "maghrib": {
-      "checked": 2928,
+      "checked": 3672,
       "early": 0,
       "late": {
-        "0": 837,
-        "1": 818,
-        "2": 551,
-        "3+": 722
+        "0": 1029,
+        "1": 1039,
+        "2": 695,
+        "3+": 909
       },
-      "exactShare": 0.2859,
+      "exactShare": 0.2802,
       "worstLate": 4,
       "lateLimit": 4,
       "lateLimitFrom": "unit za.mjc",
       "overLimit": 0
     },
     "isha": {
-      "checked": 2928,
+      "checked": 3672,
       "early": 0,
       "late": {
-        "0": 791,
-        "1": 928,
-        "2": 433,
-        "3+": 776
+        "0": 1034,
+        "1": 1132,
+        "2": 509,
+        "3+": 997
       },
-      "exactShare": 0.2702,
+      "exactShare": 0.2816,
       "worstLate": 5,
       "lateLimit": 5,
       "lateLimitFrom": "unit za.mjc",
       "overLimit": 0
     },
     "endOfEating": {
-      "checked": 2928,
+      "checked": 3672,
       "lateEnd": 0,
       "late": {
-        "0": 847,
-        "1": 1149,
-        "2": 351,
-        "3+": 581
+        "0": 1025,
+        "1": 1471,
+        "2": 420,
+        "3+": 756
       },
-      "exactShare": 0.2893,
+      "exactShare": 0.2791,
       "worstLate": 5,
       "lateLimit": 5,
       "lateLimitFrom": "unit za.mjc",
@@ -131,118 +131,118 @@
     }
   },
   "heldOut": {
-    "placeDays": 92,
+    "placeDays": 123,
     "ramadanDays": 0,
     "checkedByEvent": {
-      "fajr": ["2026-10-01..2026-12-31"],
-      "sunrise": ["2026-10-01..2026-12-31"],
-      "dhuhr": ["2026-10-01..2026-12-31"],
-      "asrStandard": ["2026-10-01..2026-12-31"],
-      "maghrib": ["2026-10-01..2026-12-31"],
-      "isha": ["2026-10-01..2026-12-31"],
-      "endOfEating": ["2026-10-01..2026-12-31"]
+      "fajr": ["2026-10-01..2027-01-31"],
+      "sunrise": ["2026-10-01..2027-01-31"],
+      "dhuhr": ["2026-10-01..2027-01-31"],
+      "asrStandard": ["2026-10-01..2027-01-31"],
+      "maghrib": ["2026-10-01..2027-01-31"],
+      "isha": ["2026-10-01..2027-01-31"],
+      "endOfEating": ["2026-10-01..2027-01-31"]
     },
     "events": {
       "fajr": {
-        "checked": 92,
+        "checked": 123,
         "early": 0,
         "late": {
-          "0": 59,
-          "1": 33,
+          "0": 83,
+          "1": 40,
           "2": 0,
           "3+": 0
         },
-        "exactShare": 0.6413,
+        "exactShare": 0.6748,
         "worstLate": 1,
         "lateLimit": 5,
         "lateLimitFrom": "unit za.mjc",
         "overLimit": 0
       },
       "sunrise": {
-        "checked": 92,
+        "checked": 123,
         "lateEnd": 0,
         "late": {
-          "0": 49,
-          "1": 43,
+          "0": 59,
+          "1": 64,
           "2": 0,
           "3+": 0
         },
-        "exactShare": 0.5326,
+        "exactShare": 0.4797,
         "worstLate": 1,
         "lateLimit": 4,
         "lateLimitFrom": "unit za.mjc",
         "overLimit": 0
       },
       "dhuhr": {
-        "checked": 92,
+        "checked": 123,
         "early": 0,
         "late": {
-          "0": 50,
-          "1": 42,
+          "0": 68,
+          "1": 55,
           "2": 0,
           "3+": 0
         },
-        "exactShare": 0.5435,
+        "exactShare": 0.5528,
         "worstLate": 1,
         "lateLimit": 4,
         "lateLimitFrom": "unit za.mjc",
         "overLimit": 0
       },
       "asrStandard": {
-        "checked": 92,
+        "checked": 123,
         "early": 0,
         "late": {
-          "0": 12,
-          "1": 60,
+          "0": 26,
+          "1": 77,
           "2": 20,
           "3+": 0
         },
-        "exactShare": 0.1304,
+        "exactShare": 0.2114,
         "worstLate": 2,
         "lateLimit": 5,
         "lateLimitFrom": "unit za.mjc",
         "overLimit": 0
       },
       "maghrib": {
-        "checked": 92,
+        "checked": 123,
         "early": 0,
         "late": {
-          "0": 41,
-          "1": 51,
+          "0": 53,
+          "1": 70,
           "2": 0,
           "3+": 0
         },
-        "exactShare": 0.4457,
+        "exactShare": 0.4309,
         "worstLate": 1,
         "lateLimit": 4,
         "lateLimitFrom": "unit za.mjc",
         "overLimit": 0
       },
       "isha": {
-        "checked": 92,
+        "checked": 123,
         "early": 0,
         "late": {
-          "0": 49,
-          "1": 43,
+          "0": 69,
+          "1": 54,
           "2": 0,
           "3+": 0
         },
-        "exactShare": 0.5326,
+        "exactShare": 0.561,
         "worstLate": 1,
         "lateLimit": 5,
         "lateLimitFrom": "unit za.mjc",
         "overLimit": 0
       },
       "endOfEating": {
-        "checked": 92,
+        "checked": 123,
         "lateEnd": 0,
         "late": {
-          "0": 45,
-          "1": 47,
+          "0": 57,
+          "1": 66,
           "2": 0,
           "3+": 0
         },
-        "exactShare": 0.4891,
+        "exactShare": 0.4634,
         "worstLate": 1,
         "lateLimit": 5,
         "lateLimitFrom": "unit za.mjc",
@@ -252,7 +252,7 @@
   },
   "replays": {
     "places": 23,
-    "placeDays": 2806
+    "placeDays": 3519
   },
   "lateLimits": {
     "unit za.mjc: 4 min (dhuhr)": {
@@ -275,25 +275,25 @@
   "units": {
     "za.mjc": {
       "name": "Cape Town",
-      "placeDays": 122,
-      "checked": ["2026-09-01..2026-12-31"],
+      "placeDays": 153,
+      "checked": ["2026-09-01..2027-01-31"],
       "checkedByEvent": {
-        "fajr": ["2026-09-01..2026-12-31"],
-        "sunrise": ["2026-09-01..2026-12-31"],
-        "dhuhr": ["2026-09-01..2026-12-31"],
-        "asrStandard": ["2026-09-01..2026-12-31"],
-        "maghrib": ["2026-09-01..2026-12-31"],
-        "isha": ["2026-09-01..2026-12-31"],
-        "endOfEating": ["2026-09-01..2026-12-31"]
+        "fajr": ["2026-09-01..2027-01-31"],
+        "sunrise": ["2026-09-01..2027-01-31"],
+        "dhuhr": ["2026-09-01..2027-01-31"],
+        "asrStandard": ["2026-09-01..2027-01-31"],
+        "maghrib": ["2026-09-01..2027-01-31"],
+        "isha": ["2026-09-01..2027-01-31"],
+        "endOfEating": ["2026-09-01..2027-01-31"]
       },
       "heldOutByEvent": {
-        "fajr": ["2026-10-01..2026-12-31"],
-        "sunrise": ["2026-10-01..2026-12-31"],
-        "dhuhr": ["2026-10-01..2026-12-31"],
-        "asrStandard": ["2026-10-01..2026-12-31"],
-        "maghrib": ["2026-10-01..2026-12-31"],
-        "isha": ["2026-10-01..2026-12-31"],
-        "endOfEating": ["2026-10-01..2026-12-31"]
+        "fajr": ["2026-10-01..2027-01-31"],
+        "sunrise": ["2026-10-01..2027-01-31"],
+        "dhuhr": ["2026-10-01..2027-01-31"],
+        "asrStandard": ["2026-10-01..2027-01-31"],
+        "maghrib": ["2026-10-01..2027-01-31"],
+        "isha": ["2026-10-01..2027-01-31"],
+        "endOfEating": ["2026-10-01..2027-01-31"]
       },
       "broken": 0,
       "lateLimits": {
@@ -316,105 +316,105 @@
       },
       "events": {
         "fajr": {
-          "checked": 2928,
+          "checked": 3672,
           "early": 0,
           "late": {
-            "0": 1004,
-            "1": 887,
-            "2": 568,
-            "3+": 469
+            "0": 1341,
+            "1": 1045,
+            "2": 694,
+            "3+": 592
           },
-          "exactShare": 0.3429,
+          "exactShare": 0.3652,
           "worstLate": 5,
           "lateLimit": 5,
           "lateLimitFrom": "unit za.mjc",
           "overLimit": 0
         },
         "sunrise": {
-          "checked": 2928,
+          "checked": 3672,
           "lateEnd": 0,
           "late": {
-            "0": 1157,
-            "1": 869,
-            "2": 423,
-            "3+": 479
+            "0": 1323,
+            "1": 1184,
+            "2": 540,
+            "3+": 625
           },
-          "exactShare": 0.3952,
+          "exactShare": 0.3603,
           "worstLate": 4,
           "lateLimit": 4,
           "lateLimitFrom": "unit za.mjc",
           "overLimit": 0
         },
         "dhuhr": {
-          "checked": 2928,
+          "checked": 3672,
           "early": 0,
           "late": {
-            "0": 963,
-            "1": 734,
-            "2": 609,
-            "3+": 622
+            "0": 1229,
+            "1": 904,
+            "2": 774,
+            "3+": 765
           },
-          "exactShare": 0.3289,
+          "exactShare": 0.3347,
           "worstLate": 4,
           "lateLimit": 4,
           "lateLimitFrom": "unit za.mjc",
           "overLimit": 0
         },
         "asrStandard": {
-          "checked": 2928,
+          "checked": 3672,
           "early": 0,
           "late": {
-            "0": 155,
-            "1": 1001,
-            "2": 708,
-            "3+": 1064
+            "0": 310,
+            "1": 1263,
+            "2": 849,
+            "3+": 1250
           },
-          "exactShare": 0.0529,
+          "exactShare": 0.0844,
           "worstLate": 5,
           "lateLimit": 5,
           "lateLimitFrom": "unit za.mjc",
           "overLimit": 0
         },
         "maghrib": {
-          "checked": 2928,
+          "checked": 3672,
           "early": 0,
           "late": {
-            "0": 837,
-            "1": 818,
-            "2": 551,
-            "3+": 722
+            "0": 1029,
+            "1": 1039,
+            "2": 695,
+            "3+": 909
           },
-          "exactShare": 0.2859,
+          "exactShare": 0.2802,
           "worstLate": 4,
           "lateLimit": 4,
           "lateLimitFrom": "unit za.mjc",
           "overLimit": 0
         },
         "isha": {
-          "checked": 2928,
+          "checked": 3672,
           "early": 0,
           "late": {
-            "0": 791,
-            "1": 928,
-            "2": 433,
-            "3+": 776
+            "0": 1034,
+            "1": 1132,
+            "2": 509,
+            "3+": 997
           },
-          "exactShare": 0.2702,
+          "exactShare": 0.2816,
           "worstLate": 5,
           "lateLimit": 5,
           "lateLimitFrom": "unit za.mjc",
           "overLimit": 0
         },
         "endOfEating": {
-          "checked": 2928,
+          "checked": 3672,
           "lateEnd": 0,
           "late": {
-            "0": 847,
-            "1": 1149,
-            "2": 351,
-            "3+": 581
+            "0": 1025,
+            "1": 1471,
+            "2": 420,
+            "3+": 756
           },
-          "exactShare": 0.2893,
+          "exactShare": 0.2791,
           "worstLate": 5,
           "lateLimit": 5,
           "lateLimitFrom": "unit za.mjc",
